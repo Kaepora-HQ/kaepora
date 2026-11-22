@@ -73,3 +73,11 @@ std::map<std::string, std::string> Compress(const std::map<std::string, Uncompre
     }
     return compressed;
 }
+
+unsigned FrameDictionaryId(std::string_view frame) {
+    return ZSTD_getDictID_fromFrame(frame.data(), frame.size());
+}
+
+unsigned DictionaryId(std::string_view dictionary) {
+    return ZSTD_getDictID_fromDict(dictionary.data(), dictionary.size());
+}
