@@ -48,10 +48,7 @@ export const Story = Schema.Struct({
 	events: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
-export class StartState extends Schema.Class<
-	StartState,
-	{ readonly brand: unique symbol }
->("game-testing/contract/state/StartState")({
+export const StartState = Schema.Struct({
 	/** A row of `tables/bases.tsv`, such as `new-game`; the base's hour is the run's hour. */
 	base: Schema.String,
 	at: Schema.optionalKey(Spot),
@@ -66,7 +63,8 @@ export class StartState extends Schema.Class<
 	story: Schema.optionalKey(Story),
 	/** Saved values by name, written last. */
 	set: Schema.optionalKey(Schema.Record(Schema.String, Value)),
-}) {}
+}).pipe(Schema.brand("StartState"));
+export type StartState = typeof StartState.Type;
 
 /**
  * What the game held once Link could move, of every value the state wrote: each one read from its memory, and the ones

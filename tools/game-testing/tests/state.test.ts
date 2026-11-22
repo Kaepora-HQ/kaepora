@@ -436,7 +436,7 @@ const startStates = (
 		);
 	}).pipe(Effect.provide(BunFileSystem.layer));
 
-type Words = Omit<ConstructorParameters<typeof StartState>[0], "base">;
+type Words = Omit<Parameters<typeof StartState.make>[0], "base">;
 
 const plan = (
 	words: Words,

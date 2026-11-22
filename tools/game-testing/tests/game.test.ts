@@ -26,7 +26,7 @@ import type { ScriptError } from "../src/script.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { fakeMachine } from "./fake-machine.ts";
 
-type Words = Omit<ConstructorParameters<typeof StartState>[0], "base">;
+type Words = Omit<Parameters<typeof StartState.make>[0], "base">;
 
 // Every game boots through the title's three menus, one press a second, as the game's own do.
 setDefaultTimeout(30_000);
