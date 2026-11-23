@@ -545,6 +545,45 @@ The castle's and the crater's blessings stand for SoH's Progressive Magic Meter,
 With "Player skippable scenes" under "Skip" the skip ends only a fairy's appearance. Her gift comes after that window on
 both of her flow's paths, and the summit's gift has no window at all (read from the flows).
 
+Every mod lets each Great Fairy come, and the owl on Death Mountain's summit fly a child down, without Din's Fire,
+whatever the seed's settings. In the game the summit's Great Fairy gives Din's Fire, and the others wait for it. A
+Triforce mark's ocarina entry, `TriForcePoint` `Sub_PlayOcarinaSequence_FairyFountain`, asks `IsGet.Item_DinFire` in
+`Event8` at every fountain but the summit's. Without it the fairy does not come, and Navi says nothing seems to have
+happened: once the Fire stone's quest is complete she adds that Darunia told Link to visit the Great Fairy at the summit
+first, and before that she says to come back later. The owl's talk asks the same in `Npc_Kaepora_DeathMountainTrail`
+`Event4`, and without it he says he will fly Link down once he has the Great Fairy's blessing (read; seen: he would not
+fly down a child with a meter and no Din's Fire). In every mod `Event8` goes on to `Event26`, the fairy's appearance,
+and `Event4` to `Event18`, his offer, where the game sends a Link who holds Din's Fire. After each fairy the mark's
+`Check_Complete` asks for Din's Fire once more, in `Event137`, with the five other fairy items, only to complete the
+quest `Meet_GreatFairy` once all six are held. It gates no gift: without them the entry goes on to the autosave. No
+other event of the six fountains' flows or their shared entries asks for it: the summit's own `Event78` is her question
+whether Link has her item, which her claim answers when "Great Fairies" is ticked. Nor does the owl's schedule, whose
+entry on `Npc_Kaepora_DeathMountainTrail_Turn`, set after the summit's fairy, starts the same talk (read).
+
+The flight lands a child on the roof of Impa's house in Kakariko, at `FromMountainTrail`, as SoH's flight does. The
+landing starts no first-arrival scene: Kakariko's intro, `Dm_Kakariko_0000`, starts only from the seven ways in from
+Hyrule Field, the trail and the graveyard, which name it as their `InitEventName`, and the flight changes the scene
+itself, with its own arrival film (read). So a child whose first arrival is the flight sees no banner, and Kakariko
+stays unvisited until he walks in one of those ways, where the intro plays, or its cut where "New area scenes" is
+ticked. What reads that record is the pause menu's maps: the Map tab shows "???" in place of an unvisited place's map,
+the world map lists the places visited, and in an unvisited scene the minimap is hidden (read from the program; the
+minimap inferred). No logic module reads Kakariko's (read). Seen in the game: a child who had never been in Kakariko
+landed on top of Impa's house with no name banner, `IsVisitLocation.KakarikoVillage` and
+`HavePlayedEvent.Dm_Kakariko_0000` still 0, and could get off the roof on either side, toward the roof that holds the
+empty bottle or toward the town.
+
+So each fairy's rule asks for Zelda's Lullaby and the owl's for a child, as SoH's do, and outside Ganon's Castle and at
+the Colossus also for the wallet that holds the offering, 500 and 300 rupees. Each fairy's own scene plays something of
+its own around her gift. The crater's entry of the get flow, `GetInEvent_GreatFairyWisdom`, plays the meter's doubling
+after her gift, whatever she gives, and waits for it, through the node that plays the summit's birth,
+`ExecuteBornMPGauge` with `IsDouble` set, which ends when its animation reaches its last frame and reads no meter (read
+from the program). Zora's Fountain's fairy vanishes Link in Farore's Wind's style and brings him back, each waited
+(`Dm_FairyFountain_Frore` `Event159` and `Event165`). The fountain outside Ganon's Castle plays the halved damage's
+scene on the hearts, which every Link has. The castle's and the Colossus's play effects on Link that nothing waits for
+(read). Seen in the game, each for a Link with no Din's Fire: the crater's fairy gave a Red Rupee to an adult with no
+meter, her scene ended, he went on, and his meter stayed 0; Zora's Fountain's gave a Heart Container to a child with no
+meter; the castle's gave a Piece of Heart to a child, and a second visit gave nothing more.
+
 The five story places write their quest's step whatever they give: the carpenters' scene moves the Spirit quest to
 Step02, Darunia's dance the Fire quest to DodongoCavernOpne, his son's talk the Fire Temple's quest to MoveStatue, which
 moves Darunia's statue and opens his door (with the temple finished the engine refuses the write and the quest stays
