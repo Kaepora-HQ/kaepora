@@ -3,7 +3,7 @@ holds.
 
 Usage: python3 -I tools/third_party_notices.py <package folder> <Qt> <AppImage runtime>
 On Windows: python -I tools/third_party_notices.py --windows <package folder> <Qt>
-On macOS: python3 -I tools/third_party_notices.py --macos <Kaepora.app> <Qt>
+On macOS: python3 -I tools/third_party_notices.py --macos <package folder> <Qt>
 
 On Linux it runs on Ubuntu, after linuxdeploy has filled the folder. Each Qt file in the folder is looked up in Qt's
 SBOMs, which also name the code from other projects built into it; each other library is looked up with dpkg; the
@@ -16,9 +16,9 @@ the folder. Qt is looked up as on Linux, and every other library must be a Visua
 environment. The code from other projects built into kaepora.exe has its license in licenses/, where the install rules
 put it.
 
-On macOS it runs after the install rules and macdeployqt have filled the app, and writes into the app's Resources
-folder, as the app may hold nothing else at its top. Qt is looked up as on Linux, and every framework must be Qt's. The
-code from other projects built into the window has its license in Resources/licenses/, as on Windows.
+On macOS it runs after the install rules and macdeployqt have filled and signed Kaepora.app in the folder, and writes
+beside the app, since a change inside it would break its signature. Qt is looked up as on Linux, and every framework
+must be Qt's. The code from other projects built into the window has its license in licenses/, as on Windows.
 """
 
 import hashlib
@@ -111,7 +111,7 @@ def qt(folder, qt_root, texts, shipped, licenses, where):
         sys.exit(f"Qt's SBOMs do not list {sorted(shipped.keys() - found)}")
 
     version = next(ref["referenceLocator"].split(":")[5] for ref in modules[0]["externalRefs"]
-                   if ref["referenceLocator"].startswith("cpe:2.3:a:qt:qt:"))
+                   if ref["referenceLocator"].startswith("cpe:2.3:a:qt:"))
     lines = [
         f"Qt {version}",
         "",
@@ -304,25 +304,24 @@ def windows(folder, qt_root):
     write(folder, "licenses", sections, texts, extracted, "THIRD_PARTY_NOTICES.txt")
 
 
-def macos(app, qt_root):
-    # Qt's SBOMs name its frameworks under lib/ and its plugins under plugins/; the app keeps them in Frameworks and
-    # PlugIns, beside the Resources folder that holds the notices.
-    contents = app / "Contents"
+def macos(folder, qt_root):
+    # Qt's SBOMs name its frameworks under lib/ and its plugins under plugins/; the app keeps them in its Frameworks and
+    # PlugIns folders.
+    contents = "Kaepora.app/Contents"
     shipped = {}
-    for path in (contents / "Frameworks").iterdir():
+    for path in (folder / contents / "Frameworks").iterdir():
         if path.suffix != ".framework":
-            sys.exit(f"Contents/Frameworks/{path.name} is not one of Qt's frameworks")
+            sys.exit(f"{contents}/Frameworks/{path.name} is not one of Qt's frameworks")
         binary = f"{path.name}/Versions/A/{path.stem}"
-        shipped[f"lib/{binary}"] = f"../Frameworks/{binary}"
-    for path in (contents / "PlugIns").rglob("*.dylib"):
-        name = path.relative_to(contents / "PlugIns").as_posix()
-        shipped[f"plugins/{stem(name)}"] = f"../PlugIns/{name}"
-    resources = contents / "Resources"
+        shipped[f"lib/{binary}"] = f"{contents}/Frameworks/{binary}"
+    for path in (folder / contents / "PlugIns").rglob("*.dylib"):
+        name = path.relative_to(folder / contents / "PlugIns").as_posix()
+        shipped[f"plugins/{stem(name)}"] = f"{contents}/PlugIns/{name}"
     texts = set()
-    qt_lines, extracted = qt(resources, qt_root, texts, shipped, "licenses",
-                             "its frameworks are in ../Frameworks and its plugins in ../PlugIns")
-    sections = [qt_lines, built_in(resources, "licenses", "../MacOS/Kaepora")]
-    write(resources, "licenses", sections, texts, extracted, "THIRD_PARTY_NOTICES.txt")
+    qt_lines, extracted = qt(folder, qt_root, texts, shipped, "licenses",
+                             f"its frameworks and plugins are in {contents}")
+    sections = [qt_lines, built_in(folder, "licenses", f"{contents}/MacOS/Kaepora")]
+    write(folder, "licenses", sections, texts, extracted, "THIRD_PARTY_NOTICES.txt")
 
 
 def main():
