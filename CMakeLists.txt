@@ -459,7 +459,8 @@ if(Qt6Test_FOUND)
                      aCustomColorIsPickedWithQtsColorDialog aLockedEntryIsPassedOverByEachButton
                      advancedShowsSohsAdvancedEntries theColorsLineSaysWhatIsChosen colorChoicesAreRemembered
                      theLineShowsWhileTheSeedInUseLacksTheColorsShown theWindowOpensWhenTheGamesColorsCannotBeRead
-                     theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem)
+                     theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem
+                     aListedSeedOfTheSameNameThatIsAnotherGameMustBeDeleted)
     if(NOT WIN32)
         list(APPEND WINDOW_TESTS playStartsLichiiWithItsDebugServerOn)
     endif()
