@@ -1117,6 +1117,41 @@ static constexpr ModuleText doorOpen[] = {
 static constexpr EventText rauruCompletesTheDoor = { "Event/EventFlow/DoorOfTime.bfevfl.zs", "Event93", "ChallengeName",
                                                      "SageOfLight" };
 
+// An adult start. A new game's first scene is the Chamber of Sages, named once in each sequence module that names
+// Kokiri Forest's, and its first event Rauru's scene in place of Navi waking Link.
+static constexpr std::string_view firstScene =
+    "Work/Banc/GameBancParam/KokiriForest_Child.game__banc__GameBancParam.gyml";
+static constexpr std::string_view sageRoom = "Work/Banc/GameBancParam/SageRoom.game__banc__GameBancParam.gyml";
+static constexpr ModuleText adultFirstScene[] = {
+    { "Sequence/FormalSequence.root.ainb", firstScene, sageRoom },
+    { "Sequence/Title.module.ainb", firstScene, sageRoom },
+    { "Sequence/NormalTitle.module.ainb", firstScene, sageRoom },
+    { "Sequence/Opening.module.ainb", firstScene, sageRoom },
+    { "Sequence/Opening.module.ainb", "Opening_Introduction", "SageRoom_MeetRauru" },
+};
+// Rauru's scene goes on from its preload of the Temple of Time to the move there, past his two films. The second gives
+// his gift, which the start gives instead. The move starts the first pull's last scene, which then starts at standing
+// Link by the pedestal, past Sheik's two films, and writes what every first pull leaves.
+static const EventNext pastRaurusFilms = { "Event/EventFlow/DoorOfTime.bfevfl.zs", "Event142", "Event96" };
+static constexpr std::string_view sheiksFlow = "Event/EventFlow/AllSage.bfevfl.zs";
+static constexpr std::string_view pullsLastScene = "Market_Adult_AllSage_Start";
+static constexpr std::string_view byThePedestal = "Event2";
+// What the first pull and the films the start passes would have written: an adult, and the pull's two films played,
+// which the child's pedestal reads to start a later pull. The quest log opens with the owl's talk on the child's first
+// walk out of Kokiri Forest, and the child an adult start brings back may never play it: Malon's talk takes the owl's
+// place away. The Map tab draws the scene Link stands in only once that scene is visited. The Temple of Time stands in
+// the Market's, which only a walk in from Hyrule Field marks visited, and the owl's scene is the only thing that marks
+// Hyrule Field visited.
+static constexpr std::pair<std::string_view, bool> adultStartValues[] = {
+    { "Sequence_IsChildhood", false },
+    { "HavePlayedEvent.Dm_TimeTemple_0030", true },
+    { "HavePlayedEvent.Dm_TimeTemple_0040", true },
+    { "UI_IsFinishChallengeMenuOpenEvent", true },
+    { "IsVisitLocation.Market", true },
+    { "IsVisitLocation.HyruleField", true },
+};
+static constexpr std::string_view masterSword = "Weapon_Sword_Master";
+
 static const EventNext biggoronNexts[] = {
     // The hand-over's last line goes on to that write and his talk about the receipt, past the write of Complete.
     { std::string(biggoronFlow), "Event112", "Event21" },
@@ -1152,10 +1187,15 @@ static constexpr std::string_view bossKeyDungeons[] = {
     "ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle",
 };
 
-static nlohmann::ordered_json StartValues(const SeedSettings& settings) {
+static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adultStart) {
     nlohmann::ordered_json values = nlohmann::ordered_json::object();
     for (const char* flag : startFlags) {
         values[flag] = true;
+    }
+    if (adultStart) {
+        for (const auto& [name, value] : adultStartValues) {
+            values[name] = value;
+        }
     }
     if (settings.forest == Forest::Open) {
         // Mido no longer blocks the way to the Deku Tree, and the invisible wall beside him is gone.
@@ -1173,10 +1213,12 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings) {
         values["IsVisitLocation.KokiriForest"] = true;
         values["HavePlayedEvent.Dm_Kokiri_0050"] = true;
     }
-    if (settings.skips.contains(Skip::SariasGreeting)) {
+    if (adultStart || settings.skips.contains(Skip::SariasGreeting)) {
         // With Saria's run-up played, the house has the plain door from the first frame, so the forest's first scene
         // and the run-up after it never play. With her talk played, her stop at the ladder and the talk's entry in her
-        // schedule are gone. The first scene's banner is the only thing that marks the forest visited.
+        // schedule are gone. The first scene's banner is the only thing that marks the forest visited, which the world
+        // map waits for. An adult start has no greeting: the child it brings back never walks out of the house, and
+        // Saria does not wait by it for him.
         for (const char* played : { "Dm_Kokiri_0045", "Dm_Kokiri_0050", "Dm_Kokiri_0060" }) {
             values[std::format("HavePlayedEvent.{}", played)] = true;
         }
@@ -1284,7 +1326,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                                   const std::vector<RemakeSkulltula>& skulltulas,
                                   const std::vector<RemakeSongPlace>& songs, const SeedSettings& settings,
                                   const std::map<RandomizerCheck, std::string>& items,
-                                  const std::vector<StoneHint>& hints, const std::vector<MessageText>& messages) {
+                                  const std::vector<StoneHint>& hints, const std::vector<MessageText>& messages,
+                                  const std::optional<AdultStart>& adultStart) {
     nlohmann::ordered_json plan = { { "seed", seed }, { "chests", nlohmann::ordered_json::array() } };
     for (const RemakeChest& chest : chests) {
         if (!chest.shuffled) {
@@ -1399,13 +1442,22 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         addNext(colossusArrivalKeepsTheStep);
     }
     plan["module_texts"] = nlohmann::ordered_json::array();
-    if (doorOpened) {
-        for (const auto& [file, from, to] : doorOpen) {
+    const auto addModuleTexts = [&](std::span<const ModuleText> texts) {
+        for (const auto& [file, from, to] : texts) {
             plan["module_texts"].push_back({ { "file", file }, { "from", from }, { "to", to } });
         }
+    };
+    if (doorOpened) {
+        addModuleTexts(doorOpen);
     }
     plan["event_entries"] = nlohmann::ordered_json::array();
-    plan["start_values"] = StartValues(settings);
+    if (adultStart) {
+        addModuleTexts(adultFirstScene);
+        addNext(pastRaurusFilms);
+        plan["event_entries"].push_back(
+            { { "flow", sheiksFlow }, { "entry", pullsLastScene }, { "event", byThePedestal } });
+    }
+    plan["start_values"] = StartValues(settings, adultStart.has_value());
     if (biggoron) {
         for (const EventNext& next : biggoronNexts) {
             addNext(next);
@@ -1486,7 +1538,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                                              { "flag", joined },
                                              { "talk", daruniaJrAfterTempleTalk } });
     }
-    plan["opening_skipped"] = settings.skips.contains(Skip::OpeningMovie);
+    plan["opening_skipped"] = adultStart || settings.skips.contains(Skip::OpeningMovie);
     plan["cutscenes_skipped"] = settings.skips.contains(Skip::SkippableScenes);
     plan["skulltulas"] = nlohmann::ordered_json::array();
     for (const RemakeSkulltula& skulltula : skulltulas) {
@@ -1533,6 +1585,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         for (const StartStep& step : StepsTo(started)) {
             plan["start_items"].push_back(step.actor);
         }
+    }
+    if (adultStart) {
+        plan["start_items"].push_back(masterSword);
+        plan["start_items"].push_back(adultStart->raurusGift);
     }
     return plan;
 }

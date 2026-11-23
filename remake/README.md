@@ -1343,6 +1343,39 @@ A mod also rests on a step in these places, where no write changes:
   forward (read).
 - With "Opening movie" under "Skip", `HavePlayedEvent.Dm_Kokiri_0030` starts true. It is the flag that forces
   `Meet_DekuTree` to Ready, Navi waking Link.
+- With "Age" at "Adult", or at "Random" when the seed draws an adult, a new game starts by the Master Sword's pedestal
+  through the first pull's own last scenes, with the opening movie skipped. The four sequence modules that name Kokiri
+  Forest as the first scene, `Sequence/FormalSequence.root`, `Title.module`, `NormalTitle.module` and `Opening.module`,
+  name the Chamber of Sages, and `Opening.module` starts `SageRoom_MeetRauru` in place of `Opening_Introduction`.
+  Rauru's entry goes on from `Event142`, its preload of the temple, to `Event96`, the move there, past his films
+  `Dm_SageRoom_0000` and `Dm_SageRoom_0005`. The move starts `AllSage` `Market_Adult_AllSage_Start`, whose entry starts
+  at `Event2`, past Sheik's films `Dm_TimeTemple_0050` and `Dm_TimeTemple_0055`. From there it stands Link by the
+  pedestal and writes `AllSage` Step01, `SageOfForest` Step01 and `SageOfLight` Complete, as every first pull does.
+  `Sequence_IsChildhood` starts false, and the pull's films `HavePlayedEvent.Dm_TimeTemple_0030` and `_0040` start
+  played. The start gives the Master Sword, and what Rauru's place holds in place of `Dm_SageRoom_0005` `Event48`.
+  `DoorOfTime` stays at NotReady, so Impa, the escape, the moat's Ocarina of Time and the Song of Time still wait for
+  the child. Sheik's second film sets `HrlField_HasEnteredFirstTime_Adult` (read in its flow), and while that value is
+  true the program stops the world's time at 20:00 (read in the program). Passed, it stays false, and the time runs
+  from the first frame. Seen in the game: a new game passed
+  quickly through Rauru's and Sheik's scenes to the pedestal, as an adult with the Master Sword and the Light Medallion.
+  "Return" made him a child there, who walked out to the Market and whose next pull played only the short change of age.
+  With the two values every seed starts, the time ran from night into day. That child's Map tab said "Unavailable right
+  now" (seen): the forest's name banner, in the scene that plays as Link first walks out of his house, is the only
+  writer of `IsVisitLocation.KokiriForest`, and the forest's banner area and the close of its first guide wait for
+  Saria's run-up after it (read). So an adult start starts `IsVisitLocation.KokiriForest` true, with Saria's greeting
+  played (`HavePlayedEvent.Dm_Kokiri_0045`, `_0050` and `_0060`) whatever "Saria's greeting" says: with her run-up
+  alone played, she was not by the house for the returned child, and her talk never came (seen).
+  The owl's talk on the child's first walk out of Kokiri Forest, `Goto_HyruleCastle_Kaepora_00`, is the scene that
+  opens the quest log: it sets `UI_IsFinishChallengeMenuOpenEvent`, gives `Pouch_Amiibo` and writes `Goto_HyruleCastle`
+  Step02 (read). The field module asks for it only while the owl's talk is unplayed, and takes its area away once
+  `Goto_HyruleCastle` is past Step01. So a returned child who talks to Malon first never meets the owl, and his quest log
+  and the adult's stayed empty (seen). An adult start starts `UI_IsFinishChallengeMenuOpenEvent` true. The Map tab draws
+  the scene Link stands in only once `IsVisitLocation.<scene>` is true (read in the program). The adult by the pedestal
+  stands in the Market's scene, whose visit only a walk in from Hyrule Field writes, and the owl's scene, with the
+  field's name banner, is the only writer of `IsVisitLocation.HyruleField`: after three walks through the field it
+  stayed false (seen). So an adult start starts `IsVisitLocation.Market` and `IsVisitLocation.HyruleField` true. Seen
+  in the game by an agent with both values: the quest log open with its quests and the Map tab drawing Hyrule Castle
+  Town by the pedestal.
 - In every seed `HyruleField_ArriveEntrance` and `HavePlayedEvent.Dm_HrlField_0020` start true. The program holds the
   world's time until the first is true, which only the owl's scene on the child's first walk into Hyrule Field sets, and
   stops the afternoon at 15:00 until the second, the played flag of Impa's send-off film, is true (read; the stop at

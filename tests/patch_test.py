@@ -20,7 +20,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|biggoron-place|mido-hint-every-talk|darunias-dance| \
-           darunias-son|dampes-race|time-runs-from-the-start <kaepora-patch> <game.nup> <kaepora-seedgen>
+           darunias-son|dampes-race|time-runs-from-the-start|an-adult-start-opens-the-quest-log <kaepora-patch> \
+           <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
@@ -2661,6 +2662,21 @@ def time_runs_from_the_start(patch, game, seedgen):
             assert started["DefaultValue"] == (BOOL, 1), (seed, name, started)
 
 
+def an_adult_start_opens_the_quest_log(patch, game, seedgen):
+    """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and a child
+    an adult start brings back may never play it: Malon's talk takes his place away. So an adult start's new game has
+    the log open. Its Map tab draws the scene Link stands in once that scene is visited. The Temple of Time stands in the
+    Market's, which only a later walk in from the field marks visited, and only the owl's scene marks Hyrule Field
+    visited. A child start has none of them."""
+    for age, value in (("Adult", 1), ("Child", 0)):
+        mod = patched(patch, game, generated_plan(seedgen, "1", {"Door of Time": "Open", "Kokiri Forest": "Open",
+                                                                  "Age": age}))
+        data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
+        for name in ("UI_IsFinishChallengeMenuOpenEvent", "IsVisitLocation.Market", "IsVisitLocation.HyruleField"):
+            started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
+            assert started["DefaultValue"] == (BOOL, value), (age, name, started)
+
+
 def assert_pickup_copy(game, mod, item, copy):
     ours = game.pack(mod[f"Pack/Actor/{copy}.pack.zs"])
     theirs = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
@@ -3952,6 +3968,7 @@ def main():
         "dampes-race": dampes_race,
         "gatekeeper": gatekeeper,
         "time-runs-from-the-start": time_runs_from_the_start,
+        "an-adult-start-opens-the-quest-log": an_adult_start_opens_the_quest_log,
         "sarias-greeting": sarias_greeting,
         "new-area-scenes": new_area_scenes,
         "tutorial-messages": tutorial_messages,

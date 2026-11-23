@@ -126,6 +126,11 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     if (settings.trials == Trials::None) {
         changed << "no trials";
     }
+    if (settings.age == Age::Adult) {
+        changed << "starts as an adult";
+    } else if (settings.age == Age::Random) {
+        changed << "random age";
+    }
     for (const Skip skip : std::views::keys(SkipChoices)) {
         if (!settings.skips.contains(skip)) {
             QString name = SkipName(skip);
@@ -241,6 +246,7 @@ QString Details(const SeedSettings& settings, LoggedGifts gifts) {
                         Line(DoorOfTimeSetting, QString::fromUtf8(Words(DoorOfTimeChoices, settings.doorOfTime))),
                         Line(BridgeSetting, QString::fromUtf8(Words(BridgeChoices, settings.bridge))),
                         Line(TrialsSetting, QString::fromUtf8(Words(TrialsChoices, settings.trials))),
+                        Line(AgeSetting, QString::fromUtf8(Words(AgeChoices, settings.age))),
                         Line(SkipSetting, Skipped(settings)),
                         Line(StartWithSetting, StartWith(settings)),
                         Line(ShopsSetting, QString::fromUtf8(ShopsWords(settings.shops))) };
@@ -634,14 +640,17 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         ChooseInList<StartStep>(dialog, StartWithSetting, "Items", StartSteps, &StartStep::item, "None", *startWith,
                                 showStartWith);
     });
+    QComboBox* age = Choice(AgeChoices);
     const QList<Paragraph> skipped = Explained(
         SkipChoices,
-        { { Skip::OpeningMovie, "the narrated movie and Navi waking Link. A new game starts in Link's house." },
+        { { Skip::OpeningMovie, "the narrated movie and Navi waking Link. A new game starts in Link's house. An adult "
+                                "start has no opening, so this box stays checked for one." },
           { Skip::SkippableScenes, "every scene the game lets you skip ends the moment it starts." },
           { Skip::NewAreaScenes, "the camera's first look over a place." },
           { Skip::TutorialMessages,
             "the lessons the game stops you for, such as targeting and the shield at the Kokiri Shop." },
-          { Skip::SariasGreeting, "Saria's welcome outside Link's house." } });
+          { Skip::SariasGreeting, "Saria's welcome outside Link's house. An adult start has no greeting from Saria, so "
+                                  "this box stays checked for one." } });
     std::vector<std::pair<Skip, QCheckBox*>> skips;
     auto* skipList = new QVBoxLayout;
     for (const Skip skip : std::views::keys(SkipChoices)) {
@@ -650,7 +659,17 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         skips.back().second->setToolTip(Tip({ { .text = explained.choice + ": " + explained.text } }));
         skipList->addWidget(skips.back().second);
     }
+    QCheckBox* openingMovie = skips.front().second;
+    QCheckBox* sariasGreeting = skips.back().second;
     auto* startForm = new QFormLayout;
+    AddRow(startForm, AgeSetting, age,
+           Explained(AgeChoices,
+                     { { Age::Child, "a new game starts in Link's house, as in the game." },
+                       { Age::Adult, "a new game starts at the Master Sword's pedestal in the Temple of Time, with the "
+                                     "Master Sword and what the Sage of Light gives. Put the sword back to become a "
+                                     "child." },
+                       { Age::Random, "the seed picks a child or an adult, and the spoiler log says which." } })
+               << Paragraph{ .text = "An adult start needs the Door of Time open and Kokiri Forest not Closed." });
     startForm->addRow(QString::fromUtf8(SkipSetting), skipList);
     startForm->labelForField(skipList)->setToolTip(
         Tip({ { .text = "Parts of the game a seed leaves out. Uncheck a box to keep that part." } }));
@@ -706,6 +725,29 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QObject::connect(shops, &QComboBox::currentIndexChanged, dialog, showPrices);
     QObject::connect(shopPrices, &QComboBox::currentIndexChanged, dialog, showPrices);
 
+    // A child starts unless the door and the forest let an adult start, and an adult start has no opening and no
+    // greeting from Saria. A greyed choice shows what the seed takes, and its tooltip says why.
+    const auto showStart = [=] {
+        SeedSettings shown;
+        shown.doorOfTime = Selected<DoorOfTime>(doorOfTime);
+        shown.forest = Selected<Forest>(forest);
+        const bool child = !AnAdultCanStart(shown);
+        if (child) {
+            Select(age, Age::Child);
+        }
+        age->setEnabled(!child);
+        const bool adult = Selected<Age>(age) == Age::Adult;
+        for (QCheckBox* box : { openingMovie, sariasGreeting }) {
+            if (adult) {
+                box->setChecked(true);
+            }
+            box->setEnabled(!adult);
+        }
+    };
+    for (QComboBox* box : { doorOfTime, forest, age }) {
+        QObject::connect(box, &QComboBox::currentIndexChanged, dialog, showStart);
+    }
+
     const auto show = [=](const SeedSettings& shown) {
         for (const auto& [dungeon, box] : dungeons) {
             box->setChecked(shown.shuffledDungeons.contains(dungeon));
@@ -716,6 +758,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         Select(doorOfTime, shown.doorOfTime);
         Select(bridge, shown.bridge);
         Select(trials, shown.trials);
+        Select(age, shown.age);
         for (const auto& [skip, box] : skips) {
             box->setChecked(shown.skips.contains(skip));
         }
@@ -738,6 +781,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         Select(lens, shown.lens);
         Select(gossipStones, shown.gossipStones);
         Select(hintsFromCharacters, shown.hintsFromCharacters);
+        showStart();
     };
     show(settings);
 
@@ -757,6 +801,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         shown.doorOfTime = Selected<DoorOfTime>(doorOfTime);
         shown.bridge = Selected<Bridge>(bridge);
         shown.trials = Selected<Trials>(trials);
+        shown.age = Selected<Age>(age);
         shown.skips.clear();
         for (const auto& [skip, box] : skips) {
             if (box->isChecked()) {
