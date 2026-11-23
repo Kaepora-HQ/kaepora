@@ -262,6 +262,10 @@ SON_EXPRESSIONS = [{"name": f"Kaepora_{flag.removesuffix('_Exp')}_AND_DoorOpen_E
                     "all_of": [flag, "SageOfFire_Step02_DoorOpen"]}
                    for flag in ("SageOfFire_IsCompleted_Exp", "SageOfFire_FromCrater", "SageOfFire_FromCrater_FarJr",
                                 "SageOfFire_FromDeathMt", "SageOfFire_FromDeathMt2")]
+# With the rescue's place shuffled, the gatekeeper's question whether the quest is past the desert asks her talked flag
+# instead, through an expression of the plan's own.
+GATEKEEPER_EXPRESSION = {"name": "Kaepora_HaveTalked_Special_Npc_Gerudo_006_Talk_Event8_Exp",
+                         "all_of": ["HaveTalked_Special.Npc_Gerudo_006_Talk_Event8"]}
 # King Zora's ice in the domain an adult sees once the Water quest is complete stands there until his thaw has played,
 # in every seed.
 # The area at the top of the vine climb, which stands only for a Link whose save says he got the Weird Egg while Malon's
@@ -278,12 +282,17 @@ RIVER_WALLS = [{"file": "Banc/ZoraRiver/ZoraRiver_Adult_Static.bcett.byml.zs", "
                for hash in ("7850395794748438732", "13781426553798151043", "7982339630050931435",
                             "14077907143773739344", "9371429508151251838", "11266001672277786960",
                             "4565321854739336115")]
-# The Desert Colossus's way into the Wasteland and the Spirit Temple's front entrance, in both ages' files, stand only
-# once the Spirit quest is past Step02 in every seed that shuffles the songs.
-COLOSSUS_GATES = [{"file": f"Banc/DesertColossus/DesertColossus_{age}_Static.bcett.byml.zs", "hash": hash,
-                   "flag": "SageOfSpirit_IsAfter_Step02_Exp"}
-                  for age, hash in (("Adult", "12141577802165947392"), ("Adult", "13187812046230253833"),
-                                    ("Child", "18409754566529742762"), ("Child", "15448624735210695325"))]
+# In every seed that shuffles the songs, the Desert Colossus's way into the Wasteland stands only once the fortress's
+# gate is open, and the Spirit Temple's front entrance only once the carpenters are free, in both ages' files.
+COLOSSUS_GATES = [{"file": f"Banc/DesertColossus/DesertColossus_{age}_Static.bcett.byml.zs", "hash": hash, "flag": flag}
+                  for age, hash, flag in (("Adult", "12141577802165947392", "Gerudo_phantomdesert_gate"),
+                                          ("Adult", "13187812046230253833", "SageOfSpirit_IsAfter_Step01_Exp"),
+                                          ("Child", "18409754566529742762", "Gerudo_phantomdesert_gate"),
+                                          ("Child", "15448624735210695325", "SageOfSpirit_IsAfter_Step01_Exp"))]
+# With the temple open before the desert, the gatekeeper's first talk writes no Step02 and the first walk into the
+# Colossus from the Wasteland no Step04, in every seed that shuffles the songs.
+SPIRIT_STEPS_KEPT = [{"flow": "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs", "event": "Event6", "next": "Event59"},
+                     {"flow": "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs", "event": "Event82", "next": None}]
 # The windmill man starts his lesson while it has not played, and the Bolero's scene marks itself played, not the
 # Bolero known, in every seed that shuffles the songs.
 SONG_FIXES = [
@@ -651,8 +660,8 @@ class SeedgenTest(unittest.TestCase):
 
     def test_a_route_buys_what_fills_a_bottle_after_a_bottle(self):
         # A shop sells goods that fill a bottle only to a Link with an empty bottle. With the Door of Time open, seed
-        # 107's route buys Blue Fire in the Kakariko Potion Shop in a sphere after its first bottle.
-        log, _ = self.generate("107", {"Door of Time": "Open"})
+        # 16's route buys Blue Fire in the Kakariko Potion Shop in a sphere after its first bottle.
+        log, _ = self.generate("16", {"Door of Time": "Open"})
         sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
         steps = playthrough_steps(log)
         self.assertEqual(spoiler_item(steps["Kak Potion Shop Item 2"]), "Buy Blue Fire")
@@ -1381,8 +1390,9 @@ class SeedgenTest(unittest.TestCase):
         # SoH's pool with adult trade off holds the Claim Check and Biggoron's sword and no Pocket Egg, and Biggoron's
         # place asks for the receipt, so no route takes a step of the chain. With his place shuffled, the plan has him
         # give once without completing the trade quest and starts the record his wait counts from.
-        # Mido's hint sends an event of his own flow on, so these seeds leave his hint out.
-        on_route = 0
+        # Mido's hint sends an event of his own flow on, so these seeds leave his hint out. Seed 2042's route takes the
+        # Claim Check's place.
+        on_route = []
         for seed in map(str, range(2040, 2060)):
             spoiler, plan = self.generate(seed, {"Gifts": ["Biggoron Quest"], **NO_CHARACTER_HINTS})
             placed = list(placed_remake_items(spoiler, plan).values())
@@ -1390,18 +1400,19 @@ class SeedgenTest(unittest.TestCase):
             self.assertNotIn("Item_PocketEgg", placed)
             steps = playthrough_steps(spoiler)
             self.assertFalse([step for step in steps if "Trade" in step and step != "DMT Trade Claim Check"], seed)
-            on_route += "DMT Trade Claim Check" in steps
+            if "DMT Trade Claim Check" in steps:
+                on_route.append(seed)
             # His own expression reads his claim.
             own = [entry for entry in plan["expressions"] if entry["all_of"][0] in plan["claims"]]
             self.assertTrue([entry for entry in plan["event_nexts"] if entry not in DAMPES_RACE_NEXTS] and own, seed)
             self.assertEqual(plan["start_values"]["GetSwordBigGoron_ElapsedTime"], 1)
             self.assertEqual(self.route_out_of_reach(spoiler), [])
-        self.assertTrue(on_route)
+        self.assertIn("2042", on_route)
         _, plan = self.generate("2000", {"Gifts": [group for group in GIFT_GROUPS if group != "Biggoron Quest"],
                                          **NO_CHARACTER_HINTS})
-        _, no_gifts = self.generate("2000", {"Gifts": [], **NO_CHARACTER_HINTS})
-        self.assertEqual((plan["event_nexts"], plan["expressions"]),
-                         (no_gifts["event_nexts"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS]))
+        _, story = self.generate("2000", {"Gifts": ["Story gifts"], **NO_CHARACTER_HINTS})
+        self.assertEqual((plan["event_nexts"], plan["expressions"]), (story["event_nexts"], [
+            DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, GATEKEEPER_EXPRESSION]))
         self.assertNotIn("GetSwordBigGoron_ElapsedTime", plan["start_values"])
 
     def test_with_malons_place_shuffled_the_vine_hatch_asks_for_the_weird_egg(self):
@@ -1561,9 +1572,9 @@ class SeedgenTest(unittest.TestCase):
 
     def test_hints_name_the_fairy_outside_ganons_castle_at_ganondorfs_castle(self):
         # Her mark stands in the scene the game names Ganondorf's Castle, where the stones place that scene's skulltula,
-        # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 30's route takes the Mirror Shield
-        # from her, and seed 96's the Fairy Bow, and a stone of each says Ganondorf's Castle is on the way.
-        for seed, item in (("30", "Mirror Shield"), ("96", "Progressive Bow")):
+        # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 117's route takes the Megaton
+        # Hammer from her, and seed 153's the Hookshot, and a stone of each says Ganondorf's Castle is on the way.
+        for seed, item in (("117", "Megaton Hammer"), ("153", "Progressive Hookshot")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gifts": ["Great Fairies"]})
             self.assertEqual(playthrough_steps(spoiler).get("OGC Great Fairy Reward"), item, seed)
             self.assertIn("They say that Ganondorf's Castle is on the way of the hero.", spoiler["hints"].values())
@@ -1713,6 +1724,7 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(plan["event_numbers"], numbers)
         self.assertEqual(len(numbers), 26)
         self.assertEqual(plan["presences"], [KING_ZORA_ICE] + RIVER_WALLS + COLOSSUS_GATES)
+        self.assertEqual([entry for entry in plan["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
 
     def test_a_route_that_learns_songs_at_other_places_is_in_reach_in_its_sphere(self):
         # Seed 22's route learns songs at places that teach others in the game.
@@ -1852,8 +1864,8 @@ class SeedgenTest(unittest.TestCase):
             self.assert_hints_are_true(seed, EVERY_SETTING_CHANGED)
 
     def test_a_place_called_foolish_holds_nothing_the_seed_needs(self):
-        # Seed 51's route takes nothing in Kokiri Forest but the Deku Shield on the Kokiri Shop's kept shelf.
-        spoiler, _ = self.assert_hints_are_true("51", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
+        # Seed 42's route takes nothing in Kokiri Forest but the Deku Shield on the Kokiri Shop's kept shelf.
+        spoiler, _ = self.assert_hints_are_true("42", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
                                                 | LOOSE_SHUFFLED | REWARDS_SHUFFLED)
         self.assertEqual([step for step in playthrough_steps(spoiler) if step.startswith("KF ")], ["KF Shop Item 1"])
 
@@ -2133,15 +2145,14 @@ class SeedgenTest(unittest.TestCase):
                                              entry)
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # Seed 483's route takes the Goron Bracelet from the Hyrule Field tree skulltula that SoH calls LLR GS Back
-        # Wall, and a hint says Hyrule Field is on the way of the hero. Seed 761's route takes the Goron Tunic from HC
-        # OGC GS, in the scene the game calls Ganondorf's Castle, and a hint says the Goron Tunic is at Ganondorf's
+        # Seed 42's route takes the Hover Boots from the Hyrule Field tree skulltula that SoH calls LLR GS Back Wall,
+        # and a hint says Hyrule Field is on the way of the hero. Seed 397's route takes the Hover Boots from HC OGC
+        # GS, in the scene the game calls Ganondorf's Castle, and a hint says the Hover Boots are at Ganondorf's
         # Castle.
         for seed, skulltula, item, hint in (
-                ("483", "LLR GS Back Wall", "Goron's Bracelet",
-                 "They say that Hyrule Field is on the way of the hero."),
-                ("761", "HC OGC GS", "Goron Tunic",
-                 "They say that a Goron Tunic can be found at Ganondorf's Castle.")):
+                ("42", "LLR GS Back Wall", "Hover Boots", "They say that Hyrule Field is on the way of the hero."),
+                ("397", "HC OGC GS", "Hover Boots",
+                 "They say that the Hover Boots can be found at Ganondorf's Castle.")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gold Skulltulas": "In the overworld"})
             self.assertEqual(playthrough_steps(spoiler).get(skulltula), item, seed)
             self.assertIn(hint, spoiler["hints"].values())
