@@ -162,6 +162,10 @@ int main() {
                 std::printf("failed: %s reads back other content\n", file.name.c_str());
                 ++failures;
             }
+            if (game.ReadStart(file.name, 16) != file.content.substr(0, 16)) {
+                std::printf("failed: %s's start reads back other content\n", file.name.c_str());
+                ++failures;
+            }
         }
     } catch (const std::exception& e) {
         std::printf("failed: %s\n", e.what());

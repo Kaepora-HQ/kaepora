@@ -4,7 +4,9 @@
 #include "compression.h"
 #include "sarc.h"
 
+#include <algorithm>
 #include <format>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string_view>
@@ -141,13 +143,17 @@ GameFile::GameFile(const std::filesystem::path& path) : nup(path, std::ios::bina
 }
 
 std::string GameFile::Read(const std::string& path) {
+    return ReadStart(path, std::numeric_limits<uint64_t>::max());
+}
+
+std::string GameFile::ReadStart(const std::string& path, uint64_t limit) {
     const auto file = files.find(path);
     if (file == files.end()) {
         throw std::runtime_error("the game has no such file");
     }
     const File& record = file->second;
     if (record.codec == RawCodec) {
-        return ReadBytes(record.offset, record.size);
+        return ReadBytes(record.offset, std::min(record.size, limit));
     }
     if (record.codec != ZstdCodec) {
         throw std::runtime_error("the container stores this file in a way this reader does not know");
@@ -156,6 +162,7 @@ std::string GameFile::Read(const std::string& path) {
     if (!content) {
         throw std::runtime_error("the container's copy of this file is damaged");
     }
+    content->resize(std::min(record.size, limit));
     return std::move(*content);
 }
 
