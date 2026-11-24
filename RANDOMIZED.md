@@ -114,7 +114,7 @@ Four settings open the world sooner. They cover the way out of Kokiri Forest, th
 
 - **Kokiri Forest.** **Closed** is the game as you know it. **Closed Deku** opens the way out of the forest from the start, and Mido still wants a sword and a shield before he lets you through to the Deku Tree. **Open** opens both. With any of the three, a seed may never send you into the Deku Tree: Zelda's scene at the moat waits for King Dodongo and Barinade, not for Queen Gohma, and so does a **Closed** Door of Time. In a **Closed** forest such a seed takes you out through the Lost Woods.
 - **Door of Time.** **Closed** is the game as you know it: the door opens when you play the Song of Time at the altar, once Zelda has met you at the castle's moat. **Open** has the door standing open from the start, so you can pull the Master Sword and grow up at any time. Zelda, Impa, her scene at the moat and the Song of Time still wait for you as a child, and you can put the sword back to be a child again. If you beat King Dodongo as an adult first, Darunia thanks you with adult Link drawn at a child's size.
-- **Rainbow Bridge.** **After the Light Arrows** is the game's own rule. **Always open** has the bridge standing from the start.
+- **Rainbow Bridge.** **Vanilla** is the game's own rule: the bridge appears once Zelda has met you in the Temple of Time as an adult, which she does after you beat Bongo Bongo and Twinrova. The medallions and the Light Arrows do not count. **Always open** has the bridge standing from the start.
 - **Ganon's trials.** **All six** leaves the barrier around Ganon's Tower to you. **None** takes it away.
 
 ## What a seed skips

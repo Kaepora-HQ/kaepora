@@ -86,9 +86,9 @@ inline constexpr std::pair<DoorOfTime, std::string_view> DoorOfTimeChoices[] = {
     { DoorOfTime::Open, "Open" },
 };
 
-enum class Bridge { AfterTheLightArrows, AlwaysOpen };
+enum class Bridge { Vanilla, AlwaysOpen };
 inline constexpr std::pair<Bridge, std::string_view> BridgeChoices[] = {
-    { Bridge::AfterTheLightArrows, "After the Light Arrows" },
+    { Bridge::Vanilla, "Vanilla" },
     { Bridge::AlwaysOpen, "Always open" },
 };
 
@@ -339,7 +339,7 @@ struct SeedSettings {
     DungeonItems mapsAndCompasses = DungeonItems::AnywhereInTheirDungeon;
     Forest forest = Forest::Closed;
     DoorOfTime doorOfTime = DoorOfTime::Closed;
-    Bridge bridge = Bridge::AfterTheLightArrows;
+    Bridge bridge = Bridge::Vanilla;
     Trials trials = Trials::AllSix;
     std::set<Skip> skips{ std::views::keys(SkipChoices).begin(), std::views::keys(SkipChoices).end() };
     std::set<StartStep> startWith;      // at most one step of each item

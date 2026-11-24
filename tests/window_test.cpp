@@ -691,7 +691,7 @@ private slots:
                                 "Maps and compasses: Anywhere in their dungeon\n"
                                 "Kokiri Forest: Closed\n"
                                 "Door of Time: Closed\n"
-                                "Rainbow Bridge: After the Light Arrows\n"
+                                "Rainbow Bridge: Vanilla\n"
                                 "Ganon's trials: All six\n"
                                 "Skip: Opening movie, Player skippable scenes, New area scenes, Tutorial messages and "
                                 "Saria's greeting\n"
@@ -813,7 +813,7 @@ private slots:
         }
         QCOMPARE(choice("Kokiri Forest")->currentText(), QString("Closed"));
         QCOMPARE(choice("Door of Time")->currentText(), QString("Closed"));
-        QCOMPARE(choice("Rainbow Bridge")->currentText(), QString("After the Light Arrows"));
+        QCOMPARE(choice("Rainbow Bridge")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Ganon's trials")->currentText(), QString("All six"));
         QCOMPARE(choice("Shop goods")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("Vanilla"));
@@ -1321,8 +1321,9 @@ private slots:
                                          "shuffled, songs not shuffled, loose items not shuffled, dungeon rewards "
                                          "not shuffled, no hints from characters" });
         const QStringList details = entry("OWL")->toolTip(1).split('\n');
-        for (const QString line : { "Gifts: Vanilla", "Songs: Vanilla", "Loose items: Vanilla",
-                                    "Dungeon rewards: Vanilla", "Hints from characters: Vanilla" }) {
+        for (const QString line :
+             { "Rainbow Bridge: Vanilla", "Gifts: Vanilla", "Songs: Vanilla", "Loose items: Vanilla",
+               "Dungeon rewards: Vanilla", "Hints from characters: Vanilla" }) {
             QVERIFY2(details.contains(line), qPrintable(line));
         }
         QVERIFY(shows("Default settings"));

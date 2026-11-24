@@ -45,7 +45,7 @@ SKIPS = ["Opening movie", "Player skippable scenes", "New area scenes", "Tutoria
 DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small and boss keys": "Anywhere in their dungeon",
                     "Maps and compasses": "Anywhere in their dungeon", "Kokiri Forest": "Closed",
                     "Door of Time": "Closed",
-                    "Rainbow Bridge": "After the Light Arrows", "Ganon's trials": "All six", "Skip": SKIPS,
+                    "Rainbow Bridge": "Vanilla", "Ganon's trials": "All six", "Skip": SKIPS,
                     "Start with": [],
                     "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla",
                     "Gifts": ["Minigames", "Characters", "House of Skulltula", "Great Fairies", "Story gifts",

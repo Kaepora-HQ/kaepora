@@ -106,6 +106,9 @@ static void RefuseUnless(bool applies, std::string_view setting, std::string_vie
 
 static constexpr std::pair<bool, std::string_view> ReleasedSkipChoices[] = { { true, "Skipped" }, { false, "Played" } };
 
+// The words the settings of released seeds have for the Vanilla bridge.
+static constexpr std::string_view ReleasedVanillaBridge = "After the Light Arrows";
+
 // The shop settings as read, by name. Only the prices in effect are kept: none while no slot is shuffled, a price only
 // with one price and a range only between two prices. A left-out price takes its default.
 static std::optional<ShuffledShops> ParseShops(const std::map<std::string_view, nlohmann::json>& read) {
@@ -233,7 +236,8 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
         } else if (setting == DoorOfTimeSetting) {
             settings.doorOfTime = Parse(DoorOfTimeChoices, setting, value);
         } else if (setting == BridgeSetting) {
-            settings.bridge = Parse(BridgeChoices, setting, value);
+            settings.bridge =
+                value == nlohmann::json(ReleasedVanillaBridge) ? Bridge::Vanilla : Parse(BridgeChoices, setting, value);
         } else if (setting == TrialsSetting) {
             settings.trials = Parse(TrialsChoices, setting, value);
         } else if (setting == SkipSetting) {
