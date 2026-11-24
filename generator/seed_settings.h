@@ -249,6 +249,7 @@ struct GiftGroup {
     std::string_view row;
     std::string_view choice; // the words of a choice among several; empty for a row of one
     std::string_view name;   // in the settings and the spoiler log
+    std::string_view about;  // what the group shuffles, as the settings window explains it
 
     auto operator<=>(const GiftGroup&) const = default;
 };
@@ -258,17 +259,28 @@ struct GiftGroup {
 inline constexpr std::string_view BiggoronQuest = "Biggoron Quest";
 
 inline constexpr GiftGroup GiftGroups[] = {
-    { "Minigames", "", "Minigames" },
-    { "Characters", "", "Characters" },
-    { "House of Skulltula", "", "House of Skulltula" },
-    { "100 Gold Skulltulas", "", "100 Gold Skulltulas" },
-    { "Great Fairies", "", "Great Fairies" },
-    { "Story gifts", "", "Story gifts" },
-    { "Malon's Egg", "", "Malon's Egg" },
-    { "Zelda's Letter", "", "Zelda's Letter" },
-    { "Ocarinas", "", "Ocarinas" },
-    { BiggoronQuest, "", BiggoronQuest },
-    { "Deku Scrubs", "One Time Rewards", "Deku Scrubs (One Time Rewards)" },
+    { "Minigames", "", "Minigames",
+      "the fishing pond, the diving game, horseback archery, Bombchu Bowling, the frogs, the ocarina game in the Lost "
+      "Woods, both shooting galleries, the Lost Woods target, the rolling Goron, Talon's and Anju's cuccos, and "
+      "Dampé's digging tour." },
+    { "Characters", "", "Characters",
+      "the Skull Kid, the man on the roof, the lost dog's owner, the Big Poe buyer, and the lake laboratory's dive." },
+    { "House of Skulltula", "", "House of Skulltula", "the five rewards for Gold Skulltula tokens." },
+    { "100 Gold Skulltulas", "", "100 Gold Skulltulas",
+      "the House of Skulltula's last reward, for all 100 tokens. A seed may then need every token." },
+    { "Great Fairies", "", "Great Fairies", "the gifts of the six Great Fairies." },
+    { "Story gifts", "", "Story gifts",
+      "the carpenters' rescue, Darunia's dance, his son's thanks, King Zora's thanks, and Zelda's scene in the Temple "
+      "of Time." },
+    { "Malon's Egg", "", "Malon's Egg", "what Malon hands you at the castle. Her egg joins the shuffle." },
+    { "Zelda's Letter", "", "Zelda's Letter",
+      "what Zelda hands you in the castle courtyard. Her letter joins the shuffle." },
+    { "Ocarinas", "", "Ocarinas",
+      "Saria's gift on the bridge and what Zelda leaves you in the castle's moat. Both ocarinas join the shuffle." },
+    { BiggoronQuest, "", BiggoronQuest,
+      "what adult Anju and Biggoron hand you. The trade that starts with the Pocket Egg never begins." },
+    { "Deku Scrubs", "One Time Rewards", "Deku Scrubs (One Time Rewards)",
+      "the Deku theater's two prizes, and the four Deku Scrubs that sell a bigger bag or a Piece of Heart." },
 };
 
 // The groups whose places SoH's default seed keeps: its "Shuffle Weird Egg" starts at Vanilla, and its "Shuffle Zelda's

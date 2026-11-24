@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFontMetrics>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -16,6 +17,7 @@
 #include <QScrollBar>
 #include <QSpinBox>
 #include <QStringList>
+#include <QToolTip>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -292,6 +294,50 @@ public:
 };
 } // namespace
 
+// A paragraph of a tooltip. One that explains a choice starts with the choice's words.
+struct Paragraph {
+    QString choice;
+    QString text;
+};
+
+// A tooltip's lines hold about this many characters of text.
+constexpr int TipCharactersPerLine = 65;
+constexpr int TipParagraphGap = 4; // pixels
+
+// A tooltip that wraps at a set width, a paragraph apiece, with a choice's words in bold. Qt sizes a tooltip to its
+// text, so a table of one cell sets the width.
+static QString Tip(const QList<Paragraph>& paragraphs) {
+    QStringList blocks;
+    for (const auto& [choice, text] : paragraphs) {
+        blocks << (choice.isEmpty() ? QString() : "<b>" + choice.toHtmlEscaped() + "</b>: ") + text.toHtmlEscaped();
+    }
+    const int width = QFontMetrics(QToolTip::font()).horizontalAdvance(u'x') * TipCharactersPerLine;
+    return QString("<table width=\"%1\" cellspacing=\"0\"><tr><td><p style=\"margin-top: 0; margin-bottom: 0\">")
+               .arg(width) +
+           blocks.join(QString("</p><p style=\"margin-top: %1px; margin-bottom: 0\">").arg(TipParagraphGap)) +
+           "</p></td></tr></table>";
+}
+
+// A paragraph for each of a setting's choices, in the choices' order: the choice's words and what it does.
+template <typename Value, size_t Size>
+static QList<Paragraph> Explained(const std::pair<Value, std::string_view> (&choices)[Size],
+                                  const std::pair<Value, const char*> (&does)[Size]) {
+    QList<Paragraph> paragraphs;
+    for (const auto& [value, words] : choices) {
+        paragraphs << Paragraph{ QString::fromUtf8(words),
+                                 std::ranges::find(does, value, &std::pair<Value, const char*>::first)->second };
+    }
+    return paragraphs;
+}
+
+// A row whose label and control both explain it.
+static void AddRow(QFormLayout* form, std::string_view setting, QWidget* control, const QList<Paragraph>& paragraphs) {
+    form->addRow(QString::fromUtf8(setting), control);
+    const QString tip = Tip(paragraphs);
+    form->labelForField(control)->setToolTip(tip);
+    control->setToolTip(tip);
+}
+
 template <typename Value, size_t Size>
 static QComboBox* Choice(const std::pair<Value, std::string_view> (&choices)[Size]) {
     auto* box = new QComboBox;
@@ -347,19 +393,25 @@ static void OpenList(QWidget* settingsDialog, std::string_view setting, const QS
 }
 
 // A list in a dialog: a box for each entry of a row of one choice, and for a row of several choices, a choice among
-// them that starts at the words for none.
+// them that starts at the words for none. With about, each entry explains itself.
 template <typename Entry>
 static void ChooseInList(QWidget* settingsDialog, std::string_view setting, const QString& title,
                          std::span<const Entry> entries, std::string_view Entry::* row, const QString& none,
-                         const std::set<Entry>& chosen, const std::function<void(const std::set<Entry>&)>& done) {
+                         const std::set<Entry>& chosen, const std::function<void(const std::set<Entry>&)>& done,
+                         std::string_view Entry::* about = nullptr) {
     std::vector<std::pair<Entry, QCheckBox*>> boxes;
     std::vector<QComboBox*> rows;
     std::string_view rowName;
+    QList<Paragraph> rowExplained;
     auto* column = new QVBoxLayout;
     auto* form = new QFormLayout;
     for (const Entry& entry : entries) {
         if (entry.choice.empty()) {
             auto* box = new QCheckBox(QString::fromUtf8(entry.name));
+            if (about != nullptr) {
+                box->setToolTip(
+                    Tip({ { .text = QString::fromUtf8(entry.name) + ": " + QString::fromUtf8(entry.*about) } }));
+            }
             box->setChecked(chosen.contains(entry));
             column->addWidget(box);
             boxes.emplace_back(entry, box);
@@ -370,8 +422,16 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
             rows.push_back(new QComboBox);
             rows.back()->addItem(none);
             form->addRow(QString::fromUtf8(rowName), rows.back());
+            rowExplained.clear();
         }
         rows.back()->addItem(QString::fromUtf8(entry.choice), int(&entry - entries.data()));
+        if (about != nullptr) {
+            rowExplained << Paragraph{ .text = QString::fromUtf8(rowName) + ", " + QString::fromUtf8(entry.choice) +
+                                               ": " + QString::fromUtf8(entry.*about) };
+            for (QWidget* widget : std::initializer_list<QWidget*>{ form->labelForField(rows.back()), rows.back() }) {
+                widget->setToolTip(Tip(rowExplained));
+            }
+        }
         if (chosen.contains(entry)) {
             rows.back()->setCurrentIndex(rows.back()->count() - 1);
         }
@@ -401,11 +461,15 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setWindowTitle("Seed settings");
 
+    const QString shuffledDungeons =
+        Tip({ { .text = "The dungeons whose items join the shuffle. An unticked dungeon keeps the game's items in its "
+                        "chests, its Gold Skulltulas, its loose items and its boss's reward." } });
     std::vector<std::pair<Dungeon, QCheckBox*>> dungeons;
     auto* checklist = new QGridLayout;
     const int rows = static_cast<int>(std::size(Dungeons) + 1) / 2;
     for (const Dungeon& dungeon : Dungeons) {
         auto* box = new QCheckBox(QString::fromUtf8(dungeon.name));
+        box->setToolTip(shuffledDungeons);
         const int index = static_cast<int>(dungeons.size());
         checklist->addWidget(box, index % rows, index / rows);
         dungeons.emplace_back(dungeon, box);
@@ -414,8 +478,19 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QComboBox* mapsAndCompasses = Choice(MapsAndCompassesChoices);
     auto* dungeonForm = new QFormLayout;
     dungeonForm->addRow(QString::fromUtf8(ShuffledDungeonsSetting), checklist);
-    dungeonForm->addRow(QString::fromUtf8(KeysSetting), keys);
-    dungeonForm->addRow(QString::fromUtf8(MapsAndCompassesSetting), mapsAndCompasses);
+    dungeonForm->labelForField(checklist)->setToolTip(shuffledDungeons);
+    AddRow(
+        dungeonForm, KeysSetting, keys,
+        Explained(KeysChoices, { { DungeonItems::AnywhereInTheirDungeon, "each key is somewhere in its own dungeon." },
+                                 { DungeonItems::InTheirOwnChests, "each key is where the game has it." },
+                                 { DungeonItems::GivenAtTheStart,
+                                   "every small-key door starts unlocked, and every boss key is in hand." } }));
+    AddRow(
+        dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
+        Explained(MapsAndCompassesChoices,
+                  { { DungeonItems::AnywhereInTheirDungeon, "each map and compass is somewhere in its own dungeon." },
+                    { DungeonItems::InTheirOwnChests, "each is where the game has it." },
+                    { DungeonItems::GivenAtTheStart, "you start with every map and compass." } }));
     auto* dungeonGroup = new QGroupBox("Dungeons");
     dungeonGroup->setLayout(dungeonForm);
 
@@ -447,19 +522,73 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     };
     QObject::connect(giftGroups, &QPushButton::clicked, dialog, [=] {
         ChooseInList<GiftGroup>(dialog, GiftsSetting, "Gifts", GiftGroups, &GiftGroup::row, "Vanilla", *gifts,
-                                showGifts);
+                                showGifts, &GiftGroup::about);
     });
     QComboBox* songs = Choice(SongsChoices);
     QComboBox* looseItems = Choice(LooseItemsChoices);
     QComboBox* rewards = Choice(RewardsChoices);
     auto* shuffleForm = new QFormLayout;
-    shuffleForm->addRow(QString::fromUtf8(ShopsSetting), shops);
+    AddRow(
+        shuffleForm, ShopsSetting, shops,
+        QList<Paragraph>{ { QString::fromUtf8(VanillaShops), "shops sell what they always sold." } } +
+            Explained(
+                ShopCountChoices,
+                { { ShopCount::AmongTheShops, "the shops' goods move between shops. No shelf sells a shuffled item." },
+                  { ShopCount::OnePerShop, "one shelf in each shop sells shuffled items, such as the Longshot." },
+                  { ShopCount::TwoPerShop, "two shelves in each shop sell shuffled items, such as the Longshot." },
+                  { ShopCount::ThreePerShop, "three shelves in each shop sell shuffled items, such as the Longshot." },
+                  { ShopCount::FourPerShop, "four shelves in each shop sell shuffled items, such as the Longshot." },
+                  { ShopCount::FivePerShop, "five shelves in each shop sell shuffled items, such as the Longshot." },
+                  { ShopCount::SixPerShop, "six shelves in each shop sell shuffled items, such as the Longshot." },
+                  { ShopCount::SevenPerShop, "seven shelves in each shop sell shuffled items, such as the Longshot." },
+                  { ShopCount::RandomPerShop, "each shop gets one to seven shuffled shelves." } }));
     shuffleForm->addRow(shopPricesLabel, shopPricesRow);
-    shuffleForm->addRow(QString::fromUtf8(SkulltulasSetting), skulltulas);
-    shuffleForm->addRow(QString::fromUtf8(GiftsSetting), giftGroups);
-    shuffleForm->addRow(QString::fromUtf8(SongsSetting), songs);
-    shuffleForm->addRow(QString::fromUtf8(LooseItemsSetting), looseItems);
-    shuffleForm->addRow(QString::fromUtf8(RewardsSetting), rewards);
+    const QString prices =
+        Tip(Explained(ShopPricesChoices,
+                      { { VanillaPrices{}, "each shuffled shelf keeps its own price." },
+                        { CheapPrices{}, "each shuffled shelf costs up to 95 rupees." },
+                        { BalancedPrices{}, "each shuffled shelf costs up to 295 rupees." },
+                        { OnePrice{}, "every shuffled shelf costs the price you type." },
+                        { PricesBetween{}, "each shuffled shelf costs something between the two prices you type." } })
+            << Paragraph{ .text = "A seed never asks for more than your wallet holds when you get there." });
+    for (QWidget* widget :
+         std::initializer_list<QWidget*>{ shopPricesLabel, shopPrices, shopPrice, lowestShopPrice, highestShopPrice }) {
+        widget->setToolTip(prices);
+    }
+    AddRow(shuffleForm, SkulltulasSetting, skulltulas,
+           Explained(
+               SkulltulasChoices,
+               { { Skulltulas::Vanilla, "every Gold Skulltula gives its token." },
+                 { Skulltulas::InDungeons,
+                   "the Gold Skulltulas in dungeons give shuffled items, and their tokens join the shuffle." },
+                 { Skulltulas::InTheOverworld, "the Gold Skulltulas outside dungeons give shuffled items, and "
+                                               "their tokens join the shuffle." },
+                 { Skulltulas::All, "every Gold Skulltula gives a shuffled item, and the tokens join the shuffle." } })
+               << Paragraph{ .text = "A shuffled Gold Skulltula still drops a gold token. Its window names what "
+                                     "you got." });
+    AddRow(shuffleForm, GiftsSetting, giftGroups,
+           { { .text = "What characters and minigames hand you. A ticked group joins the shuffle. An unticked group "
+                       "gives what "
+                       "the game gives." } });
+    AddRow(shuffleForm, SongsSetting, songs,
+           Explained(SongsChoices, { { Songs::Vanilla, "every song is where the game has it." },
+                                     { Songs::ShuffledAmongThemselves, "the twelve songs swap places. Every place that "
+                                                                       "teaches a song still teaches one." } }));
+    AddRow(shuffleForm, LooseItemsSetting, looseItems,
+           Explained(LooseItemsChoices,
+                     { { LooseItems::Vanilla, "everything that lies in the open is as the game has it." },
+                       { LooseItems::Shuffled,
+                         "what lies in the open joins the shuffle: Pieces of Heart, the bosses' Heart Containers, the "
+                         "Fire Arrow, the bottle in Lake Hylia, and two loose small keys. It keeps its look. Its "
+                         "window names what you got." } }));
+    AddRow(shuffleForm, RewardsSetting, rewards,
+           Explained(RewardsChoices,
+                     { { Rewards::Vanilla, "each boss gives its own stone or medallion." },
+                       { Rewards::ShuffledAmongThemselves,
+                         "the eight bosses and Rauru give the nine stones and medallions in a new order." },
+                       { Rewards::Shuffled, "the nine join the shuffle with everything else. A boss can give the "
+                                            "Hookshot, and a medallion can be in a chest." } })
+               << Paragraph{ .text = "Stones and medallions open nothing. Doors and scenes wait for the bosses." });
     auto* shuffleGroup = new QGroupBox("Shuffle");
     shuffleGroup->setLayout(shuffleForm);
 
@@ -468,10 +597,29 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QComboBox* bridge = Choice(BridgeChoices);
     QComboBox* trials = Choice(TrialsChoices);
     auto* worldForm = new QFormLayout;
-    worldForm->addRow(QString::fromUtf8(ForestSetting), forest);
-    worldForm->addRow(QString::fromUtf8(DoorOfTimeSetting), doorOfTime);
-    worldForm->addRow(QString::fromUtf8(BridgeSetting), bridge);
-    worldForm->addRow(QString::fromUtf8(TrialsSetting), trials);
+    AddRow(worldForm, ForestSetting, forest,
+           Explained(ForestChoices,
+                     { { Forest::Closed, "as in the game. Mido wants a sword and a shield before you reach the Deku "
+                                         "Tree, and the way out of the forest opens after the Deku Tree." },
+                       { Forest::ClosedDeku, "the way out of the forest is open from the start. Mido still wants a "
+                                             "sword and a shield before you reach the Deku Tree." },
+                       { Forest::Open, "both are open from the start." } }));
+    AddRow(worldForm, DoorOfTimeSetting, doorOfTime,
+           Explained(DoorOfTimeChoices,
+                     { { DoorOfTime::Closed, "as in the game. The door opens when you play the Song of Time at the "
+                                             "altar, once Zelda has met you at the castle's moat." },
+                       { DoorOfTime::Open, "the door stands open from the start, so you can draw the Master Sword and "
+                                           "grow up at any time." } }));
+    AddRow(worldForm, BridgeSetting, bridge,
+           Explained(BridgeChoices,
+                     { { Bridge::Vanilla, "the bridge appears once Zelda has met you in the Temple of Time as an "
+                                          "adult. She comes after you beat Bongo Bongo and Twinrova. The medallions "
+                                          "and the Light Arrows do not count." },
+                       { Bridge::AlwaysOpen, "the bridge stands from the start." } }));
+    AddRow(worldForm, TrialsSetting, trials,
+           Explained(TrialsChoices,
+                     { { Trials::AllSix, "you clear the six trials to take down the barrier around Ganon's Tower." },
+                       { Trials::None, "there is no barrier." } }));
     auto* worldGroup = new QGroupBox("World");
     worldGroup->setLayout(worldForm);
 
@@ -486,29 +634,57 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         ChooseInList<StartStep>(dialog, StartWithSetting, "Items", StartSteps, &StartStep::item, "None", *startWith,
                                 showStartWith);
     });
+    const QList<Paragraph> skipped = Explained(
+        SkipChoices,
+        { { Skip::OpeningMovie, "the narrated movie and Navi waking Link. A new game starts in Link's house." },
+          { Skip::SkippableScenes, "every scene the game lets you skip ends the moment it starts." },
+          { Skip::NewAreaScenes, "the camera's first look over a place." },
+          { Skip::TutorialMessages,
+            "the lessons the game stops you for, such as targeting and the shield at the Kokiri Shop." },
+          { Skip::SariasGreeting, "Saria's welcome outside Link's house." } });
     std::vector<std::pair<Skip, QCheckBox*>> skips;
     auto* skipList = new QVBoxLayout;
     for (const Skip skip : std::views::keys(SkipChoices)) {
         skips.emplace_back(skip, new QCheckBox(SkipBox(skip)));
+        const Paragraph& explained = skipped[std::ssize(skips) - 1];
+        skips.back().second->setToolTip(Tip({ { .text = explained.choice + ": " + explained.text } }));
         skipList->addWidget(skips.back().second);
     }
     auto* startForm = new QFormLayout;
     startForm->addRow(QString::fromUtf8(SkipSetting), skipList);
-    startForm->addRow("Items", items);
+    startForm->labelForField(skipList)->setToolTip(
+        Tip({ { .text = "Parts of the game a seed leaves out. Uncheck a box to keep that part." } }));
+    AddRow(
+        startForm, "Items", items,
+        { { .text =
+                "Items every new game of this seed starts with. Each leaves the shuffle, and a small prize takes its "
+                "place." } });
     auto* startGroup = new QGroupBox("Start");
     startGroup->setLayout(startForm);
 
     QComboBox* lens = Choice(LensChoices);
     auto* logicForm = new QFormLayout;
-    logicForm->addRow(QString::fromUtf8(LensSetting), lens);
+    AddRow(logicForm, LensSetting, lens,
+           Explained(LensChoices,
+                     { { Lens::Needed, "a seed may ask you to find the Lens before you cross what you cannot see." },
+                       { Lens::NeverNeeded,
+                         "no seed waits for the Lens. You may have to cross hidden paths without it." } }));
     auto* logicGroup = new QGroupBox("Logic");
     logicGroup->setLayout(logicForm);
 
     QComboBox* gossipStones = Choice(GossipStonesChoices);
     QComboBox* hintsFromCharacters = Choice(HintsFromCharactersChoices);
     auto* hintsForm = new QFormLayout;
-    hintsForm->addRow(QString::fromUtf8(GossipStonesSetting), gossipStones);
-    hintsForm->addRow(QString::fromUtf8(HintsFromCharactersSetting), hintsFromCharacters);
+    AddRow(hintsForm, GossipStonesSetting, gossipStones,
+           Explained(GossipStonesChoices,
+                     { { GossipStones::GiveHints,
+                         "stones speak without the Mask of Truth and tell you true things about your seed." },
+                       { GossipStones::Vanilla, "stones say the game's rumours and ask for the mask." } }));
+    AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
+           Explained(HintsFromCharactersChoices,
+                     { { HintsFromCharacters::GiveHints, "Mido tells you where the Kokiri Sword went when he stops "
+                                                         "you on the way to the Deku Tree." },
+                       { HintsFromCharacters::Vanilla, "Mido keeps his own lines." } }));
     auto* hintsGroup = new QGroupBox("Hints");
     hintsGroup->setLayout(hintsForm);
 

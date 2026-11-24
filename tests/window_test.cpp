@@ -38,6 +38,7 @@
 #include <QStandardPaths>
 #include <QTcpServer>
 #include <QTemporaryDir>
+#include <QTextDocument>
 #include <QTest>
 #include <QTreeWidget>
 
@@ -84,6 +85,13 @@ static Files FilesIn(const QString& folder) {
 static QByteArray Read(const QString& path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// The words a player reads in a tooltip.
+static QString TipText(const QString& tip) {
+    QTextDocument document;
+    document.setHtml(tip);
+    return document.toPlainText().trimmed();
 }
 
 static QJsonObject ReadJson(const QString& path) {
@@ -342,6 +350,15 @@ private:
         for (QLabel* text : dialog()->findChildren<QLabel*>()) {
             if (text->text() == label) {
                 return qobject_cast<QComboBox*>(text->buddy());
+            }
+        }
+        return nullptr;
+    }
+
+    QLabel* rowLabel(const QString& text) const {
+        for (QLabel* label : dialog()->findChildren<QLabel*>()) {
+            if (label->text() == text) {
+                return label;
             }
         }
         return nullptr;
@@ -832,6 +849,38 @@ private slots:
             offered << choice("Dungeon rewards")->itemText(index);
         }
         QCOMPARE(offered, (QStringList{ "Vanilla", "Shuffled among themselves", "Shuffled" }));
+    }
+
+    void theKokiriForestRowExplainsClosedDeku() {
+        button("Settings…")->click();
+        const QString tip = TipText(choice("Kokiri Forest")->toolTip());
+        QVERIFY(tip.split('\n').contains("Closed Deku: the way out of the forest is open from the start. Mido still "
+                                         "wants a sword and a shield before you reach the Deku Tree."));
+        QCOMPARE(TipText(rowLabel("Kokiri Forest")->toolTip()), tip);
+    }
+
+    void theRainbowBridgeRowSaysWhatTheBridgeNeeds() {
+        button("Settings…")->click();
+        const QString tip = "Vanilla: the bridge appears once Zelda has met you in the Temple of Time as an adult. She "
+                            "comes after you beat Bongo Bongo and Twinrova. The medallions and the Light Arrows do "
+                            "not count.\n"
+                            "Always open: the bridge stands from the start.";
+        QCOMPARE(TipText(choice("Rainbow Bridge")->toolTip()), tip);
+        QCOMPARE(TipText(rowLabel("Rainbow Bridge")->toolTip()), tip);
+    }
+
+    void aGiftGroupSaysWhatItShuffles() {
+        button("Settings…")->click();
+        listButton("Gifts")->click();
+        QStringList tips;
+        for (QCheckBox* box : openList("Gifts")->findChildren<QCheckBox*>()) {
+            if (box->text() == "Biggoron Quest") {
+                tips << TipText(box->toolTip());
+            }
+        }
+        QCOMPARE(tips, QStringList{ "Biggoron Quest: what adult Anju and Biggoron hand you. The trade that starts "
+                                    "with the Pocket Egg never begins." });
+        closeList("Gifts", "Cancel");
     }
 
     void theSettingsStartWithSohsDefaultShuffles() {

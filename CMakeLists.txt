@@ -342,7 +342,8 @@ if(Qt6Test_FOUND)
     # The window's tests that make no seed need no game file.
     set(WINDOW_TESTS lichiisModsFolderIsTheDefault theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
                      theHintsChoicesShareAGroup aChoiceShowsInTheSummary defaultsSetsEveryControlBack
-                     theSettingsStartWithSohsDefaultShuffles
+                     theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
+                     theRainbowBridgeRowSaysWhatTheBridgeNeeds aGiftGroupSaysWhatItShuffles
                      theSummaryNamesUpToThreeDungeonsLeftOut dungeonRewardsOffersThreeChoices
                      shopGoodsOffersEachCountUpToSevenAndARandomNumber
                      shopPricesWaitForShopGoodsAndShowOnlyTheNumbersOfTheirChoice shopPricesAreRememberedAndShowInTheDetails
