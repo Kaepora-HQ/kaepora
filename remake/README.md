@@ -251,6 +251,18 @@ In every mod that question goes on to its yes, `Event497`, and both shopkeepers'
 asks for an empty bottle before it sells any goods that fill one (`Event325`, read), so the logic asks for a bottle at
 those purchases too.
 
+The adult's Zora Shop opens only once the Water Sage's quest is complete, and no edit changes that. Seen in the game: an
+adult with Blue Fire found plain ice at the shop's door in the frozen domain, and Blue Fire used on it did nothing and
+left the bottle empty. Read from the game's files: the frozen domain places a static ice actor there, `Obj_RedIce_A_03`,
+whose pack has no AI, reaction or life, so nothing melts or breaks it (inferred). `Logic/ZoraDomain_Adult_Common_8ac9`
+removes it once `SageOfWater_IsCompleted_Exp` holds, through the saved Bool `Npc_Zora_011_IsRedIce`. Nothing else writes
+that Bool (measured): the game data list holds it only for its own record and an expression that reads it for the shop's
+music, and the program holds neither its name nor its hash. `Logic/ZoraDomain_Adult_Common_1185` makes the adult
+shopkeeper on the same expression. The domain an adult sees once the quest is complete, `ZoraDomain_Adult_Alternative`,
+has no such ice. The quest goes to Complete as Link leaves the Water Temple (`Dm_SY_BancChange_EscapeDungeon`
+`Event41`), after the blue warp past Morpha. The warp asks first and lets Link stay (read), and the logic's only way out
+of Morpha's room is the warp. So the logic lets adult Link in once the temple is done, and a child at any time.
+
 The fill keeps dungeon items, the Bow, the Slingshot, the Bomb Bag and Bombchus out of shops. A shop may refuse
 arrows, seeds or bombs to a Link without the quiver, the bullet bag or the Goron Ruby, and which of these kinds the
 four items fall under is unknown.

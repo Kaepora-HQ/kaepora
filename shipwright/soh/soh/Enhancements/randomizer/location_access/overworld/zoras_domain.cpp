@@ -57,7 +57,9 @@ void RegionTable_Init_ZorasDomain() {
         ENTRANCE(RR_ZR_BEHIND_WATERFALL, true),
         ENTRANCE(RR_LH_FROM_SHORTCUT,    logic->IsChild && (logic->HasItem(RG_SILVER_SCALE) || logic->CanUse(RG_IRON_BOOTS))),
         ENTRANCE(RR_ZD_BEHIND_KING_ZORA, logic->Get(LOGIC_DELIVER_RUTOS_LETTER) || ctx->GetOption(RSK_ZORAS_FOUNTAIN).Is(RO_ZF_OPEN) || (ctx->GetOption(RSK_ZORAS_FOUNTAIN).Is(RO_ZF_CLOSED_CHILD) && logic->IsAdult) || (ctx->GetTrickOption(RT_ZD_KING_ZORA_SKIP) && logic->IsAdult)),
-        ENTRANCE(RR_ZD_SHOP,             logic->IsChild || logic->BlueFire()),
+        // Plain ice, which Blue Fire does not melt, shuts the adult's shop door. The ice goes, and the shopkeeper comes,
+        // only once the Water Temple is done.
+        ENTRANCE(RR_ZD_SHOP,             logic->IsChild || logic->Get(LOGIC_WATER_TEMPLE_CLEAR)),
         ENTRANCE(RR_ZORAS_DOMAIN_ISLAND, true),
     });
 

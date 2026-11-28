@@ -168,6 +168,23 @@ class LogicTest(unittest.TestCase):
                                 ("KF Shop Item 2", "Buy Goron Tunic")):
             self.assertTrue(self.reachable(location, NEVER_ADULT, (location, {"item": tunic, "price": 10})), location)
 
+    def test_adult_link_shops_in_zoras_domain_once_the_water_temple_is_done(self):
+        # Blue Fire does nothing to the ice at the adult's shop door (seen). The ice goes, and the shopkeeper comes,
+        # only once the Water quest is complete. A child with no explosive and no scale never reaches Zora's Domain, and
+        # adult fishing gives the only scale outside it. With the Door of Time open, Link grows up without King Dodongo.
+        # An adult in the domain thaws King Zora with Blue Fire, but only a child moves him, and the Iron Boots lie past
+        # him in the Ice Cavern, so that adult never beats Morpha. With keys not needed, Iron Boots from the start take
+        # him there. The shop's second slot sells 10 arrows, which need no bottle, so a child with no bottle, and so no
+        # Blue Fire, buys there.
+        no_child = (*NO_BOMB_BAG, ("LH Adult Fishing", "Green Rupee"))
+        settings = DOOR_OPEN | KEYS_NOT_NEEDED
+        self.assertFalse(self.reachable("ZD Shop Item 2", *no_child, NEVER_ADULT))
+        self.assertTrue(self.reachable("ZD King Zora Thawed", *no_child, settings=settings))
+        self.assertFalse(self.reachable("Morpha", *no_child, settings=settings))
+        self.assertFalse(self.reachable("ZD Shop Item 2", *no_child, settings=settings))
+        self.assertTrue(self.reachable("ZD Shop Item 2", *no_child, ("Link's Pocket", "Iron Boots"), settings=settings))
+        self.assertTrue(self.reachable("ZD Shop Item 2", NEVER_ADULT, *NO_BOTTLE))
+
     def test_a_tunic_needs_the_largest_wallet(self):
         # Each tunic costs 600.
         for location in ("ZD Shop Item 1", "GC Shop Item 5"):

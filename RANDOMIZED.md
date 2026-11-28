@@ -30,6 +30,8 @@ With any choice but **Vanilla**, the shelves that hold no shuffled item are fill
 
 Any shop with a tunic on a shelf sells it to a child too, who cannot wear one until he grows up. In the game the Goron Shop and the Zora Shop sell theirs only to adult Link. A potion shop with Blue Fire on a shelf sells it before you have had any, to anyone who brings an empty bottle. In the game it stays sold out until then.
 
+Adult Link cannot get into the Zora Shop until the Water Temple is done: in this game the ice at its door does not melt, and nobody is behind the counter. Young Link can shop there at any time.
+
 ## Gold Skulltulas
 
 Set **Gold Skulltulas** to **In dungeons**, **In the overworld** or **All**, and what those skulltulas leave behind joins the shuffle. A skulltula still leaves a gold token when it dies, and taking it gives you the seed's item.
