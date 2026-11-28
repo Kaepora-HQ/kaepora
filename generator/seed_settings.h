@@ -266,13 +266,14 @@ inline constexpr GiftGroup GiftGroups[] = {
     { "Story gifts", "", "Story gifts" },
     { "Malon's Egg", "", "Malon's Egg" },
     { "Zelda's Letter", "", "Zelda's Letter" },
+    { "Ocarinas", "", "Ocarinas" },
     { BiggoronQuest, "", BiggoronQuest },
     { "Deku Scrubs", "One Time Rewards", "Deku Scrubs (One Time Rewards)" },
 };
 
 // The groups whose places SoH's default seed keeps: its "Shuffle Weird Egg" starts at Vanilla, and its "Shuffle Zelda's
-// Letter" and "Shuffle 100 GS Reward" start off.
-inline constexpr std::string_view GiftGroupsKeptByDefault[] = { "Malon's Egg", "Zelda's Letter",
+// Letter", "Shuffle Ocarinas" and "Shuffle 100 GS Reward" start off.
+inline constexpr std::string_view GiftGroupsKeptByDefault[] = { "Malon's Egg", "Zelda's Letter", "Ocarinas",
                                                                  "100 Gold Skulltulas" };
 
 // The groups a seed shuffles unless its settings say otherwise: every group but those SoH's default seed keeps. SoH
