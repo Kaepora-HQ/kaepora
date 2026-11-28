@@ -503,7 +503,7 @@ if(KAEPORA_GAME_NUP)
                  weapon-copies event-numbers event-nexts event-ends event-entries module-texts song-table
                  river-arrival-writes-no-step market-arrival-writes-no-step fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
-                 a-potion-shop-sells-a-first-blue-fire
+                 a-potion-shop-sells-a-first-blue-fire kakariko-gate
                  schedule-entry presence lichii-built-ins opening-skipped cutscenes-skipped sword-scene-left-out
                  sword-scene-kept both-stones-before-zelda)
         add_test(NAME patch-${test} COMMAND ${PATCH_TEST} ${test} $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")

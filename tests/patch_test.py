@@ -28,7 +28,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
-           a-potion-shop-sells-a-first-blue-fire|schedule-entry|module-texts <kaepora-patch> <game.nup>
+           a-potion-shop-sells-a-first-blue-fire|kakariko-gate|schedule-entry|module-texts <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
 
 The game's data is read from the container at test time. These readers are written apart from the patcher's, so a
@@ -3242,6 +3242,35 @@ def fairies_and_summit_owl_without_dins_fire(patch, game):
         assert game.event_flow(mod[path]) == sent_on(expected, question, holder), path
 
 
+FIRE_QUEST = "Work/Challenge/Get_StoneOfFire.game__challenge__Challenge.gyml"
+# Each module of Kakariko's gate, its step comparison's node, the strings the game gives it and those every mod gives.
+KAKARIKO_GATE = [
+    ("Logic/KakarikoVillage_Child_OpenGate_Prefab_1fcc.logic.module.ainb", 2,
+     {"ChallengeName": FIRE_QUEST, "ChallengeStepName": "DeathMtTrailIn"},
+     {"ChallengeName": "Work/Challenge/Defeat_Ganon.game__challenge__Challenge.gyml", "ChallengeStepName": "Complete"}),
+    ("Logic/KakarikoVillage_Child_GateClose_Prefab_6b8b.logic.module.ainb", 2,
+     {"ChallengeName": FIRE_QUEST, "ChallengeStepName": "KakarikoVillageLetter"},
+     {"ChallengeName": FIRE_QUEST, "ChallengeStepName": "Complete"}),
+]
+
+
+def kakariko_gate(patch, game):
+    """In every mod Kakariko's gate up Death Mountain opens only on the guard's flag, which he sets when he takes Zelda's
+    Letter. The game makes the shutter that slides open on that flag while the Fire stone's quest is before
+    DeathMtTrailIn, and one that stands open after KakarikoVillageLetter, a step a child passes without the letter. Every
+    mod makes the first while Ganon's quest is before Complete, and the second after the Fire quest's Complete, which no
+    step follows."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import Ainb  # quests.py reads the game through this file, so it is imported here
+    mod = every_mod(patch, game)
+    for path, node, theirs, ours in KAKARIKO_GATE:
+        expected = Ainb(game.read(path)).nodes
+        assert expected[node]["strings"] == theirs, (path, expected[node]["strings"])
+        expected[node]["strings"].update(ours)
+        assert path in mod, sorted(mod)
+        assert Ainb(mod[path]).nodes == expected, path
+
+
 def without_mask(flow):
     """A parsed GossipStone flow in which the mask question goes on to the stone's talk on both answers, and the talk
     straight on to the stone's message."""
@@ -3939,6 +3968,7 @@ def main():
         "a-child-comes-back-with-the-sword-he-left-with": a_child_comes_back_with_the_sword_he_left_with,
         "a-child-buys-a-tunic": a_child_buys_a_tunic,
         "a-potion-shop-sells-a-first-blue-fire": a_potion_shop_sells_a_first_blue_fire,
+        "kakariko-gate": kakariko_gate,
     }
     tests[test](patch, game, *rest)
     print(f"{test} passed")

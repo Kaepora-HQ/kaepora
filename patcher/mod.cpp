@@ -1400,6 +1400,20 @@ constexpr std::string_view PedestalModule = "Logic/Market_Adult_Prefab_89da.logi
 constexpr std::string_view ForestTempleDone = "SageOfForest_IsCompleted_Exp";
 constexpr std::string_view FirstPullDone = "AllSage_IsAfter_Ready_Exp";
 
+// Kakariko's gate up Death Mountain is two shutters. The first module makes the one that slides open on the guard's
+// flag, which he sets when he takes Zelda's Letter, while the Fire stone's quest is before DeathMtTrailIn. The second
+// makes one that stands open while the quest is after KakarikoVillageLetter, and a child passes that step without the
+// letter. Ganon's quest is Complete only after his last blow, which no save holds, and no step follows Complete, so the
+// first shutter stands in every state a save can hold and the second never.
+constexpr std::string_view OpenGateModule = "Logic/KakarikoVillage_Child_OpenGate_Prefab_1fcc.logic.module.ainb";
+constexpr std::string_view GateCloseModule = "Logic/KakarikoVillage_Child_GateClose_Prefab_6b8b.logic.module.ainb";
+constexpr struct {
+    std::string_view module, from, to;
+} GateSwaps[] = { { OpenGateModule, "Work/Challenge/Get_StoneOfFire.game__challenge__Challenge.gyml",
+                    "Work/Challenge/Defeat_Ganon.game__challenge__Challenge.gyml" },
+                  { OpenGateModule, "DeathMtTrailIn", "Complete" },
+                  { GateCloseModule, "KakarikoVillageLetter", "Complete" } };
+
 // A module names each string once, in its string pool, and the file is stored uncompressed. A shorter string ends in
 // NUL bytes where the longer one stood, so the module keeps its size and its size table entry.
 static void SwapString(std::string& module, std::string_view from, std::string_view to) {
@@ -2000,6 +2014,9 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         editModule(path, [&](std::string& module) { SwapString(module, from, to); });
     };
     swap(std::string(PedestalModule), ForestTempleDone, FirstPullDone);
+    for (const auto& [module, from, to] : GateSwaps) {
+        swap(std::string(module), from, to);
+    }
     for (const PlannedModuleText& text : plan.moduleTexts) {
         swap(text.file, text.from, text.to);
     }

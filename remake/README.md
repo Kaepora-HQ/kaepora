@@ -1292,6 +1292,32 @@ A mod also rests on a step in these places, where no write changes:
   `Market_Adult_AllSage_Start`, whose `Event18` writes Step01.
 - Sheik's schedule sends him to `AnchorAction1` of `Banc/Market/Market_Adult_Static` until `SageOfForest` is complete.
   Every mod moves that anchor from in front of the pedestal to behind it.
+- Kakariko's gate up Death Mountain is two shutters of `Banc/KakarikoVillage/KakarikoVillage_Child_Static`,
+  `Obj_Kakariko_SwitchShutter_A_01` `12026576868161567636` across the way and `4581682640851705628` beside it. The
+  file's `PlgGdTable` binds the first one's group to `Npc_Hylia_Soldier_003_GateOpen`, which the guard sets when he
+  takes Zelda's Letter, and the second one's to `Npc_Hylia_Soldier_003_GateClose`, which his quarrel over the Keaton
+  Mask sets (read). The first slides open on its flag (seen), and the second across the way on its flag (inferred). The
+  game makes the first while `Get_StoneOfFire` is before DeathMtTrailIn
+  (`Logic/KakarikoVillage_Child_OpenGate_Prefab_1fcc`, node 2), and the second while it is after KakarikoVillageLetter
+  (`Logic/KakarikoVillage_Child_GateClose_Prefab_6b8b`, node 2). A child passes that step without the letter: Goron
+  City's wall, broken from the Lost Woods, writes KokiriForestIn (`Logic/Gimmick_GoronCity_BrokenRock_4403`). So the
+  gate stood open for a child who never showed the letter (seen twice, once on 0.7.1, once with the quest Complete and
+  the flag at 0). Every mod makes the first shutter while `Defeat_Ganon` is before Complete, and the second while
+  `Get_StoneOfFire` is after Complete. `Defeat_Ganon` waits on nothing and turns Complete only at Ganon's last blow: of
+  2,100 saves kept from play and looks, from a new game's first autosave to the complete game, every one holds it at
+  Ready or a later step and none at NotReady or Complete (measured). No step follows Complete, and where the game means
+  "at or after" it reads `IsAfter` and `IsEqual` together, as the Door of Time's module does (read). So the first
+  shutter stands in every state a save can hold and slides open on the guard's flag alone, as SoH's gate opens in a
+  seed, and the second never stands. The quarrel now moves nothing, and nothing else reads either module (read). Seen in
+  the game with a mod of this change: from the village side, a child of a new game found the gate shut, and so did a
+  child with the Fire quest Complete and the flag at 0, who stopped against it; with the flag at 1 it stood open and he
+  walked through. With the quest past the letter's step and the gate shut, the guard took the letter, the gate slid
+  open, Link walked through, and it stood open after a reload; the guard's write set the quest back, and the walk up the
+  trail then wrote DeathMtTrailNpc. Down the trail from Goron City, before King Dodongo and after him, Link stood behind
+  the shut gate, could neither talk to the guard nor show him the letter through it, and walked back up the trail. In
+  the quarrel the guard said he shuts the gate and its scene played, but the gate stayed open and Link walked through.
+  Unseen with this mod: a first arrival from the trail with "New area scenes" unchecked, whose scene, the game's own,
+  sets a child down on the village's side.
 - With "Kokiri Forest" at "Closed Deku", Mido's schedule loses its last entry, the one on
   `Goto_HyruleCastle_IsCompleted_Exp`.
 - With "Door of Time" at "Open", the door's module, `Logic/Market_Common_f252`, asks `AllSage` at Ready or after in
