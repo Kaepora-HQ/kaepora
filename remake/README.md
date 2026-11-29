@@ -1404,17 +1404,12 @@ A mod also rests on a step in these places, where no write changes:
   Saria's run-up after it (read). So an adult start starts `IsVisitLocation.KokiriForest` true, with Saria's greeting
   played (`HavePlayedEvent.Dm_Kokiri_0045`, `_0050` and `_0060`) whatever "Saria's greeting" says: with her run-up
   alone played, she was not by the house for the returned child, and her talk never came (seen).
-  The owl's talk on the child's first walk out of Kokiri Forest, `Goto_HyruleCastle_Kaepora_00`, is the scene that
-  opens the quest log: it sets `UI_IsFinishChallengeMenuOpenEvent`, gives `Pouch_Amiibo` and writes `Goto_HyruleCastle`
-  Step02 (read). The field module asks for it only while the owl's talk is unplayed, and takes its area away once
-  `Goto_HyruleCastle` is past Step01. So a returned child who talks to Malon first never meets the owl, and his quest log
-  and the adult's stayed empty (seen). An adult start starts `UI_IsFinishChallengeMenuOpenEvent` true. The Map tab draws
-  the scene Link stands in only once `IsVisitLocation.<scene>` is true (read in the program). The adult by the pedestal
-  stands in the Market's scene, whose visit only a walk in from Hyrule Field writes, and the owl's scene, with the
-  field's name banner, is the only writer of `IsVisitLocation.HyruleField`: after three walks through the field it
-  stayed false (seen). So an adult start starts `IsVisitLocation.Market` and `IsVisitLocation.HyruleField` true. Seen
-  in the game by an agent with both values: the quest log open with its quests and the Map tab drawing Hyrule Castle
-  Town by the pedestal.
+  The Map tab draws the scene Link stands in only once `IsVisitLocation.<scene>` is true (read in the program). The
+  adult by the pedestal stands in the Market's scene, whose visit only a walk in from Hyrule Field writes, and the owl's
+  scene on the child's first walk out of Kokiri Forest, with the field's name banner, is the only writer of
+  `IsVisitLocation.HyruleField`: after three walks through the field it stayed false (seen). So an adult start starts
+  `IsVisitLocation.Market` and `IsVisitLocation.HyruleField` true. Seen in the game by an agent with both values and the
+  quest log open (below): the log listing its quests and the Map tab drawing Hyrule Castle Town by the pedestal.
 - In every seed `HyruleField_ArriveEntrance` and `HavePlayedEvent.Dm_HrlField_0020` start true. The program holds the
   world's time until the first is true, which only the owl's scene on the child's first walk into Hyrule Field sets, and
   stops the afternoon at 15:00 until the second, the played flag of Impa's send-off film, is true (read; the stop at
@@ -1424,3 +1419,40 @@ A mod also rests on a step in these places, where no write changes:
   Impa's lesson, her yes and the send-off's scene played with it already true, leaving `DoorOfTime` at Step02 and
   `Get_StoneOfFire` at KakarikoVillageNpc as in the game (seen). The flag also picks the later lines of two Market
   talks, and lets the owl at Zora's River wait for a child who has not learned Saria's Song (read).
+- In every seed `UI_IsFinishChallengeMenuOpenEvent` starts true, so the quest log, "Threads of Time", is open from the
+  first frame. While it is false the minus menu names that tab "???" and its page is empty (seen). Its only writer is
+  the owl's talk on the child's first walk out of Kokiri Forest, `Goto_HyruleCastle_Kaepora_00`, which sets it with no
+  test, gives `Pouch_Amiibo` and writes `Goto_HyruleCastle` Step02 (read). The field module asks for that talk only
+  while it is unplayed, and takes its area away once `Goto_HyruleCastle` is past Step01. So a child who talks to Malon
+  at the castle first never meets the owl: the child an adult start brings back did so, and his quest log stayed empty
+  (seen). The value and `UI_IsOpenChallengeMenuOnce` are read by name in `Sequence/ChallengeLog`, `Main` and
+  `PlusMenu`, for the tab the menu opens on and the log's first opening, and by hash in the program (read). The program
+  loads the first value's hash at `main+0x2CF1994` and `main+0x3385F68`, and the second's at five places (measured).
+  The first sits in a getter at `main+0x3385F50`, which the minus menu and the log's page call, and in a function at
+  `main+0x2CF1960` that the quest step handler calls: while the value is true it queues a step's change for the notice
+  on the screen, and while it is false it does nothing. The program writes the second value true as the log's first
+  opening ends (`main+0x33D62D8`). In every reader the false branch does less than the true one (read). In Link's
+  house the first press of minus opened on the log (seen), as it does after the owl in the game. With the value
+  already true, the owl's talk still played on the walk into the field, wrote Step02 and gave `Pouch_Amiibo`, and the
+  log then listed "Princess of Hyrule Castle" with "Head to Hyrule Castle." (seen in the game by an agent). A new game
+  begun from the title screen with the forest Open started with the value true, set `UI_IsOpenChallengeMenuOnce` at
+  the log's first opening, and met the owl with the log open, who wrote Step02 (seen, and read from the saves the game
+  wrote).
+  So the forest's step writes, which the game makes while the log is shut, now reach the notice. Seen in the game by an
+  agent, by play with the forest Open: Mido's first talk wrote `Meet_DekuTree` Step02 and showed no notice. The Great
+  Deku Tree's first talk showed "New Event", "The Great Deku Tree" and "Open Threads of Time" at the top right for about
+  four seconds, as the owl's talk shows for the castle quest, and Link ran while it showed. The walk into the tree
+  wrote MeetBoss and showed none. No notice read "MsgNotFound".
+  The log shows each quest it lists by the text of its current step in `ChallengeMsg/Info_<quest>`, and two quests
+  have no text before they are done: "Link Wakes Up", `Meet_DekuTree`, and "The Great Deku Tree", `Get_StoneOfForest`,
+  each hold only their name and `Complete` (read). In the game the log opens after both are complete. Opened from the
+  first frame, the list holds "Link Wakes Up" alone, which reads "MsgNotFound" as its description and its open step
+  until the Great Deku Tree's first talk, `Dm_Kokiri_0075` `Event39`, completes it. That talk sets "The Great Deku Tree"
+  at `GoInside`, which reads "MsgNotFound" the same way until the warp after Gohma completes it. Seen in the game by an
+  agent in three states: a new game's, at the Step01 the opening wrote, and two written into the save, `Meet_DekuTree`
+  Complete with `Get_StoneOfForest` at `GoInside`, and both Complete, where both read the game's text. The log was not
+  seen at Step02, Step03 or the steps inside the tree, and neither text file holds a line for any of them (read). A
+  third quest, the castle's, has no text at Step01 either. Its only writer, the warp after Gohma, is rewritten in every
+  plan (above), so the castle quest goes from Ready to a step with text. The log lists no other quest a new child holds
+  (seen). A child who met the owl before Gohma, as an Open or a Closed Deku forest allows, saw the same lines in a log
+  the owl opened (inferred).

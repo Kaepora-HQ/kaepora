@@ -20,8 +20,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|biggoron-place|mido-hint-every-talk|darunias-dance| \
-           darunias-son|dampes-race|time-runs-from-the-start|an-adult-start-opens-the-quest-log <kaepora-patch> \
-           <game.nup> <kaepora-seedgen>
+           darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start \
+           <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
@@ -2663,19 +2663,20 @@ def time_runs_from_the_start(patch, game, seedgen):
             assert started["DefaultValue"] == (BOOL, 1), (seed, name, started)
 
 
-def an_adult_start_opens_the_quest_log(patch, game, seedgen):
-    """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and a child
-    an adult start brings back may never play it: Malon's talk takes his place away. So an adult start's new game has
-    the log open. Its Map tab draws the scene Link stands in once that scene is visited. The Temple of Time stands in the
+def the_quest_log_is_open_from_the_start(patch, game, seedgen):
+    """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and a seed
+    can lead a child past him for good: Malon's talk takes his place away. So every new game has the log open. An adult
+    start's Map tab draws the scene Link stands in once that scene is visited. The Temple of Time stands in the
     Market's, which only a later walk in from the field marks visited, and only the owl's scene marks Hyrule Field
-    visited. A child start has none of them."""
-    for age, value in (("Adult", 1), ("Child", 0)):
-        mod = patched(patch, game, generated_plan(seedgen, "1", {"Door of Time": "Open", "Kokiri Forest": "Open",
-                                                                  "Age": age}))
+    visited. A child start's new game has neither."""
+    adult = {"Door of Time": "Open", "Kokiri Forest": "Open", "Age": "Adult"}
+    for settings, visited in (({}, 0), (adult, 1)):
+        mod = patched(patch, game, generated_plan(seedgen, "1", settings))
         data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
-        for name in ("UI_IsFinishChallengeMenuOpenEvent", "IsVisitLocation.Market", "IsVisitLocation.HyruleField"):
+        for name, value in (("UI_IsFinishChallengeMenuOpenEvent", 1), ("IsVisitLocation.Market", visited),
+                            ("IsVisitLocation.HyruleField", visited)):
             started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
-            assert started["DefaultValue"] == (BOOL, value), (age, name, started)
+            assert started["DefaultValue"] == (BOOL, value), (settings, name, started)
 
 
 def assert_pickup_copy(game, mod, item, copy):
@@ -3969,7 +3970,7 @@ def main():
         "dampes-race": dampes_race,
         "gatekeeper": gatekeeper,
         "time-runs-from-the-start": time_runs_from_the_start,
-        "an-adult-start-opens-the-quest-log": an_adult_start_opens_the_quest_log,
+        "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
         "sarias-greeting": sarias_greeting,
         "new-area-scenes": new_area_scenes,
         "tutorial-messages": tutorial_messages,

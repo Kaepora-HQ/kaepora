@@ -2079,6 +2079,7 @@
     "SpiritTemple_Room07_Unlocked": true,
     "HyruleField_ArriveEntrance": true,
     "HavePlayedEvent.Dm_HrlField_0020": true,
+    "UI_IsFinishChallengeMenuOpenEvent": true,
     "HavePlayedEvent.Dm_Kokiri_0045": true,
     "HavePlayedEvent.Dm_Kokiri_0050": true,
     "HavePlayedEvent.Dm_Kokiri_0060": true,

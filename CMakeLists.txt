@@ -536,8 +536,8 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-time-runs-from-the-start
         COMMAND ${PATCH_TEST} time-runs-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
-    add_test(NAME patch-an-adult-start-opens-the-quest-log
-        COMMAND ${PATCH_TEST} an-adult-start-opens-the-quest-log $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+    add_test(NAME patch-the-quest-log-is-open-from-the-start
+        COMMAND ${PATCH_TEST} the-quest-log-is-open-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-sarias-greeting COMMAND ${PATCH_TEST} sarias-greeting $<TARGET_FILE:kaepora-patch>
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)

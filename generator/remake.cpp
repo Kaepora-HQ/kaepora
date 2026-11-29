@@ -802,8 +802,8 @@ std::vector<RemakeSongPlace> LoadRemakeSongs() {
     return places;
 }
 
-// Saved values a new game starts with set. Each opens a locked door that SoH's rules count open. SoH itself opens the
-// first two when it creates a save.
+// Saved values a new game starts with set, each with its reason beside it. The first two open locked doors that SoH
+// itself opens when it creates a save.
 static constexpr const char* startFlags[] = {
     // The Fire Temple's lowest locked door, to the boss key loop, starts open. Logic::IsFireLoopLocked is false, so
     // fire_temple.cpp asks no key there, and Logic::Reset counts one Fire Temple small key for it.
@@ -826,6 +826,10 @@ static constexpr const char* startFlags[] = {
     // night.
     "HyruleField_ArriveEntrance",
     "HavePlayedEvent.Dm_HrlField_0020",
+    // The quest log stays shut until the owl's talk on the child's first walk out of Kokiri Forest sets this value. The
+    // field takes his place away once the castle quest is past Step01, as Malon's talk at the castle leaves it, so a
+    // seed can lead a child past him for good.
+    "UI_IsFinishChallengeMenuOpenEvent",
 };
 
 struct EventText {
@@ -1144,16 +1148,13 @@ static constexpr std::string_view sheiksFlow = "Event/EventFlow/AllSage.bfevfl.z
 static constexpr std::string_view pullsLastScene = "Market_Adult_AllSage_Start";
 static constexpr std::string_view byThePedestal = "Event2";
 // What the first pull and the films the start passes would have written: an adult, and the pull's two films played,
-// which the child's pedestal reads to start a later pull. The quest log opens with the owl's talk on the child's first
-// walk out of Kokiri Forest, and the child an adult start brings back may never play it: Malon's talk takes the owl's
-// place away. The Map tab draws the scene Link stands in only once that scene is visited. The Temple of Time stands in
-// the Market's, which only a walk in from Hyrule Field marks visited, and the owl's scene is the only thing that marks
-// Hyrule Field visited.
+// which the child's pedestal reads to start a later pull. The Map tab draws the scene Link stands in only once that
+// scene is visited. The Temple of Time stands in the Market's, which only a walk in from Hyrule Field marks visited,
+// and the owl's scene on the child's first walk out of Kokiri Forest is the only thing that marks Hyrule Field visited.
 static constexpr std::pair<std::string_view, bool> adultStartValues[] = {
     { "Sequence_IsChildhood", false },
     { "HavePlayedEvent.Dm_TimeTemple_0030", true },
     { "HavePlayedEvent.Dm_TimeTemple_0040", true },
-    { "UI_IsFinishChallengeMenuOpenEvent", true },
     { "IsVisitLocation.Market", true },
     { "IsVisitLocation.HyruleField", true },
 };

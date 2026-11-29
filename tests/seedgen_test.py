@@ -70,10 +70,11 @@ EVERY_SETTING_CHANGED = {
     "Lens of Truth": "Never needed"}
 # In every seed the Fire Temple's lowest locked door, the Water Temple's west middle-floor door, the west door of the
 # Forest Temple's bow chest room and the Spirit Temple's door between the statue room and the child climb room start
-# open, and the world's time runs from the start and through the night.
+# open, the world's time runs from the start and through the night, and the quest log is open.
 EVERY_SEED = {"IsChainLockDoorOpen.4189300454150217955": True, "IsChainLockDoorOpen.2202807660383340401": True,
               "Gimmick_DefeatEnemy_Open_ForestTemple_03": True, "SpiritTemple_Room07_Unlocked": True,
-              "HyruleField_ArriveEntrance": True, "HavePlayedEvent.Dm_HrlField_0020": True}
+              "HyruleField_ArriveEntrance": True, "HavePlayedEvent.Dm_HrlField_0020": True,
+              "UI_IsFinishChallengeMenuOpenEvent": True}
 SARIAS_GREETING = {"HavePlayedEvent.Dm_Kokiri_0045": True, "HavePlayedEvent.Dm_Kokiri_0050": True,
                    "HavePlayedEvent.Dm_Kokiri_0060": True, "IsVisitLocation.KokiriForest": True}
 TUTORIALS = {row["value"]: row["start"] == "true" for row in read_tsv("tutorials.tsv")}
@@ -401,8 +402,8 @@ OPENING_PLAYED = {"Skip": [skip for skip in SKIPS if skip != "Opening movie"]}
 GREETING_PLAYED = {"Skip": [skip for skip in SKIPS if skip != "Saria's greeting"]}
 # What the first pull and the films left out would have written.
 ADULT_VALUES = {"Sequence_IsChildhood": False, "HavePlayedEvent.Dm_TimeTemple_0030": True,
-                "HavePlayedEvent.Dm_TimeTemple_0040": True, "UI_IsFinishChallengeMenuOpenEvent": True,
-                "IsVisitLocation.Market": True, "IsVisitLocation.HyruleField": True}
+                "HavePlayedEvent.Dm_TimeTemple_0040": True, "IsVisitLocation.Market": True,
+                "IsVisitLocation.HyruleField": True}
 SOH_MAJOR_ITEMS = {"Boomerang", "Progressive Bow", "Progressive Slingshot", "Progressive Hookshot",
                    "Megaton Hammer", "Iron Boots", "Hover Boots", "Lens of Truth", "Silver Gauntlets",
                    "Golden Gauntlets", "Mirror Shield", "Kokiri Sword", "Progressive Bomb Bag", "Ice Arrows"}
