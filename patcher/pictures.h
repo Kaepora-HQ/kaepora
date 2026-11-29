@@ -3,10 +3,12 @@
 #include "game_file.h"
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // A picture of the game's: rows from the top, four bytes a pixel as red, green, blue and alpha, in sRGB.
 struct Picture {
@@ -16,8 +18,25 @@ struct Picture {
 };
 
 // The textures of these names in a BNTX container, with each texture's own channel selection applied. Throws, naming
-// the texture, when the container has none of that name or holds it other than as block-linear ASTC 4x4 sRGB.
+// the texture, when the container has none of that name or holds it other than as block-linear ASTC sRGB.
 std::map<std::string, Picture> ReadTextures(std::string_view bntx, std::span<const std::string> names);
+
+// Every level of the texture of this name, from the largest, each read as ReadTextures reads one.
+std::vector<Picture> ReadLevels(std::string_view bntx, std::string_view name);
+
+struct Rgb {
+    uint8_t red;
+    uint8_t green;
+    uint8_t blue;
+};
+
+// What each color of a texture becomes, in sRGB.
+using Recolor = std::function<Rgb(Rgb)>;
+
+// The container with every level of the texture of this name recolored in the texture's own format, so that only the
+// texture's blocks change: ASTC of any block size is decoded, recolored and encoded again, its alpha kept. Throws,
+// naming the texture, when the container has none of that name or holds it in another format.
+std::string RecolorTexture(std::string_view bntx, std::string_view name, const Recolor& recolor);
 
 // The game's pictures of these names. An item's icon is the texture of UI/Tex/Icon/<name>.bntx.zs, and a picture of
 // the menus is a texture of the common layout archive. Throws, naming the picture, as ReadTextures does.

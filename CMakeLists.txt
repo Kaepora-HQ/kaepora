@@ -134,19 +134,18 @@ add_executable(kaepora-make-seed tests/make_seed.cpp kaepora/seed.cpp)
 target_link_libraries(kaepora-make-seed PRIVATE kaepora-generator kaepora-patch-files)
 target_compile_options(kaepora-make-seed PRIVATE ${WARNINGS})
 
-# The game's pictures. ARM's astc-encoder decodes them, at one version on every system: Arch has no package of it, and
-# Ubuntu 24.04's is 4.7. It builds its decoder alone, for the instructions every x86-64 processor has, or for Apple
-# silicon's. Its warnings are ARM's to fix, so they do not stop the build.
-set(ASTCENC_DECOMPRESSOR ON)
+# The game's pictures. ARM's astc-encoder decodes them and encodes recolored ones, at one version on every system: Arch
+# has no package of it, and Ubuntu 24.04's is 4.7. It builds for the instructions every x86-64 processor has, or for
+# Apple silicon's. Its warnings are ARM's to fix, so they do not stop the build.
 set(ASTCENC_CLI OFF)
 set(ASTCENC_UNIVERSAL_BUILD OFF)
 set(ASTCENC_WERROR OFF)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64|ARM64)$")
     set(ASTCENC_ISA_NEON ON)
-    set(ASTCENC_LIBRARY astcdec-neon-static)
+    set(ASTCENC_LIBRARY astcenc-neon-static)
 else()
     set(ASTCENC_ISA_SSE2 ON)
-    set(ASTCENC_LIBRARY astcdec-sse2-static)
+    set(ASTCENC_LIBRARY astcenc-sse2-static)
 endif()
 include(FetchContent)
 FetchContent_Declare(astcenc EXCLUDE_FROM_ALL SYSTEM

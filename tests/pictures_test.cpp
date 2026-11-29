@@ -1,11 +1,15 @@
 #include "bytes.h"
+#include "compression.h"
 #include "game_file.h"
 #include "pictures.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
+#include <format>
 #include <string>
 #include <vector>
 
@@ -87,6 +91,7 @@ static std::string Container(const std::vector<Texture>& textures) {
         WriteAt<uint32_t>(file, brti + 0x1C, texture.format);
         WriteAt<uint32_t>(file, brti + 0x24, texture.width);
         WriteAt<uint32_t>(file, brti + 0x28, texture.height);
+        WriteAt<uint32_t>(file, brti + 0x30, 1);
         WriteAt<uint32_t>(file, brti + 0x34, texture.gobsLog2);
         WriteAt<uint32_t>(file, brti + 0x50, uint32_t(data.size()));
         for (size_t channel = 0; channel < 4; ++channel) {
@@ -146,6 +151,17 @@ static void ContainerTest() {
               name + " has each block's colour where the block belongs, " + std::to_string(wrong) + " channels differ");
     }
 
+    // A width too large for the container's data, which a width near 2^32 must not wrap past.
+    std::string wide = file;
+    WriteAt<uint32_t>(wide, ReadAt<uint64_t>(wide, 0x40) + 0x24, 0xFFFFFFFF);
+    try {
+        ReadTextures(wide, std::vector<std::string>{ "Tiled" });
+        Check(false, "a texture wider than its data is refused");
+    } catch (const std::exception& e) {
+        Check(std::string(e.what()).starts_with("Tiled: the texture's data runs past the end"),
+              std::string("a texture wider than its data is refused by name: ") + e.what());
+    }
+
     for (const std::string name : { "Other", "Missing" }) {
         try {
             ReadTextures(file, std::vector{ name });
@@ -201,9 +217,110 @@ static void GameTest(const char* nup) {
     }
 }
 
+static void CheckRefused(const auto& write, const std::string& name, const std::string& what) {
+    try {
+        write();
+        Check(false, what);
+    } catch (const std::exception& e) {
+        Check(std::string(e.what()).find(name) != std::string::npos, std::format("{} by name: {}", what, e.what()));
+    }
+}
+
+static std::string GameTexture(GameFile& game, const std::string& name) {
+    return Decompress(game.Read(std::format("Tex/{}.bntx.zs", name)));
+}
+
+// Which bytes of a container of one texture hold the texture's blocks, at every level. A level's blocks sit in the
+// block-linear layout with a block height in GOBs that halves while the level's rows of blocks fit in half of it, as
+// Lichii's AdjustMipBlockSize has it.
+static std::vector<bool> BlockBytes(std::string_view bntx, uint32_t blockWidth, uint32_t blockHeight,
+                                    size_t blockSize) {
+    const uint64_t brti = ReadAt<uint64_t>(bntx, ReadAt<uint64_t>(bntx, 0x28));
+    const uint32_t width = ReadAt<uint32_t>(bntx, brti + 0x24);
+    const uint32_t height = ReadAt<uint32_t>(bntx, brti + 0x28);
+    std::vector<bool> inside(bntx.size());
+    for (uint16_t level = 0; level < ReadAt<uint16_t>(bntx, brti + 0x16); ++level) {
+        const size_t columns = (std::max(1u, width >> level) + blockWidth - 1) / blockWidth;
+        const size_t rows = (std::max(1u, height >> level) + blockHeight - 1) / blockHeight;
+        size_t gobs = size_t(1) << ReadAt<uint32_t>(bntx, brti + 0x34);
+        while (gobs > 1 && rows <= gobs / 2 * GobRows) {
+            gobs /= 2;
+        }
+        const uint64_t start = ReadAt<uint64_t>(bntx, ReadAt<uint64_t>(bntx, brti + 0x70) + 8 * level);
+        for (size_t row = 0; row < rows; ++row) {
+            for (size_t byte = 0; byte < columns * blockSize; ++byte) {
+                inside.at(start + Tiled(byte, row, columns * blockSize, gobs)) = true;
+            }
+        }
+    }
+    return inside;
+}
+
+struct Changed {
+    size_t inside;
+    size_t outside;
+};
+
+static Changed Changes(const std::string& was, const std::string& is, const std::vector<bool>& blocks) {
+    Changed changes{};
+    for (size_t i = 0; i < was.size() && i < is.size(); ++i) {
+        (blocks[i] ? changes.inside : changes.outside) += was[i] != is[i];
+    }
+    return changes;
+}
+
+static Rgb Rotated(Rgb color) {
+    return { .red = color.blue, .green = color.red, .blue = color.green };
+}
+
+// The encoder's error: measured on the trousers, a mean of at most 0.26 a channel at a level.
+constexpr double MaxMeanError = 1.0;
+
+static double MeanError(const Picture& asked, const Picture& read) {
+    double sum = 0;
+    for (size_t i = 0; i < asked.rgba.size() && i < read.rgba.size(); ++i) {
+        sum += std::abs(int(uint8_t(asked.rgba[i])) - int(uint8_t(read.rgba[i])));
+    }
+    return sum / double(asked.rgba.size());
+}
+
+// The trousers of child Link: ASTC 5x4, ten levels, with a block height that halves level by level.
+static void RedrawTest(GameFile& game) {
+    const std::string name = "Angin_Tile_A_Dark_Alb";
+    const std::string bntx = GameTexture(game, name);
+    const std::string written = RecolorTexture(bntx, name, Rotated);
+    Check(written.size() == bntx.size(), name + " keeps its size");
+    const auto [inside, outside] = Changes(bntx, written, BlockBytes(bntx, 5, 4, 16));
+    Check(inside > 0 && outside == 0,
+          std::format("{} changes only its blocks: {} bytes inside them, {} outside", name, inside, outside));
+
+    const std::vector<Picture> was = ReadLevels(bntx, name);
+    const std::vector<Picture> is = ReadLevels(written, name);
+    Check(was.size() == 10 && is.size() == was.size(), name + " has its ten levels");
+    for (size_t level = 0; level < was.size() && level < is.size(); ++level) {
+        Picture asked = was[level];
+        for (size_t i = 0; i < asked.rgba.size(); i += 4) {
+            const Rgb color = Rotated({ uint8_t(asked.rgba[i]), uint8_t(asked.rgba[i + 1]), uint8_t(asked.rgba[i + 2]) });
+            asked.rgba[i] = char(color.red);
+            asked.rgba[i + 1] = char(color.green);
+            asked.rgba[i + 2] = char(color.blue);
+        }
+        const double error = MeanError(asked, is[level]);
+        Check(is[level].width == asked.width && is[level].height == asked.height && error < MaxMeanError,
+              std::format("{} level {} reads the asked colors: a mean error of {:.2f} a channel", name, level, error));
+    }
+
+    CheckRefused([&] { RecolorTexture(bntx, "Missing", Rotated); }, "Missing", "a texture the container lacks is refused");
+    const std::string bc4 = "Apple_Graveyard_Assets_A_Rgh";
+    CheckRefused([&] { RecolorTexture(GameTexture(game, bc4), bc4, Rotated); }, bc4,
+                 "a texture in a format the writer cannot write is refused");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) {
         GameTest(argv[1]);
+        GameFile game(argv[1]);
+        RedrawTest(game);
     } else {
         ContainerTest();
     }

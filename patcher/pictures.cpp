@@ -5,11 +5,12 @@
 
 #include <astcenc.h>
 
+#include <algorithm>
 #include <array>
-#include <cstring>
 #include <format>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -22,24 +23,50 @@ constexpr std::string_view BntxMagic = "BNTX";
 constexpr size_t BntxTextureCount = 0x24;
 constexpr size_t BntxTextureTable = 0x28;
 constexpr size_t BrtiTileMode = 0x12;
+constexpr size_t BrtiLevelCount = 0x16;
 constexpr size_t BrtiFormat = 0x1C;
 constexpr size_t BrtiWidth = 0x24;
 constexpr size_t BrtiHeight = 0x28;
+constexpr size_t BrtiLayers = 0x30;
 constexpr size_t BrtiGobsLog2 = 0x34;
 constexpr size_t BrtiChannels = 0x58;
 constexpr size_t BrtiName = 0x60;
 constexpr size_t BrtiLevels = 0x70;
 constexpr uint16_t BlockLinear = 0;
-constexpr uint32_t Astc4x4Srgb = 0x2D06;
 
-constexpr size_t BlockSize = 16;
-constexpr size_t BlockPixels = 4;
 constexpr size_t GobSize = 512;
-constexpr size_t GobBlocksWide = 4;
+constexpr size_t GobWidth = 64;
 constexpr size_t GobRows = 8;
+
+// ASTC's sRGB formats by their BRTI format word, with the texels a block covers.
+struct AstcFormat {
+    uint32_t word;
+    unsigned width;
+    unsigned height;
+};
+constexpr std::array<AstcFormat, 14> AstcFormats = { {
+    { 0x2D06, 4, 4 },
+    { 0x2E06, 5, 4 },
+    { 0x2F06, 5, 5 },
+    { 0x3006, 6, 5 },
+    { 0x3106, 6, 6 },
+    { 0x3206, 8, 5 },
+    { 0x3306, 8, 6 },
+    { 0x3406, 8, 8 },
+    { 0x3506, 10, 5 },
+    { 0x3606, 10, 6 },
+    { 0x3706, 10, 8 },
+    { 0x3806, 10, 10 },
+    { 0x3906, 12, 10 },
+    { 0x3A06, 12, 12 },
+} };
+constexpr size_t AstcBlockSize = 16;
+
+const float Quality = ASTCENC_PRE_MEDIUM;
 
 constexpr std::array<astcenc_swz, 6> Selectors = { ASTCENC_SWZ_0, ASTCENC_SWZ_1, ASTCENC_SWZ_R,
                                                    ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
+constexpr astcenc_swizzle Stored{ .r = ASTCENC_SWZ_R, .g = ASTCENC_SWZ_G, .b = ASTCENC_SWZ_B, .a = ASTCENC_SWZ_A };
 
 using Context = std::unique_ptr<astcenc_context, decltype(&astcenc_context_free)>;
 
@@ -49,71 +76,25 @@ void Check(astcenc_error status) {
     }
 }
 
-Context NewContext() {
+Context NewContext(const AstcFormat& format, float quality, unsigned flags) {
     astcenc_config config;
-    Check(astcenc_config_init(ASTCENC_PRF_LDR_SRGB, BlockPixels, BlockPixels, 1, ASTCENC_PRE_FASTEST,
-                              ASTCENC_FLG_DECOMPRESS_ONLY, &config));
+    Check(astcenc_config_init(ASTCENC_PRF_LDR_SRGB, format.width, format.height, 1, quality, flags, &config));
     astcenc_context* context = nullptr;
     Check(astcenc_context_alloc(&config, 1, &context, nullptr));
     return Context(context, astcenc_context_free);
 }
 
-// The Switch 2's order: the Switch 1's with offset bits 5 and 6 swapped, as NativeGobOffset in Lichii's
-// src/video_core/textures/decoders.cpp swaps them.
-constexpr size_t BlockInGob(size_t row, size_t column) {
-    return column / 2 * 256 + row / 4 * 128 + column % 2 * 64 + row / 2 % 2 * 32 + row % 2 * 16;
+using Decoders = std::map<std::pair<unsigned, unsigned>, Context>;
+
+astcenc_context* DecoderFor(Decoders& decoders, const AstcFormat& format) {
+    auto [decoder, made] = decoders.try_emplace({ format.width, format.height }, nullptr, astcenc_context_free);
+    if (made) {
+        decoder->second = NewContext(format, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY);
+    }
+    return decoder->second.get();
 }
 
-std::string Untile(std::string_view tiled, size_t columns, size_t rows, size_t blockHeight) {
-    const size_t gobsWide = (columns + GobBlocksWide - 1) / GobBlocksWide;
-    const size_t blockRows = blockHeight * GobRows;
-    const size_t gobsTall = (rows + blockRows - 1) / blockRows * blockHeight;
-    if (gobsWide * gobsTall * GobSize > tiled.size()) {
-        throw std::runtime_error("the texture's data runs past the end of the container");
-    }
-    std::string blocks(columns * rows * BlockSize, '\0');
-    for (size_t row = 0; row < rows; ++row) {
-        for (size_t column = 0; column < columns; ++column) {
-            const size_t gob =
-                (row / blockRows * gobsWide + column / GobBlocksWide) * blockHeight + row % blockRows / GobRows;
-            std::memcpy(&blocks[(row * columns + column) * BlockSize],
-                        &tiled[gob * GobSize + BlockInGob(row % GobRows, column % GobBlocksWide)], BlockSize);
-        }
-    }
-    return blocks;
-}
-
-Picture Decode(astcenc_context* context, std::string_view bntx, size_t brti) {
-    const uint32_t format = ReadAt<uint32_t>(bntx, brti + BrtiFormat);
-    const uint16_t tileMode = ReadAt<uint16_t>(bntx, brti + BrtiTileMode);
-    if (format != Astc4x4Srgb || tileMode != BlockLinear) {
-        throw std::runtime_error(std::format(
-            "its format is {:#06x} with tile mode {}, and only block-linear ASTC 4x4 sRGB is read", format, tileMode));
-    }
-    Picture picture{ .width = ReadAt<uint32_t>(bntx, brti + BrtiWidth),
-                     .height = ReadAt<uint32_t>(bntx, brti + BrtiHeight) };
-    const size_t columns = (picture.width + BlockPixels - 1) / BlockPixels;
-    const size_t rows = (picture.height + BlockPixels - 1) / BlockPixels;
-    const uint64_t start = ReadAt<uint64_t>(bntx, ReadAt<uint64_t>(bntx, brti + BrtiLevels));
-    const std::string blocks =
-        Untile(bntx.substr(start), columns, rows, size_t(1) << ReadAt<uint32_t>(bntx, brti + BrtiGobsLog2));
-
-    picture.rgba.resize(size_t(picture.width) * picture.height * 4);
-    void* pixels = picture.rgba.data();
-    astcenc_image image{
-        .dim_x = picture.width, .dim_y = picture.height, .dim_z = 1, .data_type = ASTCENC_TYPE_U8, .data = &pixels
-    };
-    const auto selector = [&](size_t channel) {
-        return Selectors.at(ReadAt<uint8_t>(bntx, brti + BrtiChannels + channel));
-    };
-    const astcenc_swizzle swizzle{ .r = selector(0), .g = selector(1), .b = selector(2), .a = selector(3) };
-    Check(astcenc_decompress_image(context, reinterpret_cast<const uint8_t*>(blocks.data()), blocks.size(), &image,
-                                   &swizzle, 0));
-    return picture;
-}
-
-void ReadInto(astcenc_context* context, std::string_view bntx, std::span<const std::string> names,
-              std::map<std::string, Picture>& pictures) {
+std::map<std::string, size_t, std::less<>> BrtiOffsets(std::string_view bntx) {
     if (!bntx.starts_with(BntxMagic)) {
         throw std::runtime_error("not a BNTX texture container");
     }
@@ -123,41 +104,192 @@ void ReadInto(astcenc_context* context, std::string_view bntx, std::span<const s
         const uint64_t brti = ReadAt<uint64_t>(bntx, table + 8 * i);
         textures.emplace(NameAt(bntx, brti + BrtiName), brti);
     }
-    for (const std::string& name : names) {
-        const auto texture = textures.find(name);
-        if (texture == textures.end()) {
-            throw std::runtime_error(name + ": the game has no picture of this name");
-        }
-        try {
-            pictures.insert_or_assign(name, Decode(context, bntx, texture->second));
-        } catch (const std::exception& e) {
-            throw std::runtime_error(std::format("{}: {}", name, e.what()));
+    return textures;
+}
+
+size_t BrtiOf(std::string_view bntx, std::string_view name) {
+    const auto textures = BrtiOffsets(bntx);
+    const auto texture = textures.find(name);
+    if (texture == textures.end()) {
+        throw std::runtime_error(std::format("{}: the game has no texture of this name", name));
+    }
+    return texture->second;
+}
+
+// Throws when the texture is not one of ASTC's sRGB formats in the block-linear layout.
+const AstcFormat& AstcFormatOf(std::string_view bntx, size_t brti) {
+    const uint32_t word = ReadAt<uint32_t>(bntx, brti + BrtiFormat);
+    const uint16_t tileMode = ReadAt<uint16_t>(bntx, brti + BrtiTileMode);
+    const auto format = std::ranges::find(AstcFormats, word, &AstcFormat::word);
+    if (format == AstcFormats.end() || tileMode != BlockLinear) {
+        throw std::runtime_error(
+            std::format("its format is {:#06x} with tile mode {}, and only block-linear ASTC sRGB is read and written",
+                        word, tileMode));
+    }
+    return *format;
+}
+
+struct Level {
+    uint32_t width;
+    uint32_t height;
+    // Where each block lies in the container, row by row.
+    std::vector<size_t> blocks;
+};
+
+// The Switch 2's order inside a GOB: the Switch 1's with offset bits 5 and 6 swapped, as NativeGobOffset in Lichii's
+// src/video_core/textures/decoders.cpp swaps them. A GOB is 8 rows of 64 bytes, and a column is 16 bytes wide.
+constexpr size_t InGob(size_t row, size_t column) {
+    return column / 2 * 256 + row / 4 * 128 + column % 2 * 64 + row / 2 % 2 * 32 + row % 2 * 16;
+}
+
+// A level's GOBs stack in blocks of a height that halves while the level's rows of blocks fit in half of it, as
+// AdjustMipBlockSize in Lichii's src/video_core/texture_cache/util.cpp has it.
+Level LevelOf(std::string_view bntx, size_t brti, uint16_t index, unsigned blockWidth, unsigned blockHeight,
+              size_t blockSize) {
+    const uint32_t layers = ReadAt<uint32_t>(bntx, brti + BrtiLayers);
+    if (layers != 1) {
+        throw std::runtime_error(
+            std::format("it has {} layers, and only a texture of one layer is read and written", layers));
+    }
+    Level level{ .width = std::max(1u, ReadAt<uint32_t>(bntx, brti + BrtiWidth) >> index),
+                 .height = std::max(1u, ReadAt<uint32_t>(bntx, brti + BrtiHeight) >> index) };
+    const size_t columns = (size_t(level.width) + blockWidth - 1) / blockWidth;
+    const size_t rows = (size_t(level.height) + blockHeight - 1) / blockHeight;
+    if (columns * blockSize > bntx.size() || rows > bntx.size() / (columns * blockSize)) {
+        throw std::runtime_error("the texture's data runs past the end of the container");
+    }
+    size_t gobsTall = size_t(1) << ReadAt<uint32_t>(bntx, brti + BrtiGobsLog2);
+    while (gobsTall > 1 && rows <= gobsTall / 2 * GobRows) {
+        gobsTall /= 2;
+    }
+    const size_t gobsWide = (columns * blockSize + GobWidth - 1) / GobWidth;
+    const size_t stackRows = gobsTall * GobRows;
+    const uint64_t start = ReadAt<uint64_t>(bntx, ReadAt<uint64_t>(bntx, brti + BrtiLevels) + 8 * index);
+    for (size_t row = 0; row < rows; ++row) {
+        for (size_t x = 0; x < columns * blockSize; x += blockSize) {
+            const size_t gob = (row / stackRows * gobsWide + x / GobWidth) * gobsTall + row % stackRows / GobRows;
+            level.blocks.push_back(start + gob * GobSize + InGob(row % GobRows, x % GobWidth / 16) + x % 16);
+            if (level.blocks.back() > bntx.size() || bntx.size() - level.blocks.back() < blockSize) {
+                throw std::runtime_error("the texture's data runs past the end of the container");
+            }
         }
     }
+    return level;
+}
+
+Picture Decode(astcenc_context* context, std::string_view bntx, const Level& level, const astcenc_swizzle& swizzle) {
+    std::string blocks;
+    for (const size_t block : level.blocks) {
+        blocks += bntx.substr(block, AstcBlockSize);
+    }
+    Picture picture{ .width = level.width, .height = level.height };
+    picture.rgba.resize(size_t(picture.width) * picture.height * 4);
+    void* pixels = picture.rgba.data();
+    astcenc_image image{
+        .dim_x = picture.width, .dim_y = picture.height, .dim_z = 1, .data_type = ASTCENC_TYPE_U8, .data = &pixels
+    };
+    Check(astcenc_decompress_image(context, reinterpret_cast<const uint8_t*>(blocks.data()), blocks.size(), &image,
+                                   &swizzle, 0));
+    return picture;
+}
+
+astcenc_swizzle Selection(std::string_view bntx, size_t brti) {
+    const auto selector = [&](size_t channel) {
+        return Selectors.at(ReadAt<uint8_t>(bntx, brti + BrtiChannels + channel));
+    };
+    return { .r = selector(0), .g = selector(1), .b = selector(2), .a = selector(3) };
+}
+
+std::vector<Picture> Read(Decoders& decoders, std::string_view bntx, std::string_view name, bool everyLevel) {
+    const size_t brti = BrtiOf(bntx, name);
+    try {
+        const AstcFormat& format = AstcFormatOf(bntx, brti);
+        const uint16_t count = everyLevel ? ReadAt<uint16_t>(bntx, brti + BrtiLevelCount) : 1;
+        std::vector<Picture> levels;
+        for (uint16_t index = 0; index < count; ++index) {
+            levels.push_back(Decode(DecoderFor(decoders, format), bntx,
+                                    LevelOf(bntx, brti, index, format.width, format.height, AstcBlockSize),
+                                    Selection(bntx, brti)));
+        }
+        return levels;
+    } catch (const std::exception& e) {
+        throw std::runtime_error(std::format("{}: {}", name, e.what()));
+    }
+}
+
+void ReadInto(Decoders& decoders, std::string_view bntx, std::span<const std::string> names,
+              std::map<std::string, Picture>& pictures) {
+    for (const std::string& name : names) {
+        pictures.insert_or_assign(name, std::move(Read(decoders, bntx, name, false).front()));
+    }
+}
+
+// Every sRGB texture of the game reads its red, green and blue as stored (5,407), so a level is decoded as stored.
+std::string Redraw(std::string_view bntx, size_t brti, const AstcFormat& format, const Recolor& recolor) {
+    const Context context = NewContext(format, Quality, 0);
+    std::string written(bntx);
+    for (uint16_t index = 0; index < ReadAt<uint16_t>(bntx, brti + BrtiLevelCount); ++index) {
+        const Level level = LevelOf(bntx, brti, index, format.width, format.height, AstcBlockSize);
+        Picture picture = Decode(context.get(), bntx, level, Stored);
+        for (size_t pixel = 0; pixel < picture.rgba.size(); pixel += 4) {
+            const Rgb color = recolor({ .red = uint8_t(picture.rgba[pixel]),
+                                          .green = uint8_t(picture.rgba[pixel + 1]),
+                                          .blue = uint8_t(picture.rgba[pixel + 2]) });
+            picture.rgba[pixel] = char(color.red);
+            picture.rgba[pixel + 1] = char(color.green);
+            picture.rgba[pixel + 2] = char(color.blue);
+        }
+        void* pixels = picture.rgba.data();
+        astcenc_image image{
+            .dim_x = picture.width, .dim_y = picture.height, .dim_z = 1, .data_type = ASTCENC_TYPE_U8, .data = &pixels
+        };
+        std::string blocks(level.blocks.size() * AstcBlockSize, '\0');
+        Check(astcenc_compress_image(context.get(), &image, &Stored, reinterpret_cast<uint8_t*>(blocks.data()),
+                                     blocks.size(), 0));
+        for (size_t block = 0; block < level.blocks.size(); ++block) {
+            written.replace(level.blocks[block], AstcBlockSize, blocks, block * AstcBlockSize, AstcBlockSize);
+        }
+    }
+    return written;
 }
 
 } // namespace
 
 std::map<std::string, Picture> ReadTextures(std::string_view bntx, std::span<const std::string> names) {
+    Decoders decoders;
     std::map<std::string, Picture> pictures;
-    ReadInto(NewContext().get(), bntx, names, pictures);
+    ReadInto(decoders, bntx, names, pictures);
     return pictures;
 }
 
 std::map<std::string, Picture> ReadPictures(GameFile& game, std::span<const std::string> names) {
-    const Context context = NewContext();
+    Decoders decoders;
     std::map<std::string, Picture> pictures;
     std::vector<std::string> menus;
     for (const std::string& name : names) {
         const std::string icon = std::format("{}{}{}", IconFolder, name, IconSuffix);
         if (game.Files().contains(icon)) {
-            ReadInto(context.get(), Decompress(game.Read(icon)), std::span(&name, 1), pictures);
+            ReadInto(decoders, Decompress(game.Read(icon)), std::span(&name, 1), pictures);
         } else {
             menus.push_back(name);
         }
     }
     if (!menus.empty()) {
-        ReadInto(context.get(), Decompress(game.Read(std::string(LayoutArchive))), menus, pictures);
+        ReadInto(decoders, Decompress(game.Read(std::string(LayoutArchive))), menus, pictures);
     }
     return pictures;
+}
+
+std::vector<Picture> ReadLevels(std::string_view bntx, std::string_view name) {
+    Decoders decoders;
+    return Read(decoders, bntx, name, true);
+}
+
+std::string RecolorTexture(std::string_view bntx, std::string_view name, const Recolor& recolor) {
+    const size_t brti = BrtiOf(bntx, name);
+    try {
+        return Redraw(bntx, brti, AstcFormatOf(bntx, brti), recolor);
+    } catch (const std::exception& e) {
+        throw std::runtime_error(std::format("{}: {}", name, e.what()));
+    }
 }
