@@ -98,6 +98,10 @@ Flowchart Parse(std::string_view data);
 // Lays the file out as the game's own flowcharts are, with each entry point's calls as listed.
 std::string Write(const Flowchart& flowchart);
 
+// The entry point with the name. Throws when the flowchart has none.
+const Entry& EntryNamed(const Flowchart& flowchart, std::string_view name);
+Entry& EntryNamed(Flowchart& flowchart, std::string_view name);
+
 // The index of the event with the name. Throws when the flowchart has none.
 uint16_t EventIndex(const Flowchart& flowchart, std::string_view name);
 
@@ -119,5 +123,17 @@ bool SetNext(Flowchart& flowchart, std::string_view event, std::optional<std::st
 // Starts the named entry point at the event. Returns whether it changed. Throws, saying what is missing, when the
 // flowchart has no entry point or event of that name. The entry point's list of calls stays as it is, as for SetNext.
 bool SetEntry(Flowchart& flowchart, std::string_view entry, std::string_view event);
+
+// Adds the event under the name EventN, N one past the highest such number the flowchart's events have, and returns
+// its index.
+uint16_t Append(Flowchart& flowchart, Event event);
+
+// The events the event reaches in its flowchart, itself first, in the order a walk breadth first meets them: an
+// event's next, or a fork's join, then its cases, then its forks. It does not go into the entry points calls call.
+std::vector<uint16_t> Reached(const Flowchart& flowchart, uint16_t first);
+
+// Lists the call among the calls of the named entry point, as the game's files list each call an entry point reaches.
+// Throws when the flowchart has no such entry point.
+void ListCall(Flowchart& flowchart, std::string_view entry, uint16_t call);
 
 } // namespace bfevfl

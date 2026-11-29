@@ -3,6 +3,7 @@
 #include "bytes.h"
 
 #include <algorithm>
+#include <charconv>
 #include <format>
 #include <map>
 #include <ranges>
@@ -671,14 +672,6 @@ std::string PoolOrder(std::string_view text) {
     return bits.empty() ? "0" : bits;
 }
 
-Entry& EntryNamed(Flowchart& flowchart, std::string_view name) {
-    const auto entry = std::ranges::find(flowchart.entries, name, &Entry::name);
-    if (entry == flowchart.entries.end()) {
-        throw std::runtime_error(std::format("no entry point in the flow is named {}", name));
-    }
-    return *entry;
-}
-
 Param& ParamOf(Flowchart& flowchart, std::string_view event, std::string_view key) {
     Event& found = flowchart.events[EventIndex(flowchart, event)];
     const auto param = std::ranges::find(found.params, key, &Param::key);
@@ -802,6 +795,18 @@ std::string Write(const Flowchart& flowchart) {
     return std::move(out.data);
 }
 
+const Entry& EntryNamed(const Flowchart& flowchart, std::string_view name) {
+    const auto entry = std::ranges::find(flowchart.entries, name, &Entry::name);
+    if (entry == flowchart.entries.end()) {
+        throw std::runtime_error(std::format("no entry point in the flow is named {}", name));
+    }
+    return *entry;
+}
+
+Entry& EntryNamed(Flowchart& flowchart, std::string_view name) {
+    return const_cast<Entry&>(EntryNamed(std::as_const(flowchart), name));
+}
+
 uint16_t EventIndex(const Flowchart& flowchart, std::string_view name) {
     const auto event = std::ranges::find(flowchart.events, name, &Event::name);
     if (event == flowchart.events.end()) {
@@ -872,6 +877,48 @@ bool SetEntry(Flowchart& flowchart, std::string_view entry, std::string_view eve
     const bool changed = found.main != target;
     found.main = target;
     return changed;
+}
+
+uint16_t Append(Flowchart& flowchart, Event event) {
+    constexpr std::string_view Prefix = "Event";
+    int highest = -1;
+    for (const Event& named : flowchart.events) {
+        if (!named.name.starts_with(Prefix)) {
+            continue;
+        }
+        const std::string_view digits = std::string_view(named.name).substr(Prefix.size());
+        int number = 0;
+        const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), number);
+        if (error == std::errc() && end == digits.data() + digits.size()) {
+            highest = std::max(highest, number);
+        }
+    }
+    event.name = std::format("{}{}", Prefix, highest + 1);
+    flowchart.events.push_back(std::move(event));
+    return uint16_t(flowchart.events.size() - 1);
+}
+
+std::vector<uint16_t> Reached(const Flowchart& flowchart, uint16_t first) {
+    std::vector<uint16_t> order{ first };
+    std::set<uint16_t> seen{ first };
+    for (size_t at = 0; at < order.size(); ++at) {
+        const Event& event = flowchart.events[order[at]];
+        std::vector<uint16_t> after{ event.type == EventType::Fork ? event.join : event.next };
+        for (const Case& c : event.cases) {
+            after.push_back(c.event);
+        }
+        after.insert(after.end(), event.forks.begin(), event.forks.end());
+        for (const uint16_t next : after) {
+            if (next != NoEvent && seen.insert(next).second) {
+                order.push_back(next);
+            }
+        }
+    }
+    return order;
+}
+
+void ListCall(Flowchart& flowchart, std::string_view entry, uint16_t call) {
+    EntryNamed(flowchart, entry).calls.push_back(call);
 }
 
 } // namespace bfevfl

@@ -1642,6 +1642,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["expressions"].push_back(
             { { "name", gatekeeperTalked }, { "all_of", nlohmann::ordered_json::array({ gatekeeperTalkedFlag }) } });
     }
+    plan["gates"] = nlohmann::ordered_json::array();
     plan["start_items"] = nlohmann::ordered_json::array();
     for (const StartStep& started : StartWithInOrder(settings)) {
         for (const StartStep& step : StepsTo(started)) {

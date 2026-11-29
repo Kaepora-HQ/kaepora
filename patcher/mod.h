@@ -150,6 +150,20 @@ struct PlannedActorItem {
     std::string item;
 };
 
+// The age of the Link a gate gives to.
+enum class GateAge { Any, Child, Adult };
+
+// A place that gives once: the head of an entry point of an event flow gives the item the first time it runs, and the
+// entry point's own events every time after. A claim of the plan records the first time. A cow's milk takes one. The
+// entry point of two cows that one age each meets takes two, a child's and an adult's.
+struct PlannedGate {
+    std::string flow; // RomFS path of the event flow
+    std::string entry;
+    std::string claim;
+    std::string item;
+    GateAge age;
+};
+
 // An Enum's value, by its name.
 struct Choice {
     std::string name;
@@ -185,6 +199,7 @@ struct Plan {
     std::vector<std::string> startItems;
     std::vector<std::string> claims;     // saved Bools of the mod's own, false in a new game
     std::vector<PlannedExpression> expressions;
+    std::vector<PlannedGate> gates;
 };
 
 // Throws, naming the part, when the plan is not the shape the generator writes.

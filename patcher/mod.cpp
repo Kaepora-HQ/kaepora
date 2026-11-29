@@ -5,6 +5,7 @@
 #include "bytes.h"
 #include "compression.h"
 #include "game_file.h"
+#include "gate.h"
 #include "msbt.h"
 #include "new_actor.h"
 #include "program_patch.h"
@@ -19,6 +20,7 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <ranges>
@@ -288,6 +290,38 @@ Plan ParsePlan(const nlohmann::json& json) {
         }
         if (std::ranges::count(plan.expressions, expression.name, &PlannedExpression::name) > 1) {
             throw std::runtime_error(std::format("expressions[{}]: {} is listed twice", i, expression.name));
+        }
+    }
+    const auto gates = json.at("gates").get<std::vector<nlohmann::json>>();
+    std::map<std::pair<std::string, std::string>, std::set<GateAge>> gated;
+    for (size_t i = 0; i < gates.size(); ++i) {
+        try {
+            const std::string age = gates[i].at("age").get<std::string>();
+            if (age != "any" && age != "child" && age != "adult") {
+                throw std::runtime_error(std::format("{} is no age of any, child or adult", age));
+            }
+            const PlannedGate& gate = plan.gates.emplace_back(
+                gates[i].at("flow").get<std::string>(), gates[i].at("entry").get<std::string>(),
+                gates[i].at("claim").get<std::string>(), gates[i].at("item").get<std::string>(),
+                age == "any" ? GateAge::Any : age == "child" ? GateAge::Child : GateAge::Adult);
+            std::set<GateAge>& ages = gated[{ gate.flow, gate.entry }];
+            if (!ages.insert(gate.age).second || (ages.contains(GateAge::Any) && ages.size() > 1)) {
+                throw std::runtime_error(std::format("{} in {} takes one gate for any age, or one for a child and "
+                                                     "one for an adult",
+                                                     gate.entry, gate.flow));
+            }
+            if (std::ranges::count(plan.claims, gate.claim) == 0) {
+                throw std::runtime_error(std::format("{} is no claim of the plan", gate.claim));
+            }
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("gates[{}]: {}", i, e.what()));
+        }
+    }
+    for (const auto& [entry, ages] : gated) {
+        if (ages.size() == 1 && !ages.contains(GateAge::Any)) {
+            throw std::runtime_error(std::format("gates: {} in {} takes one gate for any age, or one for a child "
+                                                 "and one for an adult",
+                                                 entry.second, entry.first));
         }
     }
     const auto modules = json.at("module_texts").get<std::vector<nlohmann::json>>();
@@ -1288,6 +1322,27 @@ static void CheckFlagName(const bfevfl::Flowchart& flow, const PlannedEventText&
 }
 
 constexpr std::string_view EventSettingPath = "RSDB/EventSetting.Product.111.rstbl.byml.zs";
+// Each event's row there names the flows it may call, in SubFlowList.
+constexpr std::string_view AnalyzedEventPath = "RSDB/GameAnalyzedEventInfo.Product.111.rstbl.byml.zs";
+
+// The event flow the game loads under the name: its update's copy, numbered by version, where it has one.
+static std::string FlowPath(GameFile& game, const std::string& name) {
+    const std::string stem = std::format("Event/EventFlow/{}.", name);
+    std::string path = stem + "bfevfl.zs";
+    std::string newest;
+    for (auto file = game.Files().lower_bound(stem); file != game.Files().end() && file->first.starts_with(stem);
+         ++file) {
+        const std::string_view rest = std::string_view(file->first).substr(stem.size());
+        const std::string version(rest.substr(0, rest.find('.')));
+        if (!version.empty() && std::ranges::all_of(version, [](char c) { return c >= '0' && c <= '9'; }) &&
+            rest.substr(version.size()) == ".bfevfl.zs" &&
+            std::pair(version.size(), version) > std::pair(newest.size(), newest)) {
+            newest = version;
+            path = file->first;
+        }
+    }
+    return path;
+}
 
 static byml::Node& ScheduleEntry(byml::Node& schedule, std::string_view flag) {
     if (byml::Node* entries = Find(schedule, "ConditionalSchedule"); entries != nullptr) {
@@ -2012,6 +2067,30 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         if (bfevfl::SetNext(flowAt(shopFlow), event, next)) {
             changedFlows.insert(shopFlow);
         }
+    }
+    std::set<std::pair<std::string, std::string>> gatedEntries;
+    for (const PlannedGate& gate : plan.gates) {
+        if (!gatedEntries.emplace(gate.flow, gate.entry).second) {
+            continue;
+        }
+        std::vector<PlannedGate> entryGates;
+        std::ranges::copy_if(plan.gates, std::back_inserter(entryGates), [&](const PlannedGate& other) {
+            return other.flow == gate.flow && other.entry == gate.entry;
+        });
+        try {
+            AddGates(flowAt(gate.flow), entryGates);
+            changedFlows.insert(gate.flow);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("gate at {} in {}: {}", gate.entry, gate.flow, e.what()));
+        }
+    }
+    if (!plan.gates.empty()) {
+        byml::Document settings = byml::Parse(Decompress(game.Read(std::string(EventSettingPath))));
+        byml::Document analyzed = byml::Parse(Decompress(game.Read(std::string(AnalyzedEventPath))));
+        CheckGatedEvents(plan.gates, settings.root, analyzed.root,
+                         [&](const std::string& name) -> const bfevfl::Flowchart& {
+                             return flowAt(FlowPath(game, name));
+                         });
     }
 
     std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),

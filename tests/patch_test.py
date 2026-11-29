@@ -604,7 +604,7 @@ def actor(placement, hash):
 def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_texts=(), shops=(),
          mido_castle_entry_removed=False, opening_skipped=False, cutscenes_skipped=False, skulltulas=(),
          loose_items=(), event_numbers=(), presences=(), start_items=(), claims=(), expressions=(), event_nexts=(),
-         kept_goods=(), schedule_entries=(), module_texts=(), event_entries=()):
+         kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), gates=()):
     return {"seed": "1", "chests": [{"hash": str(h), "files": files, "drop_actor": d} for h, files, d in chests],
             "presences": [{"file": path, "hash": str(h), "flag": flag} for path, h, flag in presences],
             "event_texts": [{"flow": flow, "event": event, "param": param, "text": text}
@@ -628,7 +628,9 @@ def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_text
             "loose_items": [{"hash": str(h), "files": files, "item": item} for h, files, item in loose_items],
             "start_items": list(start_items),
             "claims": list(claims),
-            "expressions": [{"name": name, "all_of": list(names)} for name, names in expressions]}
+            "expressions": [{"name": name, "all_of": list(names)} for name, names in expressions],
+            "gates": [{"flow": flow, "entry": entry, "claim": claim, "item": item, "age": age}
+                      for flow, entry, claim, item, age in gates]}
 
 
 def shop_slot(slot, item, price):
@@ -1273,7 +1275,7 @@ def together(patch, game):
                          "stone_texts",
                          "message_texts",
                          "shops", "skulltulas", "loose_items", "start_items", "claims", "expressions",
-                         "schedule_entries")}
+                         "schedule_entries", "gates")}
     whole |= {"seed": "1", "start_values": values, "mido_castle_entry_removed": False, "opening_skipped": False,
               "cutscenes_skipped": False}
     *alone, combined = (patched(patch, game, part) for part in parts + [whole])
@@ -3198,6 +3200,107 @@ def event_entries(patch, game):
     assert game.event_flow(mod[FIELD_PAN_FLOW]) == entered_at(theirs, "EntryPoint0", "Event52")
 
 
+COW_FLOW = "Event/EventFlow/Animal_Cow.bfevfl.zs"
+# The entry the house cow's song moves to, and the one the valley cow's song and the fortress cow's call.
+HOUSE_COW_MILK = "PushToBottleMilk_LinkHouse"
+GERUDO_COW_MILK = "PushToBottleMilk_LinkHouse0"
+HAND_OVER = ["Dm_SY_GetInEvent", "GetInEvent_NotLookatObjectTurnOff"]
+
+
+def flow_values(container):
+    """A parsed container's values by key: an integer, a Boolean, a string, an argument's name or an actor's names."""
+    if container is None:
+        return {}
+    dic, held = container
+    decoded = {2: lambda v: struct.unpack("<i", v[0])[0], 3: lambda v: {0: False, 0x80000001: True}[
+        struct.unpack("<I", v[0])[0]], 0: lambda v: v[0], 5: lambda v: v[0], 12: tuple}
+    return {key: decoded.get(kind, lambda v: v)(value) for (_, key), (kind, *value) in zip(dic[1:], held)}
+
+
+def entry_point(flow, name):
+    """The parsed flow's entry point of the name: its first event and the calls it lists."""
+    names = [named for _, named in flow["entry points"][0][1:]]
+    head, calls = flow["entry points"][1][names.index(name)][:2]
+    return struct.unpack_from("<H", head, 4)[0], list(struct.unpack(f"<{len(calls) // 2}H", calls))
+
+
+def readable(flow, index):
+    """An event of a parsed flow: its type, actor and verb, next event, values, cases and what a call calls."""
+    _, head, *rest = flow["events"][index]
+    kind, field = head[0], struct.unpack_from("<H", head, 2)[0]
+    event = {"type": ["action", "switch", "fork", "join", "call"][kind] if kind < 5 else kind}
+    if kind in (0, 1):
+        actor, verb = flow["actors"][struct.unpack_from("<H", head, 4)[0]], struct.unpack_from("<H", head, 6)[0]
+        event |= {"actor": actor[0], "verb": (actor[5] if kind == 0 else actor[6])[verb]}
+    if kind in (0, 3, 4):
+        event["next"] = field
+    if kind in (0, 1, 4):
+        event["values"] = flow_values(rest[0])
+    if kind == 1:
+        event["cases"] = dict(struct.iter_unpack("<IHxx", rest[1]))
+    if kind == 4:
+        event["calls"] = rest[1:3]
+    return event
+
+
+def asked(flag, yes, no):
+    return {"type": "switch", "actor": "GameDataActor", "verb": "EventQueryIsGameDataBool",
+            "values": {"Index": -1, "GameDataName": flag}, "cases": {0: yes, 1: no}}
+
+
+def gates(patch, game):
+    """A gate at the head of an entry point gives its item once: a question on the plan's claim whose true case goes on
+    to the entry's own first event, and otherwise the claim's write and the item's hand-over, a call listed among the
+    entry's calls that ends its branch. The entry two cows run, one only a child meets and one only an adult, takes a
+    child's gate and an adult's behind one question on Link's age. Every other event, actor and entry point is the
+    game's, and the game data list holds the claims. Two gates of one entry point for the same age, or one for any age
+    beside another, are refused, as is a gate whose hand-over reaches a flow that an event reaching its entry may not
+    call."""
+    house = (COW_FLOW, HOUSE_COW_MILK, "Kaepora_Once_1", "Item_Bottle", "any")
+    valley = (COW_FLOW, GERUDO_COW_MILK, "Kaepora_Once_2", "Obj_Heart_Piece", "child")
+    fortress = (COW_FLOW, GERUDO_COW_MILK, "Kaepora_Once_3", "TBox_Rupee_Blue", "adult")
+    claims = [house[2], valley[2], fortress[2]]
+    mod = patched(patch, game, plan([], claims=claims, gates=[house, valley, fortress]))
+    theirs, ours = game.event_flow(game.read(COW_FLOW)), game.event_flow(mod[COW_FLOW])
+    n = len(theirs["events"])
+    assert ours["events"][:n] == theirs["events"] and ours["actors"] == theirs["actors"]
+    assert ours["entry points"][0] == theirs["entry points"][0]
+    added = set()
+
+    def gate(head, first, claim, item):
+        question = readable(ours, head)
+        assert question == asked(claim, first, question["cases"][1]), (claim, question)
+        write = readable(ours, question["cases"][1])
+        assert write == {"type": "action", "actor": "GameDataActor", "verb": "EventTriggerSetGameDataBool",
+                         "next": write["next"], "values": {"Value": True, "Index": -1, "GameDataName": claim}}, write
+        give = readable(ours, write["next"])
+        assert give == {"type": "call", "next": 0xFFFF, "values": {"ActorName": item}, "calls": HAND_OVER}, give
+        added.update({head, question["cases"][1], write["next"]})
+        return write["next"]
+
+    (first, calls), (head, listed) = entry_point(theirs, HOUSE_COW_MILK), entry_point(ours, HOUSE_COW_MILK)
+    assert listed == calls + [gate(head, first, house[2], house[3])], listed
+    (first, calls), (head, listed) = entry_point(theirs, GERUDO_COW_MILK), entry_point(ours, GERUDO_COW_MILK)
+    age = readable(ours, head)
+    child, adult = age["cases"][0], age["cases"][1]
+    assert age == asked("Sequence_IsChildhood", child, adult), age
+    added.add(head)
+    assert listed == calls + [gate(child, first, valley[2], valley[3]), gate(adult, first, fortress[2], fortress[3])]
+    assert added == set(range(n, len(ours["events"]))), sorted(added)
+    others = [(e, d) for e, d in zip(theirs["entry points"][0][1:], theirs["entry points"][1])
+              if e[1] not in (HOUSE_COW_MILK, GERUDO_COW_MILK)]
+    assert all(d in ours["entry points"][1] for _, d in others)
+    held = {entry["Hash"] for entry in game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]}
+    assert {(UINT, murmur3(claim)) for claim in claims} <= held
+    refused = [([valley, (*fortress[:4], "child")], (GERUDO_COW_MILK,)),
+               ([(*valley[:4], "any"), fortress], (GERUDO_COW_MILK,)),
+               ([(COW_FLOW, "CowTalk", house[2], house[3], "any")], ("Animal_Cow_D_T", "CowTalk", "Dm_SY_GetInEvent"))]
+    for gates_, words in refused:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run(patch, game, plan([], claims=claims, gates=gates_), pathlib.Path(tmp))
+        assert result.returncode != 0 and all(word in result.stderr for word in words), result.stderr
+
+
 def module_texts(patch, game):
     """A plan swaps a string of a logic module, which the game reads uncompressed, for one no longer. The new string
     takes the old one's place and NUL bytes the rest, so the module keeps its size, and nothing else of it changes. Here
@@ -4053,6 +4156,7 @@ def main():
         "module-texts": module_texts,
         "event-ends": event_ends,
         "event-entries": event_entries,
+        "gates": gates,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,
