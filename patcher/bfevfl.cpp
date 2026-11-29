@@ -8,6 +8,7 @@
 #include <ranges>
 #include <set>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 namespace bfevfl {
@@ -57,33 +58,41 @@ std::vector<std::string> DicNames(std::string_view data, uint64_t dic) {
     return names;
 }
 
-Param ReadParam(std::string_view data, uint64_t value) {
-    Param param{ .type = ValueType(ReadAt<uint8_t>(data, value)) };
+// The word the game's flowcharts hold for a true Boolean. False is 0.
+constexpr uint32_t True = 0x80000001;
+
+Value ReadValue(std::string_view data, uint64_t value) {
+    const auto type = ValueType(ReadAt<uint8_t>(data, value));
     const uint16_t count = ReadAt<uint16_t>(data, value + 0x02);
-    if (count != (param.type == ValueType::FloatArray ? count : param.type == ValueType::Actor ? 2 : 1)) {
-        throw std::runtime_error(std::format("a parameter of type {} holds {} values", int(param.type), count));
+    if (count != (type == ValueType::FloatArray ? count : type == ValueType::Actor ? 2 : 1)) {
+        throw std::runtime_error(std::format("a parameter of type {} holds {} values", int(type), count));
     }
     const uint64_t at = value + 0x10;
-    switch (param.type) {
-        case ValueType::Int:
-        case ValueType::Bool:
-        case ValueType::Float:
-        case ValueType::FloatArray:
-            for (uint16_t i = 0; i < count; ++i) {
-                param.words.push_back(ReadAt<uint32_t>(data, at + 4 * i));
-            }
-            return param;
+    switch (type) {
         case ValueType::Argument:
+            return Argument{ Name(data, at) };
+        case ValueType::Int:
+            return ReadAt<int32_t>(data, at);
+        case ValueType::Bool:
+            if (const uint32_t word = ReadAt<uint32_t>(data, at); word == True || word == 0) {
+                return word == True;
+            }
+            throw std::runtime_error("a Boolean parameter holds neither true nor false");
+        case ValueType::Float:
+            return ReadAt<float>(data, at);
         case ValueType::String:
-            param.text = Name(data, at);
-            return param;
+            return Name(data, at);
+        case ValueType::FloatArray: {
+            std::vector<float> floats;
+            for (uint16_t i = 0; i < count; ++i) {
+                floats.push_back(ReadAt<float>(data, at + 4 * i));
+            }
+            return floats;
+        }
         case ValueType::Actor:
-            param.text = Name(data, at);
-            param.subName = Name(data, at + 8);
-            return param;
+            return ActorName{ .name = Name(data, at), .subName = Name(data, at + 8) };
     }
-    throw std::runtime_error(
-        std::format("a parameter of type {}, which no flowchart of the game holds", int(param.type)));
+    throw std::runtime_error(std::format("a parameter of type {}, which no flowchart of the game holds", int(type)));
 }
 
 std::vector<Param> ReadParams(std::string_view data, uint64_t field) {
@@ -99,8 +108,8 @@ std::vector<Param> ReadParams(std::string_view data, uint64_t field) {
     }
     std::vector<Param> params;
     for (size_t i = 0; i < keys.size(); ++i) {
-        params.push_back(ReadParam(data, ReadAt<uint64_t>(data, container + 0x10 + 8 * i)));
-        params.back().key = keys[i];
+        params.push_back(
+            { .key = keys[i], .value = ReadValue(data, ReadAt<uint64_t>(data, container + 0x10 + 8 * i)) });
     }
     return params;
 }
@@ -369,31 +378,51 @@ void Out::Params(const std::vector<Param>& params) {
     }
     Dic(keys);
     for (size_t i = 0; i < params.size(); ++i) {
-        const Param& param = params[i];
         Align(8);
         PointHere(fields[i]);
-        Put(uint8_t(param.type));
-        Put(uint8_t(0));
-        Put(uint16_t(param.type == ValueType::FloatArray ? param.words.size()
-                     : param.type == ValueType::Actor    ? 2
-                                                         : 1));
-        Put(uint32_t(0));
-        Zeros(8);
-        for (const uint32_t word : param.words) {
-            Put(word);
-        }
-        if (param.type == ValueType::String || param.type == ValueType::Argument) {
-            PointHere(Pointer());
-            PutText(param.text);
-        } else if (param.type == ValueType::Actor) {
-            const uint64_t name = Pointer();
-            const uint64_t subName = Pointer();
-            PointHere(name);
-            PutText(param.text);
-            Align(2);
-            PointHere(subName);
-            PutText(param.subName);
-        }
+        std::visit(
+            [&]<typename T>(const T& value) {
+                const auto head = [&](ValueType type, size_t count) {
+                    Put(uint8_t(type));
+                    Put(uint8_t(0));
+                    Put(uint16_t(count));
+                    Put(uint32_t(0));
+                    Zeros(8);
+                };
+                if constexpr (std::is_same_v<T, Argument>) {
+                    head(ValueType::Argument, 1);
+                    PointHere(Pointer());
+                    PutText(value.name);
+                } else if constexpr (std::is_same_v<T, int32_t>) {
+                    head(ValueType::Int, 1);
+                    Put(value);
+                } else if constexpr (std::is_same_v<T, bool>) {
+                    head(ValueType::Bool, 1);
+                    Put(value ? True : 0);
+                } else if constexpr (std::is_same_v<T, float>) {
+                    head(ValueType::Float, 1);
+                    Put(value);
+                } else if constexpr (std::is_same_v<T, std::string>) {
+                    head(ValueType::String, 1);
+                    PointHere(Pointer());
+                    PutText(value);
+                } else if constexpr (std::is_same_v<T, std::vector<float>>) {
+                    head(ValueType::FloatArray, value.size());
+                    for (const float f : value) {
+                        Put(f);
+                    }
+                } else {
+                    head(ValueType::Actor, 2);
+                    const uint64_t name = Pointer();
+                    const uint64_t subName = Pointer();
+                    PointHere(name);
+                    PutText(value.name);
+                    Align(2);
+                    PointHere(subName);
+                    PutText(value.subName);
+                }
+            },
+            params[i].value);
     }
 }
 
@@ -782,26 +811,26 @@ uint16_t EventIndex(const Flowchart& flowchart, std::string_view name) {
 }
 
 bool SetString(Flowchart& flowchart, std::string_view event, std::string_view param, std::string_view value) {
-    Param& found = ParamOf(flowchart, event, param);
-    if (found.type != ValueType::String) {
+    std::string* found = std::get_if<std::string>(&ParamOf(flowchart, event, param).value);
+    if (found == nullptr) {
         throw std::runtime_error("the parameter is not a string");
     }
-    if (found.text == value) {
+    if (*found == value) {
         return false;
     }
-    found.text = value;
+    *found = value;
     return true;
 }
 
 bool SetInt(Flowchart& flowchart, std::string_view event, std::string_view param, int32_t value) {
-    Param& found = ParamOf(flowchart, event, param);
-    if (found.type != ValueType::Int) {
+    int32_t* found = std::get_if<int32_t>(&ParamOf(flowchart, event, param).value);
+    if (found == nullptr) {
         throw std::runtime_error("the parameter is not an integer");
     }
-    if (found.words[0] == uint32_t(value)) {
+    if (*found == value) {
         return false;
     }
-    found.words[0] = uint32_t(value);
+    *found = value;
     return true;
 }
 

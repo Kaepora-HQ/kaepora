@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace bfevfl {
@@ -17,14 +18,22 @@ constexpr uint16_t NoEvent = 0xFFFF;
 
 enum class ValueType : uint8_t { Argument = 0, Int = 2, Bool = 3, Float = 4, String = 5, FloatArray = 9, Actor = 12 };
 
-// An integer, a Boolean or a float holds one word with its bits, and a float array a word for each float. An argument
-// holds the name of the value its caller passes, a string its text, and an actor its name and its sub-name.
+// The name of a value the caller of an entry point passes.
+struct Argument {
+    std::string name;
+};
+
+struct ActorName {
+    std::string name;
+    std::string subName;
+};
+
+// The seven kinds of value the game's flowcharts give a parameter.
+using Value = std::variant<Argument, int32_t, bool, float, std::string, std::vector<float>, ActorName>;
+
 struct Param {
     std::string key;
-    ValueType type;
-    std::vector<uint32_t> words;
-    std::string text;
-    std::string subName;
+    Value value;
 };
 
 struct Actor {
