@@ -186,6 +186,9 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (settings.rewards == Rewards::Shuffled) {
         changed << "dungeon rewards shuffled";
     }
+    if (settings.kokiriSword == KokiriSword::Shuffled) {
+        changed << "Kokiri Sword shuffled";
+    }
     if (settings.lens == Lens::NeverNeeded) {
         changed << "Lens never needed";
     }
@@ -271,6 +274,7 @@ QString Details(const SeedSettings& settings, LoggedGifts gifts) {
           << Line(SongsSetting, QString::fromUtf8(Words(SongsChoices, settings.songs)))
           << Line(LooseItemsSetting, QString::fromUtf8(Words(LooseItemsChoices, settings.looseItems)))
           << Line(RewardsSetting, QString::fromUtf8(Words(RewardsChoices, settings.rewards)))
+          << Line(KokiriSwordSetting, QString::fromUtf8(Words(KokiriSwordChoices, settings.kokiriSword)))
           << Line(LensSetting, QString::fromUtf8(Words(LensChoices, settings.lens)))
           << Line(GossipStonesSetting, QString::fromUtf8(Words(GossipStonesChoices, settings.gossipStones)))
           << Line(HintsFromCharactersSetting,
@@ -551,6 +555,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     });
     QComboBox* songs = Choice(SongsChoices);
     QComboBox* looseItems = Choice(LooseItemsChoices);
+    QComboBox* kokiriSword = Choice(KokiriSwordChoices);
     QComboBox* rewards = Choice(RewardsChoices);
     auto* shuffleForm = new QFormLayout;
     AddRow(
@@ -614,6 +619,12 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { Rewards::Shuffled, "the nine join the shuffle with everything else. A boss can give the "
                                             "Hookshot, and a medallion can be in a chest." } })
                << Paragraph{ .text = "Stones and medallions open nothing. Doors and scenes wait for the bosses." });
+    AddRow(shuffleForm, KokiriSwordSetting, kokiriSword,
+           Explained(KokiriSwordChoices,
+                     { { KokiriSword::Vanilla,
+                         "the Kokiri Sword is where the game has it, in its chest in Kokiri Forest." },
+                       { KokiriSword::Shuffled,
+                         "the Kokiri Sword joins the shuffle, and its chest holds one of the seed's items." } }));
     auto* shuffleGroup = new QGroupBox("Shuffle");
     shuffleGroup->setLayout(shuffleForm);
 
@@ -824,6 +835,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         showGifts(shown.gifts);
         Select(songs, shown.songs);
         Select(looseItems, shown.looseItems);
+        Select(kokiriSword, shown.kokiriSword);
         Select(rewards, shown.rewards);
         Select(lens, shown.lens);
         Select(gossipStones, shown.gossipStones);
@@ -876,6 +888,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         shown.gifts = *gifts;
         shown.songs = Selected<Songs>(songs);
         shown.looseItems = Selected<LooseItems>(looseItems);
+        shown.kokiriSword = Selected<KokiriSword>(kokiriSword);
         shown.rewards = Selected<Rewards>(rewards);
         shown.lens = Selected<Lens>(lens);
         shown.gossipStones = Selected<GossipStones>(gossipStones);

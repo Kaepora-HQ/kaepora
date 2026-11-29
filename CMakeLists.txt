@@ -260,6 +260,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_adult_passes_zoras_rivers_boulders_before_the_water_quest
                      a_seller_left_off_the_route_stands_in_for_no_step a_route_buys_what_fills_a_bottle_after_a_bottle
                      bridge_always_open no_trials
+                     the_kokiri_sword_stays_in_its_chest_at_vanilla
                      maps_and_compasses_stay_in_their_own_chests maps_and_compasses_given_at_the_start
                      lens_never_needed_leaves_the_lens_off_the_route
                      each_count_shuffles_the_first_goods_of_every_shop_in_its_order
@@ -374,6 +375,7 @@ if(Qt6Test_FOUND)
                      theSkipRowHasACheckedBoxForEachSkipOneUnderAnother anUncheckedSkipShowsInTheSummary
                      aRandomAgeShowsInTheSummary anAdultStartWaitsForAnOpenDoorAndAForestNotClosed
                      theOpeningMovieWaitsForAStartThatCanBeAChild sariasGreetingWaitsForAStartThatCanBeAChild
+                     aSeedOfTheLastReleaseListsWhatItsDefaultsShuffled
                      aSeedWhoseSpoilerLogCannotBeReadIsListed settingsAreRemembered
                      unreadableRememberedSettingsStartAsTheDefaults theWindowShowsTheVersionRunning
                      aNewerVersionShowsTheNotice aNewerVersionAsksInAPopup thePopupsDownloadOpensTheReleasePage

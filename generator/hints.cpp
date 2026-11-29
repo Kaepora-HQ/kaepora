@@ -315,9 +315,7 @@ static bool Says(const CharacterHint& hint, const SeedSettings& settings) {
     return hint.hint != RC_MIDO_HINT || settings.forest != Forest::Open;
 }
 
-std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables,
-                                              const std::map<RandomizerCheck, std::string>& items,
-                                              const SeedSettings& settings) {
+std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings) {
     auto ctx = Rando::Context::GetInstance();
     std::vector<CharacterHintText> texts;
     for (const CharacterHint& hint : tables.characterHints) {
@@ -328,7 +326,7 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables,
         const auto place = std::ranges::find(ctx->allLocations, hint.item, [&](RandomizerCheck loc) {
             return ctx->GetItemLocation(loc)->GetPlacedRandomizerGet();
         });
-        if (place == ctx->allLocations.end() || !items.contains(*place)) {
+        if (place == ctx->allLocations.end()) {
             continue;
         }
         const std::string markup = hint.sentence.before +

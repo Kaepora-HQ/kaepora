@@ -21,11 +21,9 @@ struct CharacterHintText {
     std::string plain;
 };
 
-// Each message of the characters' hints that the seed's characters say, where the hint's item lies in a place the seed
-// shuffles. A stone names no place a character names.
-std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables,
-                                              const std::map<RandomizerCheck, std::string>& items,
-                                              const SeedSettings& settings);
+// Each message of the characters' hints that the seed's characters say, where some place holds the hint's item. A stone
+// names no place a character names.
+std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings);
 
 // The sentence in SoH's markup, laid out to fit, in the patcher's tags: # starts and ends a coloured run, & starts a
 // new line, ^ a new box, and @ is the player's name.

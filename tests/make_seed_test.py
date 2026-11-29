@@ -53,11 +53,11 @@ class MakeSeedTest(unittest.TestCase):
         self.assertEqual(sorted(len([slot for slot in slots if key in slot]) for key in ("item", "goods")), [24, 40])
 
     def test_a_seed_with_gifts_and_shop_goods_shuffled_is_patched(self):
-        # Seed 20 sells the Giant's Wallet and the Light Arrows, which only gifts hold in the game, in shop slots.
+        # Seed 5 sells the Giant's Wallet and the Light Arrows, which only gifts hold in the game, in shop slots.
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
         settings = json.dumps({"Shop goods": "Four per shop shuffled", "Gifts": "Shuffled", "Songs": "Vanilla",
                                "Loose items": "Vanilla", "Dungeon rewards": "Vanilla"})
-        result = subprocess.run([SEEDGEN, "20", spoiler, plan, settings], capture_output=True, text=True)
+        result = subprocess.run([SEEDGEN, "5", spoiler, plan, settings], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         result = subprocess.run([PATCH, NUP, plan, mod], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -143,11 +143,11 @@ class MakeSeedTest(unittest.TestCase):
 
     def test_an_adult_seed_with_a_piece_of_heart_at_raurus_place_is_patched(self):
         # An adult start passes Rauru's film and gives what his place holds at the start. With the rewards shuffled
-        # among every item, seed 8 puts a Piece of Heart there.
+        # among every item, seed 6 puts a Piece of Heart there.
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
         settings = json.dumps({"Door of Time": "Open", "Kokiri Forest": "Open", "Age": "Adult",
                                "Dungeon rewards": "Shuffled"})
-        result = subprocess.run([SEEDGEN, "8", spoiler, plan, settings], capture_output=True, text=True)
+        result = subprocess.run([SEEDGEN, "6", spoiler, plan, settings], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(plan.read_text())["start_items"], ["Weapon_Sword_Master", "Obj_Heart_Piece"])
         result = subprocess.run([PATCH, NUP, plan, mod], capture_output=True, text=True)

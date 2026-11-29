@@ -153,9 +153,11 @@ struct LoggedSettings {
 
 // A seed's settings as its spoiler log holds them. A setting a log leaves out is one its release did not have, so the
 // seed has it as the game does. The table names each setting some release lacked whose default is not the game's own.
+// A log without "Kokiri Sword" is of a release that shuffled the sword.
 // A log that leaves out "Skip" is of a seed whose mod skips only what its "Opening" and "Cutscenes" say it skips.
 static LoggedSettings SettingsOf(const QString& folder) {
     nlohmann::json logged = nlohmann::json::parse(std::ifstream(Path(folder + "/spoiler.json"))).at("settings");
+    const bool beforeTheSwordSetting = !logged.contains(std::string(KokiriSwordSetting));
     const nlohmann::json asTheGameIs = {
         { HintsFromCharactersSetting, Words(HintsFromCharactersChoices, HintsFromCharacters::Vanilla) },
         { GiftsSetting, nlohmann::json::array() },
@@ -167,6 +169,9 @@ static LoggedSettings SettingsOf(const QString& folder) {
         logged.emplace(setting, value);
     }
     SeedSettings settings = ParseSeedSettings(logged);
+    if (beforeTheSwordSetting) {
+        settings.kokiriSword = KokiriSword::Shuffled;
+    }
     if (!logged.contains(std::string(SkipSetting))) {
         std::erase_if(settings.skips, [&](Skip skip) {
             const auto released =

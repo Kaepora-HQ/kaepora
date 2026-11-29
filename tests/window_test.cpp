@@ -449,7 +449,7 @@ private:
 
     // SoH's default seed shuffles every gift group but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, the ocarinas
     // and the cows, the songs among the song places, the loose items and the dungeon rewards among the places that hand
-    // one over, and leaves the shops and the Gold Skulltulas.
+    // one over, and leaves the shops, the Gold Skulltulas and the Kokiri Sword.
     void expectSohsDefaultShuffles() {
         QCOMPARE(choice("Shop goods")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("Vanilla"));
@@ -463,6 +463,7 @@ private:
         closeList("Gifts", "Cancel");
         QCOMPARE(choice("Songs")->currentText(), QString("Shuffled among themselves"));
         QCOMPARE(choice("Loose items")->currentText(), QString("Shuffled"));
+        QCOMPARE(choice("Kokiri Sword")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Dungeon rewards")->currentText(), QString("Shuffled among themselves"));
     }
 
@@ -737,6 +738,7 @@ private slots:
                                 "Songs: Shuffled among themselves\n"
                                 "Loose items: Shuffled\n"
                                 "Dungeon rewards: Shuffled among themselves\n"
+                                "Kokiri Sword: Vanilla\n"
                                 "Lens of Truth: Never needed\n"
                                 "Gossip stones: Give hints\n"
                                 "Hints from characters: Give hints";
@@ -1143,7 +1145,7 @@ private slots:
         }
         QCOMPARE(titles, (QStringList{ "Dungeons", "Shuffle", "World", "Start", "Logic", "Hints" }));
         QCOMPARE(rows("Shuffle"), (QStringList{ "Shop goods", "Shop prices", "Gold Skulltulas", "Gifts", "Songs",
-                                                "Loose items", "Dungeon rewards" }));
+                                                "Loose items", "Dungeon rewards", "Kokiri Sword" }));
         QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
         QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items", "Songs" }));
     }
@@ -1552,6 +1554,7 @@ private slots:
         QTest::newRow("skulltulas") << "Gold Skulltulas" << "All" << "Gold Skulltulas shuffled";
         QTest::newRow("songs") << "Songs" << "Vanilla" << "Songs not shuffled";
         QTest::newRow("loose items") << "Loose items" << "Vanilla" << "Loose items not shuffled";
+        QTest::newRow("kokiri sword") << "Kokiri Sword" << "Shuffled" << "Kokiri Sword shuffled";
         QTest::newRow("dungeon rewards") << "Dungeon rewards" << "Shuffled" << "Dungeon rewards shuffled";
         QTest::newRow("dungeon rewards vanilla") << "Dungeon rewards" << "Vanilla" << "Dungeon rewards not shuffled";
         QTest::newRow("maps") << "Maps and compasses" << "Given at the start"
@@ -1602,11 +1605,11 @@ private slots:
         QCOMPARE(listed(1), QStringList{ "Opening movie played, player skippable scenes played, new area scenes "
                                          "played, tutorial messages played, Saria's greeting played, no gifts "
                                          "shuffled, songs not shuffled, loose items not shuffled, dungeon rewards "
-                                         "not shuffled, no hints from characters" });
+                                         "not shuffled, Kokiri Sword shuffled, no hints from characters" });
         const QStringList details = entry("OWL")->toolTip(1).split('\n');
         for (const QString line :
              { "Rainbow Bridge: Vanilla", "Gifts: Vanilla", "Songs: Vanilla", "Loose items: Vanilla",
-               "Dungeon rewards: Vanilla", "Hints from characters: Vanilla" }) {
+               "Kokiri Sword: Shuffled", "Dungeon rewards: Vanilla", "Hints from characters: Vanilla" }) {
             QVERIFY2(details.contains(line), qPrintable(line));
         }
         QVERIFY(shows("Default settings"));
@@ -1629,7 +1632,7 @@ private slots:
         QCOMPARE(listed(1), QStringList{ "Opening movie played, player skippable scenes played, new area scenes "
                                          "played, tutorial messages played, Saria's greeting played, no gifts "
                                          "shuffled, songs not shuffled, loose items not shuffled, dungeon rewards "
-                                         "not shuffled" });
+                                         "not shuffled, Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: None"));
     }
 
@@ -1649,7 +1652,8 @@ private slots:
         window->show();
         QCOMPARE(listed(1), QStringList{ "Player skippable scenes played, new area scenes played, tutorial "
                                          "messages played, Saria's greeting played, no gifts shuffled, songs not "
-                                         "shuffled, loose items not shuffled, dungeon rewards not shuffled" });
+                                         "shuffled, loose items not shuffled, dungeon rewards not shuffled, Kokiri "
+                                         "Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: Opening movie"));
     }
 
@@ -1670,7 +1674,8 @@ private slots:
         window->show();
         QCOMPARE(listed(1), QStringList{ "Opening movie played, new area scenes played, tutorial messages played, "
                                          "Saria's greeting played, no gifts shuffled, songs not shuffled, loose "
-                                         "items not shuffled, dungeon rewards not shuffled" });
+                                         "items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
+                                         "shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: Player skippable scenes"));
     }
 
@@ -1693,9 +1698,32 @@ private slots:
         QCOMPARE(listed(1), QStringList{ "Opening movie played, player skippable scenes played, new area scenes "
                                          "played, tutorial messages played, Saria's greeting played, shop goods "
                                          "shuffled, Gold Skulltulas shuffled, 21 gifts shuffled, dungeon rewards "
-                                         "not shuffled" });
+                                         "not shuffled, Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains(
             "Gifts: Characters, House of Skulltula, and Minigames without the six bigger bags"));
+    }
+
+    void aSeedOfTheLastReleaseListsWhatItsDefaultsShuffled() {
+        // The settings of a seed made by Kaepora 0.8.0 with its defaults, which shuffled the Kokiri Sword. JSON escapes
+        // write an apostrophe and two parentheses, which moc pairs across a raw string, and ")\"" would end the string.
+        QVERIFY(QDir().mkpath(library + "/OWL/romfs"));
+        Write(library + "/OWL/spoiler.json",
+              R"({"seed": "OWL", "settings": {"Shuffled dungeons": ["Deku Tree", "Dodongo's Cavern",
+              "Jabu-Jabu's Belly", "Forest Temple", "Fire Temple", "Water Temple", "Shadow Temple", "Spirit Temple",
+              "Bottom of the Well", "Ice Cavern", "Gerudo Training Ground", "Ganon's Castle"],
+              "Small and boss keys": "Anywhere in their dungeon", "Maps and compasses": "Anywhere in their dungeon",
+              "Kokiri Forest": "Closed", "Door of Time": "Closed", "Rainbow Bridge": "Vanilla",
+              "Ganon's trials": "All six", "Age": "Child", "Skip": ["Opening movie", "Player skippable scenes",
+              "New area scenes", "Tutorial messages", "Saria\u0027s greeting"], "Start with": [],
+              "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla", "Gifts": ["Minigames", "Characters",
+              "House of Skulltula", "Great Fairies", "Story gifts", "Biggoron Quest",
+              "Deku Scrubs \u0028One Time Rewards\u0029"],
+              "Songs": "Shuffled among themselves", "Loose items": "Shuffled",
+              "Dungeon rewards": "Shuffled among themselves", "Lens of Truth": "Needed", "Gossip stones": "Give hints",
+              "Hints from characters": "Give hints"}})");
+        window = std::make_unique<Window>();
+        window->show();
+        QCOMPARE(listed(1), QStringList{ "Kokiri Sword shuffled" });
     }
 
     void aSeedWhoseSpoilerLogCannotBeReadIsListed() {

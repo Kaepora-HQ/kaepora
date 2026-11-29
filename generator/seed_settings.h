@@ -32,6 +32,7 @@ inline constexpr std::string_view RewardsSetting = "Dungeon rewards";
 inline constexpr std::string_view SkulltulasSetting = "Gold Skulltulas";
 inline constexpr std::string_view SongsSetting = "Songs";
 inline constexpr std::string_view LooseItemsSetting = "Loose items";
+inline constexpr std::string_view KokiriSwordSetting = "Kokiri Sword";
 inline constexpr std::string_view LensSetting = "Lens of Truth";
 inline constexpr std::string_view GossipStonesSetting = "Gossip stones";
 inline constexpr std::string_view HintsFromCharactersSetting = "Hints from characters";
@@ -374,6 +375,13 @@ inline constexpr std::pair<LooseItems, std::string_view> LooseItemsChoices[] = {
     { LooseItems::Shuffled, "Shuffled" },
 };
 
+// SoH's "Shuffle Kokiri Sword".
+enum class KokiriSword { Vanilla, Shuffled };
+inline constexpr std::pair<KokiriSword, std::string_view> KokiriSwordChoices[] = {
+    { KokiriSword::Vanilla, "Vanilla" },
+    { KokiriSword::Shuffled, "Shuffled" },
+};
+
 enum class Lens { Needed, NeverNeeded };
 inline constexpr std::pair<Lens, std::string_view> LensChoices[] = {
     { Lens::Needed, "Needed" },
@@ -409,6 +417,7 @@ struct SeedSettings {
     Skulltulas skulltulas = Skulltulas::Vanilla;
     Songs songs = Songs::ShuffledAmongThemselves;
     LooseItems looseItems = LooseItems::Shuffled;
+    KokiriSword kokiriSword = KokiriSword::Vanilla;
     Lens lens = Lens::Needed;
     GossipStones gossipStones = GossipStones::GiveHints;
     HintsFromCharacters hintsFromCharacters = HintsFromCharacters::GiveHints;

@@ -1,6 +1,6 @@
 # What is randomized
 
-With the default settings, a seed shuffles the chests, the gifts of every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows**, the loose items, the songs among themselves, and the stones and medallions among the bosses and Rauru. **Shop goods** and **Gold Skulltulas** start at **Vanilla**. Change any of it in **Settings…**.
+With the default settings, a seed shuffles the chests, the gifts of every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows**, the loose items, the songs among themselves, and the stones and medallions among the bosses and Rauru. **Shop goods**, **Gold Skulltulas** and **Kokiri Sword** start at **Vanilla**. Change any of it in **Settings…**.
 
 ## Chests
 
@@ -9,6 +9,8 @@ A seed moves the items that chests hold, in the overworld and in every dungeon, 
 Kaepora checks that each item you need can be reached with what you find before it.
 
 In **Settings…**, **Shuffled dungeons** lists the twelve dungeons. A dungeon you untick keeps the items the game has in its chests. The overworld has no such choice.
+
+**Kokiri Sword** decides the sword's chest in Kokiri Forest. At **Vanilla**, its default, the chest holds the Kokiri Sword, as in the game. At **Shuffled**, the sword joins the shuffle and its chest holds one of the seed's items.
 
 Some chests stay as the game has them. [The chest table](https://github.com/Kaepora-HQ/kaepora/blob/main/remake/chests.tsv) lists every chest in the game, and gives the reason for each one that is not shuffled.
 
@@ -109,7 +111,7 @@ A stone may name the place an item went, say that a place is on the way to finis
 
 With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
-With **Hints from characters** at **Give hints**, Mido tells you where the Kokiri Sword went when he stops you on the way to the Deku Tree. With **Kokiri Forest** at **Open** he never stops you, so he gives no hint. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines. With **Vanilla**, he keeps his own lines.
+With **Hints from characters** at **Give hints**, Mido tells you where the Kokiri Sword went when he stops you on the way to the Deku Tree. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. With **Kokiri Forest** at **Open** he never stops you, so he gives no hint. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines. With **Vanilla**, he keeps his own lines.
 
 Whatever you choose, the owner of the Treasure Chest Game names the prize your seed put there, since his own line would be wrong.
 

@@ -105,6 +105,9 @@ static bool KeptInPlace(const RemakeChest& chest, const SeedSettings& settings) 
     if (chest.location == RC_MARKET_TREASURE_CHEST_GAME_REWARD && settings.lens == Lens::NeverNeeded) {
         return true;
     }
+    if (chest.location == RC_KF_KOKIRI_SWORD_CHEST && settings.kokiriSword == KokiriSword::Vanilla) {
+        return true;
+    }
     const auto dungeon = std::ranges::find(Dungeons, chest.Folder(), &Dungeon::folder);
     if (dungeon != std::end(Dungeons) && !settings.shuffledDungeons.contains(*dungeon)) {
         return true;
@@ -323,7 +326,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
                             : std::ranges::find(rewardTable, RC_GIFT_FROM_RAURU, &RemakeGift::location)->item };
     }
     const std::vector<CharacterHintText> characterHints = settings.hintsFromCharacters == HintsFromCharacters::GiveHints
-                                                              ? CharacterHints(hintTables, items, settings)
+                                                              ? CharacterHints(hintTables, settings)
                                                               : std::vector<CharacterHintText>{};
     std::set<RandomizerCheck> named;
     std::vector<MessageText> messages = PrizeLines(hintTables, items);
