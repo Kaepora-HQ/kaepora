@@ -164,6 +164,14 @@ struct PlannedGate {
     GateAge age;
 };
 
+// A copy of the plain cow under a name of its own, Animal_Cow_ and more, which the placed cows name in its stead. A
+// gate on its milk, its entry point PushToBottleMilk_ and the name's end in the cow flow, gives once for these cows
+// alone.
+struct PlannedCowCopy {
+    std::string name;
+    std::vector<PlacedActor> placements;
+};
+
 // An Enum's value, by its name.
 struct Choice {
     std::string name;
@@ -199,6 +207,7 @@ struct Plan {
     std::vector<std::string> startItems;
     std::vector<std::string> claims;     // saved Bools of the mod's own, false in a new game
     std::vector<PlannedExpression> expressions;
+    std::vector<PlannedCowCopy> cowCopies;
     std::vector<PlannedGate> gates;
 };
 

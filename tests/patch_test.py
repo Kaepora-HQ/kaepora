@@ -604,7 +604,7 @@ def actor(placement, hash):
 def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_texts=(), shops=(),
          mido_castle_entry_removed=False, opening_skipped=False, cutscenes_skipped=False, skulltulas=(),
          loose_items=(), event_numbers=(), presences=(), start_items=(), claims=(), expressions=(), event_nexts=(),
-         kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), gates=()):
+         kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), cow_copies=(), gates=()):
     return {"seed": "1", "chests": [{"hash": str(h), "files": files, "drop_actor": d} for h, files, d in chests],
             "presences": [{"file": path, "hash": str(h), "flag": flag} for path, h, flag in presences],
             "event_texts": [{"flow": flow, "event": event, "param": param, "text": text}
@@ -629,6 +629,8 @@ def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_text
             "start_items": list(start_items),
             "claims": list(claims),
             "expressions": [{"name": name, "all_of": list(names)} for name, names in expressions],
+            "cow_copies": [{"name": name, "placements": [{"file": path, "hash": str(h)} for path, h in placed]}
+                           for name, placed in cow_copies],
             "gates": [{"flow": flow, "entry": entry, "claim": claim, "item": item, "age": age}
                       for flow, entry, claim, item, age in gates]}
 
@@ -1275,7 +1277,7 @@ def together(patch, game):
                          "stone_texts",
                          "message_texts",
                          "shops", "skulltulas", "loose_items", "start_items", "claims", "expressions",
-                         "schedule_entries", "gates")}
+                         "schedule_entries", "cow_copies", "gates")}
     whole |= {"seed": "1", "start_values": values, "mido_castle_entry_removed": False, "opening_skipped": False,
               "cutscenes_skipped": False}
     *alone, combined = (patched(patch, game, part) for part in parts + [whole])
@@ -3301,6 +3303,118 @@ def gates(patch, game):
         assert result.returncode != 0 and all(word in result.stderr for word in words), result.stderr
 
 
+EVENT_SETTING = "RSDB/EventSetting.Product.111.rstbl.byml.zs"
+ANALYZED_EVENTS = "RSDB/GameAnalyzedEventInfo.Product.111.rstbl.byml.zs"
+HYRULE_FIELD_CHILD_STATIC = "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs"
+HYRULE_FIELD_ADULT_DYNAMIC = "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs"
+# The Lon Lon stable's northern cow, as a child and as an adult meet it.
+NORTHERN_STABLE_COW = [(HYRULE_FIELD_CHILD_STATIC, 5665703420335364217),
+                       (HYRULE_FIELD_ADULT_DYNAMIC, 6142142215325798939)]
+
+
+def cow_copies(patch, game):
+    """A copy of the plain cow is the plain cow's pack with three members of its own, laid out in the plain cow's byte
+    order: its actor, a child of the plain one's that takes the Gerudo Valley cow's schedule and its own table, the
+    table, which names its own song parameter, and the song parameter, which names its song event. Its rows in the
+    actor tables are the house cow's. Its song and milk events have the plain cow's two rows, with entry points of its
+    own in the cow flow: its song a copy of the plain one's call that names the copy as the cow, the actor and the event
+    its song moves to, and its milk a copy of the plain milk's events, headed here by a gate, with the plain cow's lines
+    spoken by the copy. Its placed cows name it, and nothing else of their files changes. The game data list keeps a
+    played record of each new event, and the size table takes the new pack and every grown file."""
+    name, song_event, milk_event = "Animal_Cow_Test", "Animal_Cow_Test_GiveMilk", "Animal_Cow_PushToBottleMilk_Test"
+    gate = (COW_FLOW, "PushToBottleMilk_Test", "Kaepora_Once_1", "Item_Bottle", "any")
+    mod = patched(patch, game, plan([], claims=[gate[2]], cow_copies=[(name, NORTHERN_STABLE_COW)], gates=[gate]))
+
+    plain = game.pack(game.read("Pack/Actor/Animal_Cow.pack.zs"))
+    ours = game.pack(mod[f"Pack/Actor/{name}.pack.zs"])
+    table = f"GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml"
+    song = f"GameParameter/ReplaceEventParam/{name}.game__ocarina__ReplaceEventParam.bgyml"
+    own = {member: data for member, data in ours.items() if member not in plain}
+    assert {member: data for member, data in ours.items() if member in plain} == plain
+    assert {member: byml(data) for member, data in own.items()} == {
+        f"Actor/{name}.engine__actor__ActorParam.bgyml": {
+            "$parent": "Work/Actor/Animal_Cow.engine__actor__ActorParam.gyml",
+            "Components": {"AIScheduleRef": "?Component/AIScheduleParam/Animal_Cow_GerudoValley.game__component__"
+                                            "AIScheduleParam.bgyml", "GameParameterTableRef": "?" + table}},
+        table: {"$parent": "Work/GameParameter/GameParameterTable/Animal_Cow.engine__actor__GameParameterTable.gyml",
+                "Category": "GameParameterTableDefault", "Components": {"ReplaceEventParam": "?" + song}},
+        song: {"EventName": f"Work/Event/EventSetting/{song_event}.engine__event__EventSettingParam.gyml"}}
+    order = plain["GameParameter/ReplaceEventParam/Animal_Cow.game__ocarina__ReplaceEventParam.bgyml"][:2]
+    assert all(data[:2] == order for data in own.values())
+
+    for path, copied in ((ACTOR_INFO, {name: ("Animal_Cow_LinkHouse", {})}),
+                         (GAME_ACTOR_INFO, {name: ("Animal_Cow_LinkHouse", {})}),
+                         (EVENT_SETTING, {song_event: ("Animal_Cow_GiveMilk", {"EntryPointName": "GiveMilk_Test"}),
+                                          milk_event: ("Animal_Cow_PushToBottleMilk",
+                                                       {"EntryPointName": "PushToBottleMilk_Test"})}),
+                         (ANALYZED_EVENTS, {song_event: ("Animal_Cow_GiveMilk", {}),
+                                            milk_event: ("Animal_Cow_PushToBottleMilk", {})})):
+        theirs = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(path)))}
+        rows = byml(zstd.decompress(mod[path]))
+        assert [row["__RowId"] for row in rows] == sorted([*theirs, *copied]), path
+        by_id = {row["__RowId"]: row for row in rows}
+        assert {key: row for key, row in by_id.items() if key not in copied} == theirs, path
+        for key, (source, fields) in copied.items():
+            expected = theirs[source] | fields | {"__RowId": key}
+            if path == ANALYZED_EVENTS and key == song_event:
+                expected["ChildEventList"] = sorted(milk_event if child == "Animal_Cow_PushToBottleMilk" else child
+                                                    for child in theirs[source]["ChildEventList"])
+            assert by_id[key] == expected, (path, key)
+
+    for path, cow in NORTHERN_STABLE_COW:
+        theirs, placed = game.placement(game.read(path)), game.placement(mod[path])
+        assert actor(theirs, cow)["Gyaml"] == "Animal_Cow"
+        actor(theirs, cow)["Gyaml"] = name
+        assert placed == theirs, path
+
+    theirs, flow = game.event_flow(game.read(COW_FLOW)), game.event_flow(mod[COW_FLOW])
+    plain_actor = next(a for a in theirs["actors"] if a[:2] == ["Animal_Cow", ""])
+    assert flow["actors"] == theirs["actors"] + [[name, *plain_actor[1:]]]
+    call, calls = entry_point(flow, "GiveMilk_Test")
+    expected = readable(theirs, entry_point(theirs, "GiveMilk")[0])
+    expected["values"] |= {"Cow": name, "EventName": milk_event, "Actor": (name, "")}
+    assert readable(flow, call) == expected and calls == [call]
+
+    def walk(f, start):
+        order, todo = [], [start]
+        while todo:
+            at = todo.pop(0)
+            if at != 0xFFFF and at not in order:
+                order.append(at)
+                event = readable(f, at)
+                todo += [event["next"]] if "next" in event else []
+                todo += list(event.get("cases", {}).values())
+        return order
+
+    head, listed = entry_point(flow, "PushToBottleMilk_Test")
+    question = readable(flow, head)
+    give = readable(flow, question["cases"][1])["next"]
+    plain_milk = entry_point(theirs, "PushToBottleMilk")
+    moved = dict(zip(walk(theirs, plain_milk[0]), walk(flow, question["cases"][0]), strict=True)) | {0xFFFF: 0xFFFF}
+    for old, new in moved.items():
+        if old == 0xFFFF:
+            continue
+        event = readable(theirs, old)
+        if event.get("actor") == "Animal_Cow":
+            event["actor"] = name
+        if "next" in event:
+            event["next"] = moved[event["next"]]
+        if "cases" in event:
+            event["cases"] = {value: moved[at] for value, at in event["cases"].items()}
+        assert readable(flow, new) == event, (old, new)
+    assert listed == [moved[at] for at in plain_milk[1]] + [give], listed
+    held = {entry["Hash"] for entry in game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]}
+    assert {(UINT, murmur3(f"HavePlayedEvent.{event}")) for event in (song_event, milk_event)} <= held
+    sizes = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+    pack = f"Pack/Actor/{name}.pack.zs"
+    assert sizes[size_key(pack)] == load_size(len(zstd.decompress(mod[pack], zstd_dict=game.pack_dictionary)),
+                                              PACK_OVERHEAD)
+    for path in (EVENT_SETTING, ANALYZED_EVENTS, GAME_ACTOR_INFO, COW_FLOW, *dict(NORTHERN_STABLE_COW)):
+        data = zstd.decompress(mod[path], zstd_dict=None if path.startswith("RSDB/") else game.dictionary
+                               if path.startswith("Banc/") else game.zs_dictionary)
+        assert sizes[size_key(path)] >= load_size(len(data), EVENT_FLOW_OVERHEAD if path == COW_FLOW else 264), path
+
+
 def module_texts(patch, game):
     """A plan swaps a string of a logic module, which the game reads uncompressed, for one no longer. The new string
     takes the old one's place and NUL bytes the rest, so the module keeps its size, and nothing else of it changes. Here
@@ -4157,6 +4271,7 @@ def main():
         "event-ends": event_ends,
         "event-entries": event_entries,
         "gates": gates,
+        "cow-copies": cow_copies,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

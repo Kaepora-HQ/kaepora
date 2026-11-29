@@ -4,6 +4,7 @@
 #include "byml.h"
 #include "bytes.h"
 #include "compression.h"
+#include "cow_copy.h"
 #include "game_file.h"
 #include "gate.h"
 #include "msbt.h"
@@ -290,6 +291,21 @@ Plan ParsePlan(const nlohmann::json& json) {
         }
         if (std::ranges::count(plan.expressions, expression.name, &PlannedExpression::name) > 1) {
             throw std::runtime_error(std::format("expressions[{}]: {} is listed twice", i, expression.name));
+        }
+    }
+    const auto copies = json.at("cow_copies").get<std::vector<nlohmann::json>>();
+    for (size_t i = 0; i < copies.size(); ++i) {
+        try {
+            PlannedCowCopy& copy = plan.cowCopies.emplace_back(copies[i].at("name").get<std::string>());
+            for (const nlohmann::json& placed : copies[i].at("placements")) {
+                copy.placements.push_back(
+                    { .file = placed.at("file").get<std::string>(), .hash = ParseHash(placed.at("hash")) });
+            }
+            if (std::ranges::count(plan.cowCopies, copy.name, &PlannedCowCopy::name) > 1) {
+                throw std::runtime_error(std::format("{} is listed twice", copy.name));
+            }
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("cow_copies[{}]: {}", i, e.what()));
         }
     }
     const auto gates = json.at("gates").get<std::vector<nlohmann::json>>();
@@ -1937,6 +1953,21 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
 
+    std::map<std::string, NewActor> cowCopies;
+    for (const PlannedCowCopy& copy : plan.cowCopies) {
+        try {
+            cowCopies.emplace(copy.name, CowCopy(game, packDictionary, tables, copy.name));
+            for (const PlacedActor& cow : copy.placements) {
+                byml::Node& placed = Actor(placement(cow.file), cow.hash);
+                if (Text(placed, "Gyaml") != PlainCow) {
+                    throw std::runtime_error(std::format("{} in {} is no {}", cow.hash, cow.file, PlainCow));
+                }
+                SetGyaml(placed, copy.name);
+                changed.insert(cow.file);
+            }
+        } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", copy.name, e.what())); }
+    }
+
     const std::string zsDictionary = Dictionary(game, "zs.zsdic");
     const std::map<uint32_t, std::string_view> flags = Flags(game, zsDictionary, plan.claims, plan.expressions);
     for (const PlannedPresence& presence : plan.presences) {
@@ -2068,6 +2099,23 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             changedFlows.insert(shopFlow);
         }
     }
+    // The events a cow's copy adds, and the claims, each a Bool of the mod's own that the game keeps in the save.
+    std::vector<std::string> saved = plan.claims;
+    std::optional<byml::Document> settings;
+    std::optional<byml::Document> analyzed;
+    if (!plan.cowCopies.empty() || !plan.gates.empty()) {
+        settings = byml::Parse(Decompress(game.Read(std::string(EventSettingPath))));
+        analyzed = byml::Parse(Decompress(game.Read(std::string(AnalyzedEventPath))));
+    }
+    for (const PlannedCowCopy& copy : plan.cowCopies) {
+        try {
+            for (const std::string& event : AddCowCopyEvents(flowAt(std::string(CowFlow)), settings->root,
+                                                             analyzed->root, copy.name)) {
+                saved.push_back(std::format("HavePlayedEvent.{}", event));
+            }
+            changedFlows.insert(std::string(CowFlow));
+        } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", copy.name, e.what())); }
+    }
     std::set<std::pair<std::string, std::string>> gatedEntries;
     for (const PlannedGate& gate : plan.gates) {
         if (!gatedEntries.emplace(gate.flow, gate.entry).second) {
@@ -2085,9 +2133,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
     if (!plan.gates.empty()) {
-        byml::Document settings = byml::Parse(Decompress(game.Read(std::string(EventSettingPath))));
-        byml::Document analyzed = byml::Parse(Decompress(game.Read(std::string(AnalyzedEventPath))));
-        CheckGatedEvents(plan.gates, settings.root, analyzed.root,
+        CheckGatedEvents(plan.gates, settings->root, analyzed->root,
                          [&](const std::string& name) -> const bfevfl::Flowchart& {
                              return flowAt(FlowPath(game, name));
                          });
@@ -2161,7 +2207,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     // Each new actor's pack.
     std::vector<const NewActor*> newActors;
-    for (const auto* actors : { &goodsActors, &tokenCopies, &pickupCopies }) {
+    for (const auto* actors : { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies }) {
         for (const NewActor& actor : std::views::values(*actors)) {
             newActors.push_back(&actor);
         }
@@ -2178,12 +2224,22 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             continue;
         }
         for (const NewActor* actor : newActors) {
-            AddRow(rows.root, actor->rows.find(path)->second);
+            if (const auto row = actor->rows.find(path); row != actor->rows.end()) {
+                AddRow(rows.root, row->second);
+            }
         }
         const std::string data = byml::Write(rows);
         const size_t overhead = path == ActorInfoPath ? ActorInfoOverhead : ActorTableOverhead;
         tableChanged |= RaiseSize(table, path, data.size(), overhead);
         addToRomfs(path, Compress(data));
+    }
+    if (!plan.cowCopies.empty()) {
+        for (const auto& [path, events] :
+             { std::pair{ EventSettingPath, &*settings }, { AnalyzedEventPath, &*analyzed } }) {
+            const std::string data = byml::Write(*events);
+            tableChanged |= RaiseSize(table, path, data.size(), ActorTableOverhead);
+            addToRomfs(path, Compress(data));
+        }
     }
     // Each saved value a new game starts with, named once, by its name or by its hash.
     std::map<std::string, StartValue> startValues;
@@ -2227,9 +2283,9 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                 std::format("the plan's start value \"{}\" names {}, a start item's", *other, name));
         }
     }
-    if (!startValues.empty() || !soldOnce.empty() || !plan.looseItems.empty() || !plan.claims.empty() ||
+    if (!startValues.empty() || !soldOnce.empty() || !plan.looseItems.empty() || !saved.empty() ||
         !plan.expressions.empty()) {
-        if (const auto data = GameDataList(game, zsDictionary, startValues, soldOnce, plan.looseItems, plan.claims,
+        if (const auto data = GameDataList(game, zsDictionary, startValues, soldOnce, plan.looseItems, saved,
                                            plan.expressions)) {
             tableChanged |= RaiseSize(table, GameDataListPath, data->size(), GameDataListOverhead);
             addToRomfs(GameDataListPath, Compress(*data, zsDictionary));
