@@ -19,6 +19,7 @@
 #include <array>
 #include <bit>
 #include <charconv>
+#include <cmath>
 #include <cstring>
 #include <format>
 #include <fstream>
@@ -527,6 +528,21 @@ static void MoveUp(byml::Node& placed, double height) {
     }
     byml::Node& y = translate->array[1];
     y.scalar = std::bit_cast<uint32_t>(float(FloatOf(y) + height));
+}
+
+// A song's note stands on a shelf in the rupee's pose, Pose_Common, which is the rupee's bind pose: the rupee's row in
+// remake/shop_goods.tsv, measured in that pose, gives its ActorInfo bounds. So the bounds in the song's row measure the
+// note.
+static GoodsModel NoteGoods(byml::Node& songRow) {
+    const auto at = [&](std::string_view corner, std::string_view axis) {
+        return FloatOf(Value(Value(songRow, corner), axis)) * 1000;
+    };
+    const float side = std::max(std::abs(at("ModelAabbMin", "X")), std::abs(at("ModelAabbMax", "X")));
+    const float depth = std::max(std::abs(at("ModelAabbMin", "Z")), std::abs(at("ModelAabbMax", "Z")));
+    return { .bottom = int32_t(std::lround(at("ModelAabbMin", "Y"))),
+             .top = int32_t(std::lround(at("ModelAabbMax", "Y"))),
+             .width = int32_t(std::lround(at("ModelAabbMax", "X") - at("ModelAabbMin", "X"))),
+             .reach = int32_t(std::lround(std::hypot(side, depth))) };
 }
 
 // The game's goods rest the lowest point of their pose on their shelf's origin, so the shelf rises by what hangs below
@@ -1803,16 +1819,19 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             std::string goodsActor;
             int32_t priceOffset = 0;
             int32_t stock = UnlimitedStock;
-            const GoodsModel* model = nullptr;
+            std::optional<GoodsModel> model;
             uint32_t quantity = 0;
             if (const ItemSale* sale = std::get_if<ItemSale>(&slot.sale)) {
-                const ShopGoods& goods = Goods(sale->item);
-                model = std::get_if<GoodsModel>(&goods);
+                if (IsSong(sale->item)) {
+                    model = NoteGoods(Row(tables.find(ActorInfoPath)->second.root, sale->item));
+                } else if (const auto* own = std::get_if<GoodsModel>(&Goods(sale->item))) {
+                    model = *own;
+                }
                 priceOffset = sale->price;
                 stock = 1;
                 quantity = Quantity(Row(pouch, sale->item));
-                if (model == nullptr) {
-                    goodsActor = std::get<std::string>(goods);
+                if (!model) {
+                    goodsActor = std::get<std::string>(Goods(sale->item));
                     priceOffset -= BasePrice(pouch, goodsActor);
                 } else {
                     auto actor = goodsActors.find(sale->item);
@@ -1838,7 +1857,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                     if (SetGyaml(shelfActor, goodsActor)) {
                         changed.insert(shelf.file);
                     }
-                    if (model != nullptr) {
+                    if (model) {
                         StandOnShelf(shelfActor, *model);
                         changed.insert(shelf.file);
                     }

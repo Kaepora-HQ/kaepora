@@ -162,6 +162,25 @@ static byml::Node& Row(ActorTables& tables, std::string_view table, std::string_
     return Row(tables.find(table)->second.root, actor);
 }
 
+// A song's note is built on the rupee's skeleton, so a copy of a song is animated as the rupee. A song's own actor
+// names no animation, as in the game: with one, a chest that holds the song shows no "Open" prompt (seen).
+static std::string_view AnimatedAs(std::string_view item) {
+    return IsSong(item) ? "TBox_Rupee_Green" : item;
+}
+
+struct Animation {
+    byml::Node ref;
+    sarc::Files pack; // holds the member the reference names
+};
+
+static Animation AnimationOf(GameFile& game, const std::string& dictionary, std::string_view item,
+                             const sarc::Files& own) {
+    const std::string_view actor = AnimatedAs(item);
+    sarc::Files pack = actor == item ? own : ActorPack(game, dictionary, actor);
+    byml::Node param = Resolved(pack, ActorMember(actor));
+    return { .ref = Value(Value(param, "Components"), "AnimationRef"), .pack = std::move(pack) };
+}
+
 float DepthUnderOrigin(byml::Node& actorInfoRow) {
     return std::max(0.0f, -byml::FloatOf(Value(Value(actorInfoRow, "ModelAabbMin"), "Y")));
 }
@@ -172,10 +191,10 @@ float DepthUnderOrigin(byml::Node& actorInfoRow) {
 static byml::Node ActorInfoRow(ActorTables& tables, std::string_view shownOn, const std::string& item) {
     byml::Node row = Row(tables, ActorInfoPath, shownOn);
     byml::Node& own = Row(tables, ActorInfoPath, item);
-    for (const std::string_view key :
-         { "ActorName", "AnimationResources", "FmdbName", "ModelProjectName", "ModelAabbMax", "ModelAabbMin" }) {
+    for (const std::string_view key : { "ActorName", "FmdbName", "ModelProjectName", "ModelAabbMax", "ModelAabbMin" }) {
         Value(row, key) = Value(own, key);
     }
+    Value(row, "AnimationResources") = Value(Row(tables, ActorInfoPath, AnimatedAs(item)), "AnimationResources");
     for (const std::string_view key : { "InstanceHeapSize", "PreActorRenderInfoHeapSize" }) {
         byml::Node& heap = Value(row, key);
         heap.scalar = AlignUp(std::max(heap.scalar, Value(own, key).scalar * 3 / 2), 8);
@@ -203,11 +222,13 @@ NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTabl
     byml::Node ownActor = Resolved(own, ActorMember(item));
     byml::Node& ownComponents = Value(ownActor, "Components");
     byml::Node& components = Value(param.root, "Components");
-    for (const std::string_view key : { "ActorNameRef", "ModelInfoRef", "AnimationRef" }) {
+    for (const std::string_view key : { "ActorNameRef", "ModelInfoRef" }) {
         Value(components, key) = Value(ownComponents, key);
     }
     AddWithParents(pack, own, Member(Value(ownComponents, "ModelInfoRef").string));
-    AddWithParents(pack, own, Member(Value(ownComponents, "AnimationRef").string));
+    const Animation animation = AnimationOf(game, packDictionary, item, own);
+    Value(components, "AnimationRef") = animation.ref;
+    AddWithParents(pack, animation.pack, Member(animation.ref.string));
 
     // The item's pouch content, under the goods actor's name, gives the item where the item's actor gives itself.
     const std::string ownPouch = Member(Value(ownComponents, "PouchContentRef").string);
@@ -302,7 +323,7 @@ struct PickupTemplate {
     std::string_view actor;
     std::string_view copyPrefix;
     std::array<std::string_view, 7> ownMembers;
-    std::array<std::string_view, 3> itemRefs;
+    std::array<std::string_view, 2> itemRefs;
     std::array<std::string_view, 4> takeKeys;
 };
 
@@ -321,7 +342,7 @@ constexpr PickupTemplate Pickup{
         "GameParameter/GameParameterTable/Obj_Shield_Hylian.engine__actor__GameParameterTable.bgyml",
         "GameParameter/PlayerEquipmentActor/Obj_Shield_Hylian.game__actor__PlayerEquipmentActor.bgyml",
     },
-    .itemRefs = { "ActorNameRef", "ModelInfoRef", "AnimationRef" },
+    .itemRefs = { "ActorNameRef", "ModelInfoRef" },
     .takeKeys = { "DefaultAutoGet", "IsPickedUpEmitXlinkKey", "PickedUpEmitXlinkKey", "PlayGetEventManyTimes" },
 };
 // Bundles and dungeon items have no parameter table of their own. Their pickup takes the pickup base's, which the small
@@ -426,6 +447,9 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
         const byml::Node& ref = Value(components, key) = Value(ownComponents, key);
         AddTree(pack, own, Member(ref.string));
     }
+    const Animation animation = AnimationOf(game, packDictionary, item, own);
+    Value(components, "AnimationRef") = animation.ref;
+    AddTree(pack, animation.pack, Member(animation.ref.string));
     // The copy's body lies under its model as the template's lies under a model whose lowest point is its origin.
     byml::Node& physics = Value(components, "PhysicsRef");
     physics.string =

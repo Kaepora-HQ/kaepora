@@ -545,7 +545,7 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values start-items
                  start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
-                 song-notes
+                 song-notes song-copies
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  dive-depth skulltulas

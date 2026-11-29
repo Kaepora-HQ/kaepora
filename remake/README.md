@@ -1059,6 +1059,28 @@ Seen in the game by an agent, with plans that set the songs by hand:
   Serenade warped him to Lake Hylia.
 - Mido's top left chest raised its own Blue Rupee as the game's blue rupee in the same mod.
 
+A copy of a song at a loose spot or on a shelf takes the rupee's animation, and its `ActorInfo` row the rupee's two
+animation resources, as the note is built on the rupee's skeleton. A copy reads the song's pack as the mod writes it, so
+both carry the same model member. A song's goods stand on their shelf by the bounds in the song's row, since the rupee's
+shelf pose, `Pose_Common`, is its bind pose. A song has no row in `shop_goods.tsv`: no shop slot holds a song, and the
+generator refuses a row for an item no slot holds.
+
+Seen in the game by an agent, with plans that set the songs by hand:
+
+- The Nocturne of Shadow lay at Gohma's heart spot as a pink note, seen from beside the spot. From behind Link on the
+  spot's line it is hidden, as anything lying there is. Walked into, it was taken and held up, turning, under "You
+  learned the Nocturne of Shadow!", and the spot's flag went on.
+- The Kokiri Shop's eight slots held eight songs, and in a second mod its first four held the other four. Each stood on
+  its shelf as its note in its color, and ten of them were shown up close under the keeper's question naming them. The
+  Bolero of Fire, bought for 10 rupees, was held up as a red note under its line.
+- A Red Rupee at Gohma's heart spot lay there as the game's red rupee.
+- Every note takes its song's hue, paler and glossier than SoH's flat color, as the rupee's glassy material shows
+  through. Three pairs read close: Epona's Song and the Requiem of Spirit, the Sun's Song and the Prelude of Light,
+  Saria's Song and the Minuet of Forest. Their colors in SoH are close too.
+
+Seen in a playtest of four songs in Mido's chests, one on the Kokiri Shop's shelf and one at Gohma's heart spot: each
+worked, the glassy finish makes the note stand out, and the three close pairs are told apart by color.
+
 `rewards.tsv` has a row for each place in the game's event flows that hands over a Spiritual Stone or a medallion: the
 scenes after the eight bosses, and Rauru's in the Chamber of Sages, SoH's "Gift from Rauru". Its columns are those of
 `gifts.tsv` but `group`. The five sages' scenes are written in their `.110` copies, as Dampé's tour is. Each scene's

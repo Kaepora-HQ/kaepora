@@ -26,7 +26,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
-           weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|presence|lichii-built-ins| \
+           weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
+           presence|lichii-built-ins| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
@@ -2991,6 +2992,29 @@ def song_notes(patch, game):
     assert all(math.dist(position, center) <= radius + HALF_FLOAT for position in positions)
 
 
+def song_copies(patch, game):
+    """A song lies at a loose spot and stands on a shelf as its note. Its copies are animated as the rupee its note is
+    built on, and carry the song's model as the song's own pack does. The song's own actor names no animation, as in
+    the game: with one, a chest that holds the song shows no "Open" prompt."""
+    song = "Item_Melody_WaterSerenade"
+    mod = mod_files(patch, game, plan([], shops=[(GORON_TUNIC_SLOT, song, 10)],
+                                      loose_items=[(*GOHMA_HEART_CONTAINER, song)]))
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(mod[ACTOR_INFO]))}
+    rupee = game.pack(game.read("Pack/Actor/TBox_Rupee_Green.pack.zs"))
+    animation = resolved(rupee, "Actor/TBox_Rupee_Green.engine__actor__ActorParam.bgyml")["Components"]["AnimationRef"]
+    own = game.pack(mod[f"Pack/Actor/{song}.pack.zs"])
+    components = resolved(own, f"Actor/{song}.engine__actor__ActorParam.bgyml")["Components"]
+    assert "AnimationRef" not in components and "AnimationResources" not in rows[song]
+    model = components["ModelInfoRef"].lstrip("?")
+    for copy in (f"Obj_PickupShield_{song}", f"Shop_{song}"):
+        files = game.pack(mod[f"Pack/Actor/{copy}.pack.zs"])
+        ours = resolved(files, f"Actor/{copy}.engine__actor__ActorParam.bgyml")["Components"]
+        assert ours["AnimationRef"] == animation and files[animation.lstrip("?")] == rupee[animation.lstrip("?")], copy
+        assert ours["ModelInfoRef"].lstrip("?") == model and files[model] == own[model], copy
+        assert rows[copy]["AnimationResources"] == rows["TBox_Rupee_Green"]["AnimationResources"], copy
+        assert rows[copy]["ModelProjectName"] == song, copy
+
+
 def resolved(files, member):
     """A pack member's values with its $parent chain merged in, as far as the pack holds the chain."""
     data = byml(files[member])
@@ -4439,6 +4463,7 @@ def main():
         "reward-table": lambda patch, game: give_table(patch, game, "rewards.tsv"),
         "new-actors": new_actors,
         "song-notes": song_notes,
+        "song-copies": song_copies,
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
         "weapon-copies": weapon_copies,
