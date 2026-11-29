@@ -1153,6 +1153,8 @@ from before them were made by hand):
   `0x0e34c167`. What else that Int counts is not known. A plan's start value may name a value by its hash this way,
   and a value named twice, by its name or by its hash, is refused.
 - A cure the pouch does not keep, such as the Large Magic Jar, writes only its played flag, as its find does.
+- A song counts its find in `IsGet` and `HavePlayedGetEvent` alone, the only records of a song that changed in eight
+  pairs of saves the game wrote around lessons (measured). The list holds no pouch count for a song.
 
 The start sequence, `Sequence/SetPouchAndStatusForGameStart`, sets `Life` and `MaxLife` to 12 and `MP`, `MPEconomy`
 and `MPMax` to 0 after the list's defaults (read), so start values cannot carry them. A start that holds a Heart
@@ -1164,9 +1166,9 @@ Heart Container, and `MP` and `MPMax` 240, the meter full. A Heart Container's f
 A start does not write what a find writes beside these: a sword or a shield in Link's hand (`PlayerStatus.EquipWeapon`,
 `EquipShield`), the menu's counts (`UI_GetAssignableItemNum`, `UI_GetWeaponShieldArmorNum`), an item's place among the
 items a button can take, or the first item a button takes (measured). A started sword goes on from the menu and swings
-(seen in an earlier look). The start refuses the songs, the dungeon items, the Treasure Chest Game's key and the Great
-Fairy's three gifts. No seed places them where a start gives: the songs go to song places only, the dungeon items to
-their own dungeon's chests, the game's key stays in its unshuffled chests, and the fairy's gifts go to chests only.
+(seen in an earlier look). The start refuses the dungeon items, the Treasure Chest Game's key and the Great Fairy's
+three gifts. No seed places them where a start gives: the dungeon items go to their own dungeon's chests, the game's
+key stays in its unshuffled chests, and the fairy's gifts go to chests only.
 
 ## Quests
 

@@ -188,6 +188,10 @@ START_STEPS = ["Weapon_Range_SlingShot", "Item_BulletBag_Medium", "Item_BulletBa
                "Armor_Adult_Gauntlet_Silver", "Armor_Adult_Gauntlet_Gold", "Item_Scale_Silver", "Item_Scale_Gold",
                "Item_Wallet_Medium", "Item_Wallet_Large", "Item_DekuStick", "Item_StickBag_Medium",
                "Item_StickBag_Large", "Item_DekuNut", "Item_NutBag_Medium", "Item_NutBag_Large", "Item_Ocarina_Fairy"]
+START_SONGS = ["Item_Melody_ZeldaLullaby", "Item_Melody_EponaSong", "Item_Melody_SariaSong", "Item_Melody_SunSong",
+               "Item_Melody_TimeSong", "Item_Melody_StormSong", "Item_Melody_ForestMinuet", "Item_Melody_FireBolero",
+               "Item_Melody_WaterSerenade", "Item_Melody_SpiritRequiem", "Item_Melody_ShadowNocturne",
+               "Item_Melody_LightPrelude"]
 
 GORON_SHOPKEEPERS = [("Npc_Goron_011_Shop_Child", "Npc_Goron_011_Shop_Child"),
                      ("Npc_Goron_011_Shop_Adult", "Npc_Goron_011_Shop_Child")]
@@ -1333,6 +1337,18 @@ def start_steps(patch, game):
     size = load_size(len(zstd.decompress(mod[GAME_DATA_LIST], zstd_dict=game.zs_dictionary)))
     entries = [(key, size if key == size_key(GAME_DATA_LIST) else entry) for key, entry in entries]
     assert read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, entries, names)
+
+
+def start_songs(patch, game):
+    """A new game knows each song a seed can start with, as after its lesson: the two records each lesson wrote in
+    saves the game wrote, and nothing else of the song's. The list holds no pouch count for a song, so it keeps its
+    size."""
+    values = {f"{record}.{song}": True for song in START_SONGS for record in ("IsGet", "HavePlayedGetEvent")}
+    mod = patched(patch, game, plan([], start_items=START_SONGS))
+    assert sorted(mod) == [GAME_DATA_LIST], sorted(mod)
+    ours = zstd.decompress(mod[GAME_DATA_LIST], zstd_dict=game.zs_dictionary)
+    assert len(ours) == len(zstd.decompress(game.read(GAME_DATA_LIST), zstd_dict=game.zs_dictionary))
+    assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, values)
 
 
 BOTTLE = "PlayerStatus.AssignableItem.BottleInfo.Bottle{}.{}"
@@ -3747,11 +3763,10 @@ def bad_input(patch, game):
                                    ["plan.json", "claims", "Kaepora_Once_1", "twice"])
     plans["claim of a value the list has"] = (good | {"claims": ["IsGet.Item_Hammer"]},
                                               ["IsGet.Item_Hammer", "hash of a value in Bool"])
-    # A find of each of these writes more than a start does: a song its lesson's records, a map its dungeon's and a
-    # Great Fairy's magic her own. No seed places them where a start gives them. A bombchu goes into a bomb bag, which
-    # the start does not hold.
-    for item, reason in (("Item_Melody_SunSong", "Melody"), ("Item_Dungeon_Map", "NotPushToPouch"),
-                         ("Item_FairyBless_MP", "FairyBlessMP"), ("Item_Bombchu", "bag")):
+    # A find of each of these writes more than a start does: a map its dungeon's and a Great Fairy's magic her own. No
+    # seed places them where a start gives them. A bombchu goes into a bomb bag, which the start does not hold.
+    for item, reason in (("Item_Dungeon_Map", "NotPushToPouch"), ("Item_FairyBless_MP", "FairyBlessMP"),
+                         ("Item_Bombchu", "bag")):
         plans[f"start item {item}"] = (good | {"start_items": ["Item_Hammer", item]}, ["start item", item, reason])
     plans["start item with no row"] = (good | {"start_items": ["Item_Nowhere"]}, ["start item", "Item_Nowhere"])
     # A start value may be named by its hash, so a value named twice is refused whichever way each is named.
@@ -3969,6 +3984,7 @@ def main():
         "start-values": start_values,
         "start-items": start_items,
         "start-items-of-every-kind": start_items_of_every_kind,
+        "start-songs": start_songs,
         "start-life-and-magic": start_life_and_magic,
         "start-steps": start_steps,
         "opening-skipped": opening_skipped,

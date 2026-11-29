@@ -999,6 +999,11 @@ static void AddFind(byml::Node& rows, const std::string& actor, std::map<std::st
         ++life.hearts;
         return;
     }
+    // A lesson writes only the song's two records (measured in eight pairs of saves around lessons), and the list holds
+    // no pouch count for a song.
+    if (deal == "Melody") {
+        return;
+    }
     values[std::format("PouchData.{}.StockNum", actor)] = 1;
     if (deal == "Ocarina") {
         values["PlayerStatus.EquipOcarina"] = actor;
