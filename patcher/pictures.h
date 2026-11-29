@@ -18,7 +18,7 @@ struct Picture {
 };
 
 // The textures of these names in a BNTX container, with each texture's own channel selection applied. Throws, naming
-// the texture, when the container has none of that name or holds it other than as block-linear ASTC sRGB.
+// the texture, when the container has none of that name or holds it other than as block-linear ASTC or BC7 sRGB.
 std::map<std::string, Picture> ReadTextures(std::string_view bntx, std::span<const std::string> names);
 
 // Every level of the texture of this name, from the largest, each read as ReadTextures reads one.
@@ -35,7 +35,8 @@ using Recolor = std::function<Rgb(Rgb)>;
 
 // The container with every level of the texture of this name recolored in the texture's own format, so that only the
 // texture's blocks change: block-linear ASTC sRGB of any block size is decoded, recolored and encoded again, its alpha
-// kept, and BC1 and BC3 sRGB have each block's two endpoints recolored, each texel keeping its place between them.
+// kept, and BC1 and BC3 sRGB have each block's two endpoints recolored, each texel keeping its place between them. BC7
+// sRGB is decoded and recolored as ASTC is, and encoded as ASTC 4x4 sRGB in its own blocks, its format word changed.
 // Throws, naming the texture, when the container has none of that name or holds it in another format.
 std::string RecolorTexture(std::string_view bntx, std::string_view name, const Recolor& recolor);
 

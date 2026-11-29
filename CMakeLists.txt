@@ -153,7 +153,16 @@ FetchContent_Declare(astcenc EXCLUDE_FROM_ALL SYSTEM
     URL_HASH SHA256=37ff3928c4c156fb3ac0d1adb5df144ff9c5cdbc8a8e1ffeb20229cc7f35c767)
 FetchContent_MakeAvailable(astcenc)
 
+# bcdec decodes BC7: one header, at one commit, as the project has no tags. Its folder holds a test program of its own,
+# which the build leaves out by naming a subfolder with no CMakeLists.txt.
+FetchContent_Declare(bcdec
+    URL https://github.com/iOrange/bcdec/archive/80859ed3b7afb1c527a2a99d70c61457bea72d0c.tar.gz
+    URL_HASH SHA256=c54b589fd1db768994c8bb4bbe9dbd658fb9401ce56cb7a1c544cb1ca2c0a033
+    SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(bcdec)
+
 add_library(kaepora-pictures STATIC patcher/pictures.cpp)
+target_include_directories(kaepora-pictures SYSTEM PRIVATE ${bcdec_SOURCE_DIR})
 target_link_libraries(kaepora-pictures PUBLIC kaepora-patch-files PRIVATE ${ASTCENC_LIBRARY})
 target_compile_options(kaepora-pictures PRIVATE ${WARNINGS})
 
@@ -765,6 +774,7 @@ endif()
 
 if(Qt6_FOUND)
     install(FILES ${astcenc_SOURCE_DIR}/LICENSE.txt DESTINATION ${LICENSES}/astc-encoder)
+    install(FILES ${bcdec_SOURCE_DIR}/LICENSE DESTINATION ${LICENSES}/bcdec)
 endif()
 
 # Windows finds a program's libraries beside it or on PATH, so the tests find Qt's on PATH.

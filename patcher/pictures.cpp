@@ -5,6 +5,10 @@
 
 #include <astcenc.h>
 
+#define BCDEC_STATIC
+#define BCDEC_IMPLEMENTATION
+#include <bcdec.h>
+
 #include <algorithm>
 #include <array>
 #include <format>
@@ -74,6 +78,11 @@ constexpr std::array<AstcFormat, 14> AstcFormats = { {
 } };
 constexpr size_t AstcBlockSize = 16;
 
+// BC7 and ASTC 4x4 both keep 4 by 4 texels in 16-byte blocks, so a BC7 texture is written as ASTC 4x4 in its own
+// blocks.
+constexpr uint32_t Bc7Srgb = 0x2006;
+constexpr AstcFormat Astc4x4 = AstcFormats.front();
+
 // BC1's and BC3's sRGB formats by their BRTI format word. A block covers 4 by 4 texels, and its color part is two
 // 5:6:5 endpoints and a 2-bit index for each texel.
 struct BcFormat {
@@ -92,8 +101,10 @@ constexpr uint16_t BlueBits = 0x1F;
 
 const float Quality = ASTCENC_PRE_MEDIUM;
 
-constexpr std::array<astcenc_swz, 6> Selectors = { ASTCENC_SWZ_0, ASTCENC_SWZ_1, ASTCENC_SWZ_R,
-                                                   ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
+// What a channel selection reads: zero, one, then the stored red, green, blue and alpha.
+constexpr uint8_t SelectZero = 0;
+constexpr uint8_t SelectOne = 1;
+constexpr uint8_t SelectRed = 2;
 constexpr astcenc_swizzle Stored{ .r = ASTCENC_SWZ_R, .g = ASTCENC_SWZ_G, .b = ASTCENC_SWZ_B, .a = ASTCENC_SWZ_A };
 
 using Context = std::unique_ptr<astcenc_context, decltype(&astcenc_context_free)>;
@@ -152,15 +163,6 @@ uint32_t BlockLinearFormat(std::string_view bntx, size_t brti) {
     return ReadAt<uint32_t>(bntx, brti + BrtiFormat);
 }
 
-const AstcFormat& AstcFormatOf(std::string_view bntx, size_t brti) {
-    const uint32_t word = BlockLinearFormat(bntx, brti);
-    const auto format = std::ranges::find(AstcFormats, word, &AstcFormat::word);
-    if (format == AstcFormats.end()) {
-        throw std::runtime_error(std::format("its format is {:#06x}, and only ASTC sRGB is read", word));
-    }
-    return *format;
-}
-
 struct Level {
     uint32_t width;
     uint32_t height;
@@ -209,7 +211,7 @@ Level LevelOf(std::string_view bntx, size_t brti, uint16_t index, unsigned block
     return level;
 }
 
-Picture Decode(astcenc_context* context, std::string_view bntx, const Level& level, const astcenc_swizzle& swizzle) {
+Picture Decode(astcenc_context* context, std::string_view bntx, const Level& level) {
     std::string blocks;
     for (const size_t block : level.blocks) {
         blocks += bntx.substr(block, AstcBlockSize);
@@ -221,27 +223,66 @@ Picture Decode(astcenc_context* context, std::string_view bntx, const Level& lev
         .dim_x = picture.width, .dim_y = picture.height, .dim_z = 1, .data_type = ASTCENC_TYPE_U8, .data = &pixels
     };
     Check(astcenc_decompress_image(context, reinterpret_cast<const uint8_t*>(blocks.data()), blocks.size(), &image,
-                                   &swizzle, 0));
+                                   &Stored, 0));
     return picture;
 }
 
-astcenc_swizzle Selection(std::string_view bntx, size_t brti) {
-    const auto selector = [&](size_t channel) {
-        return Selectors.at(ReadAt<uint8_t>(bntx, brti + BrtiChannels + channel));
-    };
-    return { .r = selector(0), .g = selector(1), .b = selector(2), .a = selector(3) };
+Picture DecodeBc7(std::string_view bntx, const Level& level) {
+    const size_t columns = (level.width + BcBlockTexels - 1) / BcBlockTexels;
+    const size_t pitch = columns * BcBlockTexels * 4;
+    std::string texels(level.blocks.size() / columns * BcBlockTexels * pitch, '\0');
+    for (size_t block = 0; block < level.blocks.size(); ++block) {
+        bcdec_bc7(bntx.data() + level.blocks[block],
+                  texels.data() + block / columns * BcBlockTexels * pitch + block % columns * BcBlockTexels * 4,
+                  int(pitch));
+    }
+    Picture picture{ .width = level.width, .height = level.height };
+    for (size_t row = 0; row < level.height; ++row) {
+        picture.rgba += std::string_view(texels).substr(row * pitch, size_t(level.width) * 4);
+    }
+    return picture;
+}
+
+// A level's texels as stored. Throws when the texture is neither ASTC nor BC7 sRGB.
+Picture DecodeLevel(Decoders& decoders, std::string_view bntx, size_t brti, uint16_t index) {
+    const uint32_t word = BlockLinearFormat(bntx, brti);
+    if (word == Bc7Srgb) {
+        return DecodeBc7(bntx, LevelOf(bntx, brti, index, BcBlockTexels, BcBlockTexels, AstcBlockSize));
+    }
+    const auto format = std::ranges::find(AstcFormats, word, &AstcFormat::word);
+    if (format == AstcFormats.end()) {
+        throw std::runtime_error(std::format("its format is {:#06x}, and only ASTC and BC7 sRGB are read", word));
+    }
+    return Decode(DecoderFor(decoders, *format), bntx,
+                  LevelOf(bntx, brti, index, format->width, format->height, AstcBlockSize));
+}
+
+// Each channel reads zero, one or a stored channel, as the texture's channel selection says.
+void Select(std::string_view bntx, size_t brti, Picture& picture) {
+    const auto selection = ReadAt<std::array<uint8_t, 4>>(bntx, brti + BrtiChannels);
+    for (size_t pixel = 0; pixel < picture.rgba.size(); pixel += 4) {
+        const std::array<char, 4> stored = { picture.rgba[pixel], picture.rgba[pixel + 1], picture.rgba[pixel + 2],
+                                             picture.rgba[pixel + 3] };
+        for (size_t channel = 0; channel < 4; ++channel) {
+            char& value = picture.rgba[pixel + channel];
+            if (selection[channel] == SelectZero) {
+                value = char(0);
+            } else if (selection[channel] == SelectOne) {
+                value = char(255);
+            } else {
+                value = stored.at(selection[channel] - SelectRed);
+            }
+        }
+    }
 }
 
 std::vector<Picture> Read(Decoders& decoders, std::string_view bntx, std::string_view name, bool everyLevel) {
     const size_t brti = BrtiOf(bntx, name);
     try {
-        const AstcFormat& format = AstcFormatOf(bntx, brti);
         const uint16_t count = everyLevel ? ReadAt<uint16_t>(bntx, brti + BrtiLevelCount) : 1;
         std::vector<Picture> levels;
         for (uint16_t index = 0; index < count; ++index) {
-            levels.push_back(Decode(DecoderFor(decoders, format), bntx,
-                                    LevelOf(bntx, brti, index, format.width, format.height, AstcBlockSize),
-                                    Selection(bntx, brti)));
+            Select(bntx, brti, levels.emplace_back(DecodeLevel(decoders, bntx, brti, index)));
         }
         return levels;
     } catch (const std::exception& e) {
@@ -256,13 +297,15 @@ void ReadInto(Decoders& decoders, std::string_view bntx, std::span<const std::st
     }
 }
 
-// Every sRGB texture of the game reads its red, green and blue as stored (5,407), so a level is decoded as stored.
+// Every sRGB texture of the game reads its red, green and blue as stored (5,407), so a level is decoded as stored. It
+// is encoded as ASTC of the format into the blocks it came from, and the format word names that format.
 std::string Redraw(std::string_view bntx, size_t brti, const AstcFormat& format, const Recolor& recolor) {
+    Decoders decoders;
     const Context context = NewContext(format, Quality, 0);
     std::string written(bntx);
     for (uint16_t index = 0; index < ReadAt<uint16_t>(bntx, brti + BrtiLevelCount); ++index) {
         const Level level = LevelOf(bntx, brti, index, format.width, format.height, AstcBlockSize);
-        Picture picture = Decode(context.get(), bntx, level, Stored);
+        Picture picture = DecodeLevel(decoders, bntx, brti, index);
         for (size_t pixel = 0; pixel < picture.rgba.size(); pixel += 4) {
             const Rgb color = recolor({ .red = uint8_t(picture.rgba[pixel]),
                                           .green = uint8_t(picture.rgba[pixel + 1]),
@@ -282,6 +325,7 @@ std::string Redraw(std::string_view bntx, size_t brti, const AstcFormat& format,
             written.replace(level.blocks[block], AstcBlockSize, blocks, block * AstcBlockSize, AstcBlockSize);
         }
     }
+    WriteAt(written, brti + BrtiFormat, format.word);
     return written;
 }
 
@@ -390,11 +434,14 @@ std::string RecolorTexture(std::string_view bntx, std::string_view name, const R
         if (const auto astc = std::ranges::find(AstcFormats, word, &AstcFormat::word); astc != AstcFormats.end()) {
             return Redraw(bntx, brti, *astc, recolor);
         }
+        if (word == Bc7Srgb) {
+            return Redraw(bntx, brti, Astc4x4, recolor);
+        }
         if (const auto bc = std::ranges::find(BcFormats, word, &BcFormat::word); bc != BcFormats.end()) {
             return Endpoints(bntx, brti, *bc, recolor);
         }
         throw std::runtime_error(
-            std::format("its format is {:#06x}, and only ASTC, BC1 and BC3 sRGB are written", word));
+            std::format("its format is {:#06x}, and only ASTC, BC1, BC3 and BC7 sRGB are written", word));
     } catch (const std::exception& e) {
         throw std::runtime_error(std::format("{}: {}", name, e.what()));
     }

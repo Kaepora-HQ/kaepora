@@ -281,8 +281,8 @@ static Rgb Rotated(Rgb color) {
     return { .red = color.blue, .green = color.red, .blue = color.green };
 }
 
-// The encoder's error: measured on the trousers, a mean of at most 0.26 a channel at a level.
-constexpr double MaxMeanError = 1.0;
+// The encoder's error: measured on the trousers and the hair, a mean of at most 0.26 and 1.88 a channel at a level.
+constexpr double MaxMeanError = 2.5;
 
 static double MeanError(const Picture& asked, const Picture& read) {
     double sum = 0;
@@ -292,18 +292,9 @@ static double MeanError(const Picture& asked, const Picture& read) {
     return sum / double(asked.rgba.size());
 }
 
-// The trousers of child Link: ASTC 5x4, ten levels, with a block height that halves level by level.
-static void RedrawTest(GameFile& game) {
-    const std::string name = "Angin_Tile_A_Dark_Alb";
-    const std::string bntx = GameTexture(game, name);
-    const std::string written = RecolorTexture(bntx, name, Rotated);
-    Check(written.size() == bntx.size(), name + " keeps its size");
-    const auto [inside, outside] = Changes(bntx, written, BlockBytes(bntx, BlockStarts(bntx, 5, 4, 16), 16));
-    Check(inside > 0 && outside == 0,
-          std::format("{} changes only its blocks: {} bytes inside them, {} outside", name, inside, outside));
-
-    const std::vector<Picture> was = ReadLevels(bntx, name);
-    const std::vector<Picture> is = ReadLevels(written, name);
+// Every read-back level is within the encoder's error of the read level rotated.
+static void CheckLevelsRecolored(const std::string& name, const std::vector<Picture>& was,
+                                  const std::vector<Picture>& is) {
     Check(was.size() == 10 && is.size() == was.size(), name + " has its ten levels");
     for (size_t level = 0; level < was.size() && level < is.size(); ++level) {
         Picture asked = was[level];
@@ -318,6 +309,19 @@ static void RedrawTest(GameFile& game) {
         Check(is[level].width == asked.width && is[level].height == asked.height && error < MaxMeanError,
               std::format("{} level {} reads the asked colors: a mean error of {:.2f} a channel", name, level, error));
     }
+}
+
+// The trousers of child Link: ASTC 5x4, ten levels, with a block height that halves level by level.
+static void RedrawTest(GameFile& game) {
+    const std::string name = "Angin_Tile_A_Dark_Alb";
+    const std::string bntx = GameTexture(game, name);
+    const std::string written = RecolorTexture(bntx, name, Rotated);
+    Check(written.size() == bntx.size(), name + " keeps its size");
+    const auto [inside, outside] = Changes(bntx, written, BlockBytes(bntx, BlockStarts(bntx, 5, 4, 16), 16));
+    Check(inside > 0 && outside == 0,
+          std::format("{} changes only its blocks: {} bytes inside them, {} outside", name, inside, outside));
+
+    CheckLevelsRecolored(name, ReadLevels(bntx, name), ReadLevels(written, name));
 
     CheckRefused([&] { RecolorTexture(bntx, "Missing", Rotated); }, "Missing",
                  "a texture the container lacks is refused");
@@ -398,6 +402,32 @@ static void EndpointsTest(GameFile& game, const std::string& name, bool bc3) {
     Check(changedAlpha == 0, std::format("{}: {} blocks changed their alpha", name, changedAlpha));
 }
 
+// Link's hair: BC7, written back as ASTC 4x4 in its own blocks, with the format word changed.
+static void Bc7Test(GameFile& game) {
+    const std::string name = "Mt_Hairs_Player_Adult_Alb";
+    const std::string bntx = GameTexture(game, name);
+    const std::string written = RecolorTexture(bntx, name, Rotated);
+    Check(written.size() == bntx.size(), name + " keeps its size");
+    const size_t format = ReadAt<uint64_t>(bntx, ReadAt<uint64_t>(bntx, 0x28)) + 0x1C;
+    Check(ReadAt<uint32_t>(bntx, format) == 0x2006 && ReadAt<uint32_t>(written, format) == 0x2D06,
+          std::format("{} turns from BC7 sRGB into ASTC 4x4 sRGB: {:#06x} to {:#06x}", name,
+                      ReadAt<uint32_t>(bntx, format), ReadAt<uint32_t>(written, format)));
+    std::vector<bool> asked = BlockBytes(bntx, BlockStarts(bntx, 4, 4, 16), 16);
+    std::fill_n(asked.begin() + std::ptrdiff_t(format), 4, true);
+    const auto [inside, outside] = Changes(bntx, written, asked);
+    Check(
+        inside > 0 && outside == 0,
+        std::format("{} changes only its blocks and format: {} bytes inside them, {} outside", name, inside, outside));
+    CheckLevelsRecolored(name, ReadLevels(bntx, name), ReadLevels(written, name));
+
+    // A cloud of the game's: BC7 in two layers.
+    const std::string layers = "Cloud_Demo_Merge_00_Fca";
+    const std::string layered = GameTexture(game, layers);
+    CheckRefused([&] { RecolorTexture(layered, layers, Rotated); }, layers,
+                 "a texture of two layers is refused by the writer");
+    CheckRefused([&] { ReadLevels(layered, layers); }, layers, "a texture of two layers is refused by the reader");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) {
         GameTest(argv[1]);
@@ -407,6 +437,7 @@ int main(int argc, char** argv) {
         EndpointsTest(game, "Angin_Tile_A_Alb", true);
         // The Hylian Shield's face, seen recolored this way; 2,106 of its blocks draw three colors and black.
         EndpointsTest(game, "Mt_Weapon_Shield_Hylian_Alb", false);
+        Bc7Test(game);
     } else {
         ContainerTest();
     }
