@@ -234,11 +234,15 @@ class LogicTest(unittest.TestCase):
         self.assertFalse(self.reachable("Market Bombchu Shop Item 7", *NO_WALLET_UPGRADE))
         self.assertTrue(self.reachable("Market Bombchu Shop Item 8", ONE_WALLET_UPGRADE))
 
-    def test_malons_lesson_frees_epona_whatever_song_it_teaches(self):
-        # Horseback archery needs Epona. Ingo races adult Link for her only once child Malon's lesson has played,
-        # whatever song it teaches.
-        self.assertTrue(self.reachable("GF HBA 1000 Points", ("Song from Malon", "Saria's Song"),
-                                       ("Song from Saria", "Epona's Song")))
+    def test_epona_comes_with_her_song_from_anywhere_without_malons_lesson(self):
+        # Horseback archery needs Epona. An adult who knows Epona's Song from another place frees her without child
+        # Malon's lesson. Without the Weird Egg, Talon never wakes and Malon never goes home to teach, and with the
+        # Door of Time open Link still grows up. The bow comes from a Kokiri Forest chest.
+        no_lesson = (("HC Malon Egg", "Green Rupee"), ("KF Mido Top Right Chest", "Progressive Bow"))
+        self.assertFalse(self.reachable("Song from Malon", *no_lesson, settings=DOOR_OPEN))
+        self.assertTrue(self.reachable("GF HBA 1000 Points", *no_lesson, ("KF Mido Top Left Chest", "Epona's Song"),
+                                       settings=DOOR_OPEN))
+        self.assertFalse(self.reachable("GF HBA 1000 Points", *no_lesson, settings=DOOR_OPEN))
 
     def test_kakarikos_gate_opens_to_the_letter_only_once_zelda_is_met(self):
         # Shown Zelda's Letter, Kakariko's gate guard takes it and opens the gate, from any source. Whether he takes one

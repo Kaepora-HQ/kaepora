@@ -1243,6 +1243,16 @@ AfterWonGambleRace, so that the adult races Ingo again and loses no place. A tal
 the visit, after she leaves her spot too, since the ranch sets the flag only as Link arrives and her lesson asks for
 nothing but the flag.
 
+With the lesson open in every order, the logic frees Epona as SoH's rule does: an adult at the ranch by day with
+Epona's Song from any place, and the lesson keeps its own rule, a child with an ocarina by day once Malon is home. Seen
+in the game: an adult who knew Epona's Song from Sheik and had never taken the lesson, in a game where Talon had been
+woken and Malon's ranch talks were unplayed, won Ingo's races and rode Epona out, and `Get_Epona` read Complete. Ingo's
+talk asks whether the quest is past ReadyForGetEponaSong and past ReadyForGambleRace (`Event12`, `Event14`) only to
+decide whether `Event90` writes ReadyForGambleRace; both branches then say the same lines on the way to the ride (read).
+An adult at ReadyForGetEponaSong, after a child's ranch talk with no ocarina, and an adult in a world where Talon never
+woke free Epona the same way (read, unseen): nothing at the adult ranch reads the castle quest, Talon or the lesson's
+records.
+
 Darunia dances at each Saria's Song from his first meeting on, at every step of `Get_StoneOfFire` (`Event35` and
 `Event185`), and the switch after the dance, `Event39`, starts his gift's scene, `Dm_Goron_0030`, while the quest is not
 past SariaMelodyPlay. The scene gives in `Event127` and sets the quest to DodongoCavernOpne in `Event121`. The cavern's

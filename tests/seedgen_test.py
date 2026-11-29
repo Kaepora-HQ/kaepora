@@ -418,6 +418,22 @@ def without_skip(log):
     return log | {"settings": {key: value for key, value in log["settings"].items() if key != "Skip"}}
 
 
+def held_before(log, number):
+    """What Link holds as he starts a route's sphere: he follows the route sphere by sphere, holding what the spheres
+    before gave him, and a shuffled location off the route, or in this sphere or a later one, holds nothing that
+    counts. A shop slot keeps its price."""
+    spheres = [list(steps) for steps in log["playthrough"].values()]
+    route = {step for steps in spheres for step in steps}
+
+    def nothing(location):
+        placed = log["locations"].get(location)
+        return {"item": "Green Rupee", "price": placed["price"]} if isinstance(placed, dict) else "Green Rupee"
+
+    placed = [(location, item if location in route else nothing(location))
+              for location, item in log["locations"].items()]
+    return placed + [(step, nothing(step)) for sphere in spheres[number:] for step in sphere]
+
+
 def without_version(log):
     """The spoiler log's text without the line of Kaepora's version, which changes with every release."""
     return re.sub(rb'^    "kaepora": ".*",\n', b"", log, count=1, flags=re.MULTILINE)
@@ -664,24 +680,9 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual([step for step in steps if step == "Queen Gohma" or step.startswith("Deku Tree ")], [])
 
     def route_out_of_reach(self, log):
-        """The route's steps Link cannot reach in their sphere. He follows the route sphere by sphere, holding what the
-        spheres before gave him, and a shuffled location off the route holds nothing that counts. A shop slot keeps
-        its price."""
-        spheres = [list(steps) for steps in log["playthrough"].values()]
-        route = {step for steps in spheres for step in steps}
-
-        def nothing(location):
-            placed = log["locations"].get(location)
-            return {"item": "Green Rupee", "price": placed["price"]} if isinstance(placed, dict) else "Green Rupee"
-
-        placed = [(location, item if location in route else nothing(location))
-                  for location, item in log["locations"].items()]
-        out_of_reach = []
-        for number, steps in enumerate(spheres):
-            later = [(step, nothing(step)) for sphere in spheres[number:] for step in sphere]
-            out_of_reach += [f"sphere {number:02}: {step}" for step in steps
-                             if not reach.reachable(step, *placed, *later, settings=log["settings"])]
-        return out_of_reach
+        """The route's steps Link cannot reach in their sphere."""
+        return [f"sphere {number:02}: {step}" for number, steps in enumerate(log["playthrough"].values())
+                for step in steps if not reach.reachable(step, *held_before(log, number), settings=log["settings"])]
 
     def test_route_steps_are_in_reach_in_their_sphere(self):
         # Paring a route keeps what each later step counts on.
@@ -733,6 +734,17 @@ class SeedgenTest(unittest.TestCase):
         self.assertTrue(by_child)
         way_out = min(given.get(song, len(spheres)) for song in WARPS_A_CHILD_WALKS_OUT_OF)
         self.assertLess(way_out, min(by_child))
+
+    def test_a_route_may_free_epona_before_malons_lesson(self):
+        # An adult who knows Epona's Song from another place frees Epona without child Malon's lesson. With the Door of
+        # Time open and Malon's Egg shuffled, seed 63's route takes horseback archery, which needs Epona, in a sphere
+        # where her lesson is still out of reach.
+        log, _ = self.generate("63", {"Door of Time": "Open", "Gifts": [*DEFAULT_SETTINGS["Gifts"], "Malon's Egg"]})
+        sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
+        self.assertIn("GF HBA 1500 Points", sphere)
+        held = held_before(log, sphere["GF HBA 1500 Points"])
+        self.assertFalse(reach.reachable("Song from Malon", *held, settings=log["settings"]))
+        self.assertEqual(self.route_out_of_reach(log), [])
 
     def test_a_route_that_buys_from_shops_is_in_reach_in_its_sphere(self):
         # Seed 3's route buys at shop slots.
