@@ -2080,6 +2080,8 @@
     "HyruleField_ArriveEntrance": true,
     "HavePlayedEvent.Dm_HrlField_0020": true,
     "UI_IsFinishChallengeMenuOpenEvent": true,
+    "DodongoCavern_AppearLizalfos_1F": true,
+    "DodongoCavern_AppearLizalfos_2F": true,
     "HavePlayedEvent.Dm_Kokiri_0045": true,
     "HavePlayedEvent.Dm_Kokiri_0050": true,
     "HavePlayedEvent.Dm_Kokiri_0060": true,

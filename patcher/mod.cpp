@@ -1532,6 +1532,25 @@ static void MoveSheikWaitBehindSword(byml::Node& placement) {
     wait->array[0] = sheik->array[0];
 }
 
+// Each of Dodongo's Cavern's two Lizalfos rooms places its pair waiting unseen until its front door's scene shows them,
+// and its module creates them on that scene or on the room's saved value, which the plan starts true. The back door
+// plays no scene, so a Link who comes in that way meets no Lizalfos and is shut in. Placed with no wait, the pair
+// stands in the room from the start, whichever door Link comes in by.
+constexpr std::string_view CavernStatic = "Banc/DodongoCavern/DodongoCavern_Static.bcett.byml.zs";
+constexpr uint64_t CavernLizalfos[] = { 11294355317777031047u, 142426840690835842, 1539353330400110799,
+                                        2541558834648863509 };
+
+static void StandLizalfos(byml::Node& placement) {
+    for (const uint64_t hash : CavernLizalfos) {
+        byml::Node* dynamic = Find(Actor(placement, hash), "Dynamic");
+        byml::Node* wait = dynamic == nullptr ? nullptr : Find(*dynamic, "IsIntendedForEventAppear");
+        if (wait == nullptr || wait->type != byml::Type::Bool || wait->scalar != 1) {
+            throw std::runtime_error(std::format("Lizalfos {} does not wait for a scene as the game ships it", hash));
+        }
+        wait->scalar = 0;
+    }
+}
+
 // The game reads the update's text pack of the console's language. A planned text is in English, and on a console in
 // another language the game's own text stays. A copied message goes into every language's pack, as the flow that shows
 // it is one file for every language.
@@ -1719,6 +1738,10 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         MoveSheikWaitBehindSword(placement(std::string(TempleStatic)));
         changed.insert(std::string(TempleStatic));
     } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", TempleStatic, e.what())); }
+    try {
+        StandLizalfos(placement(std::string(CavernStatic)));
+        changed.insert(std::string(CavernStatic));
+    } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", CavernStatic, e.what())); }
 
     const std::string packDictionary = Dictionary(game, "pack.zsdic");
     std::map<std::string, ShopPack> packs;

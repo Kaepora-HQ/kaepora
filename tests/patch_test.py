@@ -224,6 +224,9 @@ BIGGER_CONTAINERS = {f"Item_{kind}_{size}": f"Item_{kind}_Small"
 ACTOR_INFO_OVERHEAD = 3064
 TOKEN = "Obj_Token_Gold"
 DODONGO_STATIC = "Banc/DodongoCavern/DodongoCavern_Static.bcett.byml.zs"
+# Dodongo's Cavern's two Lizalfos rooms: the saved value on which each room's module creates its pair, and the pair.
+CAVERN_LIZALFOS = {"DodongoCavern_AppearLizalfos_1F": (11294355317777031047, 142426840690835842),
+                   "DodongoCavern_AppearLizalfos_2F": (1539353330400110799, 2541558834648863509)}
 GRAVEYARD_ADULT_STATIC = "Banc/Graveyard/Graveyard_Adult_Static.bcett.byml.zs"
 GRAVEYARD_CHILD_STATIC = "Banc/Graveyard/Graveyard_Child_Static.bcett.byml.zs"
 KAKARIKO_CHILD_STATIC = "Banc/KakarikoVillage/KakarikoVillage_Child_Static.bcett.byml.zs"
@@ -658,6 +661,11 @@ def mod_files(patch, game, plan, part="romfs"):
 def every_mod(patch, game):
     """What every mod carries in its RomFS: the files of the empty plan's mod."""
     return mod_files(patch, game, plan([]))
+
+
+def carried(patch, game, path):
+    """A placement as every mod carries it, which a plan's own edits change further."""
+    return game.placement(every_mod(patch, game).get(path) or game.read(path))
 
 
 def patched(patch, game, plan, part="romfs"):
@@ -1186,7 +1194,7 @@ def rotated(game):
 
 
 def larger_plan(patch, game):
-    originals = {path: game.placement(game.read(path)) for _, files in ROTATED + [KEPT] for path in files}
+    originals = {path: carried(patch, game, path) for _, files in ROTATED + [KEPT] for path in files}
     chests = rotated(game)
     kept_hash, kept_files = KEPT
     chests.append((kept_hash, kept_files, actor(originals[kept_files[0]], kept_hash)["Dynamic"]["Drop__DropActor"]))
@@ -1882,10 +1890,13 @@ def decompressed(game, data):
 
 def tested_skulltula_mod(patch, game, romfs):
     """The Dodongo's Cavern side room skulltula, planned to give the Boomerang, gives the files of the mod the game
-    showed: the skulltula dropped a token that gave the Boomerang, and stayed away after a reload."""
+    showed: the skulltula dropped a token that gave the Boomerang, and stayed away after a reload. The cavern's
+    placement is that mod's with the Lizalfos every mod places there."""
     tested = files(pathlib.Path(romfs))
     mod = patched(patch, game, plan([], skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")]))
-    assert_as_the_game_ran(game, mod, tested)
+    assert_as_the_game_ran(game, mod, tested, rebuilt=[DODONGO_STATIC])
+    expected = with_lizalfos_standing(game.placement(tested[DODONGO_STATIC]))
+    assert game.placement(mod[DODONGO_STATIC]) == expected
 
 
 def assert_as_the_game_ran(game, mod, tested, rebuilt=()):
@@ -2064,7 +2075,7 @@ def skulltulas(patch, game):
     placements = {}
     for h, paths, item in planned:
         for path in paths:
-            skulltula = actor(placements.setdefault(path, game.placement(game.read(path))), h)
+            skulltula = actor(placements.setdefault(path, carried(patch, game, path)), h)
             assert skulltula["Gyaml"] == "Enemy_Skulltula_Gold", (path, h)
             assert "Drop__DropActor" not in skulltula.get("Dynamic", {}), (path, h)
             if item in copies:
@@ -2661,6 +2672,35 @@ def time_runs_from_the_start(patch, game, seedgen):
         for name in ("HyruleField_ArriveEntrance", "HavePlayedEvent.Dm_HrlField_0020"):
             started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
             assert started["DefaultValue"] == (BOOL, 1), (seed, name, started)
+
+
+def with_lizalfos_standing(placement):
+    """Dodongo's Cavern's parsed placement with each of its Lizalfos placed with no wait for a scene."""
+    for hashes in CAVERN_LIZALFOS.values():
+        for lizalfos in hashes:
+            dynamic = actor(placement, lizalfos)["Dynamic"]
+            assert dynamic["IsIntendedForEventAppear"] == (BOOL, 1), (lizalfos, dynamic)
+            dynamic["IsIntendedForEventAppear"] = (BOOL, 0)
+    return placement
+
+
+def lizalfos_stand(patch, game, seedgen):
+    """In every seed Dodongo's Cavern's Lizalfos stand in their rooms from the start, whichever door Link comes in by.
+    The game places each room's pair waiting for its front door's scene, and creates the pair on that scene or on the
+    room's saved value. Every mod places the four with no wait and changes nothing else in the file, and a new game
+    starts both values true. Seed 1 shuffles the cavern's chests, which its mod writes into the same file."""
+    expected = with_lizalfos_standing(game.placement(game.read(DODONGO_STATIC)))
+    assert game.placement(every_mod(patch, game)[DODONGO_STATIC]) == expected
+    planned = generated_plan(seedgen, "1", {})
+    assert any(DODONGO_STATIC in chest["files"] for chest in planned["chests"])
+    mod = mod_files(patch, game, planned)
+    placement = game.placement(mod[DODONGO_STATIC])
+    data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
+    for name, hashes in CAVERN_LIZALFOS.items():
+        for lizalfos in hashes:
+            assert actor(placement, lizalfos)["Dynamic"]["IsIntendedForEventAppear"] == (BOOL, 0), lizalfos
+        started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
+        assert started["DefaultValue"] == (BOOL, 1), (name, started)
 
 
 def the_quest_log_is_open_from_the_start(patch, game, seedgen):
@@ -3458,7 +3498,7 @@ def seed_plan(patch, game, plan_file):
     for chest in seed["chests"]:
         for path in chest["files"]:
             if path not in expected:
-                expected[path] = game.placement(game.read(path))
+                expected[path] = carried(patch, game, path)
             dynamic = actor(expected[path], int(chest["hash"]))["Dynamic"]
             kinds.add(("Drop__DropActor" in dynamic, "Drop__DropActor_Substitute" in dynamic))
             if "Drop__DropActor_Substitute" in dynamic:
@@ -3471,10 +3511,10 @@ def seed_plan(patch, game, plan_file):
     assert kinds == set(itertools.product((True, False), repeat=2)), kinds
     for planned in seed["presences"]:
         if planned["file"] not in expected:
-            expected[planned["file"]] = game.placement(game.read(planned["file"]))
+            expected[planned["file"]] = carried(patch, game, planned["file"])
         with_presence(expected[planned["file"]], planned)
     changed = sorted(path for path, placement in expected.items()
-                     if ordered(placement) != ordered(game.placement(game.read(path))))
+                     if ordered(placement) != ordered(carried(patch, game, path)))
     schedules = {}
     for planned in seed["schedule_entries"]:
         with_schedule_entry(schedules.setdefault(planned["file"], byml(game.read(planned["file"]))), planned)
@@ -3970,6 +4010,7 @@ def main():
         "dampes-race": dampes_race,
         "gatekeeper": gatekeeper,
         "time-runs-from-the-start": time_runs_from_the_start,
+        "lizalfos-stand": lizalfos_stand,
         "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
         "sarias-greeting": sarias_greeting,
         "new-area-scenes": new_area_scenes,

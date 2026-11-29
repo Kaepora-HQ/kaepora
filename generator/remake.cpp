@@ -830,6 +830,11 @@ static constexpr const char* startFlags[] = {
     // field takes his place away once the castle quest is past Step01, as Malon's talk at the castle leaves it, so a
     // seed can lead a child past him for good.
     "UI_IsFinishChallengeMenuOpenEvent",
+    // Each of Dodongo's Cavern's Lizalfos rooms creates its pair only on its front door's scene or on this value, and
+    // the back door plays no scene. Set from the start, the value creates the pair, and every mod places it with no
+    // wait for the scene, so it stands in the room whichever door Link comes in by.
+    "DodongoCavern_AppearLizalfos_1F",
+    "DodongoCavern_AppearLizalfos_2F",
 };
 
 struct EventText {

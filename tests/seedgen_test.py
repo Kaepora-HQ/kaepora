@@ -70,11 +70,13 @@ EVERY_SETTING_CHANGED = {
     "Lens of Truth": "Never needed"}
 # In every seed the Fire Temple's lowest locked door, the Water Temple's west middle-floor door, the west door of the
 # Forest Temple's bow chest room and the Spirit Temple's door between the statue room and the child climb room start
-# open, the world's time runs from the start and through the night, and the quest log is open.
+# open, the world's time runs from the start and through the night, the quest log is open, and Dodongo's Cavern's two
+# Lizalfos rooms create their Lizalfos.
 EVERY_SEED = {"IsChainLockDoorOpen.4189300454150217955": True, "IsChainLockDoorOpen.2202807660383340401": True,
               "Gimmick_DefeatEnemy_Open_ForestTemple_03": True, "SpiritTemple_Room07_Unlocked": True,
               "HyruleField_ArriveEntrance": True, "HavePlayedEvent.Dm_HrlField_0020": True,
-              "UI_IsFinishChallengeMenuOpenEvent": True}
+              "UI_IsFinishChallengeMenuOpenEvent": True, "DodongoCavern_AppearLizalfos_1F": True,
+              "DodongoCavern_AppearLizalfos_2F": True}
 SARIAS_GREETING = {"HavePlayedEvent.Dm_Kokiri_0045": True, "HavePlayedEvent.Dm_Kokiri_0050": True,
                    "HavePlayedEvent.Dm_Kokiri_0060": True, "IsVisitLocation.KokiriForest": True}
 TUTORIALS = {row["value"]: row["start"] == "true" for row in read_tsv("tutorials.tsv")}

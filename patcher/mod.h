@@ -6,8 +6,9 @@
 // an item that brings magic, the size table if a file outgrows its entry or is new, the game data list if the plan
 // names start values, start items or shop slots or skips the opening, the actor packs that let a bomb out of the bag
 // with no strength, the logic module that lets every adult put the Master Sword back, the Temple of Time's placement
-// with Sheik waiting behind the sword, and the pouch table in which the Fairy Bow and the Fairy Slingshot bring their
-// quiver and bullet bag. Under exefs/ is the patch to the game's program (program_patch.h).
+// with Sheik waiting behind the sword, Dodongo's Cavern's placement with its Lizalfos waiting for no scene, and the
+// pouch table in which the Fairy Bow and the Fairy Slingshot bring their quiver and bullet bag. Under exefs/ is the
+// patch to the game's program (program_patch.h).
 #pragma once
 
 #include <nlohmann/json.hpp>

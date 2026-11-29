@@ -1055,6 +1055,44 @@ the hearts show the screen's heart, `HeartW_00_ASTC4x4`.
 The maps and compasses tell little and are left out, as are the Gerudo Fortress's keys, which no seed shuffles, the
 Kokiri Tunic and the Kokiri Boots, which Link always owns, and the rupees.
 
+## Dodongo's Cavern's Lizalfos
+
+Each of the cavern's two Lizalfos rooms has a front door that plays a scene and a back door that plays none (read from
+`Banc/DodongoCavern/DodongoCavern_Static`):
+
+| Room | Module | Front door, its scene | Back door | Lizalfos | Saved value |
+| --- | --- | --- | --- | --- | --- |
+| 5, the lower | `Gimmick_DodongoCavern_MiddleBoss01_2807` | `5859121431558704523` from room 4, `DodongoCavern_OpenShutterPlusZ_FocusOnEnemy` | `9415944883117694992` from room 6 | `11294355317777031047`, `142426840690835842` | `DodongoCavern_AppearLizalfos_1F` |
+| 16, the upper | `Gimmick_DodongoCavern_MiddleBoss02_6dee` | `955735929808822097` from room 15, `DodongoCavern_OpenShutterPlusZ_FocusOnEnemy_02` | `2644993904249439673` from room 17 | `1539353330400110799`, `2541558834648863509` | `DodongoCavern_AppearLizalfos_2F` |
+
+Each module creates its pair (node 18) while the front door's scene plays or once its saved value is true, which the
+scene writes (node 15), and deletes the pair once the room is cleared. Both doors stay locked from inside the room
+until the pair dies. Each Lizalfos is placed with `IsIntendedForEventAppear` true, and its brain
+(`Enemy_MiddleBoss_Lizalfos.brain.root`, node 23) then keeps it hidden until its blackboard value `WasAppearInEvent`
+holds, which only the scene's `EventTriggerSetWasAppearInEvent` sets. So a Link who came in by the lower room's back
+door found no Lizalfos, both doors shut and a warp refused, and with `DodongoCavern_AppearLizalfos_1F` set the Lizalfos
+were there, Navi targeted them and their kills opened the room, but they could not be seen (seen). No other file of the
+game names either saved value (measured over every file).
+
+The lower room has a third way in: the drop from the upper room above it. Room 16's module,
+`DodongoCavern_Level_Room_16_Prefab_e9f3`, moves Link's restart point to the lower room's floor while he passes between
+the two floors (`SwapRestartPos_d8f4`, until both upper Lizalfos are dead), and lifts the fight doors' refusal of a save
+or a warp once he has left room 16 (nodes 5 and 7 to 12) (read). So an adult who went up first and dropped landed in
+the lower room as from its back door: no Lizalfos, and both doors locked from inside (inferred). The logic asks the
+lower room's kills of a Link who leaves the upper room that way, as SoH's does (read).
+
+Every seed starts both saved values true, and every mod places the four Lizalfos with `IsIntendedForEventAppear` false,
+which sends each brain straight to its wait (node 16) in place of the hidden state (read). So each pair stands in its
+room from the start of a new game, whichever way Link comes in, the drop too. A save stores the start values, so a
+game begun before this build keeps the rooms as the game has them.
+
+Seen in the game, as an adult: by either room's back door, and by the drop from the cleared upper room, both Lizalfos
+stood in view and died, and then the room's chest appeared and both its doors opened. By the lower room's front door the
+scene played as in the game over the Lizalfos already standing there, and the kills opened the room as well. Entered by
+a back door, no scene shows the doors locking and no bars show on them, but they stay locked until the kills. Seen in
+the game by an agent: by either room's back door a child met both Lizalfos in view, and they fought. Unseen: a room a
+real kill cleared, entered again; the upper room from the front through to the kills; a child's kill.
+
 ## What a new game starts with
 
 A plan's start items name items as a chest or a gift names them. For each, the patcher writes what a find of it writes
