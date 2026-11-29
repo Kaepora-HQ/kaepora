@@ -84,6 +84,17 @@ inline uint32_t Crc32(std::string_view data) {
     return ~crc;
 }
 
+// The name that the pointer at the offset points at, as BFRES and BNTX files keep their names: a u16 length, then the
+// name.
+inline std::string_view NameAt(std::string_view data, size_t pointer) {
+    const uint64_t name = ReadAt<uint64_t>(data, pointer);
+    const uint16_t size = ReadAt<uint16_t>(data, name);
+    if (data.size() - name - 2 < size) {
+        throw std::runtime_error("name runs past the end of the data");
+    }
+    return data.substr(name + 2, size);
+}
+
 // The zero-terminated string that starts at the offset.
 inline std::string_view StringAt(std::string_view data, size_t offset) {
     const size_t end = data.find('\0', offset);

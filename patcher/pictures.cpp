@@ -121,8 +121,7 @@ void ReadInto(astcenc_context* context, std::string_view bntx, std::span<const s
     const uint64_t table = ReadAt<uint64_t>(bntx, BntxTextureTable);
     for (uint32_t i = 0; i < ReadAt<uint32_t>(bntx, BntxTextureCount); ++i) {
         const uint64_t brti = ReadAt<uint64_t>(bntx, table + 8 * i);
-        const uint64_t name = ReadAt<uint64_t>(bntx, brti + BrtiName);
-        textures.emplace(bntx.substr(name + 2, ReadAt<uint16_t>(bntx, name)), brti);
+        textures.emplace(NameAt(bntx, brti + BrtiName), brti);
     }
     for (const std::string& name : names) {
         const auto texture = textures.find(name);

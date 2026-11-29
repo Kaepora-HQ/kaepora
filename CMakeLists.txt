@@ -98,7 +98,7 @@ else()
 endif()
 
 add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patcher/compression.cpp
-                                       patcher/cow_copy.cpp patcher/game_file.cpp patcher/gate.cpp
+                                       patcher/cow_copy.cpp patcher/game_file.cpp patcher/gate.cpp patcher/materials.cpp
                                        patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp patcher/new_actor.cpp
                                        patcher/sarc.cpp)
 target_include_directories(kaepora-patch-files PUBLIC patcher)
@@ -745,6 +745,13 @@ target_compile_options(kaepora-pictures-test PRIVATE ${WARNINGS})
 add_test(NAME pictures COMMAND kaepora-pictures-test)
 if(KAEPORA_GAME_NUP)
     add_test(NAME pictures-from-the-game COMMAND kaepora-pictures-test "${KAEPORA_GAME_NUP}")
+endif()
+
+if(KAEPORA_GAME_NUP)
+    add_executable(kaepora-materials-test tests/materials_test.cpp)
+    target_link_libraries(kaepora-materials-test PRIVATE kaepora-patch-files)
+    target_compile_options(kaepora-materials-test PRIVATE ${WARNINGS})
+    add_test(NAME materials COMMAND kaepora-materials-test "${KAEPORA_GAME_NUP}")
 endif()
 
 if(Qt6_FOUND)
