@@ -34,6 +34,9 @@ byml::Node& Value(byml::Node& dict, std::string_view key);
 // The table's row whose __RowId is the actor. Throws when the table has none.
 byml::Node& Row(byml::Node& table, std::string_view actor);
 
+// The actor's pack as a mod writes it: the game's, with a song's model its note.
+sarc::Files ActorPack(GameFile& game, const std::string& dictionary, std::string_view actor);
+
 // The actor tables by path.
 using ActorTables = std::map<std::string, byml::Document, std::less<>>;
 

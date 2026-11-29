@@ -1014,6 +1014,51 @@ Seen in the game:
 Read from the game's data and not yet seen teaching another place's song: Sheik's lessons in the forest, the Ice Cavern,
 Kakariko and the Temple of Time. Saria's taught the Sun's Song as a place left over (above).
 
+A song raised from a chest shows a note of its own. In the game every song's actor names the green rupee's model,
+`Obj_Rupee`, which 25 actors share, so a song held up shows a green rupee, and the game holds no model of a note (read).
+For each song a plan places in a chest, at a loose spot, on a shop's shelf or at a Gold Skulltula, the patcher writes
+two things:
+
+- `Model/<song>.Obj_Rupee.bfres.zs`, a copy of the rupee's model with an eighth note in place of the rupee. The note's
+  120 vertices and 92 triangles take the rupee's place in the model's memory pool. Only the shape's counts, sizes and
+  bounds, the place its vertices start in the pool, and the color of the model's one material change. The rupee's
+  textures are gray, and the material's parameter `68e131e72bcd91ad` colors them. The file keeps the rupee's size, so
+  it takes the rupee's size table entry. The names inside it stay the rupee's: the engine finds a model by its file's
+  path.
+- The song's pack and its `ActorInfo` row, which name the note by `ModelProjectName`, the song's own name. The row takes
+  the note's bounds: its shape's, lifted 0.1985 m by the rupee's bone `Skl_Root`, which its vertices hang on.
+
+The note's texture places: the rupee's textures hold one patch for each of its facets, bright in the middle with a rim
+(read). A note whose faces stretched over them showed the patches' rims, so every vertex of the note takes one place,
+the middle of the rupee's front face, where all six textures are plain (measured on the textures). Seen by a player in a
+playtest: with the faces stretched over the textures, a hex-like pattern of pale lines ran across the note; with every
+vertex at the plain place the faces read smooth, with no facet lines, and a thin green edge under the flag read as a
+reflection of the surroundings.
+
+At a Gold Skulltula the drop is a copy of the token, which keeps the token's model: Link takes the token and holds the
+token up, whatever it gives (seen in a playtest with the Bomb Bag, under "You found a bomb bag!"). So a song there shows
+no note until that copy takes its item's model.
+
+Each song takes SoH's color for it, from the song icons of SoH's file select
+(`soh/soh/Enhancements/cosmetics/FileSelectMoreInfo.cpp`, lines 201 to 212, at `051e497`), in linear light. SoH's
+song tracker icons and time splits give the same twelve colors.
+
+The song's own actor names no animation, as in the game. With the rupee's animation on a song's actor, a chest that held
+the song showed no "Open" prompt and stayed shut (seen by an agent, with a prototype); why is not known.
+
+No seed places a song in a chest, at a loose spot, on a shelf or at a Gold Skulltula today: the songs go to the song
+places alone, and a place a started song leaves over takes another item (measured over seeds 1 to 50 at the defaults,
+with every shuffle on, and starting with two songs).
+
+Seen in the game by an agent, with plans that set the songs by hand:
+
+- A child opened the Kokiri Sword chest, which held the Minuet of Forest, and held up a green note under "You learned
+  the Minuet of the Forest!". The Minuet, played on the Fairy Ocarina, offered "Warp to the Sacred Grove?" and landed
+  him in the Sacred Forest Meadow.
+- An adult opened Dodongo's Cavern's Bomb Bag chest and held up the Serenade of Water as a blue note under its line. The
+  Serenade warped him to Lake Hylia.
+- Mido's top left chest raised its own Blue Rupee as the game's blue rupee in the same mod.
+
 `rewards.tsv` has a row for each place in the game's event flows that hands over a Spiritual Stone or a medallion: the
 scenes after the eight bosses, and Rauru's in the Chamber of Sages, SoH's "Gift from Rauru". Its columns are those of
 `gifts.tsv` but `group`. The five sages' scenes are written in their `.110` copies, as Dampé's tour is. Each scene's

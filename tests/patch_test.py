@@ -26,7 +26,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
-           weapons-bring-containers|weapon-copies|event-numbers|song-table|presence|lichii-built-ins| \
+           weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|presence|lichii-built-ins| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
@@ -42,6 +42,7 @@ import csv
 import functools
 import itertools
 import json
+import math
 import pathlib
 import re
 import struct
@@ -254,6 +255,10 @@ RIVER_HEART_PIECE = (4189391771527808272, [f"Banc/ZoraRiver/ZoraRiver_{age}_Stat
                                            for age in ("Adult", "Child")])
 FIRE_ARROWS_PICKUP = "Obj_Arrow_Fire"
 PICKUP_TEMPLATE = "Obj_Shield_Hylian"
+RUPEE_MODEL = "Model/Obj_Rupee.Obj_Rupee.bfres.zs"
+RUPEE_COLOR = ("Mt_Body", 0x68E131E72BCD91AD)
+# The most a half float moves a position of a model a fifth of a meter wide, in meters.
+HALF_FLOAT = 1e-4
 
 
 
@@ -770,12 +775,19 @@ def tested_song_mod(patch, game, romfs):
                (WINDMILL_LESSON_FLOW, "Event9", "MelodyType", EPONAS_SONG)]
     ours = patched(patch, game, plan([(FIELD_POE_CHEST, [FIELD_ADULT_DYNAMIC], "Item_Melody_SunSong")],
                                      event_texts=texts, event_numbers=numbers))
+    # The tested mod shows no song as a note, so ours is compared without the Sun's Song's.
+    noted = [note_path("Item_Melody_SunSong"), "Pack/Actor/Item_Melody_SunSong.pack.zs", ACTOR_INFO]
+    for path in noted:
+        ours.pop(path)
     tested = files(romfs)
     assert sorted(ours) == sorted(tested), (sorted(ours), sorted(tested))
     for path, theirs in tested.items():
         assert_same_frame_header(ours[path], theirs)
-    assert read_size_table(zstd.decompress(ours.pop(SIZE_TABLE))) == \
-        raised_pouch_entry(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
+    _, entries, names = read_size_table(zstd.decompress(ours.pop(SIZE_TABLE)))
+    _, expected, expected_names = raised_pouch_entry(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
+    keys = {size_key(path) for path in noted}
+    assert ([entry for entry in entries if entry[0] not in keys], names) == \
+        ([entry for entry in expected if entry[0] not in keys], expected_names)
     for path, theirs in tested.items():
         dictionary = game.dictionary if path.startswith("Banc/") else game.zs_dictionary
         assert zstd.decompress(ours[path], zstd_dict=dictionary) == zstd.decompress(theirs, zstd_dict=dictionary), path
@@ -2888,6 +2900,97 @@ def goods_and_copies(patch, game):
         assert [row["__RowId"] for row in byml(zstd.decompress(mod[path]))] == sorted(game_rows + new), path
 
 
+def note_path(song):
+    return f"Model/{song}.Obj_Rupee.bfres.zs"
+
+
+def linear(channel):
+    """An 8-bit sRGB channel in linear light, as a material holds its color."""
+    value = channel / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def material_parameter(model, material, parameter):
+    """The four floats of a material's parameter, by the hash of its name. A material reaches its shading model's table
+    of parameters through its shader info, and each value lies in the material's own buffer."""
+    fmdl = model.u64(0x28)
+    for i in range(model.u16(fmdl + 0x6C)):
+        fmat = model.u64(fmdl + 0x38) + 0xB0 * i
+        if model.string(model.u64(fmat + 0x08)) == material:
+            shading = model.u64(model.u64(fmat + 0x10))
+            for j in range(model.u16(shading + 0x4A)):
+                entry = model.u64(shading + 0x20) + 0x18 * j
+                if model.u64(entry + 0x08) == parameter:
+                    return model.floats(model.u64(fmat + 0x58) + model.u16(entry + 0x10), 4)
+    raise AssertionError(f"{material} has no parameter {parameter:016x}")
+
+
+def one_shape(model, attributes_of):
+    """A model of one shape: its positions, its texture places and its indices, which start its memory pool; its vertex
+    stride, the sizes of its vertex and index buffers, and its sub-mesh's count; its two boxes, the shape's and its
+    sub-mesh's, each a center and a half extent; and its sphere, a center and a radius."""
+    fmdl = model.u64(0x28)
+    vertices, shape = model.u64(fmdl + 0x20), model.u64(fmdl + 0x28)
+    mesh = model.u64(shape + 0x18)
+    memory = model.u64(model.u64(0xB0) + 8)
+    boxes = model.floats(model.u64(shape + 0x38), 12)
+    # The texture places, two half floats each, in the model's one vertex buffer.
+    stride, start = model.u32(model.u64(vertices + 0x38)), memory + model.u32(vertices + 0x48)
+    attributes = [model.u64(vertices + 0x08) + 0x10 * i for i in range(model.u8(vertices + 0x4C))]
+    place = next(model.u16(a + 12) for a in attributes if model.string(model.u64(a)) == "_u0")
+    return {"positions": attributes_of(model, memory, vertices)["_p0"],
+            "places": [struct.unpack_from("<2e", model.data, start + stride * n + place)
+                       for n in range(model.u32(vertices + 0x50))],
+            "indices": struct.unpack_from(f"<{model.u32(mesh + 0x2C)}H", model.data, memory),
+            "stride": model.u32(model.u64(vertices + 0x38)), "vertex bytes": model.u32(model.u64(vertices + 0x30)),
+            "index bytes": model.u32(model.u64(mesh + 0x18)), "sub-mesh count": model.u32(model.u64(mesh) + 4),
+            "boxes": [boxes[:6], boxes[6:]], "sphere": model.floats(model.u64(shape + 0x40), 4)}
+
+
+def song_notes(patch, game):
+    """A song raised from a chest shows its note: the song's actor names a model of its own, the rupee's model with a
+    note in place of the rupee, of the same size and in SoH's color for the song. The rupee keeps the game's model."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    # shop_goods.py reads the game through this file, so it is imported here.
+    from shop_goods import Bfres, attributes_of
+    song = "Item_Melody_SunSong"
+    mod = mod_files(patch, game, plan([(KOKIRI_SWORD_CHEST, SWORD_CHEST_FILES, song)]))
+    assert RUPEE_MODEL not in mod
+    files = game.pack(mod[f"Pack/Actor/{song}.pack.zs"])
+    components = resolved(files, f"Actor/{song}.engine__actor__ActorParam.bgyml")["Components"]
+    model = resolved(files, components["ModelInfoRef"].lstrip("?"))
+    row = next(row for row in byml(zstd.decompress(mod[ACTOR_INFO])) if row["__RowId"] == song)
+    named = {"FmdbName": "Obj_Rupee", "ModelProjectName": song}
+    assert {key: model[key] for key in named} == {key: row[key] for key in named} == named
+
+    rupee = zstd.decompress(game.read(RUPEE_MODEL), zstd_dict=game.zs_dictionary)
+    note = decompressed(game, mod[note_path(song)])
+    assert len(note) == len(rupee)
+    ours, theirs = (dict(read_size_table(zstd.decompress(table))[1])
+                    for table in (mod[SIZE_TABLE], game.read(SIZE_TABLE)))
+    assert ours[size_key(note_path(song))] == theirs[size_key(RUPEE_MODEL)]
+    # SoH's color for the Sun's Song: soh/soh/Enhancements/cosmetics/FileSelectMoreInfo.cpp, line 204, at 051e497.
+    color = [linear(channel) for channel in (255, 255, 60)] + [1.0]
+    assert all(abs(ours - theirs) < 1e-6
+               for ours, theirs in zip(material_parameter(Bfres(note), *RUPEE_COLOR), color, strict=True))
+    shape = one_shape(Bfres(note), attributes_of)
+    positions, indices = shape["positions"], shape["indices"]
+    assert positions != one_shape(Bfres(rupee), attributes_of)["positions"]
+    assert len(indices) % 3 == 0 and set(indices) == set(range(len(positions)))
+    # The rupee's textures hold a patch for each of its facets, and a face stretched over them shows the patches' rims,
+    # so every vertex takes one place of them, a plain one.
+    assert len(set(shape["places"])) == 1, set(shape["places"])
+    assert (shape["vertex bytes"], shape["index bytes"], shape["sub-mesh count"]) == \
+        (shape["stride"] * len(positions), 2 * len(indices), len(indices))
+    # Each box and the sphere hold the vertices as their half floats keep them, within 0.06 mm.
+    for box in shape["boxes"]:
+        for axis, values in enumerate(zip(*positions)):
+            low, high = box[axis] - box[3 + axis], box[axis] + box[3 + axis]
+            assert abs(min(values) - low) < HALF_FLOAT and abs(max(values) - high) < HALF_FLOAT, (box, axis)
+    *center, radius = shape["sphere"]
+    assert all(math.dist(position, center) <= radius + HALF_FLOAT for position in positions)
+
+
 def resolved(files, member):
     """A pack member's values with its $parent chain merged in, as far as the pack holds the chain."""
     data = byml(files[member])
@@ -4335,6 +4438,7 @@ def main():
         "gift-table": lambda patch, game: give_table(patch, game, "gifts.tsv"),
         "reward-table": lambda patch, game: give_table(patch, game, "rewards.tsv"),
         "new-actors": new_actors,
+        "song-notes": song_notes,
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
         "weapon-copies": weapon_copies,

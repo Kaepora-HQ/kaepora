@@ -100,7 +100,8 @@ endif()
 add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patcher/compression.cpp
                                        patcher/cow_copy.cpp patcher/game_file.cpp patcher/gate.cpp patcher/layouts.cpp
                                        patcher/materials.cpp patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp
-                                       patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp)
+                                       patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp
+                                       patcher/song_notes.cpp)
 target_include_directories(kaepora-patch-files PUBLIC patcher)
 target_link_libraries(kaepora-patch-files PUBLIC nlohmann_json::nlohmann_json PRIVATE ${ZSTD_LIBRARY})
 target_compile_options(kaepora-patch-files PRIVATE ${WARNINGS})
@@ -544,6 +545,7 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values start-items
                  start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
+                 song-notes
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  dive-depth skulltulas

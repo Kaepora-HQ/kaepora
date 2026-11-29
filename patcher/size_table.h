@@ -31,3 +31,7 @@ bool RaiseSize(std::string& table, std::string_view path, size_t size, size_t ov
 
 // Adds the entry of a file the game does not have, in the CRC-32 order the table keeps.
 void AddSize(std::string& table, std::string_view path, size_t size, size_t overhead);
+
+// Adds the entry of a file the game does not have, a copy of the game's file at copyOf with the same size, as the
+// entry of that file.
+void AddSizeOf(std::string& table, std::string_view path, std::string_view copyOf);

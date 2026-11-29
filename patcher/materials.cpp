@@ -1,5 +1,6 @@
 #include "materials.h"
 
+#include "bfres.h"
 #include "bytes.h"
 
 #include <algorithm>
@@ -12,7 +13,6 @@ namespace {
 // model's table of parameters through its shader info; each parameter's value lies in the material's own buffer.
 constexpr std::string_view FresMagic = "FRES";
 constexpr size_t FresName = 0x20;
-constexpr size_t FresModel = 0x28;
 constexpr std::string_view FmdlMagic = "FMDL";
 constexpr size_t FmdlMaterials = 0x38;
 constexpr size_t FmdlMaterialCount = 0x6C;

@@ -2,6 +2,7 @@
 
 #include "bytes.h"
 #include "compression.h"
+#include "song_notes.h"
 
 #include <algorithm>
 #include <bit>
@@ -66,10 +67,14 @@ static std::string WorkRef(std::string_view member) {
     return std::format("Work/{}.gyml", member.substr(0, member.size() - std::string_view(".bgyml").size()));
 }
 
-static sarc::Files Pack(GameFile& game, const std::string& dictionary, std::string_view actor) {
+sarc::Files ActorPack(GameFile& game, const std::string& dictionary, std::string_view actor) {
     const std::string path = std::format("Pack/Actor/{}.pack.zs", actor);
     try {
-        return sarc::Parse(Decompress(game.Read(path), dictionary));
+        sarc::Files pack = sarc::Parse(Decompress(game.Read(path), dictionary));
+        if (IsSong(actor)) {
+            ShowNote(pack, actor);
+        }
+        return pack;
     } catch (const std::exception& e) {
         throw std::runtime_error(std::format("{}: {}", path, e.what()));
     }
@@ -110,7 +115,7 @@ static byml::Node Resolved(const sarc::Files& pack, const std::string& member) {
 std::string RecordActor(GameFile& game, const std::string& packDictionary, std::string_view item) {
     constexpr std::string_view prefix = "?ActorSystem/ActorName/";
     constexpr std::string_view suffix = ".engine__actor__ActorName.bgyml";
-    byml::Node actor = Resolved(Pack(game, packDictionary, item), ActorMember(item));
+    byml::Node actor = Resolved(ActorPack(game, packDictionary, item), ActorMember(item));
     const std::string& name = Value(Value(actor, "Components"), "ActorNameRef").string;
     if (!name.starts_with(prefix) || !name.ends_with(suffix)) {
         throw std::runtime_error(std::format("{}'s ActorNameRef \"{}\" names no actor", item, name));
@@ -187,8 +192,8 @@ NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTabl
     if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", actor.name))) {
         throw std::runtime_error(std::format("the game already has an actor {}", actor.name));
     }
-    const sarc::Files own = Pack(game, packDictionary, item);
-    sarc::Files& pack = actor.pack = Pack(game, packDictionary, GoodsTemplate);
+    const sarc::Files own = ActorPack(game, packDictionary, item);
+    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, GoodsTemplate);
     byml::Document param = byml::Parse(pack.at(ActorMember(GoodsTemplate)));
     byml::Document table = byml::Parse(pack.at(std::string(TemplateTable)));
     for (const std::string_view member : TemplateOwn) {
@@ -225,7 +230,7 @@ NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTabl
     byml::Node& tableComponents = Value(table.root, "Components");
     std::erase_if(tableComponents.dict, [](const byml::Entry& entry) { return entry.key == "PlayerEquipmentActor"; });
     Value(tableComponents, "PriceParam").string = "?" + price;
-    Add(pack, price, Pack(game, packDictionary, ZeroPricePack).at(std::string(ZeroPrice)));
+    Add(pack, price, ActorPack(game, packDictionary, ZeroPricePack).at(std::string(ZeroPrice)));
     const std::string tableMember =
         std::format("GameParameter/GameParameterTable/{}.engine__actor__GameParameterTable.bgyml", actor.name);
     Add(pack, tableMember, byml::Write(table));
@@ -254,8 +259,8 @@ NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTable
     if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", actor.name))) {
         throw std::runtime_error(std::format("the game already has an actor {}", actor.name));
     }
-    const sarc::Files own = Pack(game, packDictionary, item);
-    sarc::Files& pack = actor.pack = Pack(game, packDictionary, Token);
+    const sarc::Files own = ActorPack(game, packDictionary, item);
+    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, Token);
     byml::Document param = byml::Parse(pack.at(ActorMember(Token)));
     byml::Document pouch = byml::Parse(pack.at(PouchMember(Token)));
     pack.erase(ActorMember(Token));
@@ -406,8 +411,8 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
     if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", actor.name))) {
         throw std::runtime_error(std::format("the game already has an actor {}", actor.name));
     }
-    const sarc::Files own = Pack(game, packDictionary, item);
-    sarc::Files& pack = actor.pack = Pack(game, packDictionary, Pickup.actor);
+    const sarc::Files own = ActorPack(game, packDictionary, item);
+    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, Pickup.actor);
     byml::Document param = byml::Parse(pack.at(ActorMember(Pickup.actor)));
     byml::Node taken = Resolved(pack, Member(Value(Value(param.root, "Components"), "PouchContentRef").string));
     for (const std::string_view member : Pickup.ownMembers) {
@@ -430,7 +435,7 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
         AddTree(pack, own, Member(table->string));
     } else {
         std::erase_if(components.dict, [](const byml::Entry& entry) { return entry.key == "GameParameterTableRef"; });
-        AddTree(pack, Pack(game, packDictionary, BaseTablePack), std::string(BaseTable));
+        AddTree(pack, ActorPack(game, packDictionary, BaseTablePack), std::string(BaseTable));
     }
 
     // A child of the item's pouch content, which gives the item where the item's actor gives itself.

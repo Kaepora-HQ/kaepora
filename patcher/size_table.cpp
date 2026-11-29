@@ -32,23 +32,28 @@ std::string ReadSizeTable(GameFile& game) {
     }
 }
 
-bool RaiseSize(std::string& table, std::string_view path, size_t size, size_t overhead) {
+static size_t EntryAt(const std::string& table, std::string_view path) {
     const uint32_t key = Crc32(path.substr(0, path.size() - std::strlen(".zs")));
     const size_t end = SizeTableHeaderSize + ReadAt<uint32_t>(table, 0x0E) * SizeTableEntrySize;
     for (size_t entry = SizeTableHeaderSize; entry < end; entry += SizeTableEntrySize) {
         if (ReadAt<uint32_t>(table, entry) == key) {
-            const uint32_t value = uint32_t(AlignUp(size, SizeAlignment) + overhead);
-            if (ReadAt<uint32_t>(table, entry + 4) >= value) {
-                return false;
-            }
-            WriteAt(table, entry + 4, value);
-            return true;
+            return entry;
         }
     }
     throw std::runtime_error(std::format("{}: the size table has no entry for this file", path));
 }
 
-void AddSize(std::string& table, std::string_view path, size_t size, size_t overhead) {
+bool RaiseSize(std::string& table, std::string_view path, size_t size, size_t overhead) {
+    const size_t entry = EntryAt(table, path);
+    const uint32_t value = uint32_t(AlignUp(size, SizeAlignment) + overhead);
+    if (ReadAt<uint32_t>(table, entry + 4) >= value) {
+        return false;
+    }
+    WriteAt(table, entry + 4, value);
+    return true;
+}
+
+static void Insert(std::string& table, std::string_view path, uint32_t value) {
     const std::string_view name = path.substr(0, path.size() - std::strlen(".zs"));
     const uint32_t key = Crc32(name);
     const uint32_t count = ReadAt<uint32_t>(table, 0x0E);
@@ -69,7 +74,15 @@ void AddSize(std::string& table, std::string_view path, size_t size, size_t over
     }
     std::string added(SizeTableEntrySize, '\0');
     WriteAt(added, 0, key);
-    WriteAt(added, 4, uint32_t(AlignUp(size, SizeAlignment) + overhead));
+    WriteAt(added, 4, value);
     table.insert(entry, added);
     WriteAt(table, 0x0E, count + 1);
+}
+
+void AddSize(std::string& table, std::string_view path, size_t size, size_t overhead) {
+    Insert(table, path, uint32_t(AlignUp(size, SizeAlignment) + overhead));
+}
+
+void AddSizeOf(std::string& table, std::string_view path, std::string_view copyOf) {
+    Insert(table, path, ReadAt<uint32_t>(table, EntryAt(table, copyOf) + 4));
 }

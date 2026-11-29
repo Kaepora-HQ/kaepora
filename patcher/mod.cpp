@@ -12,6 +12,7 @@
 #include "program_patch.h"
 #include "sarc.h"
 #include "size_table.h"
+#include "song_notes.h"
 #include "table.h"
 
 #include <algorithm>
@@ -1750,6 +1751,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", CavernStatic, e.what())); }
 
     const std::string packDictionary = Dictionary(game, "pack.zsdic");
+    const std::string zsDictionary = Dictionary(game, "zs.zsdic");
     std::map<std::string, ShopPack> packs;
     std::set<std::string> soldOnce;
     ActorTables tables;
@@ -1757,6 +1759,29 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         tables.emplace(path, byml::Parse(Decompress(game.Read(std::string(path)))));
     }
     BringContainers(tables.find(PouchActorInfoPath)->second.root);
+    std::set<std::string> notes;
+    const auto show = [&](const std::string& item) {
+        if (IsSong(item)) {
+            notes.insert(item);
+        }
+    };
+    for (const PlannedChest& chest : plan.chests) {
+        show(chest.dropActor);
+    }
+    for (const PlannedShopSlot& slot : plan.shops) {
+        if (const ItemSale* sale = std::get_if<ItemSale>(&slot.sale)) {
+            show(sale->item);
+        }
+    }
+    for (const std::vector<PlannedActorItem>* placed : { &plan.skulltulas, &plan.looseItems }) {
+        for (const PlannedActorItem& actor : *placed) {
+            show(actor.item);
+        }
+    }
+    const std::string rupee = Decompress(game.Read(std::string(RupeeModel)), zsDictionary);
+    for (const std::string& song : notes) {
+        ShowNote(Row(tables.find(ActorInfoPath)->second.root, song), song, rupee);
+    }
     std::map<std::string, NewActor> goodsActors;
     std::map<std::string, NewActor> tokenCopies;
     std::map<std::string, NewActor> pickupCopies;
@@ -1898,7 +1923,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", copy.name, e.what())); }
     }
 
-    const std::string zsDictionary = Dictionary(game, "zs.zsdic");
     const std::map<uint32_t, std::string_view> flags = Flags(game, zsDictionary, plan.claims, plan.expressions);
     for (const PlannedPresence& presence : plan.presences) {
         try {
@@ -2135,6 +2159,15 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         tableChanged |= RaiseSize(table, path, data.size(), ActorPackOverhead);
         addToRomfs(path, Compress(data, packDictionary));
     }
+    for (const std::string& song : notes) {
+        const std::string path = std::format("Pack/Actor/{}.pack.zs", song);
+        const std::string data = sarc::Write(ActorPack(game, packDictionary, song), sarc::ActorPackAlignment);
+        RaiseSize(table, path, data.size(), ActorPackOverhead);
+        addToRomfs(path, Compress(data, packDictionary));
+        AddSizeOf(table, NotePath(song), RupeeModel);
+        tableChanged = true;
+        addToRomfs(NotePath(song), Compress(NoteModel(rupee, song), zsDictionary));
+    }
     // Each new actor's pack.
     std::vector<const NewActor*> newActors;
     for (const auto* actors : { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies }) {
@@ -2150,7 +2183,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         addToRomfs(path, Compress(data, packDictionary));
     }
     for (auto& [path, rows] : tables) {
-        if (newActors.empty() && path != PouchActorInfoPath) {
+        const bool edited = path == PouchActorInfoPath || (path == ActorInfoPath && !notes.empty());
+        if (newActors.empty() && !edited) {
             continue;
         }
         for (const NewActor* actor : newActors) {
