@@ -1144,6 +1144,14 @@ static constexpr Presence riverWalls[] = {
     { adultRiver, "11266001672277786960", "Sequence_IsChildhood" },
     { adultRiver, "4565321854739336115", "Sequence_IsChildhood" },
 };
+// Lake Hylia keeps an invisible wall around the Hookshot target above the Water Temple's gate while the Water quest is
+// not past Step03, and from outside the temple only Sheik's lesson in the Ice Cavern takes the quest past it. SoH's
+// lock waits for the Hookshot alone, and a seed can put what the lesson needs behind the temple. So the wall stands
+// only while AllSage is not past Ready, which is never for an adult.
+static constexpr Presence waterTempleLockWall = { .file = "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
+                                                  .hash = "2935529029587700987",
+                                                  .flag = "AllSage_IsAfter_Ready_Exp",
+                                                  .replaces = "SageOfWater_IsAfter_Step03_Exp" };
 
 // The presence every seed that shuffles Malon's place carries. The area at the top of the vine climb in the castle
 // grounds hatches the Chicken for any Link while the castle quest is at Step03, the step her talk writes
@@ -1472,13 +1480,17 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         }
     }
     plan["presences"] = nlohmann::ordered_json::array();
-    plan["presences"].push_back({ { "file", kingZoraIce.file },
-                                  { "hash", kingZoraIce.hash },
-                                  { "flag", kingZoraIce.flag },
-                                  { "replaces", *kingZoraIce.replaces } });
+    const auto addReplacing = [&](const Presence& presence) {
+        plan["presences"].push_back({ { "file", presence.file },
+                                      { "hash", presence.hash },
+                                      { "flag", presence.flag },
+                                      { "replaces", *presence.replaces } });
+    };
+    addReplacing(kingZoraIce);
     for (const Presence& wall : riverWalls) {
         plan["presences"].push_back({ { "file", wall.file }, { "hash", wall.hash }, { "flag", wall.flag } });
     }
+    addReplacing(waterTempleLockWall);
     if (EarlyColossus(settings)) {
         for (const Presence& gate : colossusGates) {
             plan["presences"].push_back({ { "file", gate.file }, { "hash", gate.hash }, { "flag", gate.flag } });

@@ -1583,6 +1583,28 @@ false for every adult, so they never stand in the adult's river, as SoH lets an 
 with the door open: an adult with no bomb and no hammer, the Water quest at Ready and both boulders whole, walked up the
 river to the waterfall.
 
+Lake Hylia keeps a wall of the same kind. `FldObj_AirWall_All` `2935529029587700987` in
+`Banc/HyruleField/HyruleField_Adult_Dynamic` boxes in the Hookshot target above the Water Temple's gate,
+`Obj_LakeHrl_SwitchHit_A_01`, while `SageOfWater_IsAfter_Step03_Exp` is false. From outside the temple only Sheik's
+lesson in the Ice Cavern takes the quest past Step03: `SageOfWater` `Event282` or `Event280` writes Step04 or Step05,
+and King Zora's thaw before the lesson writes no step (read). SoH's lock waits for the Hookshot alone, and a seed can
+put what the lesson needs behind the temple. Every mod points that presence at `AllSage_IsAfter_Ready_Exp`, still
+negated, so the wall never stands for an adult. The child's lake keeps its own. Seen in the game: with the quest at
+Ready and King Zora frozen, the Hookshot pulled the target, the gate's film played and Link walked into the temple,
+whose arrival wrote Step06, with `AllSage` at Step01 and with it Complete, as the Light Arrows scene writes it. Without
+the edit the hook did not catch at Ready or with King Zora thawed, and it caught once the lesson had played. Seen in the
+game by an agent: without the edit it did not catch with the quest at Step03 either.
+
+The lesson can now come after the temple is started, and it writes Step04 or Step05 with no test, so it sets the quest
+back. In the temple only Morpha's room reads the step: it writes Step07_1_Safety once its boss lock is open and the
+quest is before Step07_2, and her appearance scene writes Step07_2 (`Logic/WaterTemple_Level_Room_23_Prefab_eb85`,
+read). Seen in the game, from saves at Morpha's door that hold what each order writes, the quest at Step07_1 with no
+lesson and at Step05 after a lesson taken past Ruto's scene: the fight started and was won, the warp's scene gave the
+Water Medallion and set Link down at a full lake, and the quest ended Complete. Once the quest is Complete the engine
+drops the lesson's write (read). Seen in the game: with the quest Complete and the lesson never taken, the Iron Boots
+chest's scene played Sheik's lesson, its notes played along for a Link with no ocarina, it taught the song its place
+held, and the quest stayed Complete.
+
 The first walk from Hyrule Field into the Market, the entry `Dm_SY_BancChangeArrive_Market` of the same flow, plays the
 Market's scene and then calls `Goto_HyruleCastle_EntryMarket`, whose `Event51` sets `Goto_HyruleCastle` to Step02_01
 with no test. A child who reached the castle from the Temple of Time without that walk can stand at Step03 or Step04,
@@ -1751,9 +1773,10 @@ place's item, his claim went to 1 and the quest stayed at Ready, and Anju then g
 Anju first, he then gave his, the claim went to 1 and the quest stayed at StartSubEvent. With both given, the receipt
 shown again got only his line about carrying it, and Anju gave nothing.
 
-King Zora's ice is the one presence among them, told with the story gifts above: `SageOfWater` at `Complete` on
+Two presences are among them. King Zora's ice, told with the story gifts above, is `SageOfWater` at `Complete` on
 `Actors/3341274640047764997/Presence/FlagName` of `Banc/ZoraDomain/ZoraDomain_Adult_Alternative_Static` in
-`quest_reads.tsv`.
+`quest_reads.tsv`. Lake Hylia's wall, told with Zora's River above, is `SageOfWater` past `Step03` on
+`Actors/2935529029587700987/Presence/FlagName` of `Banc/HyruleField/HyruleField_Adult_Dynamic`.
 
 A mod also rests on a step in these places, where no write changes:
 

@@ -303,6 +303,12 @@ RIVER_WALLS = [{"file": "Banc/ZoraRiver/ZoraRiver_Adult_Static.bcett.byml.zs", "
                for hash in ("7850395794748438732", "13781426553798151043", "7982339630050931435",
                             "14077907143773739344", "9371429508151251838", "11266001672277786960",
                             "4565321854739336115")]
+# The invisible wall around the Hookshot target above the Water Temple's gate stands for no adult in every seed. It
+# stands while the Water quest is not past Step03, and from outside the temple only Sheik's lesson in the Ice Cavern
+# takes the quest past it. SoH's lock waits for the Hookshot alone.
+WATER_TEMPLE_LOCK_WALL = {"file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
+                          "hash": "2935529029587700987", "flag": "AllSage_IsAfter_Ready_Exp",
+                          "replaces": "SageOfWater_IsAfter_Step03_Exp"}
 # In every seed that shuffles the songs, the Desert Colossus's way into the Wasteland stands only once the fortress's
 # gate is open, and the Spirit Temple's front entrance only once the carpenters are free, in both ages' files.
 COLOSSUS_GATES = [{"file": f"Banc/DesertColossus/DesertColossus_{age}_Static.bcett.byml.zs", "hash": hash, "flag": flag}
@@ -871,9 +877,9 @@ class SeedgenTest(unittest.TestCase):
     def test_plan_keeps_king_zoras_ice_until_he_is_thawed(self):
         # The game's ice in the domain after the Water Temple never stands, so a Link who finished the temple first
         # would never get what King Zora hands over.
-        for settings, presences in ((CHESTS_ALONE, [KING_ZORA_ICE] + RIVER_WALLS),
+        for settings, presences in ((CHESTS_ALONE, [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL]),
                                     (CHESTS_ALONE | {"Gifts": GIFT_GROUPS},
-                                     [KING_ZORA_ICE] + RIVER_WALLS + [VINE_HATCH])):
+                                     [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL, VINE_HATCH])):
             _, plan = self.generate("12", settings)
             self.assertEqual(plan["presences"], presences, settings)
 
@@ -883,6 +889,13 @@ class SeedgenTest(unittest.TestCase):
         for settings in (None, {"Door of Time": "Open"}):
             _, plan = self.generate("12", settings)
             self.assertEqual(plan["presences"][1:8], RIVER_WALLS, settings)
+
+    def test_an_adult_pulls_the_water_temples_lock_before_sheiks_lesson(self):
+        # A seed can put what the lesson needs behind the Water Temple, and the wall would then shut the temple for
+        # good.
+        for settings in (None, {"Door of Time": "Open"}):
+            _, plan = self.generate("12", settings)
+            self.assertIn(WATER_TEMPLE_LOCK_WALL, plan["presences"], settings)
 
     def test_scrub_seeds_and_the_large_magic_jar_are_placed(self):
         # SoH has neither item. Each shuffled chest that holds one gives it to the pool, named as the game names it.
@@ -2057,7 +2070,7 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(plan["event_texts"], QUEST_TEXTS + SONG_FIXES + texts)
         self.assertEqual(plan["event_numbers"], numbers)
         self.assertEqual(len(numbers), 26)
-        self.assertEqual(plan["presences"], [KING_ZORA_ICE] + RIVER_WALLS + COLOSSUS_GATES)
+        self.assertEqual(plan["presences"], [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES)
         self.assertEqual([entry for entry in plan["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
 
     def test_a_route_that_learns_songs_at_other_places_is_in_reach_in_its_sphere(self):
@@ -2103,9 +2116,10 @@ class SeedgenTest(unittest.TestCase):
         # the forest, so its way out stands open.
         _, requiem = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Requiem of Spirit"]})
         _, bolero = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Bolero of Fire"]})
-        self.assertEqual(requiem["presences"], [KING_ZORA_ICE] + RIVER_WALLS + COLOSSUS_GATES)
+        self.assertEqual(requiem["presences"],
+                         [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES)
         self.assertEqual([entry for entry in requiem["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
-        self.assertEqual(bolero["presences"], [KING_ZORA_ICE] + RIVER_WALLS)
+        self.assertEqual(bolero["presences"], [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL])
         self.assertFalse([entry for entry in bolero["event_nexts"] if entry in SPIRIT_STEPS_KEPT])
 
     def test_loose_items_shuffled(self):

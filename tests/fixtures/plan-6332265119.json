@@ -1359,6 +1359,12 @@
       "file": "Banc/ZoraRiver/ZoraRiver_Adult_Static.bcett.byml.zs",
       "hash": "4565321854739336115",
       "flag": "Sequence_IsChildhood"
+    },
+    {
+      "file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
+      "hash": "2935529029587700987",
+      "flag": "AllSage_IsAfter_Ready_Exp",
+      "replaces": "SageOfWater_IsAfter_Step03_Exp"
     }
   ],
   "event_texts": [

@@ -268,6 +268,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_adult_start_starts_sarias_greeting_played
                      a_random_age_starts_the_seed_at_the_age_it_draws
                      an_adult_passes_zoras_rivers_boulders_before_the_water_quest
+                     an_adult_pulls_the_water_temples_lock_before_sheiks_lesson
                      a_seller_left_off_the_route_stands_in_for_no_step a_route_buys_what_fills_a_bottle_after_a_bottle
                      bridge_always_open no_trials
                      the_kokiri_sword_stays_in_its_chest_at_vanilla
