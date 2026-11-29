@@ -1700,9 +1700,9 @@ bool Logic::HookshotOrBoomerang() {
     return CanUse(RG_HOOKSHOT) || CanUse(RG_BOOMERANG);
 }
 
+// A new game starts with Pierre standing at each of his places, with no song and no ocarina.
 bool Logic::ScarecrowsSong() {
-    return (HasItem(RG_SCARECROWS_SONG) && HasItem(RG_FAIRY_OCARINA) && OcarinaButtons() >= 2) ||
-           (!ctx->GetOption(RSK_SHUFFLE_SCARECROWS_SONG) && Get(LOGIC_CHILD_SCARECROW) && Get(LOGIC_ADULT_SCARECROW));
+    return true;
 }
 
 bool Logic::BlueFire() {
@@ -3138,10 +3138,12 @@ bool Logic::DMCHoverToPoH() {
            (IsAdult && CanMidairDamageBoost());
 }
 
+// The remake stands Pierre on a rock rib in the Hookshot's reach of the ledge by the warp pad, and the far platform lies
+// past him.
 bool Logic::DMCPadToFarPlatform() {
     // you can go this way as child easily with a bunny megajump, but not the reverse.
     // the difference is ledge grab angles so there's probably some way to make it
-    return (IsAdult && (ReachDistantScarecrow() || CanBombRecoilHover())) || CanMegajump(true);
+    return (IsAdult && (ReachScarecrow() || CanBombRecoilHover())) || CanMegajump(true);
 }
 
 // adult + hookshot may be unintuitive

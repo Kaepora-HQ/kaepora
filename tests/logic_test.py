@@ -61,6 +61,10 @@ FOREST_OPEN = {"Kokiri Forest": "Open"}
 DOOR_OPEN = {"Door of Time": "Open"}
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 BRIDGE_OPEN = {"Rainbow Bridge": "Always open"}
+# An adult start reaches Lake Hylia with no child visit.
+ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
+# With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
+NO_OCARINA = (("LW Gift From Saria", "Green Rupee"), ("HF Ocarina of Time Item", "Green Rupee"))
 NO_TRIALS = {"Ganon's trials": "None"}
 # With the Biggoron Quest shuffled, SoH leaves the trade chain's places out of the logic.
 GIFTS_VANILLA = {"Gifts": []}
@@ -845,6 +849,29 @@ class LogicTest(unittest.TestCase):
     def test_zoras_fountain_scarecrow_chest_needs_the_hookshot(self):
         self.assertTrue(self.reachable("ZF Scarecrow Chest"))
         self.assertFalse(self.reachable("ZF Scarecrow Chest", NO_HOOKSHOT))
+
+    def test_pierre_stands_for_a_hookshot_with_no_ocarina(self):
+        # Pierre stands on the fishing island's tip from the start, and an adult hookshots onto him from the drained
+        # lake's floor and fishes, with no ocarina and no song.
+        self.assertTrue(self.reachable("LH Adult Fishing", *NO_OCARINA, settings=ADULT_START))
+        self.assertFalse(self.reachable("LH Adult Fishing", *NO_OCARINA, NO_HOOKSHOT, settings=ADULT_START))
+
+    def test_pierre_on_the_crater_rib_takes_the_hookshot_to_the_far_platform(self):
+        # The crater's second Pierre stands on a rock rib in the Hookshot's reach of the ledge by the warp pad, and the
+        # far platform lies past him. With no Hover Boots and no hammer the upper crater's way down is shut, and with no
+        # Longshot and no beans he is the only way across.
+        shut = (("Water Temple Longshot Chest", "Green Rupee"), ("ZR Magic Bean Salesman", "Green Rupee"),
+                ("Shadow Temple Hover Boots Chest", "Green Rupee"), NO_HAMMER)
+        self.assertTrue(self.reachable("DMC Distant Platform Rupee 1", *shut))
+        self.assertFalse(self.reachable("DMC Distant Platform Rupee 1", *shut, NO_HOOKSHOT))
+
+    def test_pierre_on_the_laboratory_roof_wants_the_longshot(self):
+        # The Hookshot does not reach the Pierre on the laboratory's lower roof, and the Longshot does. With no beans,
+        # he is the only way to the heart piece.
+        no_beans = ("ZR Magic Bean Salesman", "Green Rupee")
+        self.assertFalse(self.reachable("LH Freestanding PoH", *NO_OCARINA, no_beans, settings=ADULT_START))
+        self.assertTrue(self.reachable("LH Freestanding PoH", *NO_OCARINA, no_beans,
+                                       ("Link's Pocket", "Progressive Hookshot"), settings=ADULT_START))
 
     def test_gerudo_valley_storms_grotto_chests_need_the_song_of_storms(self):
         for chest in ("GV Storms Grotto Chest", "GV Storms Grotto Visible Chest"):

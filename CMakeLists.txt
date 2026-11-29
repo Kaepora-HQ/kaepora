@@ -251,7 +251,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_open_door_of_time_opens_the_door_and_the_first_pull_and_keeps_the_quest
                      an_adult_start_needs_the_door_open_and_the_forest_not_closed
                      an_adult_start_has_no_opening an_adult_start_begins_by_the_pedestal_with_the_sword_and_raurus_gift
-                     an_adult_starts_route_is_in_reach_in_its_sphere an_adult_start_has_no_greeting
+                     an_adult_starts_route_is_in_reach_in_its_sphere
+                     a_route_hookshots_onto_pierre_before_it_holds_an_ocarina an_adult_start_has_no_greeting
                      an_adult_start_starts_sarias_greeting_played
                      a_random_age_starts_the_seed_at_the_age_it_draws
                      an_adult_passes_zoras_rivers_boulders_before_the_water_quest
@@ -544,6 +545,9 @@ if(KAEPORA_GAME_NUP)
                 $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-lizalfos-stand COMMAND ${PATCH_TEST} lizalfos-stand $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-pierre-stands-from-the-start
+        COMMAND ${PATCH_TEST} pierre-stands-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-the-quest-log-is-open-from-the-start
         COMMAND ${PATCH_TEST} the-quest-log-is-open-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)

@@ -1533,3 +1533,51 @@ A mod also rests on a step in these places, where no write changes:
   plan (above), so the castle quest goes from Ready to a step with text. The log lists no other quest a new child holds
   (seen). A child who met the owl before Gohma, as an Open or a Closed Deku forest allows, saw the same lines in a log
   the owl opened (inferred).
+- In every seed the 16 values `Appear_SCARECROW_<place>` start true, one for each place the Scarecrow's Song calls
+  Pierre: `LAKE_HYLIA_01` to `_03`, `ZORA_FOUNTAIN_01`, `SACRED_FOREST_MEADOW_01`, `DEATH_MOUNTAIN_CRATER_01` and `_02`,
+  `GERUDO_FORTRESS_01`, `DODONGO_CAVERN_01`, `FOREST_TEMPLE_01`, `FIRE_TEMPLE_01`, `WATER_TEMPLE_01`, `SHADOW_TEMPLE_01`
+  and `_02`, `GERUDO_TRAINING_GROUND_01` and `SPIRIT_TEMPLE_01`. Each place's Pierre, `Npc_Pierre_CallOcarina`, is
+  present while its value holds, and the place's call areas, `AreaCanCallPierre`, and its sparkle,
+  `Obj_ScarecrowMarker_B_00`, while it does not (read in the scene files). He stands for adult Link. The eight places
+  outside the dungeons are in the adult's scene files only. The room modules of Dodongo's Cavern's and the Spirit
+  Temple's places, `DodongoCavern_Level_Room_02_Prefab_8264` and `SpiritTemple_Level_Room_08_Prefab_4fc0`, create the
+  place's `AppearPierre_Prefab_a308` only on `HoldIsChildhoodOrAdulthood`'s Adulthood (read). The other six dungeon
+  places carry no age gate and lie where the rules let only an adult go: the Forest and Water Temples ask the
+  Hookshot at their doors, the Fire Temple an adult, the Training Ground the adult's fortress, and the Shadow Temple's
+  two lie past the Hover Boots (read). Each value is saved and false in a new game,
+  and only `AppearPierre_ByScarecrowSong` writes them: the song played in a call area runs `AppearPierre_FlagReset`,
+  which sets all 16 false, then sets the place's own true (read). The two call areas of `SHADOW_TEMPLE_02` carry no
+  presence, the only ones a new game keeps. So the song played there clears the other fifteen, and from then on the
+  game's own rule holds: one Pierre stands, the last one called, and the song calls each again (read). Every shape of
+  his body sticks the Hookshot (`Wall_StickHookshot`, read), which reaches 10 units and the Longshot 20
+  (`HookshotParam.Range`, read). `Logic::ScarecrowsSong` is true, so SoH's rules ask only the Hookshot or the Longshot
+  to reach him, and `LH Freestanding PoH` asks the Longshot: he stands on the laboratory's lower roof, 9 above the
+  ground, and no line from the ground reaches him within 10 (read; the shortest, 16.4 to 17.1, ends on his hat).
+  `DMCPadToFarPlatform` asks the Hookshot where SoH asks the Longshot: the crater's second Pierre stands on a rock rib
+  in the Hookshot's reach of the ledge by the warp pad, and the far platform lies past him (seen). The
+  lake's quest is the game's own (read); with the quest already done, Bonooru's talk runs with the lake's Pierres
+  standing (seen by an agent). Pierre's lines at his places greet a player who called him. What was seen with the 16
+  values and no ocarina:
+  - Lake Hylia. Seen in the game: the grass pillar's and the fishing pond's Pierres are reached with the Hookshot alone,
+    and the laboratory's roof needs the Longshot. With the Longshot onto him, Link goes on up to the heart piece's place
+    on the tower's top: a menu save holding the Longshot stands 0.43 units from `LH Freestanding PoH`'s
+    `Obj_Heart_Piece`, at its height. On the pillar's top, ZL locked on to him, the Hookshot struck him and pulled Link
+    to him (seen by an agent). From the laboratory's call area only the top of his hat shows above the lower roof, and
+    the Hookshot and the Longshot each hit the roof's edge (seen by an agent). A start at the centre of the fishing
+    pond's call area was moved by the game down to the lake's bed, 42 units below him; the start lay below the edge of
+    the drained floor that runs round the island at 120.7 to 128.1 (read from the navmesh), which is where a player
+    stands to hookshot him.
+  - Gerudo Fortress. Seen in the game: from the roof that holds his call area, the Hookshot reaches him and Link lands
+    on the lower roof that holds the chest. He stands 10.0 flat from that roof's edge (read), at the Hookshot's whole
+    reach.
+  - Death Mountain Crater. Seen in the game: from the ledge by the warp pad that holds the second Pierre's call area,
+    the Hookshot and the Longshot each take Link up to him on the tip of his rock rib and on to the far platform with
+    the green rupees. The way down from the upper crater by him asks a trick Kaepora leaves off and keeps SoH's
+    Longshot; it is not seen, nor whether Link walks past him on the rib both ways.
+  - The Fire Temple. Seen in the game: from the floor under his platform, where his call areas lie, the Hookshot onto
+    him carries Link up through the temple's top floors to the scarecrow chests. His arm reaches over the platform's
+    edge within 7.2 of that floor (read).
+  - Dodongo's Cavern. Pierre stands on his ledge for an adult (seen by an agent). In the same room a child finds no
+    Pierre (seen in the game).
+  - The Gerudo Training Ground: he stands beside the shuttered doorway of his room, off the walk to it, and Link walks
+    up to the doorway past him (seen by an agent).

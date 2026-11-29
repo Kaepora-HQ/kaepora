@@ -835,6 +835,25 @@ static constexpr const char* startFlags[] = {
     // wait for the scene, so it stands in the room whichever door Link comes in by.
     "DodongoCavern_AppearLizalfos_1F",
     "DodongoCavern_AppearLizalfos_2F",
+    // Pierre stands at a place while its value holds, and the place's call area and sparkle are gone. The Scarecrow's
+    // Song sets one place's value and clears the other fifteen. Logic::ScarecrowsSong is true, so SoH's rules ask only
+    // the Hookshot or the Longshot to reach him.
+    "Appear_SCARECROW_LAKE_HYLIA_01",
+    "Appear_SCARECROW_LAKE_HYLIA_02",
+    "Appear_SCARECROW_LAKE_HYLIA_03",
+    "Appear_SCARECROW_ZORA_FOUNTAIN_01",
+    "Appear_SCARECROW_SACRED_FOREST_MEADOW_01",
+    "Appear_SCARECROW_DEATH_MOUNTAIN_CRATER_01",
+    "Appear_SCARECROW_DEATH_MOUNTAIN_CRATER_02",
+    "Appear_SCARECROW_GERUDO_FORTRESS_01",
+    "Appear_SCARECROW_DODONGO_CAVERN_01",
+    "Appear_SCARECROW_FOREST_TEMPLE_01",
+    "Appear_SCARECROW_FIRE_TEMPLE_01",
+    "Appear_SCARECROW_WATER_TEMPLE_01",
+    "Appear_SCARECROW_SHADOW_TEMPLE_01",
+    "Appear_SCARECROW_SHADOW_TEMPLE_02",
+    "Appear_SCARECROW_GERUDO_TRAINING_GROUND_01",
+    "Appear_SCARECROW_SPIRIT_TEMPLE_01",
 };
 
 struct EventText {

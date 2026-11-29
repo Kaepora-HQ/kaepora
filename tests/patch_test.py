@@ -2703,6 +2703,18 @@ def lizalfos_stand(patch, game, seedgen):
         assert started["DefaultValue"] == (BOOL, 1), (name, started)
 
 
+def pierre_stands_from_the_start(patch, game, seedgen):
+    """In every seed a new game starts with Pierre standing at each of his 16 places. His figure at a place is present
+    while its value holds, and the place's call area and sparkle while it does not."""
+    plan = generated_plan(seedgen, "1", {})
+    spots = [name for name in plan["start_values"] if name.startswith("Appear_SCARECROW_")]
+    assert len(spots) == 16, spots
+    data = game.game_data_list(patched(patch, game, plan)[GAME_DATA_LIST])["Data"]
+    for name in spots:
+        started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
+        assert started["DefaultValue"] == (BOOL, 1), (name, started)
+
+
 def the_quest_log_is_open_from_the_start(patch, game, seedgen):
     """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and a seed
     can lead a child past him for good: Malon's talk takes his place away. So every new game has the log open. An adult
@@ -4011,6 +4023,7 @@ def main():
         "gatekeeper": gatekeeper,
         "time-runs-from-the-start": time_runs_from_the_start,
         "lizalfos-stand": lizalfos_stand,
+        "pierre-stands-from-the-start": pierre_stands_from_the_start,
         "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
         "sarias-greeting": sarias_greeting,
         "new-area-scenes": new_area_scenes,
