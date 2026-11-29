@@ -58,7 +58,8 @@ SETTINGS = {
     "every-setting-changed": {
         "Shuffled dungeons": [name for name in EVERY_DUNGEON if name not in ("Water Temple", "Ice Cavern")],
         "Small and boss keys": IN_OWN_CHESTS, "Maps and compasses": IN_OWN_CHESTS, "Lens of Truth": "Never needed",
-        "Shop goods": "A random number per shop", "Kokiri Sword": "Shuffled"},
+        "Shop goods": "A random number per shop", "Kokiri Sword": "Shuffled",
+        "Ganon's boss key": "Anywhere in the castle"},
 }
 
 

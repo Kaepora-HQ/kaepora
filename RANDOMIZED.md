@@ -1,6 +1,6 @@
 # What is randomized
 
-With the default settings, a seed shuffles the chests, the gifts of every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows**, the loose items, the songs among themselves, and the stones and medallions among the bosses and Rauru. **Shop goods**, **Gold Skulltulas** and **Kokiri Sword** start at **Vanilla**. Change any of it in **Settings…**.
+With the default settings, a seed shuffles the chests, the gifts of every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows**, the loose items, the songs among themselves, and the stones and medallions among the bosses and Rauru. **Shop goods**, **Gold Skulltulas** and **Kokiri Sword** start at **Vanilla**, and **Ganon's boss key** at **In its own chest**. Change any of it in **Settings…**.
 
 ## Chests
 
@@ -18,7 +18,9 @@ Some chests stay as the game has them. [The chest table](https://github.com/Kaep
 
 A dungeon's small keys, boss key, map and compass stay inside that dungeon, in any of its chests, or at one of its loose spots when **Loose items** is **Shuffled**.
 
-**Small and boss keys** has two other choices. **In their own chests** leaves each key where the game has it. **Not needed** starts the game with every small-key door unlocked and every boss key in hand. With **Not needed** no shuffled place holds a dungeon key, and the chests that held them hold other items.
+**Small and boss keys** has two other choices. **In their own chests** leaves each key where the game has it. **Not needed** starts the game with every small-key door unlocked and every boss key but Ganon's in hand. With **Not needed** no shuffled place holds one of those keys, and the chests that held them hold other items.
+
+**Ganon's boss key** decides that one key apart from the others, whatever **Small and boss keys** says. At **In its own chest**, its default, it is where the game has it. **Anywhere in the castle** puts it in any chest of Ganon's Castle. **Not needed** starts the game with it in hand, and its chest holds another item. With Ganon's Castle unticked under **Shuffled dungeons**, the castle keeps its own chests, so the key stays in its chest at every choice, and **Not needed** still starts the game with it too.
 
 **Maps and compasses** has the same first two choices. Its third, **Given at the start**, hands you every map and compass at once. No shuffled place then holds a map or a compass, and the chests that held them hold other items.
 

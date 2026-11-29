@@ -113,6 +113,13 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (settings.keys == DungeonItems::GivenAtTheStart) {
         changed << "keys not needed";
     }
+    // Ganon's Castle left out of the shuffle keeps its chests, the key's among them.
+    if (settings.ganonsBossKey == DungeonItems::AnywhereInTheirDungeon &&
+        settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, "InsideGanonCastle", &Dungeon::folder))) {
+        changed << "Ganon's boss key anywhere in the castle";
+    } else if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {
+        changed << "Ganon's boss key not needed";
+    }
     if (settings.mapsAndCompasses == DungeonItems::InTheirOwnChests) {
         changed << "maps and compasses in their own chests";
     } else if (settings.mapsAndCompasses == DungeonItems::GivenAtTheStart) {
@@ -256,6 +263,8 @@ static QString GiftsDetail(const SeedSettings& settings, LoggedGifts gifts) {
 QString Details(const SeedSettings& settings, LoggedGifts gifts) {
     QStringList lines{ Line(ShuffledDungeonsSetting, Chosen(ShuffledAndLeftOut(settings))),
                         Line(KeysSetting, QString::fromUtf8(Words(KeysChoices, settings.keys))),
+                        Line(GanonsBossKeySetting,
+                             QString::fromUtf8(Words(GanonsBossKeyChoices, settings.ganonsBossKey))),
                         Line(MapsAndCompassesSetting,
                              QString::fromUtf8(Words(MapsAndCompassesChoices, settings.mapsAndCompasses))),
                         Line(ForestSetting, QString::fromUtf8(Words(ForestChoices, settings.forest))),
@@ -504,6 +513,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         dungeons.emplace_back(dungeon, box);
     }
     QComboBox* keys = Choice(KeysChoices);
+    QComboBox* ganonsBossKey = Choice(GanonsBossKeyChoices);
     QComboBox* mapsAndCompasses = Choice(MapsAndCompassesChoices);
     auto* dungeonForm = new QFormLayout;
     dungeonForm->addRow(QString::fromUtf8(ShuffledDungeonsSetting), checklist);
@@ -512,8 +522,14 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         dungeonForm, KeysSetting, keys,
         Explained(KeysChoices, { { DungeonItems::AnywhereInTheirDungeon, "each key is somewhere in its own dungeon." },
                                  { DungeonItems::InTheirOwnChests, "each key is where the game has it." },
-                                 { DungeonItems::GivenAtTheStart,
-                                   "every small-key door starts unlocked, and every boss key is in hand." } }));
+                                 { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked, and every "
+                                                                  "boss key but Ganon's is in hand." } })
+            << Paragraph{ .text = "Ganon's boss key has a row of its own." });
+    AddRow(dungeonForm, GanonsBossKeySetting, ganonsBossKey,
+           Explained(GanonsBossKeyChoices,
+                     { { DungeonItems::InTheirOwnChests, "the key is where the game has it." },
+                       { DungeonItems::AnywhereInTheirDungeon, "the key is somewhere in Ganon's Castle." },
+                       { DungeonItems::GivenAtTheStart, "you start with the key in hand." } }));
     AddRow(
         dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
         Explained(MapsAndCompassesChoices,
@@ -811,6 +827,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
             box->setChecked(shown.shuffledDungeons.contains(dungeon));
         }
         Select(keys, shown.keys);
+        Select(ganonsBossKey, shown.ganonsBossKey);
         Select(mapsAndCompasses, shown.mapsAndCompasses);
         Select(forest, shown.forest);
         Select(doorOfTime, shown.doorOfTime);
@@ -855,6 +872,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
             }
         }
         shown.keys = Selected<DungeonItems>(keys);
+        shown.ganonsBossKey = Selected<DungeonItems>(ganonsBossKey);
         shown.mapsAndCompasses = Selected<DungeonItems>(mapsAndCompasses);
         shown.forest = Selected<Forest>(forest);
         shown.doorOfTime = Selected<DoorOfTime>(doorOfTime);

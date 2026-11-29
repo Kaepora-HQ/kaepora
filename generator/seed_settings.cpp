@@ -171,6 +171,7 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
     }
     nlohmann::ordered_json json = { { ShuffledDungeonsSetting, dungeons },
              { KeysSetting, Words(KeysChoices, settings.keys) },
+             { GanonsBossKeySetting, Words(GanonsBossKeyChoices, settings.ganonsBossKey) },
              { MapsAndCompassesSetting, Words(MapsAndCompassesChoices, settings.mapsAndCompasses) },
              { ForestSetting, Words(ForestChoices, settings.forest) },
              { DoorOfTimeSetting, Words(DoorOfTimeChoices, settings.doorOfTime) },
@@ -231,6 +232,8 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
             }
         } else if (setting == KeysSetting) {
             settings.keys = Parse(KeysChoices, setting, value);
+        } else if (setting == GanonsBossKeySetting) {
+            settings.ganonsBossKey = Parse(GanonsBossKeyChoices, setting, value);
         } else if (setting == MapsAndCompassesSetting) {
             settings.mapsAndCompasses = Parse(MapsAndCompassesChoices, setting, value);
         } else if (setting == ForestSetting) {

@@ -56,7 +56,7 @@ NO_METER = (("HC Great Fairy Reward", "Green Rupee"), ("DMC Great Fairy Reward",
             ("LH Sun", "Green Rupee"), ("Gerudo Training Ground Maze Path Final Chest", "Green Rupee"),
             ("Market ToT Light Arrow Cutscene", "Green Rupee"))
 LENS_NEVER_NEEDED = {"Lens of Truth": "Never needed"}
-KEYS_NOT_NEEDED = {"Small and boss keys": "Not needed"}
+KEYS_NOT_NEEDED = {"Small and boss keys": "Not needed", "Ganon's boss key": "Not needed"}
 FOREST_OPEN = {"Kokiri Forest": "Open"}
 DOOR_OPEN = {"Door of Time": "Open"}
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}

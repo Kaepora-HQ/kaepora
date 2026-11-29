@@ -1257,7 +1257,7 @@ static constexpr std::string_view smallKeyDoors[] = {
 // Opening a boss door with the key plays its own scene, and the Spirit Temple's starts the Iron Knuckle fight, so a new
 // game holds the key and the door stays locked.
 static constexpr std::string_view bossKeyDungeons[] = {
-    "ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle",
+    "ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple",
 };
 
 static bool StartsWith(const SeedSettings& settings, std::string_view actor) {
@@ -1340,6 +1340,9 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         for (std::string_view dungeon : bossKeyDungeons) {
             values[std::format("DungeonInfo.{}.IsGetBossKey", dungeon)] = true;
         }
+    }
+    if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {
+        values["DungeonInfo.InsideGanonCastle.IsGetBossKey"] = true;
     }
     if (settings.mapsAndCompasses == DungeonItems::GivenAtTheStart) {
         // The Training Ground and Ganon's Castle have neither.

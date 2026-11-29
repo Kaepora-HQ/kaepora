@@ -27,8 +27,8 @@ first row's item is what the location adds to the pool.
   anything.
 
 A shuffled chest or loose spot whose item the start makes useless adds a Red Rupee to the pool in its stead, as SoH's
-pool leaves such items out: a key with "Small and boss keys" at "Not needed", and a map or a compass with "Maps and
-compasses" at "Given at the start".
+pool leaves such items out: a key with "Small and boss keys" at "Not needed", Ganon's boss key with "Ganon's boss key"
+at "Not needed", and a map or a compass with "Maps and compasses" at "Given at the start".
 
 Dampé's race has four chests at its goal, and its flow, `MiniGame_DampeRace`, picks one by a count of races won
 (`Result`, `Event275`): none gives the first chest, one the heart piece's for a finish within a minute, and more a red

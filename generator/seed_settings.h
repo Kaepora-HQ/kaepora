@@ -15,6 +15,7 @@
 
 inline constexpr std::string_view ShuffledDungeonsSetting = "Shuffled dungeons";
 inline constexpr std::string_view KeysSetting = "Small and boss keys";
+inline constexpr std::string_view GanonsBossKeySetting = "Ganon's boss key";
 inline constexpr std::string_view MapsAndCompassesSetting = "Maps and compasses";
 inline constexpr std::string_view ForestSetting = "Kokiri Forest";
 inline constexpr std::string_view DoorOfTimeSetting = "Door of Time";
@@ -68,6 +69,12 @@ enum class DungeonItems { AnywhereInTheirDungeon, InTheirOwnChests, GivenAtTheSt
 inline constexpr std::pair<DungeonItems, std::string_view> KeysChoices[] = {
     { DungeonItems::AnywhereInTheirDungeon, "Anywhere in their dungeon" },
     { DungeonItems::InTheirOwnChests, "In their own chests" },
+    { DungeonItems::GivenAtTheStart, "Not needed" },
+};
+// SoH's "Ganon's Boss Key", apart from the other boss keys: its Vanilla, its Own Dungeon, and its Start With.
+inline constexpr std::pair<DungeonItems, std::string_view> GanonsBossKeyChoices[] = {
+    { DungeonItems::InTheirOwnChests, "In its own chest" },
+    { DungeonItems::AnywhereInTheirDungeon, "Anywhere in the castle" },
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
 inline constexpr std::pair<DungeonItems, std::string_view> MapsAndCompassesChoices[] = {
@@ -403,6 +410,7 @@ inline constexpr std::pair<HintsFromCharacters, std::string_view> HintsFromChara
 struct SeedSettings {
     std::set<Dungeon> shuffledDungeons{ std::begin(Dungeons), std::end(Dungeons) };
     DungeonItems keys = DungeonItems::AnywhereInTheirDungeon;
+    DungeonItems ganonsBossKey = DungeonItems::InTheirOwnChests;
     DungeonItems mapsAndCompasses = DungeonItems::AnywhereInTheirDungeon;
     Forest forest = Forest::Closed;
     DoorOfTime doorOfTime = DoorOfTime::Closed;

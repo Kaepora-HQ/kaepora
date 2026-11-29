@@ -324,6 +324,8 @@ void SetOptions(const SeedSettings& settings) {
     if (settings.keys == DungeonItems::GivenAtTheStart) {
         ctx->GetOption(RSK_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);
         ctx->GetOption(RSK_BOSS_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);
+    }
+    if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {
         ctx->GetOption(RSK_GANONS_BOSS_KEY).Set(RO_GANON_BOSS_KEY_STARTWITH);
     }
     if (settings.forest == Forest::ClosedDeku) {

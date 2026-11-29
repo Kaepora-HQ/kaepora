@@ -449,8 +449,9 @@ private:
 
     // SoH's default seed shuffles every gift group but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, the ocarinas
     // and the cows, the songs among the song places, the loose items and the dungeon rewards among the places that hand
-    // one over, and leaves the shops, the Gold Skulltulas and the Kokiri Sword.
+    // one over, and leaves the shops, the Gold Skulltulas, the Kokiri Sword and Ganon's boss key.
     void expectSohsDefaultShuffles() {
+        QCOMPARE(choice("Ganon's boss key")->currentText(), QString("In its own chest"));
         QCOMPARE(choice("Shop goods")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("Vanilla"));
         QCOMPARE(listButton("Gifts")->text(), QString("7 of 12 groups"));
@@ -723,6 +724,7 @@ private slots:
         const QString summary = "Forest Temple not shuffled, keys in their own chests, Lens never needed";
         const QString details = "Shuffled dungeons: All but Forest Temple\n"
                                 "Small and boss keys: In their own chests\n"
+                                "Ganon's boss key: In its own chest\n"
                                 "Maps and compasses: Anywhere in their dungeon\n"
                                 "Kokiri Forest: Closed\n"
                                 "Door of Time: Closed\n"
@@ -1144,6 +1146,8 @@ private slots:
             titles << group->title();
         }
         QCOMPARE(titles, (QStringList{ "Dungeons", "Shuffle", "World", "Start", "Logic", "Hints" }));
+        QCOMPARE(rows("Dungeons"),
+                 (QStringList{ "Shuffled dungeons", "Small and boss keys", "Ganon's boss key", "Maps and compasses" }));
         QCOMPARE(rows("Shuffle"), (QStringList{ "Shop goods", "Shop prices", "Gold Skulltulas", "Gifts", "Songs",
                                                 "Loose items", "Dungeon rewards", "Kokiri Sword" }));
         QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
@@ -1525,6 +1529,22 @@ private slots:
         QCOMPARE(choices, (QStringList{ "Give hints", "Vanilla" }));
     }
 
+    void ganonsBossKeyAnywhereInACastleLeftOutIsNotInTheSummary() {
+        // A castle left out of the shuffle keeps the key in its chest, so the choice moves nothing. "Not needed" still
+        // starts the game with the key.
+        button("Settings…")->click();
+        dungeon("Ganon's Castle")->setChecked(false);
+        choice("Ganon's boss key")->setCurrentText("Anywhere in the castle");
+        dialogButton("OK")->click();
+        QVERIFY(shows("Ganon's Castle not shuffled"));
+        QVERIFY(label("Ganon's Castle not shuffled")->toolTip().split('\n').contains(
+            "Ganon's boss key: Anywhere in the castle"));
+        button("Settings…")->click();
+        choice("Ganon's boss key")->setCurrentText("Not needed");
+        dialogButton("OK")->click();
+        QVERIFY(shows("Ganon's Castle not shuffled, Ganon's boss key not needed"));
+    }
+
     void theSummaryNamesUpToThreeDungeonsLeftOut() {
         leaveOut({ "Water Temple" });
         QVERIFY(shows("Water Temple not shuffled"));
@@ -1541,6 +1561,9 @@ private slots:
         QTest::addColumn<QString>("value");
         QTest::addColumn<QString>("summary");
         QTest::newRow("keys") << "Small and boss keys" << "Not needed" << "Keys not needed";
+        QTest::newRow("ganon's key in the castle") << "Ganon's boss key" << "Anywhere in the castle"
+                                                    << "Ganon's boss key anywhere in the castle";
+        QTest::newRow("ganon's key") << "Ganon's boss key" << "Not needed" << "Ganon's boss key not needed";
         QTest::newRow("forest exit") << "Kokiri Forest" << "Closed Deku" << "Forest exit open";
         QTest::newRow("forest") << "Kokiri Forest" << "Open" << "Forest open";
         QTest::newRow("door") << "Door of Time" << "Open" << "Door of Time open";
@@ -1602,10 +1625,11 @@ private slots:
               "Shop goods": "Vanilla", "Lens of Truth": "Needed", "Gossip stones": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Opening movie played, player skippable scenes played, new area scenes "
-                                         "played, tutorial messages played, Saria's greeting played, no gifts "
-                                         "shuffled, songs not shuffled, loose items not shuffled, dungeon rewards "
-                                         "not shuffled, Kokiri Sword shuffled, no hints from characters" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, player "
+                                         "skippable scenes played, new area scenes played, tutorial messages "
+                                         "played, Saria's greeting played, no gifts shuffled, songs not shuffled, "
+                                         "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
+                                         "shuffled, no hints from characters" });
         const QStringList details = entry("OWL")->toolTip(1).split('\n');
         for (const QString line :
              { "Rainbow Bridge: Vanilla", "Gifts: Vanilla", "Songs: Vanilla", "Loose items: Vanilla",
@@ -1629,10 +1653,11 @@ private slots:
               "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Opening movie played, player skippable scenes played, new area scenes "
-                                         "played, tutorial messages played, Saria's greeting played, no gifts "
-                                         "shuffled, songs not shuffled, loose items not shuffled, dungeon rewards "
-                                         "not shuffled, Kokiri Sword shuffled" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, player "
+                                         "skippable scenes played, new area scenes played, tutorial messages "
+                                         "played, Saria's greeting played, no gifts shuffled, songs not shuffled, "
+                                         "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
+                                         "shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: None"));
     }
 
@@ -1650,10 +1675,10 @@ private slots:
               "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Player skippable scenes played, new area scenes played, tutorial "
-                                         "messages played, Saria's greeting played, no gifts shuffled, songs not "
-                                         "shuffled, loose items not shuffled, dungeon rewards not shuffled, Kokiri "
-                                         "Sword shuffled" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, player skippable scenes played, "
+                                         "new area scenes played, tutorial messages played, Saria's greeting "
+                                         "played, no gifts shuffled, songs not shuffled, loose items not shuffled, "
+                                         "dungeon rewards not shuffled, Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: Opening movie"));
     }
 
@@ -1672,10 +1697,10 @@ private slots:
               "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Opening movie played, new area scenes played, tutorial messages played, "
-                                         "Saria's greeting played, no gifts shuffled, songs not shuffled, loose "
-                                         "items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
-                                         "shuffled" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, new area "
+                                         "scenes played, tutorial messages played, Saria's greeting played, no "
+                                         "gifts shuffled, songs not shuffled, loose items not shuffled, dungeon "
+                                         "rewards not shuffled, Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: Player skippable scenes"));
     }
 
@@ -1695,16 +1720,18 @@ private slots:
               "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Opening movie played, player skippable scenes played, new area scenes "
-                                         "played, tutorial messages played, Saria's greeting played, shop goods "
-                                         "shuffled, Gold Skulltulas shuffled, 21 gifts shuffled, dungeon rewards "
-                                         "not shuffled, Kokiri Sword shuffled" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, player "
+                                         "skippable scenes played, new area scenes played, tutorial messages "
+                                         "played, Saria's greeting played, shop goods shuffled, Gold Skulltulas "
+                                         "shuffled, 21 gifts shuffled, dungeon rewards not shuffled, Kokiri Sword "
+                                         "shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains(
             "Gifts: Characters, House of Skulltula, and Minigames without the six bigger bags"));
     }
 
     void aSeedOfTheLastReleaseListsWhatItsDefaultsShuffled() {
-        // The settings of a seed made by Kaepora 0.8.0 with its defaults, which shuffled the Kokiri Sword. JSON escapes
+        // The settings of a seed made by Kaepora 0.8.0 with its defaults, which shuffled the Kokiri Sword and moved
+        // Ganon's boss key with the other keys. JSON escapes
         // write an apostrophe and two parentheses, which moc pairs across a raw string, and ")\"" would end the string.
         QVERIFY(QDir().mkpath(library + "/OWL/romfs"));
         Write(library + "/OWL/spoiler.json",
@@ -1723,7 +1750,7 @@ private slots:
               "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Kokiri Sword shuffled" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, Kokiri Sword shuffled" });
     }
 
     void aSeedWhoseSpoilerLogCannotBeReadIsListed() {
