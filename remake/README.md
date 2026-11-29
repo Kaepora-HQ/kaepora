@@ -946,24 +946,59 @@ the song.
 
 A seed that starts with a song and shuffles the songs leaves the song out of the pool, and a Red Rupee joins the pool in
 its stead, as SoH's pool puts junk in place of a started song. The songs take the other places, and a place they leave
-over joins the later fill steps with the gifts, as SoH fills the song location left over with any item. Its lesson
-teaches the first song the seed starts with, in the game's order, which Link knows: the lesson takes that song's
-melody type and line, and its gift hands over the placed item. What makes that work (read):
+over joins the later fill steps with the gifts, as SoH fills the song location left over with any item. Its lesson is
+cut out and its gift hands over the placed item. SoH skips the song lessons in every randomizer seed, so its song
+location left over hands over its item with no lesson too (read from SoH's time savers). Each of the twelve gifts calls
+`GetPouchContent:GetPouchContentByActorName` with its `ActorName`, the call of the nine reward scenes and of Zelda's
+scene in the Temple of Time, which has handed over items other than its own there (seen, above). That call sets the
+window to the actor it is given, opens it, adds the actor to the pouch and saves when the actor's row asks. It asks
+nothing of what the actor is (read).
 
-- Each of the twelve gifts calls `GetPouchContent:GetPouchContentByActorName` with its `ActorName`, the call of the nine
-  reward scenes and of Zelda's scene in the Temple of Time, which has handed over items other than its own there (seen,
-  above). That call sets the window to the actor it is given, opens it, adds the actor to the pouch and saves when the
-  actor's row asks. It asks nothing of what the actor is.
-- The shared lesson adds the song of its melody type and asks nothing of what Link knows, or adds nothing for a type of
-  the other group. Adding a song Link knows is what every lesson of the game does before its gift adds it again.
-- After its gift, no lesson's flow asks which song it gave. The windmill's start and the Bolero's own write are the only
-  places that read the song they teach, and every seed that shuffles the songs changes both (below).
+`lesson_cuts.tsv` has the cut of each place's lesson, in the columns of `area_scenes.tsv` (below) with `location`, the
+SoH location, first: 16 rows, one for most places, two for the windmill and four for the royal tomb, two for each age.
+Each lesson's flow starts at its first entry point, which calls the flow's own entry points in turn. The lesson's three
+calls into `Dm_SY_Ocarina` (the example, the follow and the silent add) lie in a run of those entry points, with the
+teacher's instrument, Link's ocarina poses and the cameras. A cut sends the event before that run on to the event after
+it. Where the run shares an entry point with what must stay, the edit is inside that entry point: the windmill's second
+row ends the branch that leads into the follow, and the tomb starts its fade out's entry point past the lesson. The
+scene still runs as an event, so the game writes its played flag as it ends. Every cut keeps the scene's saved writes,
+its calls into other flows and its gift, and reaches no lesson call (read from the game's flows, and checked for every
+place by `tests/remake_tables_test.py`). The one question a cut drops is Malon's, which asks whether Link holds the
+Ocarina of Time to pick which of his ocarinas shines. No lesson flow holds a window that a skip can take, a timeline or
+a movie, so the cutscene skip changes nothing in a cut scene (read). The royal tomb turns the clock to 20:00 or 6:00 in
+`GimmickFlow_RoyalFamilyTomb`, between the lesson's scene and its gift's scene `Dm_MelodyGet_Sun_03`, outside the cut
+(read).
 
-Seen in the game by an agent, each lesson as a place left over: Sheik at the Temple of Time, in a seed that starts the
-Prelude of Light, showed the Prelude's notes, took them and handed over a Purple Rupee. The game's autosave after his
-scene holds the lesson's flag, Sheik's count and the 50 rupees, and no song record changed. Saria in the Sacred Forest
-Meadow, in a seed whose first started song is the Sun's Song, played that song, took its notes and handed over a Red
-Rupee, and her lesson's played flag went on.
+What keeps a place to one gift was read at three places, and each lies outside the cut. The royal tomb's caller,
+`GimmickFlow_RoyalFamilyTomb`, asks `RoyalFamilyTomb_MelodyGet_Clear` at `Event2` and writes it at `Event28`, after the
+gift's scene. The windmill man starts his lesson only while its played flag is false, as every seed that shuffles the
+songs has him ask (below). The Ice Cavern's lesson follows a chest that opens once. The other places' guards were not
+read. At every place seen, the gift came once.
+
+The teacher's lines before the lesson and after the gift stay, so a teacher still announces a song and later speaks of
+it as taught.
+
+Seen in the game by a player at Impa, Saria and the moat: the lesson was skipped and no tune played. Impa handed over a
+Purple Rupee and her escort followed; the autosave after the escort stood in Hyrule Field with 50 rupees, where the save
+began with none. Saria's scene played through. The moat gave the Ocarina of Time and then a Purple Rupee; the autosave
+after it held 129 rupees, where the save began with 79, the Ocarina of Time, the scene played, the Door of Time's quest
+moved from Step03 to Step05, and the Song of Time still unknown. At the royal tomb as an adult the player's words were
+"done no issues": read from the running game afterwards, the rupees stood at 50 where they began at 0 (the Purple
+Rupee), the Sun's Song was still unknown, and Link was still an adult. The hour and a second reading of the stone were
+as the look's sheet expected, by those words, and were not stated one by one. So the cut is seen at every row of the
+table.
+
+Seen in the game by an agent at every place but the moat, the royal tomb as a child only. Each run's seed started all
+twelve songs, and its start set the place's own song back to unknown, as that is the song the lesson would add. At each
+the talk ran up to the lesson, no lesson's window and no notes to play came, the item came once, the scene's played flag
+was set and the place's own song stayed unknown. What follows the lesson still happened. Impa's escort took Link to
+Hyrule Field. Malon set her lesson's flag, moved Epona's quest on, and Epona came. The tomb turned the clock to 20:00
+and completed its quest. The windmill man's quest moved on. Sheik left each time, and the meeting count rose at five
+places; the Kakariko lesson has no count of its own in the game. The crater, the Ice Cavern and the Temple of Time moved
+their quests on, and Kakariko's arrival moved the Shadow quest on after the lesson. Impa's, Saria's and Sheik's in the
+meadow ran the same with the cutscene skip on and off. Some lines around a cut still speak of a song as taught: Impa's
+send-off, Navi's "You did it!" at the tomb, and Sheik's at the crater, the Colossus, Kakariko and the Temple of Time.
+Link still holds up his ocarina after Saria's and Malon's gifts, and Sheik still draws his harp at the Colossus.
 
 Every seed that shuffles the songs also changes two scenes. The windmill man starts his lesson while it has not played,
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the
@@ -1012,7 +1047,7 @@ Seen in the game:
   quest at Step07. Seen once; what made the wall is not known.
 
 Read from the game's data and not yet seen teaching another place's song: Sheik's lessons in the forest, the Ice Cavern,
-Kakariko and the Temple of Time. Saria's taught the Sun's Song as a place left over (above).
+Kakariko and the Temple of Time. Saria's taught the Sun's Song (seen by an agent).
 
 A song raised from a chest shows a note of its own. In the game every song's actor names the green rupee's model,
 `Obj_Rupee`, which 25 actors share, so a song held up shows a green rupee, and the game holds no model of a note (read).

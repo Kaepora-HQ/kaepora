@@ -637,8 +637,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        "the game gives." } });
     AddRow(shuffleForm, SongsSetting, songs,
            Explained(SongsChoices, { { Songs::Vanilla, "every song is where the game has it." },
-                                     { Songs::ShuffledAmongThemselves, "the twelve songs swap places. Every place that "
-                                                                       "teaches a song still teaches one." } }));
+                                     { Songs::ShuffledAmongThemselves,
+                                       "the twelve songs swap places among the places that teach one. For each song "
+                                       "you start with, one place skips its lesson and hands you an item." } }));
     AddRow(shuffleForm, LooseItemsSetting, looseItems,
            Explained(LooseItemsChoices,
                      { { LooseItems::Vanilla, "everything that lies in the open is as the game has it." },
@@ -763,8 +764,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                 "place." } });
     AddRow(startForm, "Songs", startSongs,
            { { .text = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. With "
-                       "the songs shuffled among themselves, a lesson left without a song hands you one of the seed's "
-                       "items instead." } });
+                       "the songs shuffled among themselves, a place left without a song skips its lesson and hands "
+                       "you one of the seed's items." } });
     QSpinBox* hearts = NumberBox(HeartsSetting, StartHearts);
     AddRow(
         startForm, HeartsSetting, hearts,

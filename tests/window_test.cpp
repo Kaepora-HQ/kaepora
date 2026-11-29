@@ -1384,8 +1384,8 @@ private slots:
     void theSongsRowAndTheSongsThatStrandAChildExplainThemselves() {
         button("Settings…")->click();
         const QString row = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. "
-                            "With the songs shuffled among themselves, a lesson left without a song hands you one of "
-                            "the seed's items instead.";
+                            "With the songs shuffled among themselves, a place left without a song skips its lesson "
+                            "and hands you one of the seed's items.";
         QCOMPARE(TipText(songsToStartWith()->toolTip()), row);
         for (QLabel* label : dialog()->findChildren<QLabel*>()) {
             if (label->buddy() == songsToStartWith()) {

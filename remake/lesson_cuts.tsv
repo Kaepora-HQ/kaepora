@@ -1,0 +1,17 @@
+location	flow	kind	from	to
+Song from Impa	Event/EventFlow/Dm_MelodyGet_Zelda.bfevfl.zs	next	Event133	Event136
+Song from Malon	Event/EventFlow/Dm_MelodyGet_Epona.bfevfl.zs	next	Event90	Event99
+Song from Saria	Event/EventFlow/Dm_MelodyGet_Saria.bfevfl.zs	next	Event119	Event142
+Song from Royal Family's Tomb	Event/EventFlow/Dm_MelodyGet_Sun.bfevfl.zs	next	Event20	Event22
+Song from Royal Family's Tomb	Event/EventFlow/Dm_MelodyGet_Sun.bfevfl.zs	entry	C5	Event57
+Song from Royal Family's Tomb	Event/EventFlow/Dm_MelodyGet_Sun.bfevfl.zs	next	Event168	Event170
+Song from Royal Family's Tomb	Event/EventFlow/Dm_MelodyGet_Sun.bfevfl.zs	entry	C5_A	Event37
+Song from Ocarina of Time	Event/EventFlow/Dm_MelodyGet_Time.bfevfl.zs	next	Event80	Event116
+Song from Windmill	Event/EventFlow/Dm_MelodyGet_Storm.bfevfl.zs	next	Event55	Event59
+Song from Windmill	Event/EventFlow/Dm_MelodyGet_Storm.bfevfl.zs	next	Event85	
+Sheik in Forest	Event/EventFlow/Dm_MelodyGet_Forest.bfevfl.zs	next	Event76	Event59
+Sheik in Crater	Event/EventFlow/Dm_MelodyGet_Fire.bfevfl.zs	next	Event66	Event42
+Sheik in Ice Cavern	Event/EventFlow/Dm_MelodyGet_Water.bfevfl.zs	next	Event161	Event265
+Sheik at Colossus	Event/EventFlow/Dm_MelodyGet_Spilit.bfevfl.zs	next	Event229	Event13
+Sheik in Kakariko	Event/EventFlow/Dm_MelodyGet_Shadow.bfevfl.zs	next	Event127	Event135
+Sheik at Temple	Event/EventFlow/Dm_MelodyGet_Shine.bfevfl.zs	next	Event279	Event290

@@ -105,6 +105,19 @@ def sub_flow_calls(flow, reached):
     return {index for index in reached if flow["events"][index][1][0] in (4, 5)}
 
 
+def lesson_calls_writes_and_calls(flow, reached):
+    lessons, kept = set(), set()
+    for index in reached:
+        event = flow["events"][index]
+        kind, actor = event[1][0], struct.unpack_from("<H", event[1], 4)[0]
+        if kind in (4, 5) and event[-2] == "Dm_SY_Ocarina" and event[-1].startswith("Learning"):
+            lessons.add(index)
+        elif (kind in (4, 5) and event[-2] not in ("", flow["flowchart"])
+              or kind == 0 and flow["actors"][actor][0] in SAVE_WRITERS):
+            kept.add(index)
+    return lessons, kept
+
+
 def every_answer(flow):
     """Each way to answer the questions of a parsed flow, as the case each switch takes, by the switch's name."""
     switches = {event[0]: [struct.unpack_from("<I", event[3], 8 * case)[0]
@@ -286,6 +299,26 @@ class RemakeTablesTest(unittest.TestCase):
                     instant += [(path, entry, cases) for held, _ in
                                 patch_test.ways_through(cut, entry, cases, holds_the_event) if not held]
         self.assertEqual(instant, [])
+
+    def test_every_lesson_cut_skips_its_lesson_and_keeps_the_scene_s_writes_and_calls(self):
+        rows = read_tsv("lesson_cuts.tsv")
+        settings = event_settings(self.game)
+        for place in read_tsv("songs.tsv"):
+            path = place["lesson"]
+            cuts = [row for row in rows if row["location"] == place["location"]]
+            self.assertEqual({row["flow"] for row in cuts}, {path}, place["location"])
+            game = self.game.event_flow(self.game.read(path))
+            cut = patch_test.area_scene_cuts(self.game.event_flow(self.game.read(path)), cuts)
+            first = game["entry points"][0][1][1]
+            starts = {entry or first for flow, entry in settings.values() if flow == path}
+            was = patch_test.flow_reach(game, roots=played_in(game, starts))
+            now = patch_test.flow_reach(cut, roots=played_in(cut, starts))
+            events = [event[0] for event in game["events"]]
+            for row in cuts:
+                self.assertTrue(not row["to"] or events.index(row["to"]) in was, row)
+            lessons, kept = lesson_calls_writes_and_calls(game, was)
+            self.assertTrue(lessons, place["location"])
+            self.assertEqual(lesson_calls_writes_and_calls(cut, now), (set(), kept), place["location"])
 
     def test_every_tutorial_value_is_a_bool_a_new_game_starts_the_other_way(self):
         data = self.game.game_data_list(self.game.read(patch_test.GAME_DATA_LIST))["Data"]["Bool"]

@@ -214,6 +214,7 @@ TOKEN = "Item_Token_Gold"
 LOOSE_ITEMS = read_tsv("loose_items.tsv")
 LOOSE_SHUFFLED = {"Loose items": "Shuffled"}
 SONG_PLACES = read_tsv("songs.tsv")
+LESSON_CUTS = read_tsv("lesson_cuts.tsv")
 SONGS_SHUFFLED = {"Songs": "Shuffled among themselves"}
 # A seed starts with a warp song that lands outside the forest only with the forest's way out open.
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
@@ -574,22 +575,27 @@ def in_a_dungeon(location):
 
 def song_lessons(spoiler, placed=None):
     """The event texts and numbers a plan carries for its song places: each place's lesson takes the melody and the
-    line of the song it teaches, and its gift the song. A place left without a song teaches the first song the seed
-    starts with, and its gift hands over the item placed there, by its remake name in placed."""
-    started = [START_SONGS[name] for name in spoiler["settings"]["Start with"] if name in START_SONGS]
+    line of the song placed there, and its gift the song. A place that holds no song gives the item placed there, by
+    its remake name in placed."""
     texts, numbers = [], []
     for place in SONG_PLACES:
-        item = spoiler["locations"][place["location"]]
-        song = SONGS[item] if item in SONGS else next(row for row in SONG_PLACES if row["song"] == started[0])
-        for event in place["examples"].split(","):
+        song = SONGS.get(spoiler["locations"][place["location"]])
+        for event in place["examples"].split(",") if song else ():
             texts.append({"flow": place["lesson"], "event": event, "param": "MessageId", "text": song["line"]})
         flow, event = place["gift"].split(":")
-        gift = song["song"] if item in SONGS else placed[place["location"]]
+        gift = song["song"] if song else placed[place["location"]]
         texts.append({"flow": flow, "event": event, "param": "ActorName", "text": gift})
-        for event in place["examples"].split(",") + place["follows"].split(","):
+        for event in place["examples"].split(",") + place["follows"].split(",") if song else ():
             numbers.append({"flow": place["lesson"], "event": event, "param": "MelodyType",
                             "value": int(song["melody"])})
     return texts, numbers
+
+
+def lesson_cuts(locations):
+    rows = [row for row in LESSON_CUTS if row["location"] in locations]
+    return ([{"flow": row["flow"], "entry": row["from"], "event": row["to"]} for row in rows if row["kind"] == "entry"],
+            [{"flow": row["flow"], "event": row["from"], "next": row["to"] or None} for row in rows
+             if row["kind"] == "next"])
 
 
 def spoiler_item(placed):
@@ -2608,10 +2614,9 @@ class SeedgenTest(unittest.TestCase):
 
     def test_with_the_songs_shuffled_a_started_songs_place_holds_an_item_of_the_pool(self):
         # As in SoH, a started song leaves the pool, and a Red Rupee joins it in its stead. The songs take eleven of the
-        # twelve places, or fewer, and a place left over holds any item a gift may hold, never a song. Its lesson
-        # teaches the first song the seed starts with, which Link knows, and its gift hands over the item. Each seed's
-        # route takes a place left over: the royal tomb's in seed 24, the Ice Cavern Sheik's in seed 45 and Impa's in
-        # seed 4, whose started songs need the forest's way out open.
+        # twelve places, or fewer, and a place left over holds any item a gift may hold, never a song. Each seed's route
+        # takes a place left over: the royal tomb's in seed 24, the Ice Cavern Sheik's in seed 45 and Impa's in seed 4,
+        # whose started songs need the forest's way out open.
         for seed, started, forest, taken in (
                 ("24", ["Sun's Song"], {}, "Song from Royal Family's Tomb"),
                 ("45", ["Song of Storms", "Epona's Song"], {}, "Sheik in Ice Cavern"),
@@ -2632,10 +2637,13 @@ class SeedgenTest(unittest.TestCase):
             for location in left:
                 self.assertIn((placed[location], spoiler_item(taught[location])), ITEM_PAIRS, (seed, location))
             texts, numbers = song_lessons(spoiler, placed)
-            sites = {(text["flow"], text["event"], text["param"]) for text in texts}
-            self.assertEqual([text for text in plan["event_texts"]
-                              if (text["flow"], text["event"], text["param"]) in sites], texts, seed)
+            lessons = {row["lesson"] for row in SONG_PLACES} | {row["gift"].split(":")[0] for row in SONG_PLACES}
+            self.assertEqual([text for text in plan["event_texts"] if text["flow"] in lessons
+                              and text["param"] in ("MessageId", "ActorName")], texts, seed)
             self.assertEqual(plan["event_numbers"], numbers, seed)
+            entries, nexts = lesson_cuts(left)
+            self.assertEqual([entry for entry in plan["event_entries"] if entry["flow"] in lessons], entries, seed)
+            self.assertEqual([entry for entry in plan["event_nexts"] if entry["flow"] in lessons], nexts, seed)
             self.assertEqual(sorted(set(left) & playthrough_steps(spoiler).keys()), [taken], seed)
             self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
             self.assertEqual(self.route_out_of_reach(spoiler), [], seed)

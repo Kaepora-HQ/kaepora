@@ -82,6 +82,9 @@ static constexpr unsigned char songTable[] = {
 static constexpr unsigned char areaSceneTable[] = {
 #embed "../remake/area_scenes.tsv"
 };
+static constexpr unsigned char lessonCutTable[] = {
+#embed "../remake/lesson_cuts.tsv"
+};
 static constexpr unsigned char tutorialTable[] = {
 #embed "../remake/tutorials.tsv"
 };
@@ -1367,28 +1370,57 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
     return values;
 }
 
-static const nlohmann::ordered_json& AreaSceneCuts() {
-    static const nlohmann::ordered_json cuts = [] {
-        nlohmann::ordered_json read = { { "event_entries", nlohmann::ordered_json::array() },
-                                        { "event_nexts", nlohmann::ordered_json::array() } };
-        size_t line = 1;
-        for (const auto& row : ReadTable("remake/area_scenes.tsv", areaSceneTable, "area\tflow\tkind\tfrom\tto")) {
-            const std::string where = std::format("remake/area_scenes.tsv line {}: ", ++line);
-            const std::string& flow = row[1];
-            const std::string& kind = row[2];
-            const std::string& from = row[3];
-            const std::string& to = row[4];
-            if (!flow.starts_with("Event/EventFlow/") || !flow.ends_with(".bfevfl.zs") || from.empty() ||
-                (kind == "entry" ? to.empty() : kind != "next")) {
-                Fail(where + "not a flow's entry point starting at an event, or an event going on to another or none");
+struct SceneCut {
+    std::string place;
+    std::string list;
+    nlohmann::ordered_json edit;
+};
+
+static std::vector<SceneCut> ReadSceneCuts(const std::string& name, std::span<const unsigned char> table,
+                                           const std::string& placeColumn) {
+    std::vector<SceneCut> cuts;
+    size_t line = 1;
+    for (const auto& row : ReadTable(name, table, placeColumn + "\tflow\tkind\tfrom\tto")) {
+        const std::string where = std::format("{} line {}: ", name, ++line);
+        const std::string& flow = row[1];
+        const std::string& kind = row[2];
+        const std::string& from = row[3];
+        const std::string& to = row[4];
+        if (!flow.starts_with("Event/EventFlow/") || !flow.ends_with(".bfevfl.zs") || from.empty() ||
+            (kind == "entry" ? to.empty() : kind != "next")) {
+            Fail(where + "not a flow's entry point starting at an event, or an event going on to another or none");
+        }
+        if (kind == "entry") {
+            cuts.push_back({ row[0], "event_entries", { { "flow", flow }, { "entry", from }, { "event", to } } });
+        } else {
+            cuts.push_back({ row[0],
+                             "event_nexts",
+                             { { "flow", flow },
+                               { "event", from },
+                               { "next", to.empty() ? nlohmann::ordered_json() : nlohmann::ordered_json(to) } } });
+        }
+    }
+    return cuts;
+}
+
+static const std::vector<SceneCut>& AreaSceneCuts() {
+    static const std::vector<SceneCut> cuts = ReadSceneCuts("remake/area_scenes.tsv", areaSceneTable, "area");
+    return cuts;
+}
+
+static const std::map<RandomizerCheck, std::vector<SceneCut>>& LessonCuts() {
+    static const std::map<RandomizerCheck, std::vector<SceneCut>> cuts = [] {
+        std::map<RandomizerCheck, std::vector<SceneCut>> read;
+        for (const SceneCut& cut : ReadSceneCuts("remake/lesson_cuts.tsv", lessonCutTable, "location")) {
+            const RandomizerCheck location = LocationNamed("remake/lesson_cuts.tsv: ", cut.place);
+            if (Rando::StaticData::GetLocation(location)->GetRCType() != RCTYPE_SONG_LOCATION) {
+                Fail("remake/lesson_cuts.tsv: \"" + cut.place + "\" is not a SoH song location");
             }
-            if (kind == "entry") {
-                read["event_entries"].push_back({ { "flow", flow }, { "entry", from }, { "event", to } });
-            } else {
-                read["event_nexts"].push_back(
-                    { { "flow", flow },
-                      { "event", from },
-                      { "next", to.empty() ? nlohmann::ordered_json() : nlohmann::ordered_json(to) } });
+            read[location].push_back(cut);
+        }
+        for (const Rando::Location& location : Rando::StaticData::GetLocationTable()) {
+            if (location.GetRCType() == RCTYPE_SONG_LOCATION && !read.contains(location.GetRandomizerCheck())) {
+                Fail("remake/lesson_cuts.tsv: no cut for the SoH song location \"" + location.GetName() + "\"");
             }
         }
         return read;
@@ -1506,15 +1538,14 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                 rauruCompletesTheDoor.text);
     }
     plan["event_numbers"] = nlohmann::ordered_json::array();
-    // A place the songs leave over teaches the first song the seed starts with, which Link knows, and hands over its
-    // item.
-    const auto knownSong =
-        std::ranges::find_if(StartSongs, [&](const StartStep& song) { return settings.startWith.contains(song); });
+    std::vector<SceneCut> lessonCuts;
     for (const RemakeSongPlace& place : songs) {
         const std::string& item = items.at(place.location);
         const RemakeSongPlace* taught = LessonOf(item);
         if (taught == nullptr) {
-            taught = LessonOf(knownSong->actor);
+            addText(place.giftFlow, place.giftEvent, "ActorName", item);
+            std::ranges::copy(LessonCuts().at(place.location), std::back_inserter(lessonCuts));
+            continue;
         }
         for (const std::string& event : place.examples) {
             addText(place.lesson, event, "MessageId", taught->line);
@@ -1596,11 +1627,12 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (settings.skips.contains(Skip::NewAreaScenes)) {
         // Each scene still runs as an event, so the game writes its played flag as it ends, and its banner marks the
         // area visited.
-        for (const auto& [list, cuts] : AreaSceneCuts().items()) {
-            for (const nlohmann::ordered_json& cut : cuts) {
-                plan[list].push_back(cut);
-            }
+        for (const SceneCut& cut : AreaSceneCuts()) {
+            plan[cut.list].push_back(cut.edit);
         }
+    }
+    for (const SceneCut& cut : lessonCuts) {
+        plan[cut.list].push_back(cut.edit);
     }
     if (settings.skips.contains(Skip::TutorialMessages)) {
         for (const auto& [name, value] : TutorialValues()) {
