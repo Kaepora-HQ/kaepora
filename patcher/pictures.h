@@ -42,3 +42,8 @@ std::string RecolorTexture(std::string_view bntx, std::string_view name, const R
 // The game's pictures of these names. An item's icon is the texture of UI/Tex/Icon/<name>.bntx.zs, and a picture of
 // the menus is a texture of the common layout archive. Throws, naming the picture, as ReadTextures does.
 std::map<std::string, Picture> ReadPictures(GameFile& game, std::span<const std::string> names);
+
+// The container with the texture `from` named `to`, a name of the same length, in place of its name's one string.
+// Throws, naming the texture, when the container has none of that name, the lengths differ, or the container's
+// dictionary would not find the texture by its new name.
+std::string RenameTexture(std::string_view bntx, std::string_view from, std::string_view to);

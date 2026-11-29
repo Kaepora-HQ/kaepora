@@ -22,6 +22,18 @@ constexpr std::string_view LayoutArchive = "UI/Layout2Archive/Common.Product.100
 constexpr std::string_view BntxMagic = "BNTX";
 constexpr size_t BntxTextureCount = 0x24;
 constexpr size_t BntxTextureTable = 0x28;
+
+// A BNTX container's dictionary of its textures' names: "_DIC", the entry count, then a root entry and one entry for
+// each texture, of 16 bytes each: the bit of the name the entry tests, the entries to go to when that bit is clear and
+// when it is set, and the name. A search starts at the root's entry for a clear bit and stops at the first entry that
+// tests no later bit than the one before it; a bit counts from the name's last byte, its lowest bit first.
+constexpr size_t BntxDictionary = 0x38;
+constexpr size_t DictionaryEntries = 0x08;
+constexpr size_t DictionaryEntrySize = 0x10;
+constexpr size_t EntryClear = 0x04;
+constexpr size_t EntrySet = 0x06;
+constexpr size_t EntryName = 0x08;
+
 constexpr size_t BrtiTileMode = 0x12;
 constexpr size_t BrtiLevelCount = 0x16;
 constexpr size_t BrtiFormat = 0x1C;
@@ -325,6 +337,20 @@ std::string Endpoints(std::string_view bntx, size_t brti, const BcFormat& format
     return written;
 }
 
+bool DictionaryFinds(std::string_view bntx, std::string_view name) {
+    const uint64_t dictionary = ReadAt<uint64_t>(bntx, BntxDictionary);
+    const auto entry = [&](size_t index) { return dictionary + DictionaryEntries + DictionaryEntrySize * index; };
+    int32_t tested = -1;
+    size_t at = ReadAt<uint16_t>(bntx, entry(0) + EntryClear);
+    while (ReadAt<int32_t>(bntx, entry(at)) > tested) {
+        tested = ReadAt<int32_t>(bntx, entry(at));
+        const size_t byte = size_t(tested) / 8;
+        const bool set = byte < name.size() && (uint8_t(name[name.size() - 1 - byte]) >> tested % 8 & 1) != 0;
+        at = ReadAt<uint16_t>(bntx, entry(at) + (set ? EntrySet : EntryClear));
+    }
+    return at != 0 && NameAt(bntx, entry(at) + EntryName) == name;
+}
+
 } // namespace
 
 std::map<std::string, Picture> ReadTextures(std::string_view bntx, std::span<const std::string> names) {
@@ -372,4 +398,17 @@ std::string RecolorTexture(std::string_view bntx, std::string_view name, const R
     } catch (const std::exception& e) {
         throw std::runtime_error(std::format("{}: {}", name, e.what()));
     }
+}
+
+std::string RenameTexture(std::string_view bntx, std::string_view from, std::string_view to) {
+    const size_t brti = BrtiOf(bntx, from);
+    if (to.size() != from.size()) {
+        throw std::runtime_error(std::format("{}: cannot be renamed {}, a name of another length", from, to));
+    }
+    std::string written(bntx);
+    written.replace(ReadAt<uint64_t>(bntx, brti + BrtiName) + 2, to.size(), to);
+    if (!DictionaryFinds(written, to)) {
+        throw std::runtime_error(std::format("{}: the container's dictionary would not find it as {}", from, to));
+    }
+    return written;
 }

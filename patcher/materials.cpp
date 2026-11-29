@@ -107,3 +107,36 @@ std::string SetMaterialParameter(std::string_view model, std::string_view materi
     }
     return written;
 }
+
+std::string RenameModelTexture(std::string_view model, std::string_view from, std::string_view to) {
+    if (to.size() != from.size()) {
+        throw std::runtime_error(
+            std::format("{}: {} cannot be renamed {}, a name of another length", NameAt(model, FresName), from, to));
+    }
+    // The address of each string of the name, and how many of the materials' texture slots point at it.
+    std::map<uint64_t, size_t> strings;
+    for (const size_t fmat : MaterialsAt(model)) {
+        const uint64_t textures = ReadAt<uint64_t>(model, fmat + FmatTextures);
+        for (uint8_t i = 0; i < ReadAt<uint8_t>(model, fmat + FmatTextureCount); ++i) {
+            if (NameAt(model, textures + 8 * i) == from) {
+                ++strings[ReadAt<uint64_t>(model, textures + 8 * i)];
+            }
+        }
+    }
+    if (strings.empty()) {
+        throw std::runtime_error(std::format("{}: no material names the texture {}", NameAt(model, FresName), from));
+    }
+    std::string written(model);
+    for (const auto [address, slots] : strings) {
+        size_t pointers = 0;
+        for (size_t at = 0; at + sizeof(uint64_t) <= model.size(); at += sizeof(uint64_t)) {
+            pointers += ReadAt<uint64_t>(model, at) == address;
+        }
+        if (pointers != slots) {
+            throw std::runtime_error(std::format("{}: the string of the texture name {} names something else too",
+                                                 NameAt(model, FresName), from));
+        }
+        written.replace(address + 2, to.size(), to);
+    }
+    return written;
+}
