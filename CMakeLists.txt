@@ -334,7 +334,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_started_fairy_ocarina_leaves_one_ocarina_out_and_sarias_place_in
                      a_route_takes_the_moat_for_its_scene_whatever_the_moat_holds
                      no_place_holds_a_key_map_or_compass_the_start_makes_useless
-                     the_places_of_what_the_start_makes_useless_hold_the_pool)
+                     the_places_of_what_the_start_makes_useless_hold_the_pool
+                     a_seed_starts_with_the_songs_chosen
+                     a_warp_song_that_lands_outside_the_forest_starts_only_with_its_way_back_open)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})
@@ -374,6 +376,8 @@ if(Qt6Test_FOUND)
                      theBoxTurnsTheCheckOff everyOpenAsks aNewerVersionIsRememberedUntilItRuns
                      untickingStopsARequestInFlight theStartWithListHasTheItems
                      oneItemToStartWithIsOneItem cancelLeavesTheItemsToStartWith defaultsClearsTheItemsToStartWith
+                     theSongsListHasTheTwelveSongs oneSongToStartWithIsOneSong
+                     aClosedForestStartsNoWarpSongThatLandsOutside
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
@@ -551,6 +555,8 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-the-quest-log-is-open-from-the-start
         COMMAND ${PATCH_TEST} the-quest-log-is-open-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-started-songs COMMAND ${PATCH_TEST} started-songs $<TARGET_FILE:kaepora-patch>
+                                              "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-sarias-greeting COMMAND ${PATCH_TEST} sarias-greeting $<TARGET_FILE:kaepora-patch>
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-new-area-scenes COMMAND ${PATCH_TEST} new-area-scenes $<TARGET_FILE:kaepora-patch>

@@ -226,8 +226,8 @@ static constexpr std::pair<RandomizerSettingKey, uint8_t> unmodifiedGame[] = {
     { RSK_DAMAGE_MULTIPLIER, RO_DAMAGE_MULTIPLIER_DEFAULT },
 };
 
-// SoH's starting option for each item a seed can start with, but sticks and nuts: SoH's logic holds the first bag of
-// each from the start and reads no bigger one. An option's value is the number of the item's steps started.
+// SoH's starting option for each item and song a seed can start with, but sticks and nuts: SoH's logic holds the first
+// bag of each from the start and reads no bigger one. An option's value is the number of the item's steps started.
 struct StartingOption {
     std::string_view item;
     RandomizerSettingKey option;
@@ -252,6 +252,18 @@ static constexpr StartingOption startingOptions[] = {
     { "Scale", RSK_STARTING_SCALE },
     { "Wallet", RSK_STARTING_WALLET },
     { "Ocarina", RSK_STARTING_OCARINA },
+    { "Zelda's Lullaby", RSK_STARTING_ZELDAS_LULLABY },
+    { "Epona's Song", RSK_STARTING_EPONAS_SONG },
+    { "Saria's Song", RSK_STARTING_SARIAS_SONG },
+    { "Sun's Song", RSK_STARTING_SUNS_SONG },
+    { "Song of Time", RSK_STARTING_SONG_OF_TIME },
+    { "Song of Storms", RSK_STARTING_SONG_OF_STORMS },
+    { "Minuet of the Forest", RSK_STARTING_MINUET_OF_FOREST },
+    { "Bolero of Fire", RSK_STARTING_BOLERO_OF_FIRE },
+    { "Serenade of Water", RSK_STARTING_SERENADE_OF_WATER },
+    { "Requiem of Spirit", RSK_STARTING_REQUIEM_OF_SPIRIT },
+    { "Nocturne of Shadow", RSK_STARTING_NOCTURNE_OF_SHADOW },
+    { "Prelude of Light", RSK_STARTING_PRELUDE_OF_LIGHT },
 };
 
 static_assert(std::ranges::all_of(startingOptions, [](const StartingOption& option) {

@@ -346,13 +346,20 @@ private:
         return nullptr;
     }
 
-    QComboBox* choice(const QString& label) const {
+    // The control of the row with the label, of the type asked: "Songs" labels a choice under "Shuffle" and a list
+    // under "Start".
+    template <typename Control>
+    Control* labelled(const QString& label) const {
         for (QLabel* text : dialog()->findChildren<QLabel*>()) {
-            if (text->text() == label) {
-                return qobject_cast<QComboBox*>(text->buddy());
+            if (auto* control = qobject_cast<Control*>(text->buddy()); text->text() == label && control != nullptr) {
+                return control;
             }
         }
         return nullptr;
+    }
+
+    QComboBox* choice(const QString& label) const {
+        return labelled<QComboBox>(label);
     }
 
     QLabel* rowLabel(const QString& text) const {
@@ -365,16 +372,15 @@ private:
     }
 
     QPushButton* listButton(const QString& label) const {
-        for (QLabel* text : dialog()->findChildren<QLabel*>()) {
-            if (text->text() == label) {
-                return qobject_cast<QPushButton*>(text->buddy());
-            }
-        }
-        return nullptr;
+        return labelled<QPushButton>(label);
     }
 
     QPushButton* itemsToStartWith() const {
         return listButton("Items");
+    }
+
+    QPushButton* songsToStartWith() const {
+        return listButton("Songs");
     }
 
     QDialog* openList(const QString& title) const {
@@ -426,6 +432,17 @@ private:
         }
         for (const auto& [item, step] : steps.asKeyValueRange()) {
             stepsOf(item)->setCurrentText(step);
+        }
+        closeStartWith("OK");
+    }
+
+    // Ticks the named songs whose boxes a player can tick, and unticks the others.
+    void startWithSongs(const QStringList& names) {
+        songsToStartWith()->click();
+        for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
+            if (box->isEnabled()) {
+                box->setChecked(names.contains(box->text()));
+            }
         }
         closeStartWith("OK");
     }
@@ -1128,7 +1145,7 @@ private slots:
         QCOMPARE(rows("Shuffle"), (QStringList{ "Shop goods", "Shop prices", "Gold Skulltulas", "Gifts", "Songs",
                                                 "Loose items", "Dungeon rewards" }));
         QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
-        QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items" }));
+        QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items", "Songs" }));
     }
 
     void theSkipRowHasACheckedBoxForEachSkipOneUnderAnother() {
@@ -1283,6 +1300,89 @@ private slots:
         QCOMPARE(itemsToStartWith()->text(), QString("None"));
         dialogButton("OK")->click();
         QVERIFY(shows("Default settings"));
+    }
+
+    void theSongsListHasTheTwelveSongs() {
+        button("Settings…")->click();
+        QCOMPARE(songsToStartWith()->text(), QString("None"));
+        songsToStartWith()->click();
+        QCOMPARE(startWithDialog()->windowTitle(), QString("Start with"));
+        QStringList names;
+        for (QGroupBox* column : startWithDialog()->findChildren<QGroupBox*>()) {
+            names << column->title();
+            for (QCheckBox* box : column->findChildren<QCheckBox*>()) {
+                QVERIFY(!box->isChecked());
+                names << box->text();
+            }
+        }
+        QCOMPARE(names, (QStringList{ "Songs", "Zelda's Lullaby", "Epona's Song", "Saria's Song", "Sun's Song",
+                                      "Song of Time", "Song of Storms", "Minuet of the Forest", "Bolero of Fire",
+                                      "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
+                                      "Prelude of Light" }));
+        QVERIFY(startWithDialog()->findChildren<QComboBox*>().isEmpty());
+        closeStartWith("Cancel");
+    }
+
+    void songsToStartWithGoIntoTheSeed() {
+        button("Settings…")->click();
+        // The Requiem lands outside the forest, so the forest's way out stands open.
+        choice("Kokiri Forest")->setCurrentText("Closed Deku");
+        startWith({ "Kokiri Sword" });
+        startWithSongs({ "Requiem of Spirit", "Sun's Song" });
+        QCOMPARE(itemsToStartWith()->text(), QString("1 item"));
+        QCOMPARE(songsToStartWith()->text(), QString("2 songs"));
+        // Each list keeps what the other holds.
+        startWith({ "Kokiri Sword", "Boomerang" });
+        QCOMPARE(songsToStartWith()->text(), QString("2 songs"));
+        dialogButton("OK")->click();
+        const QString summary = "Forest exit open, starts with 2 items and 2 songs";
+        QVERIFY(shows(summary));
+        const QString line = "Start with: Kokiri Sword, Boomerang, Sun's Song and Requiem of Spirit";
+        QVERIFY(label(summary)->toolTip().split('\n').contains(line));
+
+        QVERIFY(create("9"));
+        const QJsonObject settings = ReadJson(library + "/9/spoiler.json")["settings"].toObject();
+        QCOMPARE(settings["Start with"].toArray(),
+                 (QJsonArray{ "Kokiri Sword", "Boomerang", "Sun's Song", "Requiem of Spirit" }));
+    }
+
+    void aClosedForestStartsNoWarpSongThatLandsOutside() {
+        button("Settings…")->click();
+        const QStringList outside = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
+                                      "Prelude of Light" };
+        // The greyed boxes of the "Songs" list, each named with its tick.
+        const auto greyed = [&] {
+            songsToStartWith()->click();
+            QStringList names;
+            for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
+                if (!box->isEnabled()) {
+                    names << box->text() + (box->isChecked() ? " ticked" : "");
+                }
+            }
+            closeStartWith("Cancel");
+            return names;
+        };
+        QCOMPARE(choice("Kokiri Forest")->currentText(), QString("Closed"));
+        QCOMPARE(greyed(), outside);
+        choice("Kokiri Forest")->setCurrentText("Closed Deku");
+        QCOMPARE(greyed(), QStringList{});
+        startWithSongs({ "Prelude of Light", "Minuet of the Forest" });
+        QCOMPARE(songsToStartWith()->text(), QString("2 songs"));
+        choice("Kokiri Forest")->setCurrentText("Closed");
+        QCOMPARE(songsToStartWith()->text(), QString("1 song"));
+        QCOMPARE(greyed(), outside);
+        dialogButton("OK")->click();
+        QVERIFY(shows("Starts with 1 song"));
+        QVERIFY(label("Starts with 1 song")->toolTip().split('\n').contains("Start with: Minuet of the Forest"));
+    }
+
+    void oneSongToStartWithIsOneSong() {
+        button("Settings…")->click();
+        startWithSongs({ "Song of Storms" });
+        QCOMPARE(songsToStartWith()->text(), QString("1 song"));
+        QCOMPARE(itemsToStartWith()->text(), QString("None"));
+        dialogButton("OK")->click();
+        QVERIFY(shows("Starts with 1 song"));
     }
 
     void theGiftsListHasTheGroups() {

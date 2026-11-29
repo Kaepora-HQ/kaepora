@@ -39,8 +39,14 @@ static QString Listed(QStringList names) {
     return names.isEmpty() ? last : names.join(", ") + " and " + last;
 }
 
-static QString Counted(size_t items) {
-    return items == 0 ? "None" : items == 1 ? "1 item" : QString("%1 items").arg(items);
+// "None", "1 item" or "2 items".
+static QString Counted(size_t count, const QString& thing) {
+    return count == 0 ? "None" : count == 1 ? "1 " + thing : QString("%1 %2s").arg(count).arg(thing);
+}
+
+static size_t StartedIn(std::span<const StartStep> list, const std::set<StartStep>& started) {
+    return std::ranges::count_if(started,
+                                 [&](const StartStep& step) { return std::ranges::find(list, step) != list.end(); });
 }
 
 // The rows of the "Gifts" list, each a group whole or by one of its choices.
@@ -140,8 +146,15 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
             changed << name + " played";
         }
     }
-    if (!settings.startWith.empty()) {
-        changed << "starts with " + Counted(settings.startWith.size());
+    QStringList started;
+    if (const size_t items = StartedIn(StartItems, settings.startWith)) {
+        started << Counted(items, "item");
+    }
+    if (const size_t songs = StartedIn(StartSongs, settings.startWith)) {
+        started << Counted(songs, "song");
+    }
+    if (!started.isEmpty()) {
+        changed << "starts with " + started.join(" and ");
     }
     if (settings.shops) {
         changed << "shop goods shuffled";
@@ -399,12 +412,14 @@ static void OpenList(QWidget* settingsDialog, std::string_view setting, const QS
 }
 
 // A list in a dialog: a box for each entry of a row of one choice, and for a row of several choices, a choice among
-// them that starts at the words for none. With about, each entry explains itself.
+// them that starts at the words for none. With about, each entry explains itself. With allowed, the box of an entry it
+// refuses is unticked and greyed.
 template <typename Entry>
 static void ChooseInList(QWidget* settingsDialog, std::string_view setting, const QString& title,
                          std::span<const Entry> entries, std::string_view Entry::* row, const QString& none,
                          const std::set<Entry>& chosen, const std::function<void(const std::set<Entry>&)>& done,
-                         std::string_view Entry::* about = nullptr) {
+                         std::string_view Entry::* about = nullptr,
+                         const std::function<bool(const Entry&)>& allowed = nullptr) {
     std::vector<std::pair<Entry, QCheckBox*>> boxes;
     std::vector<QComboBox*> rows;
     std::string_view rowName;
@@ -419,6 +434,10 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
                     Tip({ { .text = QString::fromUtf8(entry.name) + ": " + QString::fromUtf8(entry.*about) } }));
             }
             box->setChecked(chosen.contains(entry));
+            if (allowed && !allowed(entry)) {
+                box->setChecked(false);
+                box->setEnabled(false);
+            }
             column->addWidget(box);
             boxes.emplace_back(entry, box);
             continue;
@@ -629,17 +648,34 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     auto* worldGroup = new QGroupBox("World");
     worldGroup->setLayout(worldForm);
 
-    // What the button counts and the list opens with.
+    // What the buttons count and the lists open with. Each list picks its own steps and keeps the other's.
     auto startWith = std::make_shared<std::set<StartStep>>();
     auto* items = new QPushButton;
+    auto* startSongs = new QPushButton;
     const auto showStartWith = [=](const std::set<StartStep>& shown) {
         *startWith = shown;
-        items->setText(Counted(shown.size()));
+        items->setText(Counted(StartedIn(StartItems, shown), "item"));
+        startSongs->setText(Counted(StartedIn(StartSongs, shown), "song"));
     };
-    QObject::connect(items, &QPushButton::clicked, dialog, [=] {
-        ChooseInList<StartStep>(dialog, StartWithSetting, "Items", StartSteps, &StartStep::item, "None", *startWith,
-                                showStartWith);
-    });
+    const auto chooseIn = [=](std::span<const StartStep> list, const QString& title) {
+        ChooseInList<StartStep>(
+            dialog, StartWithSetting, title, list, &StartStep::item, "None", *startWith,
+            [=](const std::set<StartStep>& picked) {
+                std::set<StartStep> shown = picked;
+                std::ranges::copy_if(*startWith, std::inserter(shown, shown.end()), [&](const StartStep& step) {
+                    return std::ranges::find(list, step) == list.end();
+                });
+                showStartWith(shown);
+            },
+            nullptr,
+            [=](const StartStep& step) {
+                SeedSettings shown;
+                shown.forest = Selected<Forest>(forest);
+                return CanStartWith(shown, step);
+            });
+    };
+    QObject::connect(items, &QPushButton::clicked, dialog, [=] { chooseIn(StartItems, "Items"); });
+    QObject::connect(startSongs, &QPushButton::clicked, dialog, [=] { chooseIn(StartSongs, "Songs"); });
     QComboBox* age = Choice(AgeChoices);
     const QList<Paragraph> skipped = Explained(
         SkipChoices,
@@ -678,6 +714,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         { { .text =
                 "Items every new game of this seed starts with. Each leaves the shuffle, and a small prize takes its "
                 "place." } });
+    AddRow(startForm, "Songs", startSongs,
+           { { .text = "Songs every new game of this seed starts knowing. You still need an ocarina to play them." } });
     auto* startGroup = new QGroupBox("Start");
     startGroup->setLayout(startForm);
 
@@ -726,7 +764,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QObject::connect(shopPrices, &QComboBox::currentIndexChanged, dialog, showPrices);
 
     // A child starts unless the door and the forest let an adult start, and an adult start has no opening and no
-    // greeting from Saria. A greyed choice shows what the seed takes, and its tooltip says why.
+    // greeting from Saria. A greyed choice shows what the seed takes, and its tooltip says why. A "Closed" forest
+    // starts no warp song that lands outside it, so closing the forest drops one.
     const auto showStart = [=] {
         SeedSettings shown;
         shown.doorOfTime = Selected<DoorOfTime>(doorOfTime);
@@ -742,6 +781,12 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                 box->setChecked(true);
             }
             box->setEnabled(!adult);
+        }
+        std::set<StartStep> kept;
+        std::ranges::copy_if(*startWith, std::inserter(kept, kept.end()),
+                             [&](const StartStep& step) { return CanStartWith(shown, step); });
+        if (kept != *startWith) {
+            showStartWith(kept);
         }
     };
     for (QComboBox* box : { doorOfTime, forest, age }) {

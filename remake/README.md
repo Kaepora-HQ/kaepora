@@ -1156,6 +1156,16 @@ from before them were made by hand):
 - A song counts its find in `IsGet` and `HavePlayedGetEvent` alone, the only records of a song that changed in eight
   pairs of saves the game wrote around lessons (measured). The list holds no pouch count for a song.
 
+A seed starts with one of the five warp songs that land outside Kokiri Forest (the Bolero, the Serenade, the Requiem,
+the Nocturne and the Prelude) only with "Kokiri Forest" at "Open" or "Closed Deku". In a "Closed" forest the Kokiri at
+the bridge's forest end stops young Link walking in from Hyrule Field until the Deku Tree is done, as he stops him
+walking out. Seen in the game, by an agent and in a player's look: with `KokiriForest_Npc_Kokiri_007_Child_Blocker_00`
+set (it read 1 at the Kokiri), Link walked from the field over the bridge to the Kokiri, who said "I won't let you
+pass!", and got no further; with it cleared, the agent's walk went on into the village. Saria's scene on the bridge
+plays the first time he walks in, then puts him back in the field. So a warp song that took him out before the Deku Tree
+would leave him outside. The Minuet lands in the Sacred Forest Meadow, from which the rules walk a child up the ladder
+above the maze and home through the Lost Woods, over no bridge (read), so it starts in any forest.
+
 The start sequence, `Sequence/SetPouchAndStatusForGameStart`, sets `Life` and `MaxLife` to 12 and `MP`, `MPEconomy`
 and `MPMax` to 0 after the list's defaults (read), so start values cannot carry them. A start that holds a Heart
 Container or an item that brings magic sets the sequence's own numbers in place: life and its limit 12 plus 4 for each
@@ -1271,8 +1281,9 @@ Step02 until both stones are done. Only `Npc_Hylia_037_Child` `Event53` and Sari
 Step02 from Step2_1 and Step2_2, and both only choose a line (read). Seen in the game: with both stones done and the
 quest at Step01, Impa teaches, her send-off plays Zelda's escape, and the moat holds the Ocarina of Time. With the
 Goron's Ruby got and the quest at Step01, the warp after Barinade keeps Step01. A child holds a warp song before Zelda
-only with the songs shuffled, or with the Door of Time open, where his adult self can learn one from Sheik first. The
-check asks no age, so an adult's stone dungeon after the warp keeps Step01 as well. Seen in the game with the door
+only with the songs shuffled, with the Door of Time open, where his adult self can learn one from Sheik first, or with a
+warp song started, which in a "Closed" forest can only be the Minuet (above). The check asks no age, so an adult's stone
+dungeon after the warp keeps Step01 as well. Seen in the game with the door
 open: an adult who beat King Dodongo with the quest at Step01 completed `Get_StoneOfFire` and got the Goron's Ruby,
 and the quest stayed at Step01 with `DoorOfTime_GetStoneCount` still 2.
 

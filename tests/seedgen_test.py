@@ -210,6 +210,8 @@ LOOSE_ITEMS = read_tsv("loose_items.tsv")
 LOOSE_SHUFFLED = {"Loose items": "Shuffled"}
 SONG_PLACES = read_tsv("songs.tsv")
 SONGS_SHUFFLED = {"Songs": "Shuffled among themselves"}
+# A seed starts with a warp song that lands outside the forest only with the forest's way out open.
+CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 SOH_NAMES = {row["remake_item"]: row["soh_item"] for row in read_tsv("items.tsv")}
 SONGS = {SOH_NAMES[row["song"]]: row for row in SONG_PLACES}
 # SoH's area of each song place, whose name names none.
@@ -346,6 +348,13 @@ STEP_COPIES = ["Item_Range_SlingShot", "Item_Range_Bow", "Item_BombBag_Small", "
                "Item_BulletBag_Large", "Item_Quiver_Medium", "Item_Quiver_Large", "Item_BombBag_Medium",
                "Item_BombBag_Large", "Item_StickBag_Medium", "Item_StickBag_Large", "Item_NutBag_Medium",
                "Item_NutBag_Large", "Item_Ocarina_Fairy"]
+# The songs a seed can start with, in the game's order, by the game's names, and the actor a new game knows for each.
+START_SONGS = {"Zelda's Lullaby": "Item_Melody_ZeldaLullaby", "Epona's Song": "Item_Melody_EponaSong",
+               "Saria's Song": "Item_Melody_SariaSong", "Sun's Song": "Item_Melody_SunSong",
+               "Song of Time": "Item_Melody_TimeSong", "Song of Storms": "Item_Melody_StormSong",
+               "Minuet of the Forest": "Item_Melody_ForestMinuet", "Bolero of Fire": "Item_Melody_FireBolero",
+               "Serenade of Water": "Item_Melody_WaterSerenade", "Requiem of Spirit": "Item_Melody_SpiritRequiem",
+               "Nocturne of Shadow": "Item_Melody_ShadowNocturne", "Prelude of Light": "Item_Melody_LightPrelude"}
 MAP_DUNGEONS = ["InsideTheDekuTree", "DodongoCavern", "InsideJabuJabuBelly", "ForestTemple", "FireTemple", "WaterTemple",
                 "ShadowTemple", "SpiritTemple", "BottomOfTheWell", "IceCavern"]
 SMALL_KEY_DOORS = [
@@ -2293,6 +2302,41 @@ class SeedgenTest(unittest.TestCase):
             self.assertFalse(given_again & set(playthrough_steps(spoiler)), seed)
             self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
             self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+
+    def test_a_seed_starts_with_the_songs_chosen(self):
+        # The songs follow the items in the list, each in the game's order, and the logic holds each from the start,
+        # so no route learns one.
+        items, songs = ["Fairy Ocarina", "Kokiri Sword"], ["Song of Time", "Zelda's Lullaby", "Sun's Song"]
+        for seed, settings in (("39", CHESTS_ALONE), ("40", SONGS_SHUFFLED)):
+            spoiler, plan = self.assert_hints_are_true(seed, settings | {"Start with": [*songs, *items]})
+            self.assertEqual(spoiler["settings"]["Start with"],
+                             ["Kokiri Sword", "Fairy Ocarina", "Zelda's Lullaby", "Sun's Song", "Song of Time"])
+            self.assertEqual(plan["start_items"], ["Weapon_Sword_Kokiri", "Item_Ocarina_Fairy",
+                                                   "Item_Melody_ZeldaLullaby", "Item_Melody_SunSong",
+                                                   "Item_Melody_TimeSong"])
+            learned = {SONGS[item]["song"] for item in playthrough_steps(spoiler).values() if item in SONGS}
+            self.assertFalse(learned & {START_SONGS[song] for song in songs}, seed)
+            self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+
+    def test_a_warp_song_that_lands_outside_the_forest_starts_only_with_its_way_back_open(self):
+        # A "Closed" forest's Kokiri at the bridge stops young Link walking back in until the Deku Tree is done (seen).
+        # The Minuet lands in the meadow, from which he walks home through the Lost Woods.
+        out = pathlib.Path(self.tmp.name)
+        for song in ("Bolero of Fire", "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
+                     "Prelude of Light"):
+            settings = {"Kokiri Forest": "Closed", "Start with": [song]}
+            result = subprocess.run([SEEDGEN, "27", out / "spoiler.json", out / "plan.json", json.dumps(settings)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, song)
+            self.assertIn(f'Start with: {song} lands outside Kokiri Forest, so it needs "Kokiri Forest" at "Open" or '
+                          '"Closed Deku"', result.stderr)
+            self.assertFalse((out / "spoiler.json").exists())
+            for forest in ("Closed Deku", "Open"):
+                spoiler, _ = self.generate("27", {"Kokiri Forest": forest, "Start with": [song]})
+                self.assertEqual(spoiler["settings"]["Start with"], [song])
+        spoiler, _ = self.generate("27", {"Kokiri Forest": "Closed", "Start with": ["Minuet of the Forest"]})
+        self.assertEqual(spoiler["settings"]["Start with"], ["Minuet of the Forest"])
 
     def test_characters_give_no_hints_at_vanilla(self):
         # Seed 701 puts the Kokiri Sword in Kokiri Forest, and with Mido silent a stone names it there.

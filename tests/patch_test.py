@@ -20,7 +20,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|biggoron-place|mido-hint-every-talk|darunias-dance| \
-           darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start \
+           darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
+           started-songs \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
@@ -2747,6 +2748,27 @@ def the_quest_log_is_open_from_the_start(patch, game, seedgen):
             assert started["DefaultValue"] == (BOOL, value), (settings, name, started)
 
 
+def started_songs(patch, game, seedgen):
+    """A seed that starts with songs knows them from a new game on, with the songs shuffled or not, and as an adult:
+    its mod's list starts both records of each started song set, and of no other song. An adult start's own values
+    stand beside them: Link an adult, and the Market visited."""
+    started = {"Sun's Song": "Item_Melody_SunSong", "Minuet of the Forest": "Item_Melody_ForestMinuet"}
+    adult = {"Age": "Adult", "Door of Time": "Open", "Kokiri Forest": "Open"}
+    for settings in ({"Songs": "Vanilla"}, {"Songs": "Shuffled among themselves"}, adult):
+        mod = patched(patch, game, generated_plan(seedgen, "1", settings | {"Start with": list(started)}))
+        data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
+
+        def started_as(name):
+            return next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))["DefaultValue"]
+        for song in START_SONGS:
+            for record in ("IsGet", "HavePlayedGetEvent"):
+                name = f"{record}.{song}"
+                assert started_as(name) == (BOOL, int(song in started.values())), (settings, name)
+        if settings == adult:
+            assert started_as("Sequence_IsChildhood") == (BOOL, 0)
+            assert started_as("IsVisitLocation.Market") == (BOOL, 1)
+
+
 def assert_pickup_copy(game, mod, item, copy):
     ours = game.pack(mod[f"Pack/Actor/{copy}.pack.zs"])
     theirs = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
@@ -4041,6 +4063,7 @@ def main():
         "lizalfos-stand": lizalfos_stand,
         "pierre-stands-from-the-start": pierre_stands_from_the_start,
         "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
+        "started-songs": started_songs,
         "sarias-greeting": sarias_greeting,
         "new-area-scenes": new_area_scenes,
         "tutorial-messages": tutorial_messages,

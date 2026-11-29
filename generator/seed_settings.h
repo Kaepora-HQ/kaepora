@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <optional>
 #include <ranges>
@@ -136,7 +137,7 @@ struct StartStep {
     auto operator<=>(const StartStep&) const = default;
 };
 
-inline constexpr StartStep StartSteps[] = {
+inline constexpr StartStep StartItems[] = {
     { "Kokiri Sword", "", "Kokiri Sword", "Weapon_Sword_Kokiri", "Item_Sword_Kokiri" },
     // SoH's pool keeps its Deku Shields whatever the start.
     { "Deku Shield", "", "Deku Shield", "Weapon_Shield_Deku", "" },
@@ -175,6 +176,29 @@ inline constexpr StartStep StartSteps[] = {
     { "Deku Nuts", "40 nuts", "Deku Nuts (40)", "Item_NutBag_Large", "Item_NutBag_Large" },
     { "Ocarina", "Fairy Ocarina", "Fairy Ocarina", "Item_Ocarina_Fairy", "Item_Ocarina_Fairy" },
 };
+
+// The songs, in the game's order. Each is one step, and its place names the song itself.
+inline constexpr StartStep StartSongs[] = {
+    { "Zelda's Lullaby", "", "Zelda's Lullaby", "Item_Melody_ZeldaLullaby", "Item_Melody_ZeldaLullaby" },
+    { "Epona's Song", "", "Epona's Song", "Item_Melody_EponaSong", "Item_Melody_EponaSong" },
+    { "Saria's Song", "", "Saria's Song", "Item_Melody_SariaSong", "Item_Melody_SariaSong" },
+    { "Sun's Song", "", "Sun's Song", "Item_Melody_SunSong", "Item_Melody_SunSong" },
+    { "Song of Time", "", "Song of Time", "Item_Melody_TimeSong", "Item_Melody_TimeSong" },
+    { "Song of Storms", "", "Song of Storms", "Item_Melody_StormSong", "Item_Melody_StormSong" },
+    { "Minuet of the Forest", "", "Minuet of the Forest", "Item_Melody_ForestMinuet", "Item_Melody_ForestMinuet" },
+    { "Bolero of Fire", "", "Bolero of Fire", "Item_Melody_FireBolero", "Item_Melody_FireBolero" },
+    { "Serenade of Water", "", "Serenade of Water", "Item_Melody_WaterSerenade", "Item_Melody_WaterSerenade" },
+    { "Requiem of Spirit", "", "Requiem of Spirit", "Item_Melody_SpiritRequiem", "Item_Melody_SpiritRequiem" },
+    { "Nocturne of Shadow", "", "Nocturne of Shadow", "Item_Melody_ShadowNocturne", "Item_Melody_ShadowNocturne" },
+    { "Prelude of Light", "", "Prelude of Light", "Item_Melody_LightPrelude", "Item_Melody_LightPrelude" },
+};
+
+// Every step, the items' and then the songs'.
+inline constexpr auto StartSteps = [] {
+    std::array<StartStep, std::size(StartItems) + std::size(StartSongs)> steps{};
+    std::ranges::copy(StartSongs, std::ranges::copy(StartItems, steps.begin()).out);
+    return steps;
+}();
 
 // A count's value is the number of goods it shuffles in each shop. As in SoH's shopsanity, the fill puts the game's
 // goods SoH keeps on the slots a count leaves, so a count of none moves the shops' goods among the shops.
@@ -383,6 +407,16 @@ struct SeedSettings {
 // comes back.
 inline bool AnAdultCanStart(const SeedSettings& settings) {
     return settings.doorOfTime == DoorOfTime::Open && settings.forest != Forest::Closed;
+}
+
+// Whether a seed may start with the step. In a "Closed" forest the Kokiri at the bridge stops young Link walking back
+// in until the Deku Tree is done (seen), so such a seed starts none of the warp songs that land outside the forest.
+// The Minuet lands in the meadow, from which he walks home through the Lost Woods.
+inline bool CanStartWith(const SeedSettings& settings, const StartStep& step) {
+    static constexpr std::string_view landingOutside[] = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit",
+                                                           "Nocturne of Shadow", "Prelude of Light" };
+    return settings.forest != Forest::Closed ||
+           std::ranges::find(landingOutside, step.name) == std::end(landingOutside);
 }
 
 // The steps the settings start with, in the list's order.

@@ -294,5 +294,13 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
         throw std::runtime_error(std::format("{}: an adult start has no greeting from Saria, so it skips \"{}\"",
                                              SkipSetting, Words(SkipChoices, Skip::SariasGreeting)));
     }
+    for (const StartStep& step : StartWithInOrder(settings)) {
+        if (!CanStartWith(settings, step)) {
+            throw std::runtime_error(
+                std::format("{}: {} lands outside Kokiri Forest, so it needs \"{}\" at \"{}\" or \"{}\"",
+                            StartWithSetting, step.name, ForestSetting, Words(ForestChoices, Forest::Open),
+                            Words(ForestChoices, Forest::ClosedDeku)));
+        }
+    }
     return settings;
 }

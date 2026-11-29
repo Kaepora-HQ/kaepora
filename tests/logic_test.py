@@ -186,6 +186,15 @@ class LogicTest(unittest.TestCase):
                 others = [pair for pair in no_way_out if pair != song]
                 self.assertTrue(self.reachable(location, *others), (location, song[0]))
 
+    def test_a_started_song_counts_from_the_start(self):
+        # A seed that starts with a warp song a child walks out of takes him out of the Colossus and the crater with no
+        # place teaching him one. Such a song lands outside the forest, so the forest's way out stands open.
+        no_way_out = (("Sheik in Forest", "Green Rupee"), ("Sheik in Ice Cavern", "Green Rupee"),
+                      ("Sheik in Kakariko", "Green Rupee"), ("Sheik at Temple", "Green Rupee"))
+        for location in ("Spirit Temple Child Early Torches Chest", "DMC GS Bean Patch"):
+            self.assertTrue(self.reachable(location, *no_way_out,
+                                           settings=CLOSED_DEKU | {"Start with": ["Nocturne of Shadow"]}), location)
+
     def test_a_child_buys_a_tunic_in_any_shop(self):
         # Every mod sends the Goron and Zora shopkeepers' question whether Link is a child on to the sale, and the
         # Kokiri shopkeeper sells a child a tunic in the game (seen).
