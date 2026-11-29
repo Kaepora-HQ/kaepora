@@ -517,6 +517,16 @@ def reward_sites(plan):
     return gift_sites(plan, REWARD_LOCATIONS)
 
 
+COWS = read_tsv("cows.tsv")
+# Each cow's claim is Kaepora_Once_ and the lowest hash of its placed cows.
+COW_CLAIMS = {f"Kaepora_Once_{min(int(placed.split('#')[1]) for placed in row['placements'].split(','))}": row["location"]
+              for row in COWS}
+
+
+def cow_gifts(plan):
+    return {COW_CLAIMS[gate["claim"]]: gate["item"] for gate in plan["gates"]}
+
+
 def placed_remake_items(spoiler, plan):
     rows = {row["hash"]: row["location"] for row in SHUFFLED}
     placed = {rows[entry["hash"]]: entry["drop_actor"] for entry in plan["chests"]}
@@ -527,7 +537,7 @@ def placed_remake_items(spoiler, plan):
     lessons = {tuple(row["gift"].split(":")): row["location"] for row in SONG_PLACES}
     placed |= {lessons[text["flow"], text["event"]]: text["text"] for text in plan["event_texts"]
                if (text["flow"], text["event"]) in lessons}
-    placed |= dict(gift_sites(plan)) | dict(reward_sites(plan))
+    placed |= dict(gift_sites(plan)) | dict(reward_sites(plan)) | cow_gifts(plan)
     return placed | {SKULLTULA_AT[entry["hash"]]: entry["item"] for entry in plan["skulltulas"]}
 
 
@@ -2264,6 +2274,35 @@ class SeedgenTest(unittest.TestCase):
                 self.assertNotIn(copy, placed.values(), (tunic, seed))
                 self.assertEqual(list(placed.values()).count("TBox_Rupee_Red"),
                                  list(unstarted.values()).count("TBox_Rupee_Red") + 1, (tunic, seed))
+
+    def test_each_cow_gives_the_seeds_item_by_a_claim_of_its_own(self):
+        # With "Cows" ticked, each cow of remake/cows.tsv is a place of the shuffle, and SoH's pool takes junk for
+        # each, here the filler. The plan gates each cow's milk on a claim of its own with the item the fill put there.
+        # Every route stays in reach and every hint is true, and some routes take a cow's item.
+        on_route = 0
+        for seed in map(str, range(1, 21)):
+            spoiler, plan = self.assert_hints_are_true(seed, {"Gifts": ["Cows"]})
+            unticked = placed_remake_items(*self.generate(seed, {"Gifts": []}))
+            placed = placed_remake_items(spoiler, plan)
+            self.assertEqual(set(cow_gifts(plan)), {row["location"] for row in COWS}, seed)
+            self.assertEqual(list(placed.values()).count("TBox_Rupee_Red"),
+                             list(unticked.values()).count("TBox_Rupee_Red") + len(COWS), seed)
+            for location, item in cow_gifts(plan).items():
+                self.assertIn((item, spoiler_item(spoiler["locations"][location])), ITEM_PAIRS, (seed, location))
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+            on_route += bool(set(cow_gifts(plan)) & set(playthrough_steps(spoiler)))
+        self.assertTrue(on_route)
+
+    def test_a_route_takes_the_fortress_cows_item_once_the_gerudo_let_link_be(self):
+        # Seed 20 with "Cows" ticked hides the Lens of Truth in the Gerudo Fortress cow, which only an adult meets. The
+        # Gerudo beside it lets Link be once the carpenters' rescue has moved the Spirit quest on, and the route takes
+        # the cow's item in a later sphere than the rescue.
+        spoiler, plan = self.assert_hints_are_true("20", {"Gifts": ["Cows"]})
+        route = list(playthrough_steps(spoiler))
+        self.assertEqual(spoiler["locations"]["GF Cow"], "Lens of Truth")
+        self.assertEqual(cow_gifts(plan)["GF Cow"], "Item_GlassTruth")
+        self.assertLess(route.index("GF Freed All Carpenters"), route.index("GF Cow"))
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
 
     def test_sarias_place_gives_its_item_with_her_greeting_skipped_or_played(self):
         # Her farewell on the bridge plays once Link walks onto it, until Dm_Kokiri_0150 has played, and her gift's

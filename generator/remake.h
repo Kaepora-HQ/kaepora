@@ -135,6 +135,23 @@ struct RemakeGift {
         Site question;
     };
     std::optional<Claim> claim;
+    // A cow gives its item through a gate at the head of its milk entry in the cow flow, once by its claim, and milk
+    // after. A cow of the plain cow's actor, which five cows share, gets a copy of it of its own, which its placed cows
+    // name. The valley cow's milk is also the fortress cow's, and a child meets only the one, an adult only the other,
+    // so each gives to Link of its age.
+    struct Gate {
+        struct Placed {
+            std::string file;
+            std::string hash;
+        };
+        std::string flow; // romfs path of the cow flow
+        std::string entry;
+        std::string claim;
+        std::string age; // any, child or adult
+        std::optional<std::string> copy;
+        std::vector<Placed> placements;
+    };
+    std::optional<Gate> gate;
 };
 
 struct GroupedGift {
@@ -143,11 +160,13 @@ struct GroupedGift {
 };
 
 // The gifts of remake/gifts.tsv, read from the copy built into the program, one per location, in table order, each
-// with its claim of remake/fountain_claims.tsv if it has one. Throws when a row names an unknown location or group, a
-// location of the chest table, a flow that is not an event flow under Event/EventFlow/, or an item that is not one SoH
-// item of remake/items.tsv, when the rows of a location name different items or groups, when a group of "Gifts" has
-// no row, or when a claim's location is no gift's or has a claim already, its flow is not its gift's, or its name is
-// not Kaepora_Once_ and a number.
+// with its claim of remake/fountain_claims.tsv if it has one, then the cows of remake/cows.tsv, each with its gate and
+// the filler as what it adds to the pool, as SoH's pool takes junk for its cows. Throws when a row names an unknown
+// location or group, a location of the chest table, a flow that is not an event flow under Event/EventFlow/, or an item
+// that is not one SoH item of remake/items.tsv, when the rows of a location name different items or groups, when a
+// group of "Gifts" has no row, when a claim's location is no gift's or has a claim already, its flow is not its gift's,
+// or its name is not Kaepora_Once_ and a number, or when a cow's location is a gift's, its placements are not a file
+// and a hash each, or it names no flow, entry or age of any, child or adult.
 std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests);
 
 // The places of remake/rewards.tsv that hand over a Spiritual Stone or a medallion, read and checked as the gifts are.

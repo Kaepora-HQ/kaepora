@@ -231,6 +231,9 @@ void RegionTable_Init_GerudoFortress() {
 
     areaTable[RR_GF_HBA_RANGE] = Region("GF HBA Range", SCENE_GERUDOS_FORTRESS, {}, {
         //Locations
+        // Kaepora's own place: the remake's eighth cow stands in the range's shed for an adult only. The Gerudo beside
+        // it sends Link to the prison until the Spirit quest is past Step01, as the range's way in asks.
+        LOCATION(RC_GF_COW,                      logic->IsAdult && logic->CanUse(RG_EPONAS_SONG)),
         LOCATION(RC_GF_HBA_1000_POINTS,          logic->IsAdult && logic->HasItem(RG_CHILD_WALLET) && logic->HasItem(RG_SPEAK_GERUDO) && logic->Get(LOGIC_GERUDOS_ACCEPT_LINK) && logic->SummonEpona() && logic->CanUse(RG_FAIRY_BOW) && logic->AtDay),
         LOCATION(RC_GF_HBA_1500_POINTS,          logic->IsAdult && logic->HasItem(RG_CHILD_WALLET) && logic->HasItem(RG_SPEAK_GERUDO) && logic->Get(LOGIC_GERUDOS_ACCEPT_LINK) && logic->SummonEpona() && logic->CanUse(RG_FAIRY_BOW) && logic->AtDay),
         LOCATION(RC_GF_HBA_RANGE_GS,             logic->IsAdult && logic->CanGetEnemyDrop(RE_GOLD_SKULLTULA, ED_BOOMERANG) && logic->CanGetNightTimeGS()),

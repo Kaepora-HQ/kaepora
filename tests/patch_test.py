@@ -3415,6 +3415,44 @@ def cow_copies(patch, game):
         assert sizes[size_key(path)] >= load_size(len(data), EVENT_FLOW_OVERHEAD if path == COW_FLOW else 264), path
 
 
+def cows(patch, game, seedgen):
+    """In the mod of a seed with "Cows" ticked, each cow of remake/cows.tsv gives the plan's item once: its milk entry
+    in the cow flow starts at a question on its claim, Kaepora_Once_ and the lowest hash of its placed cows. The entry
+    the Gerudo Valley and the Gerudo Fortress cows share asks Link's age first, and a child goes on to the valley cow's
+    claim and an adult to the fortress cow's. Each cow the plain cow's actor places has a copy of its own, which its
+    placed cows name, with its own pack and song and milk events. The game data list holds every claim."""
+    planned = generated_plan(seedgen, "1", {"Gifts": ["Cows"]})
+    mod = patched(patch, game, planned)
+    with open(pathlib.Path(__file__).resolve().parent.parent / "remake" / "cows.tsv", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    flow = game.event_flow(mod[COW_FLOW])
+    gates = {gate["claim"]: gate for gate in planned["gates"]}
+    settings = {row["__RowId"]: row for row in byml(zstd.decompress(mod[EVENT_SETTING]))}
+    held = {entry["Hash"] for entry in game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]}
+    assert len(gates) == len(rows) == 8 and len(planned["cow_copies"]) == sum(bool(row["copy"]) for row in rows)
+    for row in rows:
+        placed = [(path, int(h)) for path, h in (cow.split("#") for cow in row["placements"].split(","))]
+        lowest = min(h for _, h in placed)
+        copy = row["copy"]
+        gate = gates[f"Kaepora_Once_{lowest}"]
+        assert (gate["entry"], gate["age"]) == (row["entry"], row["age"]), row
+        head = entry_point(flow, gate["entry"])[0]
+        if gate["age"] != "any":
+            age = readable(flow, head)
+            assert age["values"]["GameDataName"] == "Sequence_IsChildhood", row
+            head = age["cases"][0 if gate["age"] == "child" else 1]
+        question = readable(flow, head)
+        assert question["values"]["GameDataName"] == gate["claim"], row
+        give = readable(flow, readable(flow, question["cases"][1])["next"])
+        assert give["values"] == {"ActorName": gate["item"]} and give["calls"] == HAND_OVER, row
+        assert (UINT, murmur3(gate["claim"])) in held, row
+        for path, h in placed:
+            assert actor(game.placement(mod.get(path, game.read(path))), h)["Gyaml"] == (copy or row["actor"]), row
+        if copy:
+            assert f"Pack/Actor/{copy}.pack.zs" in mod, row
+            assert settings[f"{copy}_GiveMilk"]["EntryPointName"] == f"GiveMilk_{lowest}", row
+
+
 def module_texts(patch, game):
     """A plan swaps a string of a logic module, which the game reads uncompressed, for one no longer. The new string
     takes the old one's place and NUL bytes the rest, so the module keeps its size, and nothing else of it changes. Here
@@ -4272,6 +4310,7 @@ def main():
         "event-entries": event_entries,
         "gates": gates,
         "cow-copies": cow_copies,
+        "cows": cows,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

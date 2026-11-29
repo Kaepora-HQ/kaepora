@@ -264,6 +264,15 @@ class LogicTest(unittest.TestCase):
                                        settings=DOOR_OPEN))
         self.assertFalse(self.reachable("GF HBA 1000 Points", *no_lesson, settings=DOOR_OPEN))
 
+    def test_the_fortress_cow_hears_eponas_song_from_an_adult_the_gerudo_let_be(self):
+        # The cow stands in the shed by the horseback archery range only for an adult, and the Gerudo beside it sends
+        # Link to the prison until the carpenters' rescue has moved the Spirit quest on. Without the rescue, or as a
+        # child who never grows up, Link never plays to it. Epona's Song comes from Malon.
+        self.assertTrue(self.reachable("GF Cow"))
+        self.assertFalse(self.reachable("GF Cow", NO_RESCUE))
+        self.assertFalse(self.reachable("GF Cow", NEVER_ADULT))
+        self.assertFalse(self.reachable("GF Cow", ("Song from Malon", "Green Rupee")))
+
     def test_kakarikos_gate_opens_to_the_letter_only_once_zelda_is_met(self):
         # Shown Zelda's Letter, Kakariko's gate guard takes it and opens the gate, from any source. Whether he takes one
         # before Zelda has been met is unseen. Without the Weird Egg, Talon never leaves the castle and a child never

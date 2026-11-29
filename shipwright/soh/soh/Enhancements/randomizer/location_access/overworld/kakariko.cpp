@@ -201,7 +201,8 @@ void RegionTable_Init_Kakariko() {
 
     areaTable[RR_KAK_IMPAS_HOUSE] = Region("Kak Impas House", SCENE_IMPAS_HOUSE, {}, {
         //Locations
-        LOCATION(RC_KAK_IMPAS_HOUSE_COW,  logic->CanUse(RG_EPONAS_SONG)),
+        // In the remake the cow stands behind bars at the back of the house, and Epona's Song does not reach it from
+        // this room, so the cow counts only from the back.
         LOCATION(RC_KAK_WONDER_ABOVE_COW, true),
     }, {
         //Exits

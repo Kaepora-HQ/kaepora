@@ -1,6 +1,6 @@
 # What is randomized
 
-With the default settings, a seed shuffles the chests, the gifts of every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter** and **Ocarinas**, the loose items, the songs among themselves, and the stones and medallions among the bosses and Rauru. **Shop goods** and **Gold Skulltulas** start at **Vanilla**. Change any of it in **Settings…**.
+With the default settings, a seed shuffles the chests, the gifts of every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows**, the loose items, the songs among themselves, and the stones and medallions among the bosses and Rauru. **Shop goods** and **Gold Skulltulas** start at **Vanilla**. Change any of it in **Settings…**.
 
 ## Chests
 
@@ -42,7 +42,7 @@ The tokens they would have given join the shuffled items, so a token can turn up
 
 ## Gifts
 
-Under **Shuffle**, **Gifts** opens a list. Tick a group, or set **Deku Scrubs**, and what those characters and minigames hand over joins the shuffle. A group left unticked, or at **Vanilla**, gives what the game gives. By default every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter** and **Ocarinas** is ticked, and **Deku Scrubs** is at **One Time Rewards**.
+Under **Shuffle**, **Gifts** opens a list. Tick a group, or set **Deku Scrubs**, and what those characters and minigames hand over joins the shuffle. A group left unticked, or at **Vanilla**, gives what the game gives. By default every group but **100 Gold Skulltulas**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows** is ticked, and **Deku Scrubs** is at **One Time Rewards**.
 
 - **Minigames:** both fishing prizes, the Zora diving game, horseback archery's two prizes, Bombchu Bowling's two prizes, the frogs' two prizes, the ocarina memory game in the Lost Woods, both shooting galleries, the target in the Lost Woods, the rolling Goron in Goron City, Talon's cuccos, Anju's cuccos and Dampé's digging tour.
 - **Characters:** the Skull Kid, the man on the roof, the lost dog's owner, the Big Poe buyer and the lakeside laboratory's dive.
@@ -53,6 +53,7 @@ Under **Shuffle**, **Gifts** opens a list. Tick a group, or set **Deku Scrubs**,
 - **Malon's Egg:** what Malon hands you at the castle.
 - **Zelda's Letter:** what Zelda hands you in the castle courtyard.
 - **Ocarinas:** Saria's gift on the bridge and the Ocarina of Time in the castle's moat.
+- **Cows:** what each cow gives the first time you play Epona's Song to it.
 - **Biggoron Quest:** what Anju hands you as an adult, and what Biggoron hands you for his receipt.
 - **Deku Scrubs**, set to **One Time Rewards:** the Deku theater's two prizes, the two Deku Scrubs that sell a bigger bag, and the two that sell a Piece of Heart.
 
@@ -69,6 +70,8 @@ With **Malon's Egg** ticked, her egg is one of the shuffled items, and Malon at 
 With **Zelda's Letter** ticked, her letter is one of the shuffled items, and Zelda hands you the seed's item. Impa still teaches you a song after it. The guard at Kakariko's gate takes the letter wherever you found it and opens the trail up Death Mountain. The seed counts on you showing it to him only once you have met Zelda.
 
 With **Ocarinas** ticked, the Fairy Ocarina and the Ocarina of Time are among the shuffled items. Saria hands you the seed's item on the bridge as you leave the forest as a child, and what Zelda leaves you in the castle's moat is the seed's item too. Both scenes still show an ocarina, and Zelda still teaches her song. Either ocarina plays every song, so you may find the Ocarina of Time first and the Fairy Ocarina later. You need an ocarina to play a song, and to start Malon's lesson and the windmill man's. Every other lesson teaches its song with no ocarina in hand, and Link mimes the notes. The Door of Time opens to the Song of Time once Zelda's scene at the moat has played, whatever she left you. If you start with the Fairy Ocarina, the seed shuffles the Ocarina of Time alone, and Saria still hands you the seed's item. With **Player skippable scenes** ticked, Saria's farewell on the bridge is skipped and her gift arrives on a dark screen, so check your items to see what she gave.
+
+With **Cows** ticked, each of the game's eight cows hands you one of the seed's items the first time you play Epona's Song beside it. You need no bottle for that. Afterwards it fills a bottle with milk, as in the game. They stand in Link's house in Kokiri Forest, in a grotto in Hyrule Field, two in the stable at Lon Lon Ranch, in Impa's house in Kakariko Village, in a grotto on the Death Mountain Trail, in Gerudo Valley and in Gerudo Fortress. The cow in Impa's house stands behind bars at the back: you reach it from the ledge behind the house, not from the front room. The cow in Link's house comes only once adult Link has won the obstacle course at Lon Lon Ranch. The cow in Gerudo Valley is there only for young Link, and the one in Gerudo Fortress only for adult Link.
 
 With **Biggoron Quest** ticked, Anju as an adult and Biggoron on Death Mountain hand you the seed's items, and the Biggoron Receipt and the Biggoron Sword are among the shuffled items. The Pocket Egg is not, so the trade that starts with it never begins. Show Biggoron the receipt for his item. He is ready three game days after your game begins, and until then he tells you it is still in the works. He hands his item over once, and his lines still speak of the sword whatever he holds. Anju makes her offer whether you see her before him or after.
 

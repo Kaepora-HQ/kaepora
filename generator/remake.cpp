@@ -13,6 +13,7 @@
 #include <deque>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -65,6 +66,9 @@ static constexpr unsigned char rewardTable[] = {
 };
 static constexpr unsigned char fountainClaimTable[] = {
 #embed "../remake/fountain_claims.tsv"
+};
+static constexpr unsigned char cowTable[] = {
+#embed "../remake/cows.tsv"
 };
 static constexpr unsigned char skulltulaTable[] = {
 #embed "../remake/skulltulas.tsv"
@@ -676,14 +680,44 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
             soh->SetArea(area);
         }
     }
-    for (const GiftGroup& group : GiftGroups) {
-        if (std::ranges::count(std::views::values(groups), group) == 0) {
-            Fail(file + ": no row of the group \"" + std::string(group.name) + "\"");
-        }
-    }
     std::vector<GroupedGift> gifts;
     for (RemakeGift& gift : LoadGives(file, rows, chests)) {
         gifts.push_back({ groups.at(gift.location), std::move(gift) });
+    }
+    line = 1;
+    for (const auto& row :
+         ReadTable("remake/cows.tsv", cowTable, "location\tactor\tplacements\tflow\tentry\tcopy\tage")) {
+        const std::string where = std::format("remake/cows.tsv line {}: ", ++line);
+        const RandomizerCheck location = LocationNamed(where, row[0]);
+        RemakeGift::Gate gate{ .flow = row[3], .entry = row[4], .age = row[6] };
+        if (!row[5].empty()) {
+            gate.copy = row[5];
+        }
+        uint64_t lowest = std::numeric_limits<uint64_t>::max();
+        for (const std::string& placed : SohUtils::StringSplit(row[2], ",")) {
+            const size_t mark = placed.find('#');
+            const std::string hash = mark == std::string::npos ? "" : placed.substr(mark + 1);
+            if (mark == 0 || hash.empty() || hash.find_first_not_of("0123456789") != std::string::npos) {
+                Fail(where + "\"" + placed + "\" is not a scene file, # and a decimal hash");
+            }
+            gate.placements.push_back({ placed.substr(0, mark), hash });
+            lowest = std::min<uint64_t>(lowest, std::stoull(hash));
+        }
+        gate.claim = std::format("Kaepora_Once_{}", lowest);
+        if (gate.flow.empty() || gate.entry.empty() ||
+            (gate.age != "any" && gate.age != "child" && gate.age != "adult") ||
+            std::ranges::find(gifts, location, [](const GroupedGift& g) { return g.gift.location; }) != gifts.end()) {
+            Fail(where + "\"" + row[0] + "\" is a gift already, names no flow or entry, or no age of any, child or "
+                         "adult");
+        }
+        gifts.push_back({ *std::ranges::find(GiftGroups, CowsGroup, &GiftGroup::name),
+                          RemakeGift{ .location = location, .item = std::string(FillerName), .sohItem = Filler,
+                                      .gate = std::move(gate) } });
+    }
+    for (const GiftGroup& group : GiftGroups) {
+        if (std::ranges::count(gifts, group, &GroupedGift::group) == 0) {
+            Fail(file + ": no row of the group \"" + std::string(group.name) + "\"");
+        }
     }
     line = 1;
     for (const auto& row :
@@ -1621,6 +1655,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         if (gift.claim) {
             plan["claims"].push_back(gift.claim->name);
         }
+        if (gift.gate) {
+            plan["claims"].push_back(gift.gate->claim);
+        }
     }
     plan["expressions"] = nlohmann::ordered_json::array();
     plan["expressions"].push_back(
@@ -1644,6 +1681,23 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     plan["cow_copies"] = nlohmann::ordered_json::array();
     plan["gates"] = nlohmann::ordered_json::array();
+    for (const RemakeGift& gift : gifts) {
+        if (!gift.gate) {
+            continue;
+        }
+        if (gift.gate->copy) {
+            nlohmann::ordered_json placements = nlohmann::ordered_json::array();
+            for (const auto& [file, hash] : gift.gate->placements) {
+                placements.push_back({ { "file", file }, { "hash", hash } });
+            }
+            plan["cow_copies"].push_back({ { "name", *gift.gate->copy }, { "placements", placements } });
+        }
+        plan["gates"].push_back({ { "flow", gift.gate->flow },
+                                  { "entry", gift.gate->entry },
+                                  { "claim", gift.gate->claim },
+                                  { "item", items.at(gift.location) },
+                                  { "age", gift.gate->age } });
+    }
     plan["start_items"] = nlohmann::ordered_json::array();
     for (const StartStep& started : StartWithInOrder(settings)) {
         for (const StartStep& step : StepsTo(started)) {

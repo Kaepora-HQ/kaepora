@@ -301,6 +301,9 @@ struct GiftGroup {
 // Biggoron's sword join the pool, and no Pocket Egg does, so the trade chain does not start.
 inline constexpr std::string_view BiggoronQuest = "Biggoron Quest";
 
+// The eight cows of remake/cows.tsv, which hand over an item the first time Epona's Song is played to them.
+inline constexpr std::string_view CowsGroup = "Cows";
+
 inline constexpr GiftGroup GiftGroups[] = {
     { "Minigames", "", "Minigames",
       "the fishing pond, the diving game, horseback archery, Bombchu Bowling, the frogs, the ocarina game in the Lost "
@@ -320,6 +323,7 @@ inline constexpr GiftGroup GiftGroups[] = {
       "what Zelda hands you in the castle courtyard. Her letter joins the shuffle." },
     { "Ocarinas", "", "Ocarinas",
       "Saria's gift on the bridge and what Zelda leaves you in the castle's moat. Both ocarinas join the shuffle." },
+    { CowsGroup, "", CowsGroup, "what each cow gives the first time you play Epona's Song to it." },
     { BiggoronQuest, "", BiggoronQuest,
       "what adult Anju and Biggoron hand you. The trade that starts with the Pocket Egg never begins." },
     { "Deku Scrubs", "One Time Rewards", "Deku Scrubs (One Time Rewards)",
@@ -327,9 +331,9 @@ inline constexpr GiftGroup GiftGroups[] = {
 };
 
 // The groups whose places SoH's default seed keeps: its "Shuffle Weird Egg" starts at Vanilla, and its "Shuffle Zelda's
-// Letter", "Shuffle Ocarinas" and "Shuffle 100 GS Reward" start off.
-inline constexpr std::string_view GiftGroupsKeptByDefault[] = { "Malon's Egg", "Zelda's Letter", "Ocarinas",
-                                                                 "100 Gold Skulltulas" };
+// Letter", "Shuffle Ocarinas", "Shuffle Cows" and "Shuffle 100 GS Reward" start off.
+inline constexpr std::string_view GiftGroupsKeptByDefault[] = { "Malon's Egg", "Zelda's Letter", "Ocarinas", CowsGroup,
+                                                                "100 Gold Skulltulas" };
 
 // The groups a seed shuffles unless its settings say otherwise: every group but those SoH's default seed keeps. SoH
 // leaves its three one-time scrubs out of the game, which Kaepora cannot do, and their group holds the Deku Theater's

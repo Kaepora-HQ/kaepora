@@ -333,6 +333,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_place_that_gives_a_started_step_again_counts_for_nothing
                      sarias_place_gives_its_item_with_her_greeting_skipped_or_played
                      a_started_fairy_ocarina_leaves_one_ocarina_out_and_sarias_place_in
+                     each_cow_gives_the_seeds_item_by_a_claim_of_its_own
+                     a_route_takes_the_fortress_cows_item_once_the_gerudo_let_link_be
                      a_route_takes_the_moat_for_its_scene_whatever_the_moat_holds
                      no_place_holds_a_key_map_or_compass_the_start_makes_useless
                      the_places_of_what_the_start_makes_useless_hold_the_pool
@@ -537,6 +539,8 @@ if(KAEPORA_GAME_NUP)
     endforeach()
     add_test(NAME patch-fountain-claims COMMAND ${PATCH_TEST} fountain-claims $<TARGET_FILE:kaepora-patch>
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-cows COMMAND ${PATCH_TEST} cows $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>

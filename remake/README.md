@@ -633,6 +633,70 @@ the meter, the two magic blessings set their records and doubled it, and the gif
 The castle's and the crater's blessings stand for SoH's Progressive Magic Meter, and either found first brings the meter
 (measured from the program).
 
+`cows.tsv` has a row for each of the game's eight cows, which "Cows" in "Gifts" shuffles: by `location`, the cow's
+`actor` in the game, its `placements` (each a scene file, `#` and the placed cow's hash, comma separated), the cow
+`flow` and the `entry` of it that the gate heads, the plain cow's `copy` that its placed cows name, if it has one, and
+the `age` of the Link its gate gives to: any, child or adult. SoH's two cows in the ranch's tower have no cow in the
+remake, and SoH has no place for the cow of the Gerudo Fortress, so it is a place of Kaepora's own, "GF Cow", in the
+horseback archery range (`RR_GF_HBA_RANGE`), whose hints name Gerudo Fortress. The stable's two cows stand side by side
+on its west wall and face its aisle, and its door is in the east wall, so both stand to the left of the door as Link
+comes in. As a player faces them, the northern one, nearer the door, is on the right, so it stands for SoH's "LLR
+Stables Right Cow" and the southern one for its "Left" (seen in the game; the doorway's markers in the placements
+agree). Each cow adds the filler to the pool, as SoH's pool takes junk for its cows. A cow plays its song event when
+Link plays the ocarina by it, and once the song is Epona's moves on to its milk entry, which asks for an empty bottle
+and fills it (read from the flows). The plan's gate heads that entry: a question on the cow's claim, `Kaepora_Once_` and
+the lowest hash of its placed cows, whose true case goes on to the entry's own events, and otherwise the claim's write
+and the hand-over `Dm_SY_GetInEvent:GetInEvent_NotLookatObjectTurnOff` of the placed item, which ends the branch. So the
+first Epona's Song gives the item, bottle or not, and every later one milk.
+
+- The house cow, `Animal_Cow_LinkHouse`, has its own song event and milk entry, `PushToBottleMilk_LinkHouse`. It stands
+  only in the adult's forest, while `MiniGame_HorseRace_IsNewRecord` holds. Only the obstacle course's flow,
+  `MiniGame_HorseRace`, writes it, and the course's quest leaves NotReady only once `Get_Epona` is Complete (its
+  `DependFlagName`), so the cow's rule is SoH's `LOGIC_LINKS_COW`, the rule that frees Epona (read).
+- The Gerudo Valley cow, `Animal_Cow_GerudoValley`, and the Gerudo Fortress cow, `Animal_Cow_GerudoFortress`, each have
+  their own song event, but both songs call the shared `Cow_GiveMilk_gerudo`, and that calls
+  `PushToBottleMilk_LinkHouse0`. The valley cow stands only in the child's valley and the fortress cow only for an adult
+  (its presence asks `Sequence_IsChildhood` false), so the entry takes a child's gate and an adult's behind one question
+  on `Sequence_IsChildhood`, as the game's own flows ask it: a child goes on to the valley cow's claim and an adult to
+  the fortress cow's. The fortress cow stands in the shed by the range, and the Gerudo beside it,
+  `Npc_Gerudo_003_Adult`, sends Link to the prison (`GerudoFortress_GotoPrison`) until the Spirit quest is past Step01:
+  her schedule and her AI ask `SageOfSpirit_IsAfter_Step01_Exp` (read). The range's way in asks the same, the
+  carpenters' rescue (`LOGIC_GERUDOS_ACCEPT_LINK`), so the cow's rule asks an adult with Epona's Song and nothing of the
+  Gerudo Pass.
+- The other five, `Animal_Cow`, share the one song event and milk entry. Each gets a copy of the plain cow, named
+  `Animal_Cow_` and its lowest hash, which its placed cows name, as the house cow is the plain cow's pack with its own
+  actor, table and song parameter. The copy's actor takes the valley cow's schedule, whose talk passes on the cow that
+  starts it, and its rows in the actor tables are the house cow's. Its song and milk events have the plain events' rows,
+  with entry points of its own: its song a copy of the plain song's call that names the copy, and its milk,
+  `PushToBottleMilk_` and the hash, a copy of the plain milk's events with the copy speaking the plain cow's lines. The
+  game data list keeps a played record of each new event, as it keeps one of each of the game's. A copy has no row of
+  its own in the game's tag table, where the plain cow has three tags, two of them about sound, and the timer screen's
+  table of events that hide it names no copy's song event, as it names the plain and the house cow's. What either
+  changes is unknown.
+
+Each event's row in `RSDB/GameAnalyzedEventInfo` lists the flows it may call, and for 2,312 of the game's 2,319
+flowchart events it is exactly the flows the event reaches through its calls (measured). A call outside its row hangs
+the game (read in zootr-nx). The patcher refuses a gate when an event that reaches it reaches a flow its row leaves out,
+and never adds to a row. Every event that reaches a cow's milk entry lists every flow the hand-over reaches, and none
+that reaches the song or the talk does (read). Seen in the game with a seed's mod with "Cows" ticked:
+- In the stable, the two copies side by side each gave their own item once, an Empty Bottle to a Link with none and
+  then a Piece of Heart to a Link holding it, and milk after; one song started one cow. The autosave held both claims.
+- In the trail's grotto, the copy gave a Blue Rupee once, and to the second song the cow's words for a Link with no
+  empty bottle.
+- In Link's house, the house cow gave a Purple Rupee once, and its milk lines after.
+- At the Gerudo cows' shared entry, seen by an agent with Epona's Song played through the game testing tool: the
+  fortress cow gave an adult its Purple Rupee once, and to the second song, with his only bottle holding a fairy, its
+  words for a Link with no empty bottle; the valley cow gave a child with no bottle its Empty Bottle once, and milk into
+  it to the second song. Each save held its own cow's claim and not the other's.
+- Epona's Song from the front room of Impa's house did not reach her cow, and its claim stayed unset. Beside the cow, at
+  the back of the house, the song gave a Blue Rupee once and set the claim.
+
+Impa's cow stands behind bars at the back of her house, so the rules count it only from the back
+(`RR_KAK_IMPAS_HOUSE_BACK`), where SoH counts it from the front room too. The back opens from the ledge behind the
+house, and a child reaches that ledge by day by gliding there with a cucco, as SoH's rule for the ledge counts (seen). A
+prototype's gate, built as the patcher builds it, gave a fourth Piece of Heart, which kept its heart after a reload. Not
+yet seen: the Hyrule Field grotto's cow.
+
 With "Player skippable scenes" under "Skip" the skip ends only a fairy's appearance. Her gift comes after that window on
 both of her flow's paths, and the summit's gift has no window at all (read from the flows).
 
