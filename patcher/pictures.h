@@ -34,8 +34,9 @@ struct Rgb {
 using Recolor = std::function<Rgb(Rgb)>;
 
 // The container with every level of the texture of this name recolored in the texture's own format, so that only the
-// texture's blocks change: ASTC of any block size is decoded, recolored and encoded again, its alpha kept. Throws,
-// naming the texture, when the container has none of that name or holds it in another format.
+// texture's blocks change: block-linear ASTC sRGB of any block size is decoded, recolored and encoded again, its alpha
+// kept, and BC1 and BC3 sRGB have each block's two endpoints recolored, each texel keeping its place between them.
+// Throws, naming the texture, when the container has none of that name or holds it in another format.
 std::string RecolorTexture(std::string_view bntx, std::string_view name, const Recolor& recolor);
 
 // The game's pictures of these names. An item's icon is the texture of UI/Tex/Icon/<name>.bntx.zs, and a picture of

@@ -62,6 +62,22 @@ constexpr std::array<AstcFormat, 14> AstcFormats = { {
 } };
 constexpr size_t AstcBlockSize = 16;
 
+// BC1's and BC3's sRGB formats by their BRTI format word. A block covers 4 by 4 texels, and its color part is two
+// 5:6:5 endpoints and a 2-bit index for each texel.
+struct BcFormat {
+    uint32_t word;
+    size_t blockSize;
+    size_t colorAt;
+    bool alwaysFourColors;
+};
+constexpr std::array<BcFormat, 2> BcFormats = { {
+    { .word = 0x1A06, .blockSize = 8, .colorAt = 0, .alwaysFourColors = false },
+    { .word = 0x1C06, .blockSize = 16, .colorAt = 8, .alwaysFourColors = true },
+} };
+constexpr unsigned BcBlockTexels = 4;
+constexpr uint32_t IndexLowBits = 0x55555555;
+constexpr uint16_t BlueBits = 0x1F;
+
 const float Quality = ASTCENC_PRE_MEDIUM;
 
 constexpr std::array<astcenc_swz, 6> Selectors = { ASTCENC_SWZ_0, ASTCENC_SWZ_1, ASTCENC_SWZ_R,
@@ -116,15 +132,19 @@ size_t BrtiOf(std::string_view bntx, std::string_view name) {
     return texture->second;
 }
 
-// Throws when the texture is not one of ASTC's sRGB formats in the block-linear layout.
-const AstcFormat& AstcFormatOf(std::string_view bntx, size_t brti) {
-    const uint32_t word = ReadAt<uint32_t>(bntx, brti + BrtiFormat);
+uint32_t BlockLinearFormat(std::string_view bntx, size_t brti) {
     const uint16_t tileMode = ReadAt<uint16_t>(bntx, brti + BrtiTileMode);
+    if (tileMode != BlockLinear) {
+        throw std::runtime_error(std::format("its tile mode is {}, and only block-linear textures are read", tileMode));
+    }
+    return ReadAt<uint32_t>(bntx, brti + BrtiFormat);
+}
+
+const AstcFormat& AstcFormatOf(std::string_view bntx, size_t brti) {
+    const uint32_t word = BlockLinearFormat(bntx, brti);
     const auto format = std::ranges::find(AstcFormats, word, &AstcFormat::word);
-    if (format == AstcFormats.end() || tileMode != BlockLinear) {
-        throw std::runtime_error(
-            std::format("its format is {:#06x} with tile mode {}, and only block-linear ASTC sRGB is read and written",
-                        word, tileMode));
+    if (format == AstcFormats.end()) {
+        throw std::runtime_error(std::format("its format is {:#06x}, and only ASTC sRGB is read", word));
     }
     return *format;
 }
@@ -253,6 +273,58 @@ std::string Redraw(std::string_view bntx, size_t brti, const AstcFormat& format,
     return written;
 }
 
+Rgb Expanded(uint16_t color) {
+    const unsigned red = color >> 11 & 31;
+    const unsigned green = color >> 5 & 63;
+    const unsigned blue = color & 31;
+    return { .red = uint8_t(red << 3 | red >> 2),
+             .green = uint8_t(green << 2 | green >> 4),
+             .blue = uint8_t(blue << 3 | blue >> 2) };
+}
+
+uint16_t Packed(Rgb color) {
+    return uint16_t((color.red * 31 + 127) / 255 << 11 | (color.green * 63 + 127) / 255 << 5 |
+                    (color.blue * 31 + 127) / 255);
+}
+
+// Each block's two endpoints recolored and its indices kept, so that each texel keeps its place between them. A block
+// keeps its mode: BC1 draws four colors when the first endpoint is above the second, else three and transparent
+// black; BC3 draws four always, and its blocks too keep the first endpoint above the second, as all but 0.6% of the
+// game's own BC3 blocks do. Recolored endpoints that come in the other order swap, with the indices that name them,
+// and equal ones of four colors are moved one step of blue apart.
+std::string Endpoints(std::string_view bntx, size_t brti, const BcFormat& format, const Recolor& recolor) {
+    std::string written(bntx);
+    for (uint16_t index = 0; index < ReadAt<uint16_t>(bntx, brti + BrtiLevelCount); ++index) {
+        for (const size_t block : LevelOf(bntx, brti, index, BcBlockTexels, BcBlockTexels, format.blockSize).blocks) {
+            const size_t color = block + format.colorAt;
+            const uint16_t first = ReadAt<uint16_t>(bntx, color);
+            const uint16_t second = ReadAt<uint16_t>(bntx, color + 2);
+            uint32_t indices = ReadAt<uint32_t>(bntx, color + 4);
+            uint16_t above = Packed(recolor(Expanded(first)));
+            uint16_t below = Packed(recolor(Expanded(second)));
+            if (format.alwaysFourColors || first > second) {
+                if (above < below) {
+                    std::swap(above, below);
+                    indices ^= IndexLowBits;
+                }
+                if (above == below && (above & BlueBits) < BlueBits) {
+                    ++above;
+                } else if (above == below) {
+                    --below;
+                }
+            } else if (above > below) {
+                // Indices 0 and 1 trade places; 2, the middle, and 3, transparent black, stay.
+                std::swap(above, below);
+                indices ^= ~(indices >> 1) & IndexLowBits;
+            }
+            WriteAt(written, color, above);
+            WriteAt(written, color + 2, below);
+            WriteAt(written, color + 4, indices);
+        }
+    }
+    return written;
+}
+
 } // namespace
 
 std::map<std::string, Picture> ReadTextures(std::string_view bntx, std::span<const std::string> names) {
@@ -288,7 +360,15 @@ std::vector<Picture> ReadLevels(std::string_view bntx, std::string_view name) {
 std::string RecolorTexture(std::string_view bntx, std::string_view name, const Recolor& recolor) {
     const size_t brti = BrtiOf(bntx, name);
     try {
-        return Redraw(bntx, brti, AstcFormatOf(bntx, brti), recolor);
+        const uint32_t word = BlockLinearFormat(bntx, brti);
+        if (const auto astc = std::ranges::find(AstcFormats, word, &AstcFormat::word); astc != AstcFormats.end()) {
+            return Redraw(bntx, brti, *astc, recolor);
+        }
+        if (const auto bc = std::ranges::find(BcFormats, word, &BcFormat::word); bc != BcFormats.end()) {
+            return Endpoints(bntx, brti, *bc, recolor);
+        }
+        throw std::runtime_error(
+            std::format("its format is {:#06x}, and only ASTC, BC1 and BC3 sRGB are written", word));
     } catch (const std::exception& e) {
         throw std::runtime_error(std::format("{}: {}", name, e.what()));
     }
