@@ -1785,6 +1785,10 @@ bool Logic::CanBeatDekuTreeScrubs() {
            CanUse(RG_DINS_FIRE) || CanUse(RG_BOMB_BAG);
 }
 
+bool Logic::CanBreakDekuTreeWallWeb() {
+    return HasFireSourceWithTorch() || CanUse(RG_FAIRY_BOW) || CanUse(RG_BOMB_BAG);
+}
+
 bool Logic::CanCutShrubs() {
     return CanUse(RG_KOKIRI_SWORD) || CanUse(RG_BOOMERANG) || HasExplosives() || CanUse(RG_MASTER_SWORD) ||
            CanUse(RG_MEGATON_HAMMER) || CanUse(RG_BIGGORON_SWORD) || CanUse(RG_GIANTS_KNIFE) ||

@@ -768,6 +768,16 @@ class SeedgenTest(unittest.TestCase):
         self.assertFalse(reach.reachable(place, *held, ("GC Maze Center Side Chest", "Green Rupee"),
                                          settings=log["settings"]))
 
+    def test_a_route_takes_the_hyrule_field_cow_grotto_cow_with_no_fire(self):
+        # A bomb breaks the cow grotto's webs. With "Cows" ticked, seed 36's route takes the grotto's cow before any
+        # Din's Fire or Fire Arrows.
+        log, _ = self.generate("36", {"Gifts": [*DEFAULT_SETTINGS["Gifts"], "Cows"]})
+        self.assertIn("HF Cow Grotto Cow", playthrough_steps(log))
+        spheres = list(log["playthrough"].values())
+        reached = next(number for number, steps in enumerate(spheres) if "HF Cow Grotto Cow" in steps)
+        self.assertEqual([item for steps in spheres[:reached] for item in map(spoiler_item, steps.values())
+                          if item in ("Din's Fire", "Fire Arrows")], [])
+
     def route_out_of_reach(self, log):
         """The route's steps Link cannot reach in their sphere."""
         return [f"sphere {number:02}: {step}" for number, steps in enumerate(log["playthrough"].values())

@@ -96,6 +96,52 @@ sword a hit reaction and the slingshot and the Boomerang none, so it is no guide
 Link past all three places with any of the four, beside SoH's shield that sends a nut back and the Megaton Hammer.
 Bombchus, the Fairy Bow and the Hookshot were not tried and do not count.
 
+Six webs in the Deku Tree break. Two lie on floors (`Obj_InsideTheDekuTree_SpiderWeb_A_01`): the lobby's, over the drop
+into the basement, and the basement's, over the drop to the water before Gohma's scrubs. Four hang on walls
+(`Obj_InsideTheDekuTree_SpiderWeb_A_02`): one over the basement's door to the room of its one scrub and the eye switch,
+one over the Basement Chest's hollow, and two in the larvae room, over the crawlspace up to the basement's upper ledge
+and over the way to the cracked wall before the back room. Every web burns: its chemical material, `Obj_SpiderWeb`,
+burns and asks for death when burnt. A wall web also takes a bomb's damage and no other (`Obj_SpiderWeb_DamageBomb`:
+Bomb 100, every other damage type 0). A floor web has no damage table, and its AI breaks it under a fall from above. A
+broken web stays broken after a load (`NoRespawn`), and no door behind one locks (read). Seen in the game by an agent,
+for a child: a bomb set against the scrub room's web and each larvae room web broke it, a thrown bomb broke each, and
+Din's Fire broke each; the Kokiri Sword broke none. Din's Fire broke both floor webs, and a fall from the lobby's third
+floor broke the lobby's. A bomb burst on the lobby's web and the web stood, and the basement's stood after a bomb set on
+it, a thrown bomb and the sword. The chest's web burned when Link stepped on the switch beside it, which lights the
+candle there. Met from the crawlspace, the larvae room's web stops Link. Bombchus released facing the scrub room's web
+and the crawlspace's web ran up them and burst above, and both webs stood. Seen in the game by a player: a bombchu broke
+the scrub room's web and did not break the lobby's floor web. A recording of release 0.7.1 showed a bomb opening the
+crawlspace's web from the crawlspace, and a lit Deku Stick burning the cracked wall's web and the basement's floor web.
+So the three wall webs before a way on ask SoH's fire, with a torch for a stick, or the bow, or a bomb from the bag
+(`CanBreakDekuTreeWallWeb`). A bombchu counts only with the bag in every seed, and one breaking each of the three was
+not seen. The floor webs keep SoH's fire and the lobby's third-floor drop.
+
+The basement's upper ledge keeps SoH's rule. A child who walks from the basement's switch toward the block stops against
+the wall below the ledge, in the water (seen by an agent). The 0.7.1 recording shows a player getting up there with a
+bomb's blast and a Deku Stick, swapping the two in the menu in the air, which SoH counts only as a trick. So the
+crawlspace's way from the ledge also keeps SoH's crawling alone: the logic brings a child to the ledge only through the
+larvae room, past that web.
+
+The tree's wall web stands three times in the Hyrule Field cow grotto, before the cow, the gossip stone and the pots,
+all three behind the grotto's one way in, and the child's and the adult's scenes each place their own three (read). Seen
+in the game by an agent, for a child who bombed the grotto open and dropped in: a bomb set against each web broke it,
+and a thrown bomb broke the one tried. Din's Fire broke the one tried, the Kokiri Sword broke neither of the two it was
+tried at, and a released bombchu ran up its web and burst above, and the web stood. Seen in the game by a player,
+2026-11-29: an adult's bombs broke each of the adult scene's three webs, one bomb each (his saves, read); whether each
+was set or thrown is not recorded. A broken web stays broken, and the way out stands before the webs. So the way past
+them asks SoH's Din's Fire or Fire Arrows, or a bomb from the bag. The Shadow Temple places one more of the tree's wall
+webs, on the floor before the door from the boat room's landing into the maze (read). The logic asks nothing there
+(`shadow_temple.cpp`, the maze's entrance), and a Link who reaches it holds Din's Fire, which the temple's way in asks.
+What breaks that one is not seen.
+
+The Bottom of the Well's crypt has a web over each coffin (`Obj_Well_CandleStick_A_03`). Seen in the game by an agent: a
+bomb set at the one over the small key's coffin opened it, and a bombchu climbed it and burst above; that line takes a
+bomb. A bomb set at the one over the front-left heart's coffin broke it, so the heart takes a bomb beside SoH's fire and
+the bow. Ganon's Castle's Spirit trial has a web of its own, `Obj_InsideGanonCastle_SpiderWeb_A_01`, whose parent is the
+tree's wall web and which takes its damage table, chemical and AI, high above the floor before the sun switches:
+breaking it lets the light in (read). Seen by an agent, for an adult: a bomb set below it and a bomb thrown up at it
+left it standing. SoH's way on, the Fairy Bow with the Mirror Shield, stays as it is.
+
 `items.tsv` maps each remake item name to the SoH item it stands for, by SoH's English name. A remake key, map or
 compass names no dungeon, so it has one row per dungeon, and a chest takes the one of its own dungeon.
 

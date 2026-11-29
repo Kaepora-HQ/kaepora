@@ -158,7 +158,7 @@ void RegionTable_Init_BottomOfTheWell() {
         //Locations
         // The key lies in a coffin behind a board that a lit Deku Stick or Din's Fire burns and a bomb breaks.
         LOCATION(RC_BOTTOM_OF_THE_WELL_FREESTANDING_KEY,               logic->CanUse(RG_STICKS) || logic->CanUse(RG_DINS_FIRE) || logic->CanUse(RG_BOMB_BAG)),
-        LOCATION(RC_BOTTOM_OF_THE_WELL_COFFIN_ROOM_FRONT_LEFT_HEART,   logic->HasFireSourceWithTorch() || logic->CanUse(RG_FAIRY_BOW)),
+        LOCATION(RC_BOTTOM_OF_THE_WELL_COFFIN_ROOM_FRONT_LEFT_HEART,   logic->HasFireSourceWithTorch() || logic->CanUse(RG_FAIRY_BOW) || logic->CanUse(RG_BOMB_BAG)),
         LOCATION(RC_BOTTOM_OF_THE_WELL_COFFIN_ROOM_MIDDLE_RIGHT_HEART, true),
     }, {
         //Exits

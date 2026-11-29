@@ -48,6 +48,12 @@ NOTHING_THAT_BEATS_THE_DEKU_TREE_SCRUBS = (
     NEVER_ADULT, ("KF Shop Item 1", "Green Rupee"), ("Market Bazaar Item 1", "Green Rupee"),
     ("Graveyard Shield Grave Chest", "Green Rupee"), ("Deku Tree Slingshot Chest", "Green Rupee"), NO_BOOMERANG,
     *NO_BOMB_BAG, ("DMT Great Fairy Din's Fire", "Green Rupee"), ("Song from Saria", "Song of Storms"))
+# A child's Deku Sticks come only from the Kokiri Shop's and the bazaars' stick shelves and from Deku Babas cut down
+# with a sword. Without them and Din's Fire, nothing he holds burns a web.
+NOTHING_THAT_BURNS_A_WEB = (
+    ("KF Kokiri Sword Chest", "Green Rupee"), ("KF Shop Item 4", "Green Rupee"), ("KF Shop Item 7", "Green Rupee"),
+    ("Market Bazaar Item 7", "Green Rupee"), ("Kak Bazaar Item 7", "Green Rupee"),
+    ("DMT Great Fairy Din's Fire", "Green Rupee"))
 NO_BOTTLE = (("LH Underwater Item", "Green Rupee"), ("Market 10 Big Poes", "Green Rupee"),
              ("Kak Anju as Child", "Green Rupee"), ("LLR Talons Chickens", "Green Rupee"))
 # Every place that gives a spell, the Lens, a magic arrow or a magic blessing, each of which brings the meter.
@@ -462,6 +468,35 @@ class LogicTest(unittest.TestCase):
             self.assertTrue(self.reachable(location, *NOTHING_THAT_BEATS_THE_DEKU_TREE_SCRUBS,
                                            ("KF Mido Top Left Chest", "Buy Deku Shield"), settings=FOREST_OPEN),
                             location)
+
+    def test_a_bomb_breaks_the_deku_tree_basement_web_before_the_scrub_room(self):
+        # Seen in the game: a bomb set against the web breaks it. The room behind holds no shuffled place, so its grass
+        # stands for it. The Boomerang cuts the grass and takes the child past the lobby's third floor.
+        boomerang = ("KF Mido Top Left Chest", "Boomerang")
+        grass = "Deku Tree Eye Switch Grass 1"
+        self.assertFalse(self.reachable(grass, *NOTHING_THAT_BURNS_A_WEB, *NO_BOMB_BAG, boomerang,
+                                        settings=FOREST_OPEN))
+        self.assertTrue(self.reachable(grass, *NOTHING_THAT_BURNS_A_WEB, *NO_BOMB_BAG, boomerang,
+                                       ("Link's Pocket", "Progressive Bomb Bag"), settings=FOREST_OPEN))
+
+    def test_a_bomb_breaks_the_web_over_the_bottom_of_the_well_coffin_room_heart(self):
+        # Seen in the game: a bomb set at the web over the heart's coffin breaks it. The child knows the Song of Storms,
+        # which drains the well, and never grows up to use the bow.
+        heart = "Bottom of the Well Coffin Room Front Left Heart"
+        child = (NEVER_ADULT, ("Link's Pocket", "Song of Storms"), *NOTHING_THAT_BURNS_A_WEB, *NO_BOMB_BAG)
+        self.assertFalse(self.reachable(heart, *child, settings=FOREST_OPEN))
+        self.assertTrue(self.reachable(heart, *child, ("KF Mido Top Left Chest", "Progressive Bomb Bag"),
+                                       settings=FOREST_OPEN))
+
+    def test_a_bomb_breaks_the_hyrule_field_cow_grotto_webs(self):
+        # Seen in the game: a bomb breaks each of the grotto's three webs, a child's and an adult's. This Link holds
+        # neither Din's Fire nor Fire Arrows, and the Megaton Hammer opens the grotto for him as an adult.
+        cow = "HF Cow Grotto Cow"
+        link = (("DMT Great Fairy Din's Fire", "Green Rupee"), ("LH Sun", "Green Rupee"), *NO_BOMB_BAG,
+                ("Link's Pocket", "Megaton Hammer"))
+        self.assertFalse(self.reachable(cow, *link, settings=FOREST_OPEN | DOOR_OPEN))
+        self.assertTrue(self.reachable(cow, *link, ("KF Mido Top Left Chest", "Progressive Bomb Bag"),
+                                       settings=FOREST_OPEN | DOOR_OPEN))
 
     def test_the_market_shooting_gallery_lends_a_slingshot(self):
         # Seen in the game: the gallery lends a slingshot to a child who has none. Its prize is a bigger bullet bag, no

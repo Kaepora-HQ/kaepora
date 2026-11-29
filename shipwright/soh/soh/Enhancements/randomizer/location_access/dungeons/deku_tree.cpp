@@ -114,7 +114,7 @@ void RegionTable_Init_DekuTree() {
     }, {
         //Exits
         ENTRANCE(RR_DEKU_TREE_LOBBY,               logic->HasItem(RG_CLIMB) || (logic->IsAdult && logic->CanUse(RG_LONGSHOT))),
-        ENTRANCE(RR_DEKU_TREE_BASEMENT_SCRUB_ROOM, AnyAgeTime([]{return logic->HasFireSourceWithTorch() || logic->CanUse(RG_FAIRY_BOW);})),
+        ENTRANCE(RR_DEKU_TREE_BASEMENT_SCRUB_ROOM, AnyAgeTime([]{return logic->CanBreakDekuTreeWallWeb();})),
         ENTRANCE(RR_DEKU_TREE_BASEMENT_UPPER,      logic->IsAdult || logic->BunnyHood() || ctx->GetTrickOption(RT_DEKU_B1_SKIP) || logic->CanGroundJump() || logic->Get(LOGIC_DEKU_TREE_PUSHED_BASEMENT_BLOCK)),
         ENTRANCE(RR_DEKU_TREE_OUTSIDE_BOSS_ROOM,   false),
     });
@@ -173,8 +173,8 @@ void RegionTable_Init_DekuTree() {
     }, {
         //Exits
         ENTRANCE(RR_DEKU_TREE_BASEMENT_TORCH_ROOM, true),
-        ENTRANCE(RR_DEKU_TREE_BASEMENT_BACK_ROOM,  AnyAgeTime([]{return logic->HasFireSourceWithTorch() || logic->CanUse(RG_FAIRY_BOW);}) && AnyAgeTime([]{return logic->BlastOrSmash();})),
-        ENTRANCE(RR_DEKU_TREE_BASEMENT_UPPER,      AnyAgeTime([]{return logic->HasFireSourceWithTorch() || logic->CanUse(RG_FAIRY_BOW);}) && logic->CanUse(RG_CRAWL)),
+        ENTRANCE(RR_DEKU_TREE_BASEMENT_BACK_ROOM,  AnyAgeTime([]{return logic->CanBreakDekuTreeWallWeb();}) && AnyAgeTime([]{return logic->BlastOrSmash();})),
+        ENTRANCE(RR_DEKU_TREE_BASEMENT_UPPER,      AnyAgeTime([]{return logic->CanBreakDekuTreeWallWeb();}) && logic->CanUse(RG_CRAWL)),
     });
 
     areaTable[RR_DEKU_TREE_BASEMENT_BACK_ROOM] = Region("Deku Tree Basement Back Room", SCENE_DEKU_TREE, {}, {

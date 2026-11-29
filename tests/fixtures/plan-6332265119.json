@@ -2199,15 +2199,15 @@
     },
     {
       "label": "GOSSIP_HYRULE_FIELD_04",
-      "text": "They say that those who {color:0}show the light above the Colossus{color:65535} find {color:0}a\nRed Rupee{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_FIELD_02",
       "text": "They say that {color:0}a Hylian Shield{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
     },
     {
-      "label": "GOSSIP_HYRULE_FIELD_03",
+      "label": "GOSSIP_HYRULE_FIELD_02",
       "text": "They say that {color:0}Stalfos deep in the Forest Temple{color:65535} guard {color:0}a Blue\nRupee{color:65535}."
+    },
+    {
+      "label": "GOSSIP_HYRULE_FIELD_03",
+      "text": "They say that all the Zora drowned in Wind Waker."
     },
     {
       "label": "GOSSIP_LAKE_HYLIA_01",
@@ -2223,7 +2223,7 @@
     },
     {
       "label": "GOSSIP_HYRULE_MARKET_01",
-      "text": "They say that {color:0}the Great Deku Tree{color:65535} hoards {color:0}Three Deku Sticks{color:65535}."
+      "text": "They say Ganondorf's bolts can be reflected with glass or steel."
     },
     {
       "label": "GOSSIP_HYRULE_MARKET_02",
@@ -2235,11 +2235,11 @@
     },
     {
       "label": "GOSSIP_HYRULE_MARKET_04",
-      "text": "They say Ganondorf's bolts can be reflected with glass or steel."
+      "text": "They say that {color:0}the Great Deku Tree{color:65535} hoards {color:0}Three Deku Sticks{color:65535}."
     },
     {
       "label": "GOSSIP_HYRULE_CASTLE_01",
-      "text": "They say that all the Zora drowned in Wind Waker."
+      "text": "They say that an {color:0}invisible chest guarded by the dead{color:65535} holds {color:0}a\nBusiness Scrub Seed{color:65535}."
     },
     {
       "label": "GOSSIP_HYRULE_CASTLE_02",
@@ -2263,7 +2263,7 @@
     },
     {
       "label": "GOSSIP_DEATH_MOUNTAIN_TRAIL_02",
-      "text": "They say that {color:0}the Iron Boots{color:65535} can be found at {color:0}the Mirage Desert{color:65535}."
+      "text": "They say that {color:0}the Forest Temple{color:65535} hoards {color:0}a Business Scrub Seed{color:65535}."
     },
     {
       "label": "GOSSIP_HYRULE_CASTLE_03",
@@ -2279,11 +2279,11 @@
     },
     {
       "label": "GOSSIP_DEATH_MOUNTAIN_CRATER_01",
-      "text": "They say that an {color:0}invisible chest guarded by the dead{color:65535} holds {color:0}a\nBusiness Scrub Seed{color:65535}."
+      "text": "They say that {color:0}the Spirit Temple{color:65535} hoards {color:0}the Fairy Bow{color:65535}."
     },
     {
       "label": "GOSSIP_DEATH_MOUNTAIN_CRATER_02",
-      "text": "They say that {color:0}the Spirit Temple{color:65535} hoards {color:0}the Fairy Bow{color:65535}."
+      "text": "They say that {color:0}the Iron Boots{color:65535} can be found at {color:0}the Mirage Desert{color:65535}."
     },
     {
       "label": "GOSSIP_DODONGO_CAVERN_01",
@@ -2295,11 +2295,11 @@
     },
     {
       "label": "GOSSIP_ZORA_RIVER_02",
-      "text": "They say that {color:0}10 Arrows{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
+      "text": "Save your future, end the Happy Mask Salesman."
     },
     {
       "label": "GOSSIP_ZORA_RIVER_03",
-      "text": "Save your future, end the Happy Mask Salesman."
+      "text": "They say that {color:0}10 Arrows{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
     },
     {
       "label": "GOSSIP_LOST_WOOD_01",
@@ -2307,7 +2307,7 @@
     },
     {
       "label": "GOSSIP_ZORA_DOMAIN_01",
-      "text": "They say that {color:0}the Forest Temple{color:65535} hoards {color:0}a Business Scrub Seed{color:65535}."
+      "text": "They say that those who {color:0}show the light above the Colossus{color:65535} find {color:0}a\nRed Rupee{color:65535}."
     },
     {
       "label": "GOSSIP_ZORA_FOUNTAIN_01",

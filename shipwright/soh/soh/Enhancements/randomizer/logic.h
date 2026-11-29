@@ -108,6 +108,9 @@ class Logic {
     // The Deku Tree's scrubs, and the three of the same kind in the Kokiri Forest storms grotto. A stick, a nut or a
     // sword alone does not beat them.
     bool CanBeatDekuTreeScrubs();
+    // The Deku Tree's wall webs. A bomb breaks each as fire does. A bombchu broke the scrub room's web for a player,
+    // but bombchus an agent released ran up it and the crawlspace's web and burst above them.
+    bool CanBreakDekuTreeWallWeb();
     bool CanCutShrubs();
     bool CanStunDeku();
     bool CallGossipFairy();
