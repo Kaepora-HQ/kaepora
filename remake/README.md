@@ -803,6 +803,27 @@ the song.
 - `gift`: the flow and event that give the song with its window, as `flow:event`, by `ActorName`. The Sun's Song's
   gift is in a flow of its own.
 
+A seed that starts with a song and shuffles the songs leaves the song out of the pool, and a Red Rupee joins the pool in
+its stead, as SoH's pool puts junk in place of a started song. The songs take the other places, and a place they leave
+over joins the later fill steps with the gifts, as SoH fills the song location left over with any item. Its lesson
+teaches the first song the seed starts with, in the game's order, which Link knows: the lesson takes that song's
+melody type and line, and its gift hands over the placed item. What makes that work (read):
+
+- Each of the twelve gifts calls `GetPouchContent:GetPouchContentByActorName` with its `ActorName`, the call of the nine
+  reward scenes and of Zelda's scene in the Temple of Time, which has handed over items other than its own there (seen,
+  above). That call sets the window to the actor it is given, opens it, adds the actor to the pouch and saves when the
+  actor's row asks. It asks nothing of what the actor is.
+- The shared lesson adds the song of its melody type and asks nothing of what Link knows, or adds nothing for a type of
+  the other group. Adding a song Link knows is what every lesson of the game does before its gift adds it again.
+- After its gift, no lesson's flow asks which song it gave. The windmill's start and the Bolero's own write are the only
+  places that read the song they teach, and every seed that shuffles the songs changes both (below).
+
+Seen in the game by an agent, each lesson as a place left over: Sheik at the Temple of Time, in a seed that starts the
+Prelude of Light, showed the Prelude's notes, took them and handed over a Purple Rupee. The game's autosave after his
+scene holds the lesson's flag, Sheik's count and the 50 rupees, and no song record changed. Saria in the Sacred Forest
+Meadow, in a seed whose first started song is the Sun's Song, played that song, took its notes and handed over a Red
+Rupee, and her lesson's played flag went on.
+
 Every seed that shuffles the songs also changes two scenes. The windmill man starts his lesson while it has not played,
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the
 Bolero known.
@@ -848,8 +869,8 @@ Seen in the game:
   and from then on he could go either way. Walking into the Colossus from the Wasteland played its scene and left the
   quest at Step07. Seen once; what made the wall is not known.
 
-Read from the game's data and not yet seen: Saria's lesson, and Sheik's in the forest, the Ice Cavern, Kakariko and the
-Temple of Time.
+Read from the game's data and not yet seen teaching another place's song: Sheik's lessons in the forest, the Ice Cavern,
+Kakariko and the Temple of Time. Saria's taught the Sun's Song as a place left over (above).
 
 `rewards.tsv` has a row for each place in the game's event flows that hands over a Spiritual Stone or a medallion: the
 scenes after the eight bosses, and Rauru's in the Chamber of Sages, SoH's "Gift from Rauru". Its columns are those of

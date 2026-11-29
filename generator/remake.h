@@ -61,8 +61,9 @@ struct RemakeShopSlot {
 // names, and from each follow event, for the notes Link plays. The gift event names the song.
 struct RemakeSongPlace {
     RandomizerCheck location;
-    std::string song; // the remake name of the song the place teaches in the game
-    RandomizerGet sohSong;
+    // The song the place teaches in the game, by its remake name, and the SoH item it stands for.
+    std::string item;
+    RandomizerGet sohItem;
     int melody;
     std::string lesson; // romfs path of the lesson's event flow
     std::vector<std::string> examples;

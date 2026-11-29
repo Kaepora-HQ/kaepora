@@ -1053,7 +1053,7 @@ static std::vector<const RemakeChest*> PlaceUnshuffledItems(const std::vector<Re
         pooled.emplace(skulltula.location, RG_GOLD_SKULLTULA_TOKEN);
     }
     for (const RemakeSongPlace& place : songs) {
-        pooled.emplace(place.location, place.sohSong);
+        pooled.emplace(place.location, place.sohItem);
     }
     // SoH leaves its scrubs out of the seed's locations while its own scrub shuffle is off. Kaepora keeps it off, as on
     // it would also take a reflected nut's kill from the rule of the Lost Woods bean patch's skulltula
@@ -1324,18 +1324,19 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
 
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChests), shuffledLocations, true);
 
+        // The gifts give through an event flow's call, and so does a song place the songs leave over, as SoH fills the
+        // song location left over with any item.
+        std::vector<RandomizerCheck> calls;
+        std::ranges::transform(gifts, std::back_inserter(calls), &RemakeGift::location);
+        std::ranges::transform(songs, std::back_inserter(calls), &RemakeSongPlace::location);
         std::vector<RandomizerCheck> chestsAndCalls = shuffledLocations;
-        for (const RemakeGift& gift : gifts) {
-            chestsAndCalls.push_back(gift.location);
-        }
+        chestsAndCalls.insert(chestsAndCalls.end(), calls.begin(), calls.end());
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChestsAndCalls), chestsAndCalls);
 
         for (const RemakeChest& looseItem : looseItems) {
             shuffledLocations.push_back(looseItem.location);
         }
-        for (const RemakeGift& gift : gifts) {
-            shuffledLocations.push_back(gift.location);
-        }
+        shuffledLocations.insert(shuffledLocations.end(), calls.begin(), calls.end());
         if (!shops.shuffled.empty()) {
             AssumedFill(FilterAndEraseFromPool(itemPool, KeptFromShops), shuffledLocations);
             for (const RemakeShopSlot& slot : shops.shuffled) {

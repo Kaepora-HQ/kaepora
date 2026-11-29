@@ -535,16 +535,20 @@ def in_a_dungeon(location):
     return soh_area(location) in DUNGEON_PLACES
 
 
-def song_lessons(spoiler):
+def song_lessons(spoiler, placed=None):
     """The event texts and numbers a plan carries for its song places: each place's lesson takes the melody and the
-    line of the song it teaches, and its gift the song."""
+    line of the song it teaches, and its gift the song. A place left without a song teaches the first song the seed
+    starts with, and its gift hands over the item placed there, by its remake name in placed."""
+    started = [START_SONGS[name] for name in spoiler["settings"]["Start with"] if name in START_SONGS]
     texts, numbers = [], []
     for place in SONG_PLACES:
-        song = SONGS[spoiler["locations"][place["location"]]]
+        item = spoiler["locations"][place["location"]]
+        song = SONGS[item] if item in SONGS else next(row for row in SONG_PLACES if row["song"] == started[0])
         for event in place["examples"].split(","):
             texts.append({"flow": place["lesson"], "event": event, "param": "MessageId", "text": song["line"]})
         flow, event = place["gift"].split(":")
-        texts.append({"flow": flow, "event": event, "param": "ActorName", "text": song["song"]})
+        gift = song["song"] if item in SONGS else placed[place["location"]]
+        texts.append({"flow": flow, "event": event, "param": "ActorName", "text": gift})
         for event in place["examples"].split(",") + place["follows"].split(","):
             numbers.append({"flow": place["lesson"], "event": event, "param": "MelodyType",
                             "value": int(song["melody"])})
@@ -2337,6 +2341,40 @@ class SeedgenTest(unittest.TestCase):
                 self.assertEqual(spoiler["settings"]["Start with"], [song])
         spoiler, _ = self.generate("27", {"Kokiri Forest": "Closed", "Start with": ["Minuet of the Forest"]})
         self.assertEqual(spoiler["settings"]["Start with"], ["Minuet of the Forest"])
+
+    def test_with_the_songs_shuffled_a_started_songs_place_holds_an_item_of_the_pool(self):
+        # As in SoH, a started song leaves the pool, and a Red Rupee joins it in its stead. The songs take eleven of the
+        # twelve places, or fewer, and a place left over holds any item a gift may hold, never a song. Its lesson
+        # teaches the first song the seed starts with, which Link knows, and its gift hands over the item. Each seed's
+        # route takes a place left over: the royal tomb's in seed 67, the Ice Cavern Sheik's in seed 51 and Impa's in
+        # seed 43, whose started songs need the forest's way out open.
+        for seed, started, forest, taken in (
+                ("67", ["Sun's Song"], {}, "Song from Royal Family's Tomb"),
+                ("51", ["Song of Storms", "Epona's Song"], {}, "Sheik in Ice Cavern"),
+                ("43", list(START_SONGS), CLOSED_DEKU, "Song from Impa")):
+            settings = SONGS_SHUFFLED | forest | {"Start with": started}
+            spoiler, plan = self.assert_hints_are_true(seed, settings)
+            placed = placed_remake_items(spoiler, plan)
+            unstarted = placed_remake_items(*self.generate(seed, SONGS_SHUFFLED | forest))
+            self.assertEqual(collections.Counter(placed.values()),
+                             collections.Counter(unstarted.values())
+                             - collections.Counter(START_SONGS[song] for song in started)
+                             + collections.Counter({"TBox_Rupee_Red": len(started)}), seed)
+            taught = {row["location"]: spoiler["locations"][row["location"]] for row in SONG_PLACES}
+            left = [location for location, item in taught.items() if item not in SONGS]
+            self.assertEqual(len(left), len(started), seed)
+            self.assertEqual(sorted(SONGS[item]["song"] for item in taught.values() if item in SONGS),
+                             sorted(set(START_SONGS.values()) - {START_SONGS[song] for song in started}), seed)
+            for location in left:
+                self.assertIn((placed[location], spoiler_item(taught[location])), ITEM_PAIRS, (seed, location))
+            texts, numbers = song_lessons(spoiler, placed)
+            sites = {(text["flow"], text["event"], text["param"]) for text in texts}
+            self.assertEqual([text for text in plan["event_texts"]
+                              if (text["flow"], text["event"], text["param"]) in sites], texts, seed)
+            self.assertEqual(plan["event_numbers"], numbers, seed)
+            self.assertEqual(sorted(set(left) & playthrough_steps(spoiler).keys()), [taken], seed)
+            self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
 
     def test_characters_give_no_hints_at_vanilla(self):
         # Seed 701 puts the Kokiri Sword in Kokiri Forest, and with Mido silent a stone names it there.

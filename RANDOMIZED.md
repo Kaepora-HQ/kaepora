@@ -147,7 +147,7 @@ Nine more come in steps, and each has a row where you choose how far up it start
 
 A place that is not shuffled and always gives one of these, such as Saria on the bridge, still gives it, though you hold it already. An item for adult Link shows grey in the menu until you are an adult.
 
-**Songs** opens a list of the twelve songs. Tick one and every new game of that seed begins knowing it. You still need an ocarina to play it. The five warp songs that land outside Kokiri Forest (the Bolero of Fire, the Serenade of Water, the Requiem of Spirit, the Nocturne of Shadow and the Prelude of Light) can start only with **Kokiri Forest** at **Open** or **Closed Deku**. In a **Closed** forest young Link could warp out before the Great Deku Tree lets him leave, and he cannot walk back in over the bridge.
+**Songs** opens a list of the twelve songs. Tick one and every new game of that seed begins knowing it. You still need an ocarina to play it. With **Songs** at **Shuffled among themselves**, one lesson is left without a song for each song you start with: it teaches a song you already know and hands you one of the seed's items instead. The five warp songs that land outside Kokiri Forest (the Bolero of Fire, the Serenade of Water, the Requiem of Spirit, the Nocturne of Shadow and the Prelude of Light) can start only with **Kokiri Forest** at **Open** or **Closed Deku**. In a **Closed** forest young Link could warp out before the Great Deku Tree lets him leave, and he cannot walk back in over the bridge.
 
 ## The Lens of Truth
 

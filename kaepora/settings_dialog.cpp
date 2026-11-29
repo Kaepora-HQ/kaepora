@@ -715,7 +715,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                 "Items every new game of this seed starts with. Each leaves the shuffle, and a small prize takes its "
                 "place." } });
     AddRow(startForm, "Songs", startSongs,
-           { { .text = "Songs every new game of this seed starts knowing. You still need an ocarina to play them." } });
+           { { .text = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. With "
+                       "the songs shuffled among themselves, a lesson left without a song hands you one of the seed's "
+                       "items instead." } });
     auto* startGroup = new QGroupBox("Start");
     startGroup->setLayout(startForm);
 

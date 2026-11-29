@@ -273,6 +273,8 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
         anju->item = "Item_ClaimCheck";
         anju->sohItem = RG_CLAIM_CHECK;
     }
+    std::vector<RemakeSongPlace> songs =
+        settings.songs == Songs::ShuffledAmongThemselves ? songTable : std::vector<RemakeSongPlace>{};
     // SoH's pool puts junk in place of a started item.
     for (const std::string_view copy : StartedCopies(settings)) {
         const auto names = [&](const auto& place) { return place.item == copy; };
@@ -282,6 +284,8 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
             GiveFiller(*chest);
         } else if (const auto gift = std::ranges::find_if(gifts, names); gift != gifts.end()) {
             GiveFiller(*gift);
+        } else if (const auto song = std::ranges::find_if(songs, names); song != songs.end()) {
+            GiveFiller(*song);
         }
     }
     std::vector<RemakeSkulltula> skulltulas;
@@ -302,8 +306,6 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     // the seed and on what generation does, not on how the options are listed.
     Random_Init(SohUtils::Hash(seed));
     const RemakeShops shops = settings.shops ? SplitShops(shopTable, keptGoods, settings.shops->count) : RemakeShops{};
-    const std::vector<RemakeSongPlace> songs =
-        settings.songs == Songs::ShuffledAmongThemselves ? songTable : std::vector<RemakeSongPlace>{};
     auto ctx = Rando::Context::GetInstance();
     ctx->ClearItemLocations();
     if (Playthrough::Playthrough_Init(GivenAgain(settings, table, giftTable), enabledTricks, chests, pooledLooseItems,

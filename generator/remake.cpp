@@ -452,7 +452,7 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
         addShuffled(skulltula.location, std::string(TokenName));
     }
     for (const RemakeSongPlace& place : songs) {
-        addShuffled(place.location, place.song);
+        addShuffled(place.location, place.item);
     }
     for (const auto& [location, sentence] : tables.chestSentences) {
         if (!shuffled.contains(location)) {
@@ -481,7 +481,7 @@ std::map<RandomizerCheck, std::string> PlacedRemakeItems(const std::vector<Remak
     names[RG_GOLD_SKULLTULA_TOKEN].insert(names[RG_GOLD_SKULLTULA_TOKEN].end(), skulltulas.size(),
                                           std::string(TokenName));
     for (const RemakeSongPlace& place : songs) {
-        names[place.sohSong].push_back(place.song);
+        names[place.sohItem].push_back(place.item);
     }
     std::map<RandomizerCheck, std::string> placed;
     const auto place = [&](RandomizerCheck location) {
@@ -775,8 +775,8 @@ std::vector<RemakeSongPlace> LoadRemakeSongs() {
         const auto [end, error] = std::from_chars(row[2].data(), row[2].data() + row[2].size(), melody);
         const size_t colon = row[7].find(':');
         RemakeSongPlace place{ .location = location,
-                               .song = row[1],
-                               .sohSong = song->second.front(),
+                               .item = row[1],
+                               .sohItem = song->second.front(),
                                .melody = melody,
                                .lesson = row[3],
                                .examples = SohUtils::StringSplit(row[4], ","),
@@ -800,6 +800,14 @@ std::vector<RemakeSongPlace> LoadRemakeSongs() {
         }
     }
     return places;
+}
+
+// The place that teaches the song in the game, with the song's melody type and line, or none for an item that is no
+// song.
+static const RemakeSongPlace* LessonOf(std::string_view item) {
+    static const std::vector<RemakeSongPlace> lessons = LoadRemakeSongs();
+    const auto lesson = std::ranges::find(lessons, item, &RemakeSongPlace::item);
+    return lesson == lessons.end() ? nullptr : &*lesson;
 }
 
 // Saved values a new game starts with set, each with its reason beside it. The first two open locked doors that SoH
@@ -1437,18 +1445,26 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                 rauruCompletesTheDoor.text);
     }
     plan["event_numbers"] = nlohmann::ordered_json::array();
+    // A place the songs leave over teaches the first song the seed starts with, which Link knows, and hands over its
+    // item.
+    const auto knownSong =
+        std::ranges::find_if(StartSongs, [&](const StartStep& song) { return settings.startWith.contains(song); });
     for (const RemakeSongPlace& place : songs) {
-        const RemakeSongPlace& taught = *std::ranges::find(songs, items.at(place.location), &RemakeSongPlace::song);
-        for (const std::string& event : place.examples) {
-            addText(place.lesson, event, "MessageId", taught.line);
+        const std::string& item = items.at(place.location);
+        const RemakeSongPlace* taught = LessonOf(item);
+        if (taught == nullptr) {
+            taught = LessonOf(knownSong->actor);
         }
-        addText(place.giftFlow, place.giftEvent, "ActorName", taught.song);
+        for (const std::string& event : place.examples) {
+            addText(place.lesson, event, "MessageId", taught->line);
+        }
+        addText(place.giftFlow, place.giftEvent, "ActorName", item);
         for (const std::vector<std::string>* events : { &place.examples, &place.follows }) {
             for (const std::string& event : *events) {
                 plan["event_numbers"].push_back({ { "flow", place.lesson },
                                                   { "event", event },
                                                   { "param", "MelodyType" },
-                                                  { "value", taught.melody } });
+                                                  { "value", taught->melody } });
             }
         }
     }
