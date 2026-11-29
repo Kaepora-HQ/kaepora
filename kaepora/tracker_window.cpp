@@ -46,7 +46,7 @@ struct Block {
 };
 constexpr Block Blocks[] = { { "items", "Items" },
                              { "equipment", "Equipment" },
-                             { "quest", "Quest items" },
+                             { "quest", "Quest status" },
                              { "songs", "Songs" },
                              { "dungeons", "Dungeon keys" } };
 

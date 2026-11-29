@@ -10,7 +10,9 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <string>
+#include <utility>
 
 static std::vector<quint32> Read(const Tracker& tracker, std::string_view menu, std::map<std::string, quint32> held) {
     held.try_emplace(Scene.name, Murmur3("KokiriForest_Child"));
@@ -41,6 +43,41 @@ static QStringList Shown(const Tracker& tracker, const QStringList& names) {
 
 static bool ShowsNothing(const Tracker& tracker) {
     return std::ranges::none_of(tracker.cells(), [](const CellView& cell) { return cell.lit || cell.count; });
+}
+
+// Each boss's cell, the saved value that tells it beaten, and that value once it is: the quest its warp out completes,
+// at Complete, and for Ganon, who has no warp, his kill count.
+struct Boss {
+    QString name;
+    std::string value;
+    quint32 beaten;
+};
+static const Boss Bosses[] = {
+    { "Gohma", "Step_Get_StoneOfForest", Murmur3("Complete") },
+    { "King Dodongo", "Step_Get_StoneOfFire", Murmur3("Complete") },
+    { "Barinade", "Step_Get_StoneOfWater", Murmur3("Complete") },
+    { "Phantom Ganon", "Step_SageOfForest", Murmur3("Complete") },
+    { "Volvagia", "Step_SageOfFire", Murmur3("Complete") },
+    { "Morpha", "Step_SageOfWater", Murmur3("Complete") },
+    { "Twinrova", "Step_SageOfSpirit", Murmur3("Complete") },
+    { "Bongo Bongo", "Step_SageOfShadow", Murmur3("Complete") },
+    { "Ganon", "DefeatedEnemyNum.Enemy_DungeonBoss_Ganon", 1 },
+};
+
+static QStringList BossesShown(const Tracker& tracker) {
+    QStringList names;
+    for (const Boss& boss : Bosses) {
+        names.append(boss.name);
+    }
+    return Shown(tracker, names);
+}
+
+static QStringList BossesLit(const std::set<QString>& lit) {
+    QStringList shown;
+    for (const auto& [name, value, beaten] : Bosses) {
+        shown.append(QString("%1: MapIconBoss_01 %2").arg(name, lit.contains(name) ? "lit" : "unlit"));
+    }
+    return shown;
 }
 
 class TrackerTest : public QObject {
@@ -127,6 +164,45 @@ private slots:
                  QStringList({ "Forest Temple Small Keys: Item_Dungeon_SmallKey lit 1/5",
                                "Fire Temple Small Keys: Item_Dungeon_SmallKey lit 8/8",
                                "Water Temple Small Keys: Item_Dungeon_SmallKey unlit 0/4" }));
+    }
+
+    void aBossLightsAloneOnceBeaten() {
+        for (const auto& [name, value, beaten] : Bosses) {
+            Tracker tracker;
+            tracker.take(Read(tracker, "None", { { value, beaten } }));
+            QCOMPARE(BossesShown(tracker), BossesLit({ name }));
+        }
+    }
+
+    void aBossFallenBeforeItsWarpOutShowsDark() {
+        Tracker tracker;
+        tracker.take(Read(tracker, "None", { { "Step_Get_StoneOfForest", Murmur3("GoToWarpPoint") } }));
+        QCOMPARE(BossesShown(tracker), BossesLit({}));
+    }
+
+    void aNewGameShowsEveryBossDark() {
+        std::map<std::string, quint32> newGame{ { "PlayerStatus.MaxLife", 12 } };
+        for (const auto& [name, value, beaten] : Bosses) {
+            newGame.emplace(value, value.starts_with("Step_") ? Murmur3("NotReady") : 0);
+        }
+        Tracker tracker;
+        QVERIFY(tracker.take(Read(tracker, "None", newGame)));
+        QCOMPARE(BossesShown(tracker), BossesLit({}));
+    }
+
+    void theQuestGroupHoldsItsCellsInPlace() {
+        QStringList places;
+        for (const CellView& cell : Tracker().cells()) {
+            if (cell.block == "quest") {
+                places.append(
+                    QString("%1 %2: %3").arg(cell.row).arg(cell.column).arg(QString::fromStdString(cell.name)));
+            }
+        }
+        places.sort();
+        QCOMPARE(places,
+                 QStringList({ "0 0: Gold Skulltula Tokens", "0 1: Hearts", "0 2: Pieces of Heart", "0 3: Gohma",
+                               "0 4: King Dodongo", "0 5: Barinade", "1 0: Phantom Ganon", "1 1: Volvagia",
+                               "1 2: Morpha", "1 3: Twinrova", "1 4: Bongo Bongo", "1 5: Ganon" }));
     }
 
     void aCellWithNothingHeldShowsItsFirstPictureUnlit() {

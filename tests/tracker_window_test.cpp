@@ -24,6 +24,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <vector>
 
 static const QColor Red(200, 40, 40);
@@ -85,7 +86,7 @@ static QHash<QString, QImage> Pictures(const Tracker& tracker) {
 static QPoint CentreOf(const std::string& name) {
     const std::vector<CellView> cells = Tracker().cells();
     const auto cell = std::ranges::find(cells, name, &CellView::name);
-    return TrackerBoxes(FirstLook, cells)[cell - cells.begin()].center();
+    return TrackerBoxes(FirstLook, cells).at(cell - cells.begin()).center();
 }
 
 static QColor ColourAt(const QImage& shot, const std::string& name) {
@@ -233,6 +234,45 @@ private slots:
         QVERIFY(coloured(5) > 0);
     }
 
+    void aLabelStandsAboveItsOwnRow() {
+        const TrackerLook black{ .cell = 48, .background = Qt::black, .hidden = {} };
+        std::vector cells = { Cell("quest", "red", true), Cell("quest", "red", true) };
+        cells[1].row = 1;
+        cells[1].label = "Fire";
+        const std::vector<QRect> boxes = TrackerBoxes(black, cells);
+        const QImage image = Painted(black, cells, { { "red", Flat(Red) } });
+        int drawn = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor colour = image.pixelColor(x, y);
+                if (colour != QColor(Qt::black) && colour != Red) {
+                    ++drawn;
+                    QVERIFY2(y > boxes[0].bottom() && y < boxes[1].top(), qPrintable(QString("%1, %2").arg(x).arg(y)));
+                }
+            }
+        }
+        QVERIFY(drawn > 0);
+    }
+
+    void eachLabelStandsAboveItsOwnCell() {
+        const TrackerLook black{ .cell = 48, .background = Qt::black, .hidden = {} };
+        const std::vector<CellView> cells = Tracker().cells();
+        const std::vector<QRect> boxes = TrackerBoxes(black, cells);
+        const QImage image = Painted(black, cells, {});
+        const std::set<std::string> labelled = { "Gohma",  "King Dodongo", "Barinade",    "Phantom Ganon", "Volvagia",
+                                                 "Morpha", "Twinrova",     "Bongo Bongo", "Ganon" };
+        for (const std::string name :
+             { "Gold Skulltula Tokens", "Hearts", "Pieces of Heart", "Gohma", "King Dodongo", "Barinade",
+               "Phantom Ganon", "Volvagia", "Morpha", "Twinrova", "Bongo Bongo", "Ganon" }) {
+            const auto cell = std::ranges::find(cells, name, &CellView::name);
+            QVERIFY2(cell != cells.end(), name.c_str());
+            const QRect box = boxes[size_t(cell - cells.begin())];
+            const QRect above(box.left(), box.top() - black.cell * 3 / 10, box.width(), black.cell * 3 / 10);
+            const int drawn = Count(image.copy(above), [](const QColor& colour) { return colour != Qt::black; });
+            QVERIFY2((drawn > 0) == labelled.contains(name), name.c_str());
+        }
+    }
+
     void aHiddenBlockTakesNoRoom() {
         const std::vector items = { Cell("items", "red", true) };
         const std::vector both = { Cell("items", "red", true), Cell("songs", "blue", true) };
@@ -284,6 +324,44 @@ private slots:
         QCOMPARE(statuses.back(), "The tracker follows the game.");
         lichii.set("PouchData.Item_Longshot.StockNum", 1);
         QTRY_COMPARE(ColourAt(window.grab().toImage(), "Hookshot"), ColourOf("Item_Longshot"));
+    }
+
+    void theBossesBeatenLightInTheWindowAndOnThePage() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
+                                                 { "Step_Get_StoneOfFire", Murmur3("Complete") },
+                                                 { "Step_SageOfWater", Murmur3("Complete") } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.show();
+        const QColor mark = ColourOf("MapIconBoss_01");
+        QTRY_COMPARE(ColourAt(window.grab().toImage(), "King Dodongo"), mark);
+        const QImage grid = window.grab().toImage();
+        const QImage page = Served(port);
+        for (const std::string boss : { "Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha",
+                                        "Twinrova", "Bongo Bongo" }) {
+            const bool beaten = boss == "King Dodongo" || boss == "Morpha";
+            QVERIFY2((ColourAt(grid, boss) == mark) == beaten, boss.c_str());
+            QVERIFY2((page.pixelColor(CentreOf(boss)) == mark) == beaten, boss.c_str());
+        }
+    }
+
+    void ganonAloneLightsInTheWindowAndOnThePage() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(
+            tracker, { { MenuState.name, Murmur3("None") }, { "DefeatedEnemyNum.Enemy_DungeonBoss_Ganon", 1 } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.show();
+        const QColor mark = ColourOf("MapIconBoss_01");
+        QTRY_COMPARE(ColourAt(window.grab().toImage(), "Ganon"), mark);
+        const QImage grid = window.grab().toImage();
+        const QImage page = Served(port);
+        for (const std::string boss : { "Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha",
+                                        "Twinrova", "Bongo Bongo", "Ganon" }) {
+            QVERIFY2((ColourAt(grid, boss) == mark) == (boss == "Ganon"), boss.c_str());
+            QVERIFY2((page.pixelColor(CentreOf(boss)) == mark) == (boss == "Ganon"), boss.c_str());
+        }
     }
 
     void aWindowSaysWhatItDoesUntilItCloses() {

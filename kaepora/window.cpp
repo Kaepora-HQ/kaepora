@@ -10,6 +10,7 @@
 #include "tracker_page.h"
 #include "tracker_window.h"
 
+#include <QBitmap>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirListing>
@@ -23,6 +24,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QRegion>
 #include <QRegularExpressionValidator>
 #include <QSettings>
 #include <QStandardPaths>
@@ -127,6 +129,8 @@ static QString SeedOf(const QTreeWidgetItem* item) {
     return QFileInfo(FolderOf(item)).fileName();
 }
 
+constexpr char BossMark[] = "MapIconBoss_01";
+
 static QHash<QString, QImage> TrackerPictures(const std::filesystem::path& nup) {
     GameFile game(nup);
     QHash<QString, QImage> images;
@@ -136,6 +140,9 @@ static QHash<QString, QImage> TrackerPictures(const std::filesystem::path& nup) 
                              int(picture.height), QImage::Format_RGBA8888)
                           .convertToFormat(QImage::Format_ARGB32_Premultiplied));
     }
+    // The map's boss mark stands in the middle of a picture made for the map, so the tracker cuts it to its drawn part.
+    QImage& mark = images[BossMark];
+    mark = mark.copy(QRegion(QBitmap::fromImage(mark.createAlphaMask())).boundingRect());
     return images;
 }
 

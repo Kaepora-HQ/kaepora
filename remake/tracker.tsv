@@ -130,20 +130,20 @@ equipment	2	5	Adult trade item	Item_PocketEgg	PouchData.Item_PocketEgg.StockNum	
 				Item_EyeballFrog	PouchData.Item_EyeballFrog.StockNum	Int	1						
 				Item_EyeDrop	PouchData.Item_EyeDrop.StockNum	Int	1						
 				Item_ClaimCheck	PouchData.Item_ClaimCheck.StockNum	Int	1						
-quest	0	0	Forest Medallion	DataFileImportantIcon_04	PouchData.Item_Medal_Forest.StockNum	Int	1						
-quest	0	1	Fire Medallion	DataFileImportantIcon_05	PouchData.Item_Medal_Fire.StockNum	Int	1						
-quest	0	2	Water Medallion	DataFileImportantIcon_06	PouchData.Item_Medal_Water.StockNum	Int	1						
-quest	0	3	Spirit Medallion	DataFileImportantIcon_07	PouchData.Item_Medal_Spirit.StockNum	Int	1						
-quest	0	4	Shadow Medallion	DataFileImportantIcon_08	PouchData.Item_Medal_Shadow.StockNum	Int	1						
-quest	0	5	Light Medallion	DataFileImportantIcon_03	PouchData.Item_Medal_Light.StockNum	Int	1						
-quest	1	0	Kokiri Emerald	DataFileImportantIcon_00	PouchData.Item_Stone_Forest.StockNum	Int	1						
-quest	1	1	Goron Ruby	DataFileImportantIcon_01	PouchData.Item_Stone_Fire.StockNum	Int	1						
-quest	1	2	Zora Sapphire	DataFileImportantIcon_02	PouchData.Item_Stone_Water.StockNum	Int	1						
-quest	1	3	Gold Skulltula Tokens	Item_Token_Gold	PouchData.Item_Token_Gold.StockNum	Int	1	PouchData.Item_Token_Gold.StockNum	Int				
-quest	1	4	Hearts	HeartW_00_ASTC4x4	PlayerStatus.MaxLife	Int	1	PlayerStatus.MaxLife	Int	4			
-quest	1	5	Pieces of Heart	CollectHeartPiece_00	PouchData.Obj_Heart_Piece.StockNum	Int	1	PouchData.Obj_Heart_Piece.StockNum	Int				
+quest	0	0	Gold Skulltula Tokens	Item_Token_Gold	PouchData.Item_Token_Gold.StockNum	Int	1	PouchData.Item_Token_Gold.StockNum	Int				
+quest	0	1	Hearts	HeartW_00_ASTC4x4	PlayerStatus.MaxLife	Int	1	PlayerStatus.MaxLife	Int	4			
+quest	0	2	Pieces of Heart	CollectHeartPiece_00	PouchData.Obj_Heart_Piece.StockNum	Int	1	PouchData.Obj_Heart_Piece.StockNum	Int				
 				CollectHeartPiece_01	PouchData.Obj_Heart_Piece.StockNum	Int	2						
 				CollectHeartPiece_02	PouchData.Obj_Heart_Piece.StockNum	Int	3						
+quest	0	3	Gohma	MapIconBoss_01	Step_Get_StoneOfForest	Enum	Complete						Deku
+quest	0	4	King Dodongo	MapIconBoss_01	Step_Get_StoneOfFire	Enum	Complete						Dodongo
+quest	0	5	Barinade	MapIconBoss_01	Step_Get_StoneOfWater	Enum	Complete						Jabu
+quest	1	0	Phantom Ganon	MapIconBoss_01	Step_SageOfForest	Enum	Complete						Forest
+quest	1	1	Volvagia	MapIconBoss_01	Step_SageOfFire	Enum	Complete						Fire
+quest	1	2	Morpha	MapIconBoss_01	Step_SageOfWater	Enum	Complete						Water
+quest	1	3	Twinrova	MapIconBoss_01	Step_SageOfSpirit	Enum	Complete						Spirit
+quest	1	4	Bongo Bongo	MapIconBoss_01	Step_SageOfShadow	Enum	Complete						Shadow
+quest	1	5	Ganon	MapIconBoss_01	DefeatedEnemyNum.Enemy_DungeonBoss_Ganon	Int	1						Ganon
 songs	0	0	Zelda's Lullaby	OcarinaMelodyIcon_00	IsGet.Item_Melody_ZeldaLullaby	Bool	true						
 songs	0	1	Epona's Song	OcarinaMelodyIcon_01	IsGet.Item_Melody_EponaSong	Bool	true						
 songs	0	2	Saria's Song	OcarinaMelodyIcon_02	IsGet.Item_Melody_SariaSong	Bool	true						

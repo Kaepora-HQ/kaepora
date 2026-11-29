@@ -411,6 +411,8 @@ if(Qt6Test_FOUND)
     foreach(TEST IN ITEMS aTierShowsItsHighestStageHeld aChainShowsTheLastItemHeld aBottleShowsItsContents
                           theFifthBottleShowsItsContents magicShowsTheMeterThenTheGiftOfDoubledMagic
                           aCountShowsItsNumber aSmallKeyLightsFromTheFirstFoundAndCountsTheFoundOfItsDungeonsTotal
+                          aBossLightsAloneOnceBeaten aBossFallenBeforeItsWarpOutShowsDark
+                          aNewGameShowsEveryBossDark theQuestGroupHoldsItsCellsInPlace
                           aCellWithNothingHeldShowsItsFirstPictureUnlit nothingShowsFromTheTitleUntilPlay
                           aNewGameShowsWhatLinkHolds nothingShowsWhileTheGameBootsBeforeTheTitle)
         add_test(NAME tracker_${TEST} COMMAND kaepora-tracker-test ${TEST})
@@ -422,10 +424,13 @@ if(Qt6Test_FOUND)
     target_link_libraries(kaepora-tracker-window-test PRIVATE kaepora-tracker-window kaepora-patch-files Qt6::Test)
     target_compile_options(kaepora-tracker-window-test PRIVATE ${WARNINGS})
     foreach(TEST IN ITEMS aLitCellShowsItsPicture anUnlitCellShowsItsPictureInAFaintGrey aTintedCellShowsItsTint
-                          aCountIsDrawnAtTheCellsLowerRight aCountOfAllIsDrawnInAColourOfItsOwn aHiddenBlockTakesNoRoom
+                          aCountIsDrawnAtTheCellsLowerRight aCountOfAllIsDrawnInAColourOfItsOwn
+                          aLabelStandsAboveItsOwnRow eachLabelStandsAboveItsOwnCell aHiddenBlockTakesNoRoom
                           aPictureFillsACellOfTheLooksSide theBackgroundFillsTheGrid
                           aSeeThroughBackgroundLeavesSeeThroughPixels aWindowLightsWhatTheGameHolds
-                          aWindowSaysWhatItDoesUntilItCloses iconSizeChangesTheCells showHidesABlock
+                          theBossesBeatenLightInTheWindowAndOnThePage ganonAloneLightsInTheWindowAndOnThePage
+                          aWindowSaysWhatItDoesUntilItCloses
+                          iconSizeChangesTheCells showHidesABlock
                           backgroundColourSetsTheColour aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName
                           thePageShowsTheGridOverTheBackgroundAtItsStrength
                           aListenerIsToldWhenACellLightsOrTheLookChangesWithTheWindowHidden

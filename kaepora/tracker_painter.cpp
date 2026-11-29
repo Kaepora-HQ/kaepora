@@ -31,7 +31,7 @@ struct Block {
     std::string name;
     int rows = 0;
     int columns = 0;
-    bool labelled = false;
+    std::set<int> labelledRows;
 };
 
 Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
@@ -52,7 +52,9 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
         }
         block->rows = std::max(block->rows, cell.row + 1);
         block->columns = std::max(block->columns, cell.column + 1);
-        block->labelled = block->labelled || !cell.label.empty();
+        if (!cell.label.empty()) {
+            block->labelledRows.insert(cell.row);
+        }
     }
 
     Layout layout{ .boxes = std::vector<QRect>(cells.size()) };
@@ -60,22 +62,27 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
     for (const Block& block : blocks) {
         const int side = std::min(look.cell, (width - (block.columns - 1) * gap) / block.columns);
         const int left = edge + (width - block.columns * side - (block.columns - 1) * gap) / 2;
-        if (block.labelled) {
-            top += labelHeight;
+        std::vector<int> rowTops;
+        for (int row = 0; row < block.rows; ++row) {
+            if (block.labelledRows.contains(row)) {
+                top += labelHeight;
+            }
+            rowTops.push_back(top);
+            top += side + gap;
         }
         for (size_t i = 0; i < cells.size(); ++i) {
             const CellView& cell = cells[i];
             if (cell.block != block.name) {
                 continue;
             }
-            const QRect box(left + cell.column * (side + gap), top + cell.row * (side + gap), side, side);
+            const QRect box(left + cell.column * (side + gap), rowTops[cell.row], side, side);
             layout.boxes[i] = box;
             if (!cell.label.empty()) {
-                layout.labels.emplace_back(QRect(box.x() - gap, top - labelHeight, side + 2 * gap, labelHeight),
+                layout.labels.emplace_back(QRect(box.x() - gap, box.y() - labelHeight, side + 2 * gap, labelHeight),
                                            QString::fromStdString(cell.label));
             }
         }
-        top += block.rows * side + (block.rows - 1) * gap + between;
+        top += between - gap;
     }
     layout.size = QSize(width + 2 * edge, top - (blocks.empty() ? 0 : between) + edge);
     return layout;

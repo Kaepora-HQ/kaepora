@@ -1841,6 +1841,26 @@ private slots:
         QTRY_COMPARE(trackerWindow(), nullptr);
     }
 
+    void aBossMarkFillsItsCell() {
+        button("Tracker")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
+        const std::vector<CellView> cells = Tracker().cells();
+        const auto gohma = std::ranges::find(cells, "Gohma", &CellView::name);
+        QVERIFY(gohma != cells.end());
+        const QRect box = TrackerBoxes({ .cell = 48, .background = {}, .hidden = {} }, cells)[gohma - cells.begin()];
+        const QImage shot = trackerWindow()->grab(box).toImage();
+        int drawn = 0;
+        for (int x = 0; x < shot.width(); ++x) {
+            for (int y = 0; y < shot.height(); ++y) {
+                if (shot.pixel(x, y) != shot.pixel(0, 0)) {
+                    ++drawn;
+                    break;
+                }
+            }
+        }
+        QVERIFY2(drawn >= shot.width() * 3 / 4, qPrintable(QString("%1 of %2 columns").arg(drawn).arg(shot.width())));
+    }
+
     // On macOS the emulator is an app, a folder, and Play starts the program its Info.plist names.
     void playStartsLichiiWithItsDebugServerOn() {
 #ifdef Q_OS_WIN
