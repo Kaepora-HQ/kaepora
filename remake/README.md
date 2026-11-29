@@ -1244,6 +1244,50 @@ a back door, no scene shows the doors locking and no bars show on them, but they
 the game by an agent: by either room's back door a child met both Lizalfos in view, and they fought. Unseen: a room a
 real kill cleared, entered again; the upper room from the front through to the kills; a child's kill.
 
+## Ganon's Castle's shadow trial
+
+The shadow trial is room 8 of `Banc/InsideGanonCastle`. Read from its placements and its walking map:
+
+- The timed torch, `Obj_CandleStick_TimeExtinguish_A_01` (`16327024096686467244`), stands over the pit about 20 units
+  from the entrance ledge, with no floor of its own in the walking map. Once lit, it burns 22 seconds
+  (`ExtinguishTime`). It is the room's only torch that is not lit from the start: three `Obj_CandleStick_A_01` burn from
+  the start, one on the entrance ledge and two on the pots platform.
+- Thirteen glass steps, `Obj_InsideGanonCastle_GlassTruth_A_05`, run from near the ledge past the torch to the pots
+  platform. Six stand from the start, and the walking map has floor at them. Each of the other seven has an
+  `AppearDelayFrame` of 20 to 80 and an `AlertFrame` of 210 to 300, and the torch's scene,
+  `InsideGanonCastle_Dungeon_FocusOnGimmick_08_01`, shows the torch and those steps. So they appear when the torch is
+  lit (inferred).
+- The Golden Gauntlets chest's platform is about 10 units past the pots platform and about 35 from the torch. The
+  Longshot reaches 20 (`HookshotParam.Range`). The chest appears in the scene
+  `InsideGanonCastle_Dungeon_AppaerTreasureBox_08`. In the autosave below, a floor switch's record,
+  `InsideGanonCastle_Dungeon_Room08_StepSwitch`, is set beside the opened chest.
+
+Seen in the game by an agent: a Link started on the glass step 2.6 units from the unlit torch fell into the pit.
+
+Seen in the game, from the entrance ledge, with the Lens of Truth and a magic meter unless said:
+
+- The timed torch lights to a Fire Arrow, or to a plain arrow shot through a lit torch. Din's Fire does not light it.
+- That light gets Link to the pots platform and no further. With just the Fairy Bow he leaves the pots platform the way
+  he came.
+- From the pots platform, the Hover Boots cross to the chest's platform. With the bow and the Hover Boots, Link pressed
+  the platform's switch and opened the chest (read from the autosave the game wrote:
+  `InsideGanonCastle_Dungeon_Room08_StepSwitch` and `InsideGanonCastle_Room08_Candle_ON` set, the chest open, no
+  Hookshot).
+- The Longshot fired at the torches does nothing.
+- The Longshot got Link to the chest's platform in no case: alone, with Din's Fire, with plain arrows, or with the Fire
+  Arrows. With the Longshot alone and no Lens, he stood on the first chest's platform and opened that chest (read from
+  the autosave the game wrote); that the Longshot took him there is inferred.
+
+So the ledge and the pots platform reach each other with the Fairy Bow, where SoH's lines ask the Fire Arrows. The torch
+has no region: it has no floor, and the Longshot got Link neither to it nor past it, so every way that went through it
+is gone, SoH's tricks with them. The pots platform's way to the chest's platform drops the Fire Arrows and keeps SoH's
+other terms: the Hover Boots, the Hookshot once the chest is out, and a trick. Measured with `kaepora-reach` over every
+set of the Longshot, Din's Fire, the Fire Arrows, the Hover Boots and the Fairy Bow: the pots platform is reached with a
+bow and only then, and the chest's platform with a bow and the Hover Boots and only then. Every other line of the room
+is SoH's. Not seen: the trial's end beyond the chest's platform and its switch, where the room holds an
+`Obj_LiftRock_C_05` and two step switches (`Obj_StepSwitch_A_01`) and the logic asks the Megaton Hammer; and the glass
+path found without the Lens of Truth.
+
 ## What a new game starts with
 
 A plan's start items name items as a chest or a gift names them. For each, the patcher writes what a find of it writes

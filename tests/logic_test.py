@@ -66,6 +66,13 @@ ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
 # With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
 NO_OCARINA = (("LW Gift From Saria", "Green Rupee"), ("HF Ocarina of Time Item", "Green Rupee"))
 NO_TRIALS = {"Ganon's trials": "None"}
+# The shadow trial's four items, each held back from its own place, and Kokiri Forest's chests to hand back the ones a
+# test gives, so that one does not hang on another: the lake's sun gives the Fire Arrows only after the Water Temple,
+# which asks the Longshot. The bridge is open with them, since the Shadow Temple's boss asks the Hover Boots.
+SHADOW_TRIAL_ITEMS_HELD_BACK = (("LH Sun", "Green Rupee"), ("Water Temple Longshot Chest", "Green Rupee"),
+                                ("DMT Great Fairy Din's Fire", "Green Rupee"),
+                                ("Shadow Temple Hover Boots Chest", "Green Rupee"))
+GOLDEN_GAUNTLETS_CHEST = "Ganon's Castle Shadow Trial Golden Gauntlets Chest"
 # With the Biggoron Quest shuffled, SoH leaves the trade chain's places out of the logic.
 GIFTS_VANILLA = {"Gifts": []}
 
@@ -662,6 +669,33 @@ class LogicTest(unittest.TestCase):
         no_light_arrows = ("Market ToT Light Arrow Cutscene", "Green Rupee")
         self.assertFalse(self.reachable(tower, no_light_arrows, settings=BRIDGE_OPEN))
         self.assertTrue(self.reachable(tower, no_light_arrows, settings=BRIDGE_OPEN | NO_TRIALS))
+
+    def test_a_plain_arrow_through_a_lit_torch_opens_the_shadow_trial_to_the_pots_platform(self):
+        # The Fairy Bow is the Forest Temple's. Past the pots platform the bow alone goes no further.
+        held_back = SHADOW_TRIAL_ITEMS_HELD_BACK
+        self.assertTrue(self.reachable("Ganon's Castle Shadow Trial Pot 1", *held_back, settings=BRIDGE_OPEN))
+        self.assertFalse(self.reachable(GOLDEN_GAUNTLETS_CHEST, *held_back, settings=BRIDGE_OPEN))
+
+    def test_the_bow_and_the_hover_boots_reach_the_gauntlets_chest(self):
+        hover_boots = ("KF Mido Top Left Chest", "Hover Boots")
+        self.assertTrue(self.reachable(GOLDEN_GAUNTLETS_CHEST, *SHADOW_TRIAL_ITEMS_HELD_BACK, hover_boots,
+                                       settings=BRIDGE_OPEN))
+
+    def test_the_longshot_and_the_hover_boots_reach_no_gauntlets_chest_without_a_bow(self):
+        # The Forest Temple's chest holds the only Fairy Bow.
+        no_bow = ("Forest Temple Bow Chest", "Green Rupee")
+        longshot = ("KF Mido Top Right Chest", "Progressive Hookshot")
+        hover_boots = ("KF Mido Top Left Chest", "Hover Boots")
+        self.assertFalse(self.reachable(GOLDEN_GAUNTLETS_CHEST, *SHADOW_TRIAL_ITEMS_HELD_BACK, no_bow, longshot,
+                                        hover_boots, settings=BRIDGE_OPEN))
+
+    def test_neither_the_longshot_nor_any_fire_reaches_the_gauntlets_chest_without_the_hover_boots(self):
+        # Dampe's race gives the first hookshot, so a chest's Progressive Hookshot makes the Longshot.
+        longshot = ("KF Mido Top Right Chest", "Progressive Hookshot")
+        dins_fire = ("KF Mido Bottom Left Chest", "Din's Fire")
+        fire_arrows = ("KF Mido Bottom Right Chest", "Fire Arrows")
+        self.assertFalse(self.reachable(GOLDEN_GAUNTLETS_CHEST, *SHADOW_TRIAL_ITEMS_HELD_BACK, longshot, dins_fire,
+                                        fire_arrows, settings=BRIDGE_OPEN))
 
     def test_no_door_takes_a_key_when_keys_are_not_needed(self):
         # The first room's key opens the first lock. The boss key chest holds the only boss key.

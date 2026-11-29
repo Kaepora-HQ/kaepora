@@ -760,8 +760,8 @@ class SeedgenTest(unittest.TestCase):
 
     def test_a_route_buys_what_fills_a_bottle_after_a_bottle(self):
         # A shop sells goods that fill a bottle only to a Link with an empty bottle. With the Door of Time open, seed
-        # 70's route buys Blue Fire in the Kakariko Potion Shop in a sphere after its first bottle.
-        log, _ = self.generate("70", {"Door of Time": "Open"})
+        # 53's route buys Blue Fire in the Kakariko Potion Shop in a sphere after its first bottle.
+        log, _ = self.generate("53", {"Door of Time": "Open"})
         sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
         steps = playthrough_steps(log)
         self.assertEqual(spoiler_item(steps["Kak Potion Shop Item 2"]), "Buy Blue Fire")
@@ -1860,8 +1860,8 @@ class SeedgenTest(unittest.TestCase):
     def test_hints_name_the_fairy_outside_ganons_castle_at_ganondorfs_castle(self):
         # Her mark stands in the scene the game names Ganondorf's Castle, where the stones place that scene's skulltula,
         # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 39's route takes the Lens of Truth
-        # from her, and seed 64's the Bow, and a stone of each says Ganondorf's Castle is on the way.
-        for seed, item in (("39", "Lens of Truth"), ("64", "Progressive Bow")):
+        # from her, and seed 235's the Bow, and a stone of each says Ganondorf's Castle is on the way.
+        for seed, item in (("39", "Lens of Truth"), ("235", "Progressive Bow")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gifts": ["Great Fairies"]})
             self.assertEqual(playthrough_steps(spoiler).get("OGC Great Fairy Reward"), item, seed)
             self.assertIn("They say that Ganondorf's Castle is on the way of the hero.", spoiler["hints"].values())
@@ -2172,10 +2172,10 @@ class SeedgenTest(unittest.TestCase):
             self.assert_hints_are_true(seed, EVERY_SETTING_CHANGED)
 
     def test_a_place_called_foolish_holds_nothing_the_seed_needs(self):
-        # With the Kokiri Sword shuffled, seed 74's route takes nothing in Kokiri Forest but the Deku Shield on the
+        # With the Kokiri Sword shuffled, seed 78's route takes nothing in Kokiri Forest but the Deku Shield on the
         # Kokiri Shop's kept shelf, and no place of the forest holds a major item, so SoH's rule alone would call the
         # forest foolish. The seed draws foolish hints, which the hint check finds true.
-        spoiler, _ = self.assert_hints_are_true("74", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
+        spoiler, _ = self.assert_hints_are_true("78", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
                                                 | LOOSE_SHUFFLED | REWARDS_SHUFFLED | SWORD_SHUFFLED)
         steps = playthrough_steps(spoiler)
         self.assertEqual({step: item for step, item in steps.items() if step.startswith("KF ")},
@@ -2379,10 +2379,10 @@ class SeedgenTest(unittest.TestCase):
         self.assertTrue(on_route)
 
     def test_a_route_takes_the_fortress_cows_item_once_the_gerudo_let_link_be(self):
-        # Seed 18 with "Cows" ticked puts an item the route needs in the Gerudo Fortress cow, which only an adult
+        # Seed 33 with "Cows" ticked puts an item the route needs in the Gerudo Fortress cow, which only an adult
         # meets. The Gerudo beside it lets Link be once the carpenters' rescue has moved the Spirit quest on, and the
         # route takes the cow's item in a later sphere than the rescue.
-        spoiler, plan = self.assert_hints_are_true("18", {"Gifts": ["Cows"]})
+        spoiler, plan = self.assert_hints_are_true("33", {"Gifts": ["Cows"]})
         route = list(playthrough_steps(spoiler))
         self.assertIn((cow_gifts(plan)["GF Cow"], spoiler["locations"]["GF Cow"]), ITEM_PAIRS)
         self.assertLess(route.index("GF Freed All Carpenters"), route.index("GF Cow"))
