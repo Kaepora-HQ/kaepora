@@ -828,18 +828,19 @@ Every seed that shuffles the songs also changes two scenes. The windmill man sta
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the
 Bolero known.
 
-And it holds two ways out of the Desert Colossus back, for both ages. With the Requiem learned elsewhere, Link can warp
-to the Colossus before the fortress. The temple's hand chest, Iron Knuckle and Twinrova move the Spirit quest on with no
-test of its step, and past Step01 the fortress's carpenters no longer call for help, no thief comes, and what the rescue
-gives is lost. So the Spirit Temple's front entrance stands only once the quest is past Step01, which the rescue's scene
-writes, and the way into the Wasteland only once the gatekeeper has set the gate's flag, so that the way back through
-the desert never ends outside a shut gate. With the temple open before the desert, two writes that come before the
-temple in the game can come after it here and would set the quest back: the gatekeeper's Step02 and the first walk into
-the Colossus from the Wasteland, which plays its scene (`Dm_SY_BancChangeArrive` `Event82`) and then writes Step04 with
-no test. Her talked flag goes on to `Event59`, past her write, and the scene ends its branch, so neither writes. Nothing
-reads Step04 exactly, and of the game's readers only four lines, hers and others', tell Step03 from a later step
-(`quest_reads.tsv`), so the quest resting at Step03 after the desert changes only those lines. The rules ask the same:
-the temple from the Colossus waits for the rescue, and the Wasteland from the Colossus for the gate.
+And it holds two ways out of the Desert Colossus back, for both ages, as does a seed that starts with the Requiem of
+Spirit. With the Requiem learned elsewhere or started, Link can warp to the Colossus before the fortress. The temple's
+hand chest, Iron Knuckle and Twinrova move the Spirit quest on with no test of its step, and past Step01 the fortress's
+carpenters no longer call for help, no thief comes, and what the rescue gives is lost. So the Spirit Temple's front
+entrance stands only once the quest is past Step01, which the rescue's scene writes, and the way into the Wasteland only
+once the gatekeeper has set the gate's flag, so that the way back through the desert never ends outside a shut gate.
+With the temple open before the desert, two writes that come before the temple in the game can come after it here and
+would set the quest back: the gatekeeper's Step02 and the first walk into the Colossus from the Wasteland, which plays
+its scene (`Dm_SY_BancChangeArrive` `Event82`) and then writes Step04 with no test. Her talked flag goes on to
+`Event59`, past her write, and the scene ends its branch, so neither writes. Nothing reads Step04 exactly, and of the
+game's readers only four lines, hers and others', tell Step03 from a later step (`quest_reads.tsv`), so the quest
+resting at Step03 after the desert changes only those lines. The rules ask the same: the temple from the Colossus waits
+for the rescue, and the Wasteland from the Colossus for the gate.
 
 Seen in the game:
 
@@ -946,8 +947,8 @@ the cut leaves him where the arrival put him: at the entrance's start position, 
 entrance uses, or where he walked into the area that starts the scene. Kokiri Forest's first scene is not here: "Saria's
 greeting" leaves it out with her, as it leads into her run-up. Two scenes hold talk, and it goes with them: the owl's on
 the first walk to Hyrule Castle, and Rauru's three lines about the barriers on the first walk into Ganon's Castle, which
-are not true with "Ganon's trials" at "None". The ruined Market's scene starts played when the songs are shuffled, so
-its cut changes nothing then.
+are not true with "Ganon's trials" at "None". The ruined Market's scene starts played when the songs are shuffled or a
+warp song is started, so its cut changes nothing then.
 
 `tutorials.tsv` has the saved values that "Tutorial messages" starts a new game with, 61 of them, each as the lesson it
 stops leaves it:
@@ -1484,9 +1485,10 @@ A mod also rests on a step in these places, where no write changes:
   first. Seen in the game: his win plays the child's two films, `Dm_DeathMtTrail_0020` and `Dm_DeathMtTrail_0025`,
   with adult Link at a child's size, the place gives inside the second, `Get_StoneOfFire` goes to `Complete`, and the
   stone check runs.
-- With the songs shuffled, the Spirit Temple's door at the Colossus stands on `SageOfSpirit_IsAfter_Step01_Exp`
-  (above), and `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of Time plays only while
-  `AllSage` stands at Step01, and the adult's world map waits for it.
+- With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
+  `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled or any warp song started,
+  `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of Time plays only while `AllSage` stands at
+  Step01, and the adult's world map waits for it.
 - With "Malon's Egg" ticked, the area at the top of the castle's vines stands only for a Link who got the Weird Egg. It
   hatches the Chicken while `Goto_HyruleCastle` is at Step03, the step Malon's talk writes.
 - With "Ganon's trials" at "None", nothing writes `Defeat_Ganon` Step04, and the boss door's write of Step05 goes

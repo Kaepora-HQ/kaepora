@@ -1950,6 +1950,27 @@ class SeedgenTest(unittest.TestCase):
         self.assertIs(shuffled["start_values"]["HavePlayedEvent.Dm_TimeTemple_0065"], True)
         self.assertNotIn("HavePlayedEvent.Dm_TimeTemple_0065", vanilla["start_values"])
 
+    def test_a_started_warp_song_starts_the_courtyard_scene_played(self):
+        # With a warp song from the start, an adult can warp out of the Temple of Time before he walks through its door,
+        # as with the songs shuffled. Five of the six land outside the forest, so its way out stands open.
+        for song in ("Minuet of the Forest", "Bolero of Fire", "Serenade of Water", "Requiem of Spirit",
+                     "Nocturne of Shadow", "Prelude of Light"):
+            _, plan = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": [song]})
+            self.assertIs(plan["start_values"].get("HavePlayedEvent.Dm_TimeTemple_0065"), True, song)
+        _, plan = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Sun's Song"]})
+        self.assertNotIn("HavePlayedEvent.Dm_TimeTemple_0065", plan["start_values"])
+
+    def test_a_started_requiem_keeps_the_colossus_shut_until_its_ways_open(self):
+        # With the Requiem from the start, Link can warp to the Colossus before the fortress, as with the songs
+        # shuffled, so the plan carries the Colossus's gates and keeps the Spirit quest from going back. Both land outside
+        # the forest, so its way out stands open.
+        _, requiem = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Requiem of Spirit"]})
+        _, bolero = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Bolero of Fire"]})
+        self.assertEqual(requiem["presences"], [KING_ZORA_ICE] + RIVER_WALLS + COLOSSUS_GATES)
+        self.assertEqual([entry for entry in requiem["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
+        self.assertEqual(bolero["presences"], [KING_ZORA_ICE] + RIVER_WALLS)
+        self.assertFalse([entry for entry in bolero["event_nexts"] if entry in SPIRIT_STEPS_KEPT])
+
     def test_loose_items_shuffled(self):
         spoiler, plan = self.generate("21", CHESTS_ALONE | LOOSE_SHUFFLED)
         self.assertEqual(spoiler["settings"]["Loose items"], "Shuffled")

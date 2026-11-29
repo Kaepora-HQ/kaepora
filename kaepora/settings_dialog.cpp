@@ -412,8 +412,8 @@ static void OpenList(QWidget* settingsDialog, std::string_view setting, const QS
 }
 
 // A list in a dialog: a box for each entry of a row of one choice, and for a row of several choices, a choice among
-// them that starts at the words for none. With about, each entry explains itself. With allowed, the box of an entry it
-// refuses is unticked and greyed.
+// them that starts at the words for none. With about, each entry that has words explains itself. With allowed, the box
+// of an entry it refuses is unticked and greyed.
 template <typename Entry>
 static void ChooseInList(QWidget* settingsDialog, std::string_view setting, const QString& title,
                          std::span<const Entry> entries, std::string_view Entry::* row, const QString& none,
@@ -427,11 +427,11 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
     auto* column = new QVBoxLayout;
     auto* form = new QFormLayout;
     for (const Entry& entry : entries) {
+        const std::string_view words = about != nullptr ? entry.*about : std::string_view();
         if (entry.choice.empty()) {
             auto* box = new QCheckBox(QString::fromUtf8(entry.name));
-            if (about != nullptr) {
-                box->setToolTip(
-                    Tip({ { .text = QString::fromUtf8(entry.name) + ": " + QString::fromUtf8(entry.*about) } }));
+            if (!words.empty()) {
+                box->setToolTip(Tip({ { .text = QString::fromUtf8(entry.name) + ": " + QString::fromUtf8(words) } }));
             }
             box->setChecked(chosen.contains(entry));
             if (allowed && !allowed(entry)) {
@@ -450,9 +450,9 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
             rowExplained.clear();
         }
         rows.back()->addItem(QString::fromUtf8(entry.choice), int(&entry - entries.data()));
-        if (about != nullptr) {
+        if (!words.empty()) {
             rowExplained << Paragraph{ .text = QString::fromUtf8(rowName) + ", " + QString::fromUtf8(entry.choice) +
-                                               ": " + QString::fromUtf8(entry.*about) };
+                                               ": " + QString::fromUtf8(words) };
             for (QWidget* widget : std::initializer_list<QWidget*>{ form->labelForField(rows.back()), rows.back() }) {
                 widget->setToolTip(Tip(rowExplained));
             }
@@ -667,7 +667,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                 });
                 showStartWith(shown);
             },
-            nullptr,
+            &StartStep::about,
             [=](const StartStep& step) {
                 SeedSettings shown;
                 shown.forest = Selected<Forest>(forest);

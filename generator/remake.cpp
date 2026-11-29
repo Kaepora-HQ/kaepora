@@ -1041,12 +1041,11 @@ struct Presence {
 static constexpr std::string_view gatekeeperFlow = "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs";
 static constexpr std::string_view gateOpen = "Gerudo_phantomdesert_gate";
 
-// Presences every seed that shuffles the songs carries. With the Requiem learned elsewhere, Link can warp to the Desert
-// Colossus before the Gerudo Fortress. The Spirit Temple moves the Spirit quest on with no test of its step, and past
-// Step01 the carpenters no longer call for help and no thief comes. So the temple's front entrance stands, for both
-// ages, only once the carpenters are free. A walk in from the Wasteland lands at the Colossus's way into the Wasteland,
-// so that way stands once the fortress's gate is open, and the way back through the Wasteland never ends outside a
-// shut gate.
+// Presences of every seed in which Link can warp to the Desert Colossus before the Gerudo Fortress. The Spirit Temple
+// moves the Spirit quest on with no test of its step, and past Step01 the carpenters no longer call for help and no
+// thief comes. So the temple's front entrance stands, for both ages, only once the carpenters are free. A walk in from
+// the Wasteland lands at the Colossus's way into the Wasteland, so that way stands once the fortress's gate is open,
+// and the way back through the Wasteland never ends outside a shut gate.
 static constexpr std::string_view colossusAdult = "Banc/DesertColossus/DesertColossus_Adult_Static.bcett.byml.zs";
 static constexpr std::string_view colossusChild = "Banc/DesertColossus/DesertColossus_Child_Static.bcett.byml.zs";
 static constexpr std::string_view pastSpiritStep01 = "SageOfSpirit_IsAfter_Step01_Exp";
@@ -1227,6 +1226,20 @@ static constexpr std::string_view bossKeyDungeons[] = {
     "ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle",
 };
 
+static bool StartsWith(const SeedSettings& settings, std::string_view actor) {
+    return std::ranges::find(settings.startWith, actor, &StartStep::actor) != settings.startWith.end();
+}
+
+static constexpr std::string_view warpSongs[] = { "Item_Melody_ForestMinuet",  "Item_Melody_FireBolero",
+                                                  "Item_Melody_WaterSerenade", "Item_Melody_SpiritRequiem",
+                                                  "Item_Melody_ShadowNocturne", "Item_Melody_LightPrelude" };
+
+// Link can warp to the Desert Colossus before the Gerudo Fortress: with the songs shuffled any place may teach the
+// Requiem, or the seed starts with it.
+static bool EarlyColossus(const SeedSettings& settings) {
+    return settings.songs == Songs::ShuffledAmongThemselves || StartsWith(settings, "Item_Melody_SpiritRequiem");
+}
+
 static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adultStart) {
     nlohmann::ordered_json values = nlohmann::ordered_json::object();
     for (const char* flag : startFlags) {
@@ -1245,8 +1258,7 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         // The Kokiri at the exit no longer blocks the way out, and the invisible wall beside him is gone.
         values["KokiriForest_Npc_Kokiri_007_Child_Blocker_00"] = false;
     }
-    if (std::ranges::any_of(settings.startWith,
-                            [](const StartStep& step) { return step.actor == "Weapon_Sword_Kokiri"; })) {
+    if (StartsWith(settings, "Weapon_Sword_Kokiri")) {
         // Link's house swaps in the plain door for a Link who holds the sword, so the forest's first scene never plays,
         // and its name banner is the only thing that marks the forest visited. The forest's banner area and the close
         // of its first guide wait for Saria's run-up, which follows that scene. Her talk still waits for Link.
@@ -1264,9 +1276,11 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         }
         values["IsVisitLocation.KokiriForest"] = true;
     }
-    if (settings.songs == Songs::ShuffledAmongThemselves) {
-        // A child can learn a warp song and, grown up, warp out of the Temple of Time before he walks through its door.
-        // The scene at the door plays only while AllSage stands at Step01, and the adult's world map waits for it.
+    if (settings.songs == Songs::ShuffledAmongThemselves ||
+        std::ranges::any_of(warpSongs, [&](std::string_view song) { return StartsWith(settings, song); })) {
+        // A child can learn a warp song, or start with one, and, grown up, warp out of the Temple of Time before he
+        // walks through its door. The scene at the door plays only while AllSage stands at Step01, and the adult's
+        // world map waits for it.
         values["HavePlayedEvent.Dm_TimeTemple_0065"] = true;
     }
     if (settings.bridge == Bridge::AlwaysOpen) {
@@ -1386,7 +1400,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     for (const Presence& wall : riverWalls) {
         plan["presences"].push_back({ { "file", wall.file }, { "hash", wall.hash }, { "flag", wall.flag } });
     }
-    if (!songs.empty()) {
+    if (EarlyColossus(settings)) {
         for (const Presence& gate : colossusGates) {
             plan["presences"].push_back({ { "file", gate.file }, { "hash", gate.hash }, { "flag", gate.flag } });
         }
@@ -1483,10 +1497,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             addNext(next);
         }
     }
-    if (rescue || !songs.empty()) {
+    if (rescue || EarlyColossus(settings)) {
         addNext(gatekeeperKeepsTheStep);
     }
-    if (!songs.empty()) {
+    if (EarlyColossus(settings)) {
         addNext(colossusArrivalKeepsTheStep);
     }
     plan["module_texts"] = nlohmann::ordered_json::array();

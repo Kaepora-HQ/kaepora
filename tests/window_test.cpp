@@ -1346,6 +1346,41 @@ private slots:
                  (QJsonArray{ "Kokiri Sword", "Boomerang", "Sun's Song", "Requiem of Spirit" }));
     }
 
+    void theSongsRowAndTheSongsThatStrandAChildExplainThemselves() {
+        button("Settings…")->click();
+        const QString row = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. "
+                            "With the songs shuffled among themselves, a lesson left without a song hands you one of "
+                            "the seed's items instead.";
+        QCOMPARE(TipText(songsToStartWith()->toolTip()), row);
+        for (QLabel* label : dialog()->findChildren<QLabel*>()) {
+            if (label->buddy() == songsToStartWith()) {
+                QCOMPARE(TipText(label->toolTip()), row);
+            }
+        }
+        songsToStartWith()->click();
+        QMap<QString, QString> tips;
+        for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
+            if (!box->toolTip().isEmpty()) {
+                tips[box->text()] = TipText(box->toolTip());
+            }
+        }
+        const QString warp = "Play it only once you know another warp song.";
+        const QString forest = "Needs Kokiri Forest at Open or Closed Deku: young Link cannot walk back into a Closed "
+                               "forest.";
+        QCOMPARE(tips, (QMap<QString, QString>{
+                           { "Requiem of Spirit", "Requiem of Spirit: Young Link cannot walk out of the Colossus, and "
+                                                  "adult Link only once the desert's gate is open. " +
+                                                      warp + " " + forest },
+                           { "Bolero of Fire", "Bolero of Fire: Young Link cannot walk out of the middle of the "
+                                               "crater, and adult Link only with the Hookshot, the Hover Boots or a "
+                                               "grown bean. " +
+                                                   warp + " " + forest },
+                           { "Serenade of Water", "Serenade of Water: " + forest },
+                           { "Nocturne of Shadow", "Nocturne of Shadow: " + forest },
+                           { "Prelude of Light", "Prelude of Light: " + forest } }));
+        closeStartWith("Cancel");
+    }
+
     void aClosedForestStartsNoWarpSongThatLandsOutside() {
         button("Settings…")->click();
         const QStringList outside = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
@@ -1374,6 +1409,19 @@ private slots:
         dialogButton("OK")->click();
         QVERIFY(shows("Starts with 1 song"));
         QVERIFY(label("Starts with 1 song")->toolTip().split('\n').contains("Start with: Minuet of the Forest"));
+    }
+
+    void theItemsListShowsNoTooltipWithoutWords() {
+        button("Settings…")->click();
+        itemsToStartWith()->click();
+        QStringList tipped;
+        for (QWidget* widget : startWithDialog()->findChildren<QWidget*>()) {
+            if (!widget->toolTip().isEmpty()) {
+                tipped << TipText(widget->toolTip());
+            }
+        }
+        QCOMPARE(tipped, QStringList{});
+        closeStartWith("Cancel");
     }
 
     void oneSongToStartWithIsOneSong() {

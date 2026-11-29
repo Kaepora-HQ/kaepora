@@ -133,6 +133,7 @@ struct StartStep {
     std::string_view name;   // in the settings, the spoiler log and the seed's details
     std::string_view actor;
     std::string_view copy; // empty where no copy leaves the pool
+    std::string_view about; // what the settings window says of the step, if anything
 
     auto operator<=>(const StartStep&) const = default;
 };
@@ -186,11 +187,20 @@ inline constexpr StartStep StartSongs[] = {
     { "Song of Time", "", "Song of Time", "Item_Melody_TimeSong", "Item_Melody_TimeSong" },
     { "Song of Storms", "", "Song of Storms", "Item_Melody_StormSong", "Item_Melody_StormSong" },
     { "Minuet of the Forest", "", "Minuet of the Forest", "Item_Melody_ForestMinuet", "Item_Melody_ForestMinuet" },
-    { "Bolero of Fire", "", "Bolero of Fire", "Item_Melody_FireBolero", "Item_Melody_FireBolero" },
-    { "Serenade of Water", "", "Serenade of Water", "Item_Melody_WaterSerenade", "Item_Melody_WaterSerenade" },
-    { "Requiem of Spirit", "", "Requiem of Spirit", "Item_Melody_SpiritRequiem", "Item_Melody_SpiritRequiem" },
-    { "Nocturne of Shadow", "", "Nocturne of Shadow", "Item_Melody_ShadowNocturne", "Item_Melody_ShadowNocturne" },
-    { "Prelude of Light", "", "Prelude of Light", "Item_Melody_LightPrelude", "Item_Melody_LightPrelude" },
+    { "Bolero of Fire", "", "Bolero of Fire", "Item_Melody_FireBolero", "Item_Melody_FireBolero",
+      "Young Link cannot walk out of the middle of the crater, and adult Link only with the Hookshot, the Hover Boots "
+      "or a grown bean. Play it only once you know another warp song. Needs Kokiri Forest at Open or Closed Deku: "
+      "young Link cannot walk back into a Closed forest." },
+    { "Serenade of Water", "", "Serenade of Water", "Item_Melody_WaterSerenade", "Item_Melody_WaterSerenade",
+      "Needs Kokiri Forest at Open or Closed Deku: young Link cannot walk back into a Closed forest." },
+    { "Requiem of Spirit", "", "Requiem of Spirit", "Item_Melody_SpiritRequiem", "Item_Melody_SpiritRequiem",
+      "Young Link cannot walk out of the Colossus, and adult Link only once the desert's gate is open. Play it only "
+      "once you know another warp song. Needs Kokiri Forest at Open or Closed Deku: young Link cannot walk back into "
+      "a Closed forest." },
+    { "Nocturne of Shadow", "", "Nocturne of Shadow", "Item_Melody_ShadowNocturne", "Item_Melody_ShadowNocturne",
+      "Needs Kokiri Forest at Open or Closed Deku: young Link cannot walk back into a Closed forest." },
+    { "Prelude of Light", "", "Prelude of Light", "Item_Melody_LightPrelude", "Item_Melody_LightPrelude",
+      "Needs Kokiri Forest at Open or Closed Deku: young Link cannot walk back into a Closed forest." },
 };
 
 // Every step, the items' and then the songs'.

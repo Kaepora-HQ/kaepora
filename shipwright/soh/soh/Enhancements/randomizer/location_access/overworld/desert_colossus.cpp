@@ -55,8 +55,8 @@ void RegionTable_Init_DesertColossus() {
         // Sheik's scene starts on the ground in front of the temple, not on the way out of it.
         ENTRANCE(RR_DESERT_COLOSSUS_OUTSIDE_TEMPLE, true),
         // The temple moves the Spirit quest past Step01, after which no carpenter's thief comes. A seed that can teach
-        // the Requiem elsewhere opens it once the carpenters are free, and the way into the Wasteland once the
-        // fortress's gate is open.
+        // the Requiem elsewhere, or starts with it, opens it once the carpenters are free, and the way into the
+        // Wasteland once the fortress's gate is open.
         ENTRANCE(RR_SPIRIT_TEMPLE_ENTRYWAY,        logic->Get(LOGIC_GERUDOS_ACCEPT_LINK)),
         ENTRANCE(RR_WASTELAND_NEAR_COLOSSUS,       logic->Get(LOGIC_GF_GATE_OPEN)),
         ENTRANCE(RR_COLOSSUS_GROTTO,               logic->CanUse(RG_SILVER_GAUNTLETS)),

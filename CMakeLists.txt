@@ -337,7 +337,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_places_of_what_the_start_makes_useless_hold_the_pool
                      a_seed_starts_with_the_songs_chosen
                      a_warp_song_that_lands_outside_the_forest_starts_only_with_its_way_back_open
-                     with_the_songs_shuffled_a_started_songs_place_holds_an_item_of_the_pool)
+                     with_the_songs_shuffled_a_started_songs_place_holds_an_item_of_the_pool
+                     a_started_warp_song_starts_the_courtyard_scene_played
+                     a_started_requiem_keeps_the_colossus_shut_until_its_ways_open)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})
@@ -378,6 +380,7 @@ if(Qt6Test_FOUND)
                      untickingStopsARequestInFlight theStartWithListHasTheItems
                      oneItemToStartWithIsOneItem cancelLeavesTheItemsToStartWith defaultsClearsTheItemsToStartWith
                      theSongsListHasTheTwelveSongs oneSongToStartWithIsOneSong
+                     theSongsRowAndTheSongsThatStrandAChildExplainThemselves theItemsListShowsNoTooltipWithoutWords
                      aClosedForestStartsNoWarpSongThatLandsOutside
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
