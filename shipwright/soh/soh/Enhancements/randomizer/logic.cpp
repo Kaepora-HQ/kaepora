@@ -1779,6 +1779,11 @@ bool Logic::CanReflectNuts() {
     return CanUse(RG_DEKU_SHIELD) || (IsAdult && HasItem(RG_HYLIAN_SHIELD));
 }
 
+bool Logic::CanBeatDekuTreeScrubs() {
+    return CanReflectNuts() || CanUse(RG_MEGATON_HAMMER) || CanUse(RG_BOOMERANG) || CanUse(RG_FAIRY_SLINGSHOT) ||
+           CanUse(RG_DINS_FIRE) || CanUse(RG_BOMB_BAG);
+}
+
 bool Logic::CanCutShrubs() {
     return CanUse(RG_KOKIRI_SWORD) || CanUse(RG_BOOMERANG) || HasExplosives() || CanUse(RG_MASTER_SWORD) ||
            CanUse(RG_MEGATON_HAMMER) || CanUse(RG_BIGGORON_SWORD) || CanUse(RG_GIANTS_KNIFE) ||

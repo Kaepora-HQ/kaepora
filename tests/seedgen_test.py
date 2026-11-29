@@ -682,6 +682,16 @@ class SeedgenTest(unittest.TestCase):
         self.assertIn("HF Ocarina of Time Item", steps)
         self.assertEqual([step for step in steps if step == "Queen Gohma" or step.startswith("Deku Tree ")], [])
 
+    def test_a_route_passes_the_deku_tree_scrubs_with_no_shield(self):
+        # The Boomerang, the slingshot, Din's Fire or a bomb beats the Deku Tree's scrubs. With shop goods shuffled and
+        # the forest open, seed 7's route takes the slingshot room's chest before any shield.
+        log, _ = self.generate("7", SHOPS_SHUFFLED | FOREST_OPEN)
+        self.assertIn("Deku Tree Slingshot Chest", playthrough_steps(log))
+        spheres = list(log["playthrough"].values())
+        reached = next(number for number, steps in enumerate(spheres) if "Deku Tree Slingshot Chest" in steps)
+        self.assertEqual([item for steps in spheres[:reached] for item in map(spoiler_item, steps.values())
+                          if "Shield" in item], [])
+
     def route_out_of_reach(self, log):
         """The route's steps Link cannot reach in their sphere."""
         return [f"sphere {number:02}: {step}" for number, steps in enumerate(log["playthrough"].values())
@@ -1262,8 +1272,8 @@ class SeedgenTest(unittest.TestCase):
 
     def test_a_started_fairy_ocarina_with_shop_goods_shuffled_makes_a_seed(self):
         # A child in a closed forest learns no song before he leaves it, so the ocarina he starts with takes him
-        # nowhere until then. Seed 4's route buys the Deku Shield from a kept shelf before its first song.
-        log, _ = self.generate("4", SHOPS_SHUFFLED | {"Gifts": [], "Start with": ["Fairy Ocarina"]})
+        # nowhere until then. Seed 1's route buys the Deku Shield from a kept shelf before its first song.
+        log, _ = self.generate("1", SHOPS_SHUFFLED | {"Gifts": [], "Start with": ["Fairy Ocarina"]})
         given = {spoiler_item(item): number for number, steps in enumerate(log["playthrough"].values())
                  for item in steps.values()}
         self.assertLess(given["Buy Deku Shield"], min(given[song] for song in SONGS if song in given))

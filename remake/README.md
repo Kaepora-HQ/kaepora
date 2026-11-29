@@ -77,6 +77,20 @@ from the grave out to the windmill and none back, so no route asks for that walk
 in Kakariko, twice (seen). The grave's exit sends Link to the start position `KakarikoWindmill_GraveYardSide`, the
 door's own name, so the door is also where Link arrives (read).
 
+The Deku Tree's scrubs guard the slingshot room's chests and Queen Gohma's door: one in the room between the lobby's
+second floor and the slingshot room, three before the door. Both doors of the room between lock on its side while
+`InsideTheDekuTree_RoomB_Cleared` is false, and the scrub's damage event sets it for good (read). Three of the same
+kind guard the chest of the Kokiri Forest storms grotto: `Enemy_Scrub_Deku_Brothers` stands only in the Deku Tree's
+and Kokiri Forest's placements, and its pack shares the single scrub's `InterruptSeqParam` and so its damage reaction
+table, `ExternalDamageReactionTable_Enemy_Scrub_Deku` (read). Seen in the game, for a child with no shield at the
+scrub by the slingshot room: the Boomerang, the Fairy Slingshot, Din's Fire and one bomb each beat it, and Deku
+Sticks, Deku Nuts and the Kokiri Sword alone did not. The autosaves after Din's Fire and after the bomb held
+`RoomB_Cleared` at 1. The three before Gohma's door and the three in the grotto fall to the same, and in a recording
+of release 0.7.1 bombs took a child with no shield past both of the Deku Tree's places. The reaction table gives a
+sword a hit reaction and the slingshot and the Boomerang none, so it is no guide by itself (read). So the logic lets
+Link past all three places with any of the four, beside SoH's shield that sends a nut back and the Megaton Hammer.
+Bombchus, the Fairy Bow and the Hookshot were not tried and do not count.
+
 `items.tsv` maps each remake item name to the SoH item it stands for, by SoH's English name. A remake key, map or
 compass names no dungeon, so it has one row per dungeon, and a chest takes the one of its own dungeon.
 

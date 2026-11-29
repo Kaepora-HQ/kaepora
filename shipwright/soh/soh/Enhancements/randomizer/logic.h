@@ -105,6 +105,9 @@ class Logic {
     bool BlastOrSmash();
     bool CanSpawnSoilSkull(RandomizerGet bean);
     bool CanReflectNuts();
+    // The Deku Tree's scrubs, and the three of the same kind in the Kokiri Forest storms grotto. A stick, a nut or a
+    // sword alone does not beat them.
+    bool CanBeatDekuTreeScrubs();
     bool CanCutShrubs();
     bool CanStunDeku();
     bool CallGossipFairy();

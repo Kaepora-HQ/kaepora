@@ -40,6 +40,13 @@ NO_BOOMERANG = ("Jabu Jabus Belly Boomerang Chest", "Green Rupee")
 NO_RANGED = (NO_BOOMERANG, NO_HOOKSHOT, ("Water Temple Longshot Chest", "Green Rupee"))
 # The Deku Tree's chest gives the slingshot, and the Forest Temple's chest gives the bow.
 NO_SLINGSHOT_OR_BOW = (("Deku Tree Slingshot Chest", "Green Rupee"), ("Forest Temple Bow Chest", "Green Rupee"))
+# A child with no shield, Boomerang, slingshot, Din's Fire or Bomb Bag. The forest's shop sells the only Deku Shield,
+# and the market's bazaar and the shield grave hold a child's Hylian Shield. Saria teaches him the Song of Storms, which
+# opens the forest's storms grotto.
+NOTHING_THAT_BEATS_THE_DEKU_TREE_SCRUBS = (
+    NEVER_ADULT, ("KF Shop Item 1", "Green Rupee"), ("Market Bazaar Item 1", "Green Rupee"),
+    ("Graveyard Shield Grave Chest", "Green Rupee"), ("Deku Tree Slingshot Chest", "Green Rupee"), NO_BOOMERANG,
+    *NO_BOMB_BAG, ("DMT Great Fairy Din's Fire", "Green Rupee"), ("Song from Saria", "Song of Storms"))
 NO_BOTTLE = (("LH Underwater Item", "Green Rupee"), ("Market 10 Big Poes", "Green Rupee"),
              ("Kak Anju as Child", "Green Rupee"), ("LLR Talons Chickens", "Green Rupee"))
 # Every place that gives a spell, the Lens, a magic arrow or a magic blessing, each of which brings the meter.
@@ -392,6 +399,29 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("Deku Tree Slingshot Room Side Chest"))
         no_slingshot = ("Deku Tree Slingshot Chest", "Green Rupee")
         self.assertFalse(self.reachable("Deku Tree Slingshot Room Side Chest", no_slingshot))
+
+    def test_the_deku_tree_scrubs_fall_to_the_boomerang_the_slingshot_dins_fire_or_a_bomb(self):
+        # Seen in the game: each beat the scrub at the slingshot room's door for a child with no shield, and the three
+        # before Queen Gohma's door and the three in the forest's storms grotto fall as that one does. A child gets past
+        # the basement's eye on the way to Gohma only with the slingshot or the Boomerang.
+        chests = ("Deku Tree Slingshot Chest", "KF Storms Grotto Chest")
+        for item, locations in (("Boomerang", (*chests, "Queen Gohma")),
+                                ("Progressive Slingshot", (*chests, "Queen Gohma")),
+                                ("Din's Fire", chests), ("Progressive Bomb Bag", chests)):
+            for location in locations:
+                with self.subTest(item=item, location=location):
+                    self.assertTrue(self.reachable(location, *NOTHING_THAT_BEATS_THE_DEKU_TREE_SCRUBS,
+                                                   ("Link's Pocket", item), settings=FOREST_OPEN))
+
+    def test_a_stick_a_nut_or_the_kokiri_sword_does_not_beat_the_deku_tree_scrubs(self):
+        # Seen in the game: none of them beat the scrub at the slingshot room's door for a child with no shield. This
+        # child holds the Kokiri Sword, and the Deku Babas give him sticks and nuts.
+        for location in ("Deku Tree Slingshot Chest", "KF Storms Grotto Chest"):
+            self.assertFalse(self.reachable(location, *NOTHING_THAT_BEATS_THE_DEKU_TREE_SCRUBS, settings=FOREST_OPEN),
+                             location)
+            self.assertTrue(self.reachable(location, *NOTHING_THAT_BEATS_THE_DEKU_TREE_SCRUBS,
+                                           ("KF Mido Top Left Chest", "Buy Deku Shield"), settings=FOREST_OPEN),
+                            location)
 
     def test_the_market_shooting_gallery_lends_a_slingshot(self):
         # Seen in the game: the gallery lends a slingshot to a child who has none. Its prize is a bigger bullet bag, no
