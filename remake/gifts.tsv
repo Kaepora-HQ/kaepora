@@ -22,7 +22,7 @@ LH Lab Dive	Event/EventFlow/Npc_Hylia_045_Child.bfevfl.zs	Event113	ReveiveItem	O
 GF HBA 1000 Points	Event/EventFlow/Minigame_HorsebackArchery.bfevfl.zs	Event322	ActorName	Obj_Heart_Piece	Obj_Heart_Piece	Minigames	
 GF HBA 1500 Points	Event/EventFlow/Minigame_HorsebackArchery.bfevfl.zs	Event320	ActorName	Item_Quiver_Medium	Item_Quiver_Large	Minigames	
 GF HBA 1500 Points	Event/EventFlow/Minigame_HorsebackArchery.bfevfl.zs	Event319	ActorName	Item_Quiver_Large	Item_Quiver_Large	Minigames	
-GF Freed All Carpenters	Event/EventFlow/Dm_Gerudo_0025.bfevfl.zs	Event294	ActorName	Item_Token_Gerudo	Item_Token_Gerudo	Story gifts	
+GF Freed All Carpenters	Event/EventFlow/Dm_Gerudo_0025.bfevfl.zs	Event294	ActorName	Item_Token_Gerudo	Item_Token_Gerudo	Gerudo Pass	
 HF Deku Scrub Grotto	Event/EventFlow/Enemy_Scrub_Business_Common.bfevfl.zs	Event645	ActorName	Obj_Heart_Piece	Obj_Heart_Piece	Deku Scrubs (One Time Rewards)	
 HF Deku Scrub Grotto	Event/EventFlow/Enemy_Scrub_Business_Common.bfevfl.zs	Event653	Value	Obj_Heart_Piece	Obj_Heart_Piece	Deku Scrubs (One Time Rewards)	
 HF Ocarina of Time Item	Event/EventFlow/Dm_MelodyGet_Time.bfevfl.zs	Event70	Actor	Item_Ocarina_Time	Item_Ocarina_Time	Ocarinas	

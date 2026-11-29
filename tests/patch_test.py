@@ -2648,7 +2648,7 @@ def gatekeeper(patch, game, seedgen):
     arrival = game.event_flow(game.read(ARRIVAL_FLOW))
     arrival_ends = [named[0] for named in arrival["events"]].index("Event82")
     for songs in ("Shuffled among themselves", "Vanilla"):
-        shuffled = patched(patch, game, generated_plan(seedgen, "1", {"Songs": songs}))
+        shuffled = patched(patch, game, generated_plan(seedgen, "1", {"Songs": songs, "Gifts": ["Gerudo Pass"]}))
         assert GATEKEEPER_FLOW in shuffled, "the mod leaves her flow as the game's"
         ours = game.event_flow(shuffled[GATEKEEPER_FLOW])
         asked = string_parameter(ours, "Event106", "GameDataName")[1]

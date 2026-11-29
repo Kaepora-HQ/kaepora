@@ -447,16 +447,17 @@ private:
         closeStartWith("OK");
     }
 
-    // SoH's default seed shuffles every gift group but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, the ocarinas
-    // and the cows, the songs among the song places, the loose items and the dungeon rewards among the places that hand
-    // one over, and leaves the shops, the Gold Skulltulas, the Kokiri Sword and Ganon's boss key.
+    // SoH's default seed shuffles every gift group but 100 Gold Skulltulas, the Gerudo Pass, Malon's Egg, Zelda's
+    // Letter, the ocarinas and the cows, the songs among the song places, the loose items and the dungeon rewards among
+    // the places that hand one over, and leaves the shops, the Gold Skulltulas, the Kokiri Sword and Ganon's boss key.
     void expectSohsDefaultShuffles() {
         QCOMPARE(choice("Ganon's boss key")->currentText(), QString("In its own chest"));
         QCOMPARE(choice("Shop goods")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("Vanilla"));
-        QCOMPARE(listButton("Gifts")->text(), QString("7 of 12 groups"));
+        QCOMPARE(listButton("Gifts")->text(), QString("7 of 13 groups"));
         listButton("Gifts")->click();
-        const QStringList keptByDefault{ "100 Gold Skulltulas", "Malon's Egg", "Zelda's Letter", "Ocarinas", "Cows" };
+        const QStringList keptByDefault{ "100 Gold Skulltulas", "Gerudo Pass", "Malon's Egg", "Zelda's Letter",
+                                         "Ocarinas", "Cows" };
         for (QCheckBox* box : openList("Gifts")->findChildren<QCheckBox*>()) {
             QCOMPARE(box->isChecked(), !keptByDefault.contains(box->text()));
         }
@@ -736,7 +737,8 @@ private slots:
                                 "Start with: None\n"
                                 "Shop goods: Vanilla\n"
                                 "Gold Skulltulas: Vanilla\n"
-                                "Gifts: All but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, Ocarinas and Cows\n"
+                                "Gifts: All but 100 Gold Skulltulas, Gerudo Pass, Malon's Egg, Zelda's Letter, "
+                                "Ocarinas and Cows\n"
                                 "Songs: Shuffled among themselves\n"
                                 "Loose items: Shuffled\n"
                                 "Dungeon rewards: Shuffled among themselves\n"
@@ -1450,8 +1452,8 @@ private slots:
             }
         }
         QCOMPARE(names, (QStringList{ "Gifts", "Minigames", "Characters", "House of Skulltula", "100 Gold Skulltulas",
-                                      "Great Fairies", "Story gifts", "Malon's Egg", "Zelda's Letter", "Ocarinas",
-                                      "Cows", "Biggoron Quest" }));
+                                      "Great Fairies", "Story gifts", "Gerudo Pass", "Malon's Egg", "Zelda's Letter",
+                                      "Ocarinas", "Cows", "Biggoron Quest" }));
         QComboBox* scrubs = listRow("Gifts", "Deku Scrubs");
         QStringList choices;
         for (int index = 0; index < scrubs->count(); ++index) {
@@ -1470,10 +1472,10 @@ private slots:
     void giftGroupsGoIntoTheSeed() {
         button("Settings…")->click();
         shuffleGifts({ "House of Skulltula", "Minigames", "Great Fairies", "Biggoron Quest", "Malon's Egg" });
-        QCOMPARE(listButton("Gifts")->text(), QString("5 of 12 groups"));
+        QCOMPARE(listButton("Gifts")->text(), QString("5 of 13 groups"));
         dialogButton("OK")->click();
-        QVERIFY(shows("5 of 12 gift groups shuffled"));
-        QVERIFY(label("5 of 12 gift groups shuffled")
+        QVERIFY(shows("5 of 13 gift groups shuffled"));
+        QVERIFY(label("5 of 13 gift groups shuffled")
                     ->toolTip()
                     .split('\n')
                     .contains("Gifts: Minigames, House of Skulltula, Great Fairies, Malon's Egg and Biggoron Quest"));
@@ -1487,9 +1489,9 @@ private slots:
     void theDekuScrubsChoiceGoesIntoTheSeed() {
         button("Settings…")->click();
         shuffleGifts({ "Characters" }, "One Time Rewards");
-        QCOMPARE(listButton("Gifts")->text(), QString("2 of 12 groups"));
+        QCOMPARE(listButton("Gifts")->text(), QString("2 of 13 groups"));
         dialogButton("OK")->click();
-        QVERIFY(label("2 of 12 gift groups shuffled")
+        QVERIFY(label("2 of 13 gift groups shuffled")
                     ->toolTip()
                     .split('\n')
                     .contains("Gifts: Characters and Deku Scrubs (One Time Rewards)"));
@@ -1730,8 +1732,8 @@ private slots:
     }
 
     void aSeedOfTheLastReleaseListsWhatItsDefaultsShuffled() {
-        // The settings of a seed made by Kaepora 0.8.0 with its defaults, which shuffled the Kokiri Sword and moved
-        // Ganon's boss key with the other keys. JSON escapes
+        // The settings of a seed made by Kaepora 0.8.0 with its defaults, which shuffled the Kokiri Sword, moved
+        // Ganon's boss key with the other keys, and shuffled the carpenters' rescue with the story gifts. JSON escapes
         // write an apostrophe and two parentheses, which moc pairs across a raw string, and ")\"" would end the string.
         QVERIFY(QDir().mkpath(library + "/OWL/romfs"));
         Write(library + "/OWL/spoiler.json",
@@ -1750,7 +1752,10 @@ private slots:
               "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, Kokiri Sword shuffled" });
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, 8 of 13 gift groups shuffled, "
+                                         "Kokiri Sword shuffled" });
+        QVERIFY(entry("OWL")->toolTip(1).split('\n').contains(
+            "Gifts: All but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, Ocarinas and Cows"));
     }
 
     void aSeedWhoseSpoilerLogCannotBeReadIsListed() {
@@ -1780,7 +1785,7 @@ private slots:
         QSettings().setValue("seedSettings", R"({"Gifts": "Shuffled"})");
         window = std::make_unique<Window>();
         window->show();
-        QVERIFY(shows("4 of 12 gift groups shuffled"));
+        QVERIFY(shows("4 of 13 gift groups shuffled"));
         button("Settings…")->click();
         listButton("Gifts")->click();
         QStringList ticked;

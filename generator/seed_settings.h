@@ -312,6 +312,9 @@ inline constexpr std::string_view BiggoronQuest = "Biggoron Quest";
 // The eight cows of remake/cows.tsv, which hand over an item the first time Epona's Song is played to them.
 inline constexpr std::string_view CowsGroup = "Cows";
 
+inline constexpr std::string_view StoryGiftsGroup = "Story gifts";
+inline constexpr std::string_view GerudoPassGroup = "Gerudo Pass";
+
 inline constexpr GiftGroup GiftGroups[] = {
     { "Minigames", "", "Minigames",
       "the fishing pond, the diving game, horseback archery, Bombchu Bowling, the frogs, the ocarina game in the Lost "
@@ -323,9 +326,10 @@ inline constexpr GiftGroup GiftGroups[] = {
     { "100 Gold Skulltulas", "", "100 Gold Skulltulas",
       "the House of Skulltula's last reward, for all 100 tokens. A seed may then need every token." },
     { "Great Fairies", "", "Great Fairies", "the gifts of the six Great Fairies." },
-    { "Story gifts", "", "Story gifts",
-      "the carpenters' rescue, Darunia's dance, his son's thanks, King Zora's thanks, and Zelda's scene in the Temple "
-      "of Time." },
+    { StoryGiftsGroup, "", StoryGiftsGroup,
+      "Darunia's dance, his son's thanks, King Zora's thanks, and Zelda's scene in the Temple of Time." },
+    { GerudoPassGroup, "", GerudoPassGroup,
+      "what you are handed in the scene after the carpenters' rescue. The Gerudo Pass joins the shuffle." },
     { "Malon's Egg", "", "Malon's Egg", "what Malon hands you at the castle. Her egg joins the shuffle." },
     { "Zelda's Letter", "", "Zelda's Letter",
       "what Zelda hands you in the castle courtyard. Her letter joins the shuffle." },
@@ -338,10 +342,10 @@ inline constexpr GiftGroup GiftGroups[] = {
       "the Deku theater's two prizes, and the four Deku Scrubs that sell a bigger bag or a Piece of Heart." },
 };
 
-// The groups whose places SoH's default seed keeps: its "Shuffle Weird Egg" starts at Vanilla, and its "Shuffle Zelda's
-// Letter", "Shuffle Ocarinas", "Shuffle Cows" and "Shuffle 100 GS Reward" start off.
-inline constexpr std::string_view GiftGroupsKeptByDefault[] = { "Malon's Egg", "Zelda's Letter", "Ocarinas", CowsGroup,
-                                                                "100 Gold Skulltulas" };
+// The groups whose places SoH's default seed keeps: its "Shuffle Weird Egg" starts at Vanilla, and its "Shuffle Gerudo
+// Membership Card", "Shuffle Zelda's Letter", "Shuffle Ocarinas", "Shuffle Cows" and "Shuffle 100 GS Reward" start off.
+inline constexpr std::string_view GiftGroupsKeptByDefault[] = { GerudoPassGroup, "Malon's Egg", "Zelda's Letter",
+                                                                "Ocarinas", CowsGroup, "100 Gold Skulltulas" };
 
 // The groups a seed shuffles unless its settings say otherwise: every group but those SoH's default seed keeps. SoH
 // leaves its three one-time scrubs out of the game, which Kaepora cannot do, and their group holds the Deku Theater's
