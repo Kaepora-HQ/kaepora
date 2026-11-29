@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.8.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.7.1...v0.8.0) (2026-11-29)
+
+
+### Features
+
+* cut the scene that plays the first time Link reaches an area ([133d716](https://github.com/Kaepora-HQ/kaepora/commit/133d71648c6e77c46d233899c672a9697c7ffe73))
+* explain every setting in a tooltip ([40357de](https://github.com/Kaepora-HQ/kaepora/commit/40357de7fba177fc01e0f6d8879905aceb153240))
+* leave a started song's place to an item when the songs shuffle ([9650553](https://github.com/Kaepora-HQ/kaepora/commit/9650553b0b821ca2ddc0312a19c8a0b11fa5d1cb))
+* let a potion shop sell Link his first Blue Fire ([72afb49](https://github.com/Kaepora-HQ/kaepora/commit/72afb49d239361aa7ea0843be97d9694eb762fee))
+* let a seed start as an adult ([99aaab5](https://github.com/Kaepora-HQ/kaepora/commit/99aaab5008a647707b3e8e646e95a6d6497d25aa))
+* let a seed start with any of the twelve songs ([acee946](https://github.com/Kaepora-HQ/kaepora/commit/acee9463130d23217cb66ef1646a60a72ea1cc4d))
+* let the Great Fairies and the summit owl ask for no Din's Fire ([f882d86](https://github.com/Kaepora-HQ/kaepora/commit/f882d86f6027c6d66f69788e6783fe0198eeb235))
+* list what a seed skips under one setting of check boxes ([624acb7](https://github.com/Kaepora-HQ/kaepora/commit/624acb7b9a16500fecf5ddabc07a3b9cba081f56))
+* open the Wasteland's gate only for a Link with the Gerudo Pass ([ea5616c](https://github.com/Kaepora-HQ/kaepora/commit/ea5616cbbdb642f98c69d895645bb3a64724ecc9))
+* **patch:** let a plan copy the plain cow for each cow that shares it ([f376ab1](https://github.com/Kaepora-HQ/kaepora/commit/f376ab150d59971c03b0e68b9eaf7210da0ceb3c))
+* **patch:** let a plan give an item once at the head of an entry ([a92b147](https://github.com/Kaepora-HQ/kaepora/commit/a92b147d562c4724b3df6a7e780a057c6bd9259d))
+* **patch:** let a plan start an entry at an event or end a branch ([d292961](https://github.com/Kaepora-HQ/kaepora/commit/d292961bb880ab45a41aa9224f50c5ec83df80be))
+* **patch:** let a start give a song ([d348690](https://github.com/Kaepora-HQ/kaepora/commit/d34869066955bcc233d41dc36109167d8235cf05))
+* **patch:** let a start give rupees, bundles, bottles and chest forms ([9c295c7](https://github.com/Kaepora-HQ/kaepora/commit/9c295c7dc7c6dff23f3f4e9283cec56c9309ca93))
+* **patch:** let a start raise life and magic as finds do ([36e8aa7](https://github.com/Kaepora-HQ/kaepora/commit/36e8aa7b205c4d550f54b0a48e4d15f5b7c0dc5f))
+* sell a tunic to a child in every shop ([5532508](https://github.com/Kaepora-HQ/kaepora/commit/55325089cc02d6f6c82fe305249ce7a1bb1fc5bd))
+* show the bosses beaten in the tracker ([cd7db15](https://github.com/Kaepora-HQ/kaepora/commit/cd7db15ea5cb99d17b4aa60d73c766c0e21b8282))
+* shuffle Saria's gift in an "Ocarinas" gift group ([36262a2](https://github.com/Kaepora-HQ/kaepora/commit/36262a258d51936380b48f9d70a422d0bb2a3acc))
+* shuffle the 100-token reward in a "100 Gold Skulltulas" group ([7c836f2](https://github.com/Kaepora-HQ/kaepora/commit/7c836f2e155307d85b0b4c8fede7620565c6edc1))
+* shuffle the cows in a "Cows" gift group ([93f1103](https://github.com/Kaepora-HQ/kaepora/commit/93f11031de41982def41cea423676f6a3a3eafbc))
+* shuffle the first chest of Dampé's race ([fdb15dd](https://github.com/Kaepora-HQ/kaepora/commit/fdb15dd9e985f05fa42f0218a20388ca871c0b2c))
+* shuffle the Ocarina of Time at the moat with the ocarinas ([622d4ec](https://github.com/Kaepora-HQ/kaepora/commit/622d4ec043edccc59f9bd1c1a184f89005b71561))
+* shuffle Zelda's Letter in a "Zelda's Letter" group ([7ba7285](https://github.com/Kaepora-HQ/kaepora/commit/7ba72854a200a58a624cd5255b767bf4b0821648))
+* skip Saria's greeting ([12cbd9a](https://github.com/Kaepora-HQ/kaepora/commit/12cbd9a8846c6558d33e496d9772faa1d86b38bc))
+* skip the game's tutorial messages ([7110621](https://github.com/Kaepora-HQ/kaepora/commit/71106213ee1b2f1878428d55cf0186e049cf0c5d))
+* stand Pierre at his places from the start ([4c23362](https://github.com/Kaepora-HQ/kaepora/commit/4c233626df2bb26ff4dccd0b4338f2685857d094))
+* widen the early-warp edits to a started warp song ([cd4a985](https://github.com/Kaepora-HQ/kaepora/commit/cd4a985b57f028247f9cc212066251bbd71c5652))
+
+
+### Bug Fixes
+
+* count a bigger bomb bag found first as the Bomb Bag ([07f6f32](https://github.com/Kaepora-HQ/kaepora/commit/07f6f327be01561e57698d36452d26156566f98f))
+* create seeds that start with an ocarina and shuffle shop goods ([a5737d5](https://github.com/Kaepora-HQ/kaepora/commit/a5737d5aeffd4fcdb091b0bac5fd1d8198db0406))
+* free Epona with her song from anywhere, as SoH does ([2ed90b3](https://github.com/Kaepora-HQ/kaepora/commit/2ed90b329aaeebde25de3748d0a8f6905ec0d619))
+* keep Kakariko's gate shut until the guard takes Zelda's Letter ([ea7a7f3](https://github.com/Kaepora-HQ/kaepora/commit/ea7a7f316bb7df4d6cf96b495dc911b5b9547689))
+* let child Malon teach after Epona is freed first ([1cacf06](https://github.com/Kaepora-HQ/kaepora/commit/1cacf06d6afacdd6ff421958fa369f4e2d6002ba))
+* let Link into the lower Lizalfos room from the back, as SoH does ([01ad40b](https://github.com/Kaepora-HQ/kaepora/commit/01ad40b641b1d4679c7f47abfdfa9d00c0d479a4))
+* let the Deku Tree's scrubs fall to what beats them in the game ([29c8309](https://github.com/Kaepora-HQ/kaepora/commit/29c83096965bb3cbad29db4664ca3c4d9e0b6284))
+* name the bridge's own rule Vanilla ([d77c45c](https://github.com/Kaepora-HQ/kaepora/commit/d77c45c74c778c3b72ec084e647b8f031392666e))
+* never send adult Link to the Zora Shop before the Water Temple ([fb196da](https://github.com/Kaepora-HQ/kaepora/commit/fb196da2ec0af40886ce327e7647740110498b4d))
+* open the quest log from the start in every seed ([9cdac77](https://github.com/Kaepora-HQ/kaepora/commit/9cdac77b91bda343b10def5ae7ce651adcce4c9b))
+* place no key, map or compass the start makes useless ([131f149](https://github.com/Kaepora-HQ/kaepora/commit/131f1492ca6fe25446292bc8d27903758c103542))
+* stand Dodongo's Cavern's Lizalfos in their rooms from the start ([986e9c2](https://github.com/Kaepora-HQ/kaepora/commit/986e9c28f2545cf40aed74412ebe58137ead2db4))
+* start the forest visited in a seed that starts with the sword ([6ff0acb](https://github.com/Kaepora-HQ/kaepora/commit/6ff0acbcf3ae271c8663e76cc238b096dd16b660))
+
 ## [0.7.1](https://github.com/Kaepora-HQ/kaepora/compare/v0.7.0...v0.7.1) (2026-11-23)
 
 
