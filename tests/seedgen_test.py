@@ -190,6 +190,7 @@ REWARD_AREAS = {"Queen Gohma": "Deku Tree", "King Dodongo": "Dodongos Cavern", "
 AGONY_GUIDE_SHUT = {"flow": "Event/EventFlow/GatheringTokenGold.bfevfl.zs", "event": "Event371",
                     "param": "GameDataName", "text": "KakarikoVillage_GatheringTokenGold_ActionGuide_AgonyStone_True"}
 KEYS_NOT_NEEDED = {"Small and boss keys": "Not needed"}
+MAPS_GIVEN = {"Maps and compasses": "Given at the start"}
 WARPS_A_CHILD_WALKS_OUT_OF = ("Minuet of Forest", "Serenade of Water", "Nocturne of Shadow", "Prelude of Light")
 SKULLTULAS = read_tsv("skulltulas.tsv")
 SKULLTULA_AT = {row["hash"]: row["location"] for row in SKULLTULAS}
@@ -718,8 +719,8 @@ class SeedgenTest(unittest.TestCase):
     def test_a_route_warps_a_child_to_the_colossus_only_after_a_song_that_takes_him_out(self):
         # A child cannot walk out of the Desert Colossus, and only the Requiem takes him there. With songs vanilla,
         # adult Link walks to the Colossus to learn it, so the first step that needs the song is the child's. With keys
-        # not needed, seed 2's route takes steps that need the Requiem.
-        log, _ = self.generate("2", CHESTS_ALONE | KEYS_NOT_NEEDED)
+        # not needed, seed 14's route takes steps that need the Requiem.
+        log, _ = self.generate("14", CHESTS_ALONE | KEYS_NOT_NEEDED)
         spheres = [list(steps) for steps in log["playthrough"].values()]
         given = {spoiler_item(item): number for number, steps in enumerate(log["playthrough"].values())
                  for item in steps.values()}
@@ -1118,6 +1119,31 @@ class SeedgenTest(unittest.TestCase):
                  for value in ("IsGetMap", "IsGetCompass")}
         self.assertEqual(plan["start_values"], DEFAULT_START_VALUES | given)
         self.assertEqual({entry["hash"] for entry in plan["chests"]}, {row["hash"] for row in SHUFFLED})
+
+    def test_no_place_holds_a_key_map_or_compass_the_start_makes_useless(self):
+        # SoH's pool leaves out the keys of "Not needed" and the maps and compasses given at the start. No shuffled
+        # place holds one, by the spoiler log or by what the plan has it give, loose spots among them.
+        for settings, items, names in ((MAPS_GIVEN, MAPS_AND_COMPASSES, (" Map", " Compass")),
+                                       (KEYS_NOT_NEEDED, KEYS, (" Small Key", " Boss Key"))):
+            for seed in map(str, range(1, 21)):
+                spoiler, plan = self.generate(seed, settings)
+                named = [item for item in map(spoiler_item, spoiler["locations"].values()) if item.endswith(names)]
+                given = [item for item in placed_remake_items(spoiler, plan).values() if item in items]
+                self.assertEqual((named, given), ([], []), (settings, seed))
+
+    def test_the_places_of_what_the_start_makes_useless_hold_the_pool(self):
+        # A Red Rupee joins the pool for each item left out, as SoH's pool puts junk in its place, and the seed still
+        # ends at Ganon with its route in reach and its hints true.
+        rows = {row["hash"]: row for row in SHUFFLED}
+        for settings, items in ((MAPS_GIVEN, MAPS_AND_COMPASSES), (KEYS_NOT_NEEDED, KEYS),
+                                (MAPS_GIVEN | KEYS_NOT_NEEDED, MAPS_AND_COMPASSES | KEYS)):
+            spoiler, plan = self.assert_hints_are_true("1", CHESTS_ALONE | settings)
+            chests = {rows[entry["hash"]]["location"]: entry["drop_actor"] for entry in plan["chests"]}
+            left_out = collections.Counter({item: POOL[item] for item in items})
+            self.assertEqual(collections.Counter(chests.values()),
+                             POOL - left_out + collections.Counter({"TBox_Rupee_Red": left_out.total()}), settings)
+            self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, settings)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], settings)
 
     def test_lens_never_needed_leaves_the_lens_off_the_route(self):
         for seed in range(330, 345):

@@ -87,6 +87,19 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
     return log.dump(4) + "\n";
 }
 
+static std::optional<DungeonItems> DungeonItemsChoice(const RemakeChest& place, const SeedSettings& settings) {
+    switch (Rando::StaticData::RetrieveItem(place.sohItem).GetItemType()) {
+        case ITEMTYPE_SMALLKEY:
+        case ITEMTYPE_BOSSKEY:
+            return settings.keys;
+        case ITEMTYPE_MAP:
+        case ITEMTYPE_COMPASS:
+            return settings.mapsAndCompasses;
+        default:
+            return std::nullopt;
+    }
+}
+
 static bool KeptInPlace(const RemakeChest& chest, const SeedSettings& settings) {
     // The prize always asks for the Lens, so a seed that never asks for the Lens keeps it as the game has it.
     if (chest.location == RC_MARKET_TREASURE_CHEST_GAME_REWARD && settings.lens == Lens::NeverNeeded) {
@@ -96,16 +109,7 @@ static bool KeptInPlace(const RemakeChest& chest, const SeedSettings& settings) 
     if (dungeon != std::end(Dungeons) && !settings.shuffledDungeons.contains(*dungeon)) {
         return true;
     }
-    switch (Rando::StaticData::RetrieveItem(chest.sohItem).GetItemType()) {
-        case ITEMTYPE_SMALLKEY:
-        case ITEMTYPE_BOSSKEY:
-            return settings.keys == DungeonItems::InTheirOwnChests;
-        case ITEMTYPE_MAP:
-        case ITEMTYPE_COMPASS:
-            return settings.mapsAndCompasses == DungeonItems::InTheirOwnChests;
-        default:
-            return false;
-    }
+    return DungeonItemsChoice(chest, settings) == DungeonItems::InTheirOwnChests;
 }
 
 // SoH's shopsanity takes a shop's items in the order 7, 5, 8, 6, 3, 1, 4, 2, and a count stops at seven.
@@ -170,6 +174,16 @@ template <typename T> static std::vector<T> Joined(std::vector<T> first, const s
 template <typename Place> static void GiveFiller(Place& place) {
     place.item = std::string(FillerName);
     place.sohItem = Filler;
+}
+
+// SoH's pool holds no key a seed needs none of and no map or compass it gives at the start, and junk in their stead.
+static std::vector<RemakeChest> Pooled(std::vector<RemakeChest> places, const SeedSettings& settings) {
+    for (RemakeChest& place : places) {
+        if (place.shuffled && DungeonItemsChoice(place, settings) == DungeonItems::GivenAtTheStart) {
+            GiveFiller(place);
+        }
+    }
+    return places;
 }
 
 static std::vector<std::string_view> StartedCopies(const SeedSettings& settings) {
@@ -244,6 +258,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     for (RemakeChest& chest : chests) {
         chest.shuffled = chest.shuffled && !KeptInPlace(chest, settings);
     }
+    chests = Pooled(std::move(chests), settings);
     // The places that hand over a stone or a medallion give through an event flow's call, which the patcher writes as
     // it writes a gift's.
     std::vector<RemakeGift> gifts = GiftsIn(giftTable, settings.gifts);
@@ -277,7 +292,10 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
         std::ranges::copy_if(looseItemTable, std::back_inserter(looseItems),
                              [&](const RemakeChest& looseItem) { return !KeptInPlace(looseItem, settings); });
     }
-    const std::vector<RemakeChest> locations = Joined(chests, looseItems);
+    // The plan leaves the game's pickup at a spot that holds its own item, so it takes each spot with its own item,
+    // and the fill takes it with what it adds to the pool.
+    const std::vector<RemakeChest> pooledLooseItems = Pooled(looseItems, settings);
+    const std::vector<RemakeChest> locations = Joined(chests, pooledLooseItems);
 
     SetOptions(settings);
     // The seed alone starts the random numbers. Settings that resolve at random draw first, so placements depend on
@@ -288,8 +306,8 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
         settings.songs == Songs::ShuffledAmongThemselves ? songTable : std::vector<RemakeSongPlace>{};
     auto ctx = Rando::Context::GetInstance();
     ctx->ClearItemLocations();
-    if (Playthrough::Playthrough_Init(GivenAgain(settings, table, giftTable), enabledTricks, chests, looseItems, shops,
-                                      gifts, skulltulas, songs) <= 0) {
+    if (Playthrough::Playthrough_Init(GivenAgain(settings, table, giftTable), enabledTricks, chests, pooledLooseItems,
+                                      shops, gifts, skulltulas, songs) <= 0) {
         throw std::runtime_error("generation failed");
     }
     const std::map<RandomizerCheck, std::string> items =

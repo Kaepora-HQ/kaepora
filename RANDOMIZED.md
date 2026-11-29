@@ -16,9 +16,11 @@ Some chests stay as the game has them. [The chest table](https://github.com/Kaep
 
 A dungeon's small keys, boss key, map and compass stay inside that dungeon, in any of its chests, or at one of its loose spots when **Loose items** is **Shuffled**.
 
-**Small and boss keys** has two other choices. **In their own chests** leaves each key where the game has it. **Not needed** starts the game with every small-key door unlocked and every boss key in hand.
+**Small and boss keys** has two other choices. **In their own chests** leaves each key where the game has it. **Not needed** starts the game with every small-key door unlocked and every boss key in hand. With **Not needed** no shuffled place holds a dungeon key, and the chests that held them hold other items.
 
-**Maps and compasses** has the same first two choices. Its third, **Given at the start**, hands you every map and compass at once.
+**Maps and compasses** has the same first two choices. Its third, **Given at the start**, hands you every map and compass at once. No shuffled place then holds a map or a compass, and the chests that held them hold other items.
+
+A dungeon left unticked under **Shuffled dungeons** keeps its own chests, and **Loose items** at **Vanilla** keeps the two loose small keys where they lie, so those places still hand you a key, map or compass.
 
 ## Shops
 

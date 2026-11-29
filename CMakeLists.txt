@@ -329,7 +329,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_place_that_gives_a_started_step_again_counts_for_nothing
                      sarias_place_gives_its_item_with_her_greeting_skipped_or_played
                      a_started_fairy_ocarina_leaves_one_ocarina_out_and_sarias_place_in
-                     a_route_takes_the_moat_for_its_scene_whatever_the_moat_holds)
+                     a_route_takes_the_moat_for_its_scene_whatever_the_moat_holds
+                     no_place_holds_a_key_map_or_compass_the_start_makes_useless
+                     the_places_of_what_the_start_makes_useless_hold_the_pool)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})
