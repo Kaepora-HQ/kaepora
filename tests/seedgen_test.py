@@ -720,6 +720,22 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual([item for steps in spheres[:reached] for item in map(spoiler_item, steps.values())
                           if "Shield" in item], [])
 
+    def test_a_route_opens_dodongos_cavern_with_gauntlets_a_child_holds(self):
+        # Seed 7's route takes the Golden Gauntlets from Mido's top right chest, then a place in Dodongo's Cavern before
+        # any bracelet, a place it does not reach without them.
+        log, _ = self.generate("7")
+        spheres = list(log["playthrough"].values())
+        given = [(number, spoiler_item(item)) for number, steps in enumerate(spheres) for item in steps.values()]
+        cavern, place = next((number, step) for number, steps in enumerate(spheres) for step in steps
+                             if step.startswith("Dodongos Cavern"))
+        self.assertEqual(spoiler_item(log["locations"]["KF Mido Top Right Chest"]), "Golden Gauntlets")
+        self.assertLess(min(number for number, item in given if item == "Golden Gauntlets"), cavern)
+        self.assertEqual([number for number, item in given if item == "Goron's Bracelet" and number <= cavern], [])
+        held = held_before(log, cavern)
+        self.assertTrue(reach.reachable(place, *held, settings=log["settings"]))
+        self.assertFalse(reach.reachable(place, *held, ("KF Mido Top Right Chest", "Green Rupee"),
+                                         settings=log["settings"]))
+
     def route_out_of_reach(self, log):
         """The route's steps Link cannot reach in their sphere."""
         return [f"sphere {number:02}: {step}" for number, steps in enumerate(log["playthrough"].values())
@@ -1597,10 +1613,10 @@ class SeedgenTest(unittest.TestCase):
         # SoH's pool with adult trade off holds the Claim Check and Biggoron's sword and no Pocket Egg, and Biggoron's
         # place asks for the receipt, so no route takes a step of the chain. With his place shuffled, the plan has him
         # give once without completing the trade quest and starts the record his wait counts from.
-        # Mido's hint sends an event of his own flow on, so these seeds leave his hint out. Seed 2042's route takes the
+        # Mido's hint sends an event of his own flow on, so these seeds leave his hint out. Seed 2023's route takes the
         # Claim Check's place.
         on_route = []
-        for seed in map(str, range(2040, 2060)):
+        for seed in map(str, range(2020, 2040)):
             spoiler, plan = self.generate(seed, {"Gifts": ["Biggoron Quest"], **NO_CHARACTER_HINTS})
             placed = list(placed_remake_items(spoiler, plan).values())
             self.assertEqual([placed.count(item) for item in ("Item_ClaimCheck", "Item_Sword_Biggoron")], [1, 1])
@@ -1614,7 +1630,7 @@ class SeedgenTest(unittest.TestCase):
             self.assertTrue([entry for entry in plan["event_nexts"] if entry not in DAMPES_RACE_NEXTS] and own, seed)
             self.assertEqual(plan["start_values"]["GetSwordBigGoron_ElapsedTime"], 1)
             self.assertEqual(self.route_out_of_reach(spoiler), [])
-        self.assertIn("2042", on_route)
+        self.assertIn("2023", on_route)
         _, plan = self.generate("2000", {"Gifts": [group for group in GIFT_GROUPS if group != "Biggoron Quest"],
                                          **NO_CHARACTER_HINTS})
         _, story = self.generate("2000", {"Gifts": ["Story gifts"], **NO_CHARACTER_HINTS})
@@ -1779,9 +1795,9 @@ class SeedgenTest(unittest.TestCase):
 
     def test_hints_name_the_fairy_outside_ganons_castle_at_ganondorfs_castle(self):
         # Her mark stands in the scene the game names Ganondorf's Castle, where the stones place that scene's skulltula,
-        # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 364's route takes the Megaton
-        # Hammer from her, and seed 51's the Hookshot, and a stone of each says Ganondorf's Castle is on the way.
-        for seed, item in (("364", "Megaton Hammer"), ("51", "Progressive Hookshot")):
+        # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 2's route takes the Hover Boots
+        # from her, and seed 100's the Megaton Hammer, and a stone of each says Ganondorf's Castle is on the way.
+        for seed, item in (("2", "Hover Boots"), ("100", "Megaton Hammer")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gifts": ["Great Fairies"]})
             self.assertEqual(playthrough_steps(spoiler).get("OGC Great Fairy Reward"), item, seed)
             self.assertIn("They say that Ganondorf's Castle is on the way of the hero.", spoiler["hints"].values())
@@ -1911,7 +1927,7 @@ class SeedgenTest(unittest.TestCase):
     def test_a_route_with_gold_skulltulas_shuffled_is_in_reach_in_its_sphere(self):
         log, _ = self.generate("3", CHESTS_ALONE | SKULLTULAS_SHUFFLED)
         skulltulas = {row["location"] for row in SKULLTULAS}
-        self.assertEqual(len(skulltulas & playthrough_steps(log).keys()), 4)
+        self.assertEqual(len(skulltulas & playthrough_steps(log).keys()), 5)
         self.assertEqual(self.route_out_of_reach(log), [])
 
     def test_songs_shuffled_among_themselves(self):
@@ -2092,10 +2108,10 @@ class SeedgenTest(unittest.TestCase):
             self.assert_hints_are_true(seed, EVERY_SETTING_CHANGED)
 
     def test_a_place_called_foolish_holds_nothing_the_seed_needs(self):
-        # Seed 38's route takes nothing in Kokiri Forest but the Deku Shield on the Kokiri Shop's kept shelf, and no
+        # Seed 159's route takes nothing in Kokiri Forest but the Deku Shield on the Kokiri Shop's kept shelf, and no
         # place of the forest holds a major item, so SoH's rule alone would call the forest foolish. The seed draws
         # foolish hints, which the hint check finds true.
-        spoiler, _ = self.assert_hints_are_true("38", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
+        spoiler, _ = self.assert_hints_are_true("159", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
                                                 | LOOSE_SHUFFLED | REWARDS_SHUFFLED)
         steps = playthrough_steps(spoiler)
         self.assertEqual({step: item for step, item in steps.items() if step.startswith("KF ")},
@@ -2294,10 +2310,10 @@ class SeedgenTest(unittest.TestCase):
         self.assertTrue(on_route)
 
     def test_a_route_takes_the_fortress_cows_item_once_the_gerudo_let_link_be(self):
-        # Seed 20 with "Cows" ticked hides the Lens of Truth in the Gerudo Fortress cow, which only an adult meets. The
+        # Seed 90 with "Cows" ticked hides the Lens of Truth in the Gerudo Fortress cow, which only an adult meets. The
         # Gerudo beside it lets Link be once the carpenters' rescue has moved the Spirit quest on, and the route takes
         # the cow's item in a later sphere than the rescue.
-        spoiler, plan = self.assert_hints_are_true("20", {"Gifts": ["Cows"]})
+        spoiler, plan = self.assert_hints_are_true("90", {"Gifts": ["Cows"]})
         route = list(playthrough_steps(spoiler))
         self.assertEqual(spoiler["locations"]["GF Cow"], "Lens of Truth")
         self.assertEqual(cow_gifts(plan)["GF Cow"], "Item_GlassTruth")
@@ -2311,7 +2327,7 @@ class SeedgenTest(unittest.TestCase):
         sites = [("Event/EventFlow/Dm_Kokiri_0155.bfevfl.zs", event, param)
                  for event, param in (("Event68", "Actor"), ("Event77", "ActorName"))]
         for skip in (SKIPS, [name for name in SKIPS if name != "Saria's greeting"]):
-            spoiler, plan = self.generate("21", {"Gifts": ["Ocarinas"], "Skip": skip})
+            spoiler, plan = self.generate("1", {"Gifts": ["Ocarinas"], "Skip": skip})
             texts = {(entry["flow"], entry["event"], entry["param"]): entry["text"] for entry in plan["event_texts"]}
             held = placed_remake_items(spoiler, plan)["LW Gift From Saria"]
             self.assertNotIn(held, ("Item_Ocarina_Fairy", "TBox_Rupee_Red"), skip)
@@ -2407,11 +2423,11 @@ class SeedgenTest(unittest.TestCase):
         # twelve places, or fewer, and a place left over holds any item a gift may hold, never a song. Its lesson
         # teaches the first song the seed starts with, which Link knows, and its gift hands over the item. Each seed's
         # route takes a place left over: the royal tomb's in seed 67, the Ice Cavern Sheik's in seed 51 and Impa's in
-        # seed 43, whose started songs need the forest's way out open.
+        # seed 18, whose started songs need the forest's way out open.
         for seed, started, forest, taken in (
                 ("67", ["Sun's Song"], {}, "Song from Royal Family's Tomb"),
                 ("51", ["Song of Storms", "Epona's Song"], {}, "Sheik in Ice Cavern"),
-                ("43", list(START_SONGS), CLOSED_DEKU, "Song from Impa")):
+                ("18", list(START_SONGS), CLOSED_DEKU, "Song from Impa")):
             settings = SONGS_SHUFFLED | forest | {"Start with": started}
             spoiler, plan = self.assert_hints_are_true(seed, settings)
             placed = placed_remake_items(spoiler, plan)
@@ -2437,9 +2453,9 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
 
     def test_characters_give_no_hints_at_vanilla(self):
-        # Seed 701 puts the Kokiri Sword in Kokiri Forest, and with Mido silent a stone names it there.
-        spoiler, plan = self.generate("701", CHESTS_ALONE | NO_CHARACTER_HINTS)
-        given, given_plan = self.generate("701", CHESTS_ALONE)
+        # Seed 2 puts the Kokiri Sword in Kokiri Forest, and with Mido silent a stone names it there.
+        spoiler, plan = self.generate("2", CHESTS_ALONE | NO_CHARACTER_HINTS)
+        given, given_plan = self.generate("2", CHESTS_ALONE)
         prize_lines = [(row["file"], row["label"]) for row in PRIZE_LINES if row["location"] in spoiler["locations"]]
         self.assertTrue(prize_lines)
         self.assertEqual(spoiler["settings"]["Hints from characters"], "Vanilla")
@@ -2523,14 +2539,14 @@ class SeedgenTest(unittest.TestCase):
                                              entry)
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # Seed 88's route takes the Mirror Shield from the Hyrule Field tree skulltula that SoH calls LLR GS Back
-        # Wall, and a hint says Hyrule Field is on the way of the hero. Seed 103's route takes the Mirror Shield from
-        # HC OGC GS, in the scene the game calls Ganondorf's Castle, and a hint says the Mirror Shield is at
+        # Seed 98's route takes the Hover Boots from the Hyrule Field tree skulltula that SoH calls LLR GS Back
+        # Wall, and a hint says Hyrule Field is on the way of the hero. Seed 174's route takes the Golden Gauntlets
+        # from HC OGC GS, in the scene the game calls Ganondorf's Castle, and a hint says the Golden Gauntlets are at
         # Ganondorf's Castle.
         for seed, skulltula, item, hint in (
-                ("88", "LLR GS Back Wall", "Mirror Shield", "They say that Hyrule Field is on the way of the hero."),
-                ("103", "HC OGC GS", "Mirror Shield",
-                 "They say that the Mirror Shield can be found at Ganondorf's Castle.")):
+                ("98", "LLR GS Back Wall", "Hover Boots", "They say that Hyrule Field is on the way of the hero."),
+                ("174", "HC OGC GS", "Golden Gauntlets",
+                 "They say that the Golden Gauntlets can be found at Ganondorf's Castle.")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gold Skulltulas": "In the overworld"})
             self.assertEqual(playthrough_steps(spoiler).get(skulltula), item, seed)
             self.assertIn(hint, spoiler["hints"].values())

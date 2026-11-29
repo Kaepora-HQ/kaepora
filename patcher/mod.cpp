@@ -1417,7 +1417,7 @@ static std::map<std::string, std::string> EditedSchedules(GameFile& game,
 }
 
 // Link takes a bomb out of the bag only when the bomb's lift grade is at most his, as he lifts a rock. A bomb's grade
-// is Low, which a child reaches only with Goron's Bracelet. At None, the bombchu's grade, a child with no strength
+// is Low, which a child reaches only with a strength item. At None, the bombchu's grade, a child with no strength
 // takes a bomb out and breaks a wall with it. Each of these packs holds a copy of the bomb's lift file, and which copy
 // the game loads is not known. In the three bomb flower packs the fruit's own lift file builds on this one and states
 // Low itself, so a bomb flower still takes the bracelet's strength.

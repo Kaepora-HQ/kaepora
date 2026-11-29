@@ -468,16 +468,16 @@ class LogicTest(unittest.TestCase):
         self.assertFalse(self.reachable("LW Target in Woods", no_slingshot, NO_BOOMERANG, settings=FOREST_OPEN))
 
     # Goron's Bracelet has a slot of its own. The Silver and Golden Gauntlets share another, which keeps the higher
-    # tier found, and only adult Link can use them.
+    # tier found. Each find raises one lift level, which the game caps at the bracelet's for a child.
 
-    def test_gauntlets_are_not_the_bracelet_for_a_child(self):
-        # Without the bracelet, a child cannot pick the bomb flower whose fruit opens Dodongo's Cavern.
+    def test_a_child_who_holds_gauntlets_lifts_what_the_bracelet_lifts(self):
+        # Seen in the game: a child with the Golden Gauntlets and no bracelet picks the bomb flower whose fruit opens
+        # Dodongo's Cavern. Seen in the game by an agent: one with the Silver Gauntlets does too.
         child_without_bracelet = (NEVER_ADULT, ("GC Darunias Joy", "Green Rupee"))
-        self.assertFalse(self.reachable("Dodongos Cavern Map Chest", *child_without_bracelet,
-                                        ("KF Mido Top Left Chest", "Silver Gauntlets"),
-                                        ("KF Mido Top Right Chest", "Golden Gauntlets")))
-        self.assertTrue(self.reachable("Dodongos Cavern Map Chest", *child_without_bracelet,
-                                       ("KF Mido Top Left Chest", "Goron's Bracelet")))
+        self.assertFalse(self.reachable("Dodongos Cavern Map Chest", *child_without_bracelet))
+        for gauntlets in ("Silver Gauntlets", "Golden Gauntlets"):
+            self.assertTrue(self.reachable("Dodongos Cavern Map Chest", *child_without_bracelet,
+                                           ("KF Mido Top Left Chest", gauntlets)), gauntlets)
 
     def test_a_bomb_needs_no_strength(self):
         # Every mod gives a bomb the bombchu's lift grade, None, so Link takes one out of the bag with no strength. The

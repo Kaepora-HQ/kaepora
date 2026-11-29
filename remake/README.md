@@ -817,6 +817,32 @@ ownership query in the program and the bomb flower's fruit, which read the same 
 includes the bracelet, so a seed that starts with any step leaves Darunia's out of the pool, with a Red Rupee in its
 stead, as it leaves each gauntlet's chest copy that step holds.
 
+Lifting asks the lift level. The program's one read of it returns the level capped by the lifter's own grade in
+`PlayerLifterParam`: `High` for adult Link and `Low`, the bracelet's grade, for the child (read; that the cap is an age
+cap is inferred from the data). A bomb flower's fruit asks `Low` for the lift and the bracelet's record for its pick
+prompt (read). Its AI, the common `Obj_BombFlower_Fruit.root.ainb` (nodes 87 to 93) and the cavern mouth fruit's own
+root (nodes 32 to 39), branches on `IsGet.Armor_Child_Gauntlet_Goron`. With the record set it leaves the prompt as it
+is. With it unset, each update turns the prompt on or off by `QueryBombFruitCanPlayerPickNoGetGoronGauntlet`, code at
+`main+0x29C9390`, which reads the fruit's contacts and never the lift level: true with no contact, otherwise true only
+when a contact with a body of one kind, no higher than a third of the way up the fruit's box, has a normal more than the
+fruit's `DisableAttensionAngle`, 30 degrees, from vertical (read). Which bodies it counts is not read; that it asks
+where Link stands, beside the fruit and not on it, is inferred. So a child who holds either pair of gauntlets lifts what
+the bracelet lifts, and the rules count either pair as the bracelet wherever they ask for its strength. Seen in the
+game, with the record unset: a child holding the Golden Gauntlets and no bracelet, at `High`, picked the bomb flower
+above Dodongo's Cavern, and its fruit opened the mouth. Seen in the game by an agent, with the record unset:
+
+- At the same flower, a child holding only the Silver Gauntlets, at `Middle`, did the same from beside it. Standing on
+  its leaves he got no "Pick Up" prompt and lifted nothing; why is not settled.
+- At the Goron Shop's floor flower, a child holding only the Golden Gauntlets, from either of two sides, and one holding
+  only the Silver Gauntlets got "Pick Up", picked the fruit and threw it, and it broke the shop's wall. The game would
+  not let him stand on that flower.
+- At a flower in Dodongo's Cavern's first room, a child holding only the Golden Gauntlets got "Pick Up", picked the
+  fruit, carried it toward the wall to the lobby and threw it, and the wall broke.
+
+A seed that starts with a step of strength starts the level at that step's grade: a new game started with the Silver
+Gauntlets held `Middle` in its first autosave (seen), and a child with the start values of a seed started with the
+Golden Gauntlets, at `High`, opened the mouth the same way (seen by an agent).
+
 A shop refuses bottle contents to a Link with no empty bottle, and which kind the Empty Bottle and Lon Lon Milk fall
 under is unknown, so the fill keeps both bottles out of shops, and 20 Bombchus with the other Bombchus. The scales, the
 wallets and the Echo Gem may go to a shop slot, each with its row in `shop_goods.tsv`. The Kokiri Shop sold the
