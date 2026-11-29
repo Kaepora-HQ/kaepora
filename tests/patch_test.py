@@ -846,7 +846,8 @@ UNPLAYED_TEXTS = {("Event/EventFlow/Get_StoneOfWater.bfevfl.zs", "Event293"),
                   ("Event/EventFlow/Dm_SY_Ocarina_SariaSong.bfevfl.zs", "Event172"),
                   ("Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs", "Event208"),
                   (FIRE_QUEST_FLOW, "Event39"), (DOOR_OF_TIME_FLOW, "Event38"), (DOOR_OF_TIME_FLOW, "Event148"),
-                  ("Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "Event295")}
+                  ("Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "Event295"),
+                  ("Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79")}
 
 
 def tested_event_text_mods(patch, game, plan_file, *romfs):

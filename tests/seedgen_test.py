@@ -240,6 +240,8 @@ QUEST_TEXTS = [
     {"flow": "Event/EventFlow/DoorOfTime.bfevfl.zs", "event": "Event148", "param": "StepName", "text": "Complete"},
     {"flow": "Event/EventFlow/Npc_Hylia_Malon_Adult.bfevfl.zs", "event": "Event179", "param": "GameDataName",
      "text": "Get_Epona_IsAfter_Ready_Exp"},
+    {"flow": "Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "event": "Event79", "param": "GameDataName",
+     "text": "HavePlayedEvent.Dm_MelodyGet_Epona"},
     {"flow": "Event/EventFlow/Get_StoneOfFire.bfevfl.zs", "event": "Event39", "param": "GameDataName",
      "text": "Kaepora_HavePlayedEvent_Dm_Goron_0030_Exp"},
     {"flow": "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "event": "Event295", "param": "InstanceName",

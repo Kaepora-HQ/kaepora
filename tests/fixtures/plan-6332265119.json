@@ -1453,6 +1453,12 @@
       "text": "Get_Epona_IsAfter_Ready_Exp"
     },
     {
+      "flow": "Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs",
+      "event": "Event79",
+      "param": "GameDataName",
+      "text": "HavePlayedEvent.Dm_MelodyGet_Epona"
+    },
+    {
       "flow": "Event/EventFlow/Get_StoneOfFire.bfevfl.zs",
       "event": "Event39",
       "param": "GameDataName",

@@ -1218,6 +1218,31 @@ at the ranch and had not learned her song was set back a step, and she then star
 lost race the step stays and the child then learns the song, and an adult who learned it as a child still wins Epona and
 rides out.
 
+Child Malon refuses her lesson while `Forbid_MelodyGet_Epona` is set (`ReplaceEventParam` of her actor), and it is set
+in a new game. Her ranch talk clears it in `Event72`, on the case of `Event79` that finds
+`IsNpc_Hylia_Malon_Child_Talk_02_Played` unset, which `Event71` sets just before: so only her first talk clears it. The
+ranch's module, `Logic/LonLonRanch_Child_NoTerrain_Prefab_5286`, makes the lesson's area only while `Get_Epona` stands
+at ReadyForGetEponaSong, clears the flag while Malon stands in it and sets it while she does not or the area is not made.
+The song scene sets it in `Dm_MelodyGet_Epona` `Event81`. Nothing else writes it (read). So a child who talked to her
+with no ocarina, freed Epona as an adult and came back found her lesson gone. Seen in the game, from the save the game
+wrote after the rescue made a child with her talk's records: the flag was set as Link arrived, and the ocarina played
+freely beside her. Cleared by hand, the flag stayed clear and the lesson started, so the ranch sets it as Link arrives,
+not all the time (seen).
+
+`Event79` asks `HavePlayedEvent.Dm_MelodyGet_Epona`, which `Event74` has just found unset, so her talk at her singing
+spot before the lesson ends in her line asking for an instrument and clears the flag. On her morning walk, on her walk
+home from 20:00 and asleep, `Event66` sends her talk to other branches, which clear nothing (read, unseen). After the
+lesson `Event74` sends her talk elsewhere, and nothing clears the flag again. Seen in the game, from the same save: the
+ocarina first played freely; a talk ended in "Do you have an instrument? Maybe you could accompany me!" and cleared the
+flag; the ocarina then started the lesson, which taught the place's song with its window and left the quest Complete.
+After it a talk asked after her papa and the ocarina played freely. The flag stayed clear while Link walked about the
+ranch, and a save loaded there found it set again, so a later visit needs another talk. Her first ranch talk with an
+ocarina, at Ready, still led to the lesson. Read, unseen: the mend adds one set-back, when an adult who wins Ingo's
+second race leaves by a warp song before he rides Epona out, and the child's lesson then writes AfterGetEponaSong over
+AfterWonGambleRace, so that the adult races Ingo again and loses no place. A talk also opens the lesson for the rest of
+the visit, after she leaves her spot too, since the ranch sets the flag only as Link arrives and her lesson asks for
+nothing but the flag.
+
 Darunia dances at each Saria's Song from his first meeting on, at every step of `Get_StoneOfFire` (`Event35` and
 `Event185`), and the switch after the dance, `Event39`, starts his gift's scene, `Dm_Goron_0030`, while the quest is not
 past SariaMelodyPlay. The scene gives in `Event127` and sets the quest to DodongoCavernOpne in `Event121`. The cavern's

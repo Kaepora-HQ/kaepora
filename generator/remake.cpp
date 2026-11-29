@@ -946,6 +946,13 @@ static constexpr EventText eventTexts[] = {
     // met child Malon at the ranch and has not learned her song is set back, and she then never teaches it. This text
     // makes Event179 ask whether the quest is past Ready, so the write moves only a quest still at Ready.
     { "Event/EventFlow/Npc_Hylia_Malon_Adult.bfevfl.zs", "Event179", "GameDataName", "Get_Epona_IsAfter_Ready_Exp" },
+    // Child Malon refuses her lesson while Forbid_MelodyGet_Epona is set. The ranch sets it as Link arrives while
+    // Epona's quest is not at ReadyForGetEponaSong, and her ranch talk clears it in Event72 only while Event79 finds
+    // her second talk unplayed. A Link who talked to her with no ocarina and then freed Epona never took the lesson.
+    // This text makes Event79 ask whether the lesson has played, which Event74 has just found it has not, so every talk
+    // before the lesson ends in her line asking for an instrument and clears the flag.
+    { "Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79", "GameDataName",
+      "HavePlayedEvent.Dm_MelodyGet_Epona" },
     { "Event/EventFlow/Get_StoneOfFire.bfevfl.zs", "Event39", "GameDataName", danceGiven },
     // Dampé's talk after his race shows Link the way out and then sets him back in front of him (dampesRaceNexts).
     // This text sets Link on the ledge by the exit instead, at an anchor of Dampé's there.
