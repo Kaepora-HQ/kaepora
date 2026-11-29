@@ -34,9 +34,12 @@ constexpr size_t DataAlignment = 8;
 // data from the data offset.
 constexpr uint32_t HasName = 0x01000000;
 
-} // namespace
+struct Node {
+    std::string_view name;
+    FileRange range;
+};
 
-Files Parse(std::string_view data) {
+std::vector<Node> ReadNodes(std::string_view data) {
     if (!data.starts_with(Magic) || ReadAt<uint16_t>(data, 0x04) != HeaderSize ||
         ReadAt<uint16_t>(data, 0x06) != LittleEndian || ReadAt<uint32_t>(data, ArchiveSize) != data.size() ||
         data.substr(HeaderSize, 4) != TableMagic || ReadAt<uint16_t>(data, HeaderSize + 4) != TableHeaderSize) {
@@ -49,7 +52,7 @@ Files Parse(std::string_view data) {
     }
     const size_t names = namesHeader + NamesHeaderSize;
     const uint32_t files = ReadAt<uint32_t>(data, DataOffset);
-    Files out;
+    std::vector<Node> nodes;
     for (size_t node = Nodes; node < namesHeader; node += NodeSize) {
         const uint32_t name = ReadAt<uint32_t>(data, node + 4);
         const uint32_t start = ReadAt<uint32_t>(data, node + 8);
@@ -60,9 +63,30 @@ Files Parse(std::string_view data) {
         if (start > end || files + uint64_t(end) > data.size()) {
             throw std::runtime_error("a file's data runs past the end of the archive");
         }
-        out.emplace(StringAt(data, names + (name & 0xFFFFFF) * NameAlignment), data.substr(files + start, end - start));
+        nodes.push_back({ .name = StringAt(data, names + (name & 0xFFFFFF) * NameAlignment),
+                          .range = { .start = files + start, .end = files + end } });
+    }
+    return nodes;
+}
+
+} // namespace
+
+Files Parse(std::string_view data) {
+    Files out;
+    for (const auto& [name, range] : ReadNodes(data)) {
+        out.emplace(name, data.substr(range.start, range.end - range.start));
     }
     return out;
+}
+
+std::vector<FileRange> FileRanges(std::string_view data, std::string_view name) {
+    std::vector<FileRange> ranges;
+    for (const Node& node : ReadNodes(data)) {
+        if (node.name == name) {
+            ranges.push_back(node.range);
+        }
+    }
+    return ranges;
 }
 
 std::string Write(const Files& files, size_t alignment) {

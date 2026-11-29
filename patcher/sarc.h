@@ -4,13 +4,24 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace sarc {
 
 // Each file's data by its name.
 using Files = std::map<std::string, std::string>;
 
+// Of files that share a name, the first.
 Files Parse(std::string_view data);
+
+// Where a file's data starts and ends in the archive.
+struct FileRange {
+    size_t start;
+    size_t end;
+};
+
+// Every file of this name: an archive can hold several under one name.
+std::vector<FileRange> FileRanges(std::string_view data, std::string_view name);
 
 // Each file of an actor pack starts on a multiple of this from the start of the files' data.
 constexpr size_t ActorPackAlignment = 8;
