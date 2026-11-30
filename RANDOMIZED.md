@@ -172,7 +172,7 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 
 ## Colors
 
-With **Random colors** ticked, as it is at first, each seed you use gets colors of its own for Link's Kokiri Tunic and his hair, as Ship of Harkinian's cosmetics editor colors them. Mido keeps his own green. The colors come from the seed's text, so a seed looks the same every time you use it, on any computer. They are written when you use the seed, not when you make it: untick the box and the seed in use goes back to the game's colors.
+With **Random colors** ticked, as it is at first, each seed you use gets colors of its own for Link's three tunics, his boots and his hair, as Ship of Harkinian's cosmetics editor colors them. Mido keeps his own green. The colors come from the seed's text, so a seed looks the same every time you use it, on any computer. They are written when you use the seed, not when you make it: untick the box and the seed in use goes back to the game's colors.
 
 ## What else a seed changes
 

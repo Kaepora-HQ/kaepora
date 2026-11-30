@@ -1400,16 +1400,27 @@ by the file's name. The encoder writes whole blocks of texels, so a texel outsid
 holds texels in the band: by the encoder's loss, and by more where the two colors meet. In a BC1 or BC3 block whose
 endpoints lie either side of a band, the texels between them take a mix of the new color and the kept one.
 
-Link's parts:
+Link's parts. Seen in the game by an agent means, below, in a mod whose colors this writing wrote, from a list that
+held the row, with the part in a color far from the game's: on Link in play and on the Equipment page.
 
-- The child's Kokiri Tunic: `Mt_Vest_Player_Child_Alb` (ASTC 10x8), `Mt_Cloth_Parts_Player_Child_Alb` (ASTC 8x5),
-  `Angin_Tile_A_Alb` (BC3, his cap and sleeves) and `Angin_Tile_A_Dark_Alb` (ASTC 5x4, his trousers). Seen recolored
-  in the game by an agent, with the design's prototype writers, with Mido beside him in the game's green: Mido and the
-  Fairy Ocarina's holder draw `Angin_Tile_A_Alb` too, and keep it as `Angin_Tile_M_Alb`. Saria names a texture of her
-  own. Adult Link's sleeves are `Angin_Tile_A_Alb` too, so they take the child's color. Read and left out: the trouser
-  parts `Mt_PantsParts_Player_Child_Alb` (BC1) showed no change when recolored.
-- The hair: `Mt_Hairs_Player_Adult_Alb` (BC7), which the alias table gives the child's hair too. Seen blue in the game
-  by an agent, with the prototype writers, on the Equipment page and in play, with the cap unchanged.
+- The Kokiri Tunic: the child's `Mt_Vest_Player_Child_Alb` (ASTC 10x8), `Mt_Cloth_Parts_Player_Child_Alb` (ASTC 8x5),
+  `Angin_Tile_A_Alb` (BC3, his cap and sleeves, and the adult's sleeves) and `Angin_Tile_A_Dark_Alb` (ASTC 5x4, his
+  trousers), and the adult's `Mt_Vest_Player_Adult_Alb` (ASTC 8x8). The green band holds 99% of each vest and leaves its
+  brown patch. Seen on both ages. Mido and the Fairy Ocarina's holder draw `Angin_Tile_A_Alb` too, and keep it as
+  `Angin_Tile_M_Alb`. Saria names a texture of her own. Read and left out: the child's trouser parts
+  `Mt_PantsParts_Player_Child_Alb` and the adult cap's `Mt_Angin_Acs_Player_Adult_Alb` (both BC1) showed no change when
+  recolored.
+- The Goron Tunic: `Mt_Angin_Armor_Adult_Goron_Alb` and `Mt_Vest_Armor_Adult_Goron_Alb` (ASTC 8x6). The band takes the
+  red cloth at a saturation of 0.3 and above, so the gold trim and the gray armor plates keep the game's colors. Seen.
+  The tunic as an item draws the same textures.
+- The Zora Tunic: `Mt_Angin_`, `Mt_Vest_`, `Mt_Angin_Acs_` and `Mt_Parts_Armor_Adult_Zora_Alb` (ASTC) and
+  `Mt_Feather_Armor_Adult_Zora_Alb` (BC1). The blue band leaves the white parts. Seen. Its purple sash,
+  `Mt_Leater_Upper_Armor_Adult_Zora_Alb`, is the game's own and is not listed.
+- The hair: `Mt_Hairs_Player_Adult_Alb` (BC7, written back as ASTC 4x4), which the alias table gives the child's hair
+  too. Seen on both ages.
+- The boots: the adult's `Mt_Boots_Player_Adult_Alb` and the child's `Mt_Leather_Player_Child_Alb` (ASTC 8x5). The brown
+  band leaves the fur and the metal. The child's leather is his belt and chest straps too, so they take the boots'
+  color. Seen on both ages.
 
 ## Dodongo's Cavern's Lizalfos
 
