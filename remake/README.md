@@ -187,7 +187,17 @@ it, the only one in a room), then by named neighbors, then by rooms, and by posi
 With "Gold Skulltulas" at "In dungeons", "In the overworld" or "All", the skulltulas in the ten dungeons that have them,
 outside them, or everywhere join the shuffle, as SoH splits them, but for those of a dungeon that "Shuffled dungeons"
 leaves out. Each adds a token to the pool, and gives the item the seed places there through a copy of the token that
-gives it. One that holds a token drops the game's own. With shop goods as in the game, a skulltula may hold the Bomb
+gives it. The copy shows the item's model, posed by the item's animations, with the token's sound and pick-up and
+without the token's effect link (`ELinkRef`, and `ELinkUserName` in its `ActorInfo` row), which draws the token's golden
+ring and glow around any model. Seen in the game by an agent with this copy, each taken, held up and given once with
+the token count unchanged: at the Deku Tree compass room's web, the hilt of Biggoron's Sword, a Red Rupee in its own
+red and a Piece of Heart, each brought back by the Boomerang; in the Market guard house, once its box broke, the sword
+lying flat on the floor, and a Piece of Heart, each taken by walking into it. Seen with a build of this copy that
+still drew the ring and glow, and differed in nothing else: by a player, the Megaton Hammer on the ground by the Lon
+Lon Ranch tree, Din's Fire above the Lost Woods soft soil by the bridge, Biggoron's Sword flat on the guard house's
+floor and whole at the compass room's web; by an agent, the Golden Gauntlets at the web of Dodongo's Cavern's side
+room, brought back by an adult's Hookshot. None lay in the ground or reached through a wall. A rupee's color is the
+frame its `ModelInfo` member names, which the copy carries. One that holds a token drops the game's own. With shop goods as in the game, a skulltula may hold the Bomb
 Bag, the Fairy Bow and the Fairy Slingshot: a bag fills whenever it raises Link's limit, whoever gives it, and a
 skulltula's Bomb Bag gave 20 bombs to a Link whose limit was 0. The Bow and the Slingshot fill the same way, from rows
 every mod changes (below). With shop slots shuffled no skulltula holds anything `KeptFromShops` keeps, these three

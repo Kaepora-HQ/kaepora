@@ -40,7 +40,7 @@ Adult Link cannot get into the Zora Shop until the Water Temple is done: in this
 
 ## Gold Skulltulas
 
-Set **Gold Skulltulas** to **In dungeons**, **In the overworld** or **All**, and what those skulltulas leave behind joins the shuffle. A skulltula still leaves a gold token when it dies, and taking it gives you the seed's item.
+Set **Gold Skulltulas** to **In dungeons**, **In the overworld** or **All**, and what those skulltulas leave behind joins the shuffle. When a skulltula dies, it leaves the seed's item, and you take it as you would take a token.
 
 The tokens they would have given join the shuffled items, so a token can turn up in a chest. A dungeon you untick under **Shuffled dungeons** keeps its skulltulas as the game has them. With **Vanilla**, every skulltula gives its token.
 

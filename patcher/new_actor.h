@@ -50,8 +50,9 @@ struct NewActor {
 // item's own actor gives when bought. Its base price is 0, so a slot's PriceOffset is its whole price.
 NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
 
-// A copy of the Gold Skulltula token that gives the item: the token's model, pick-up and record of the skulltula's
-// kill, with the item's name and what the item's own actor gives.
+// A copy of the Gold Skulltula token that gives the item: the token's sound, pick-up and record of the skulltula's
+// kill, with the item's name, model and animation and without the token's golden ring and glow, and what the item's
+// own actor gives.
 NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
 
 // A copy of the game's Hylian Shield pickup that gives the item: taken by touch, with the pickup's record of being

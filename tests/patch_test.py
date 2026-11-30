@@ -1971,10 +1971,12 @@ def decompressed(game, data):
 def tested_skulltula_mod(patch, game, romfs):
     """The Dodongo's Cavern side room skulltula, planned to give the Boomerang, gives the files of the mod the game
     showed: the skulltula dropped a token that gave the Boomerang, and stayed away after a reload. The cavern's
-    placement is that mod's with the Lizalfos every mod places there."""
+    placement is that mod's with the Lizalfos every mod places there. The copy's pack and its ActorInfo row show the
+    Boomerang's model where that mod's showed the token's, which skulltulas checks."""
     tested = files(pathlib.Path(romfs))
     mod = patched(patch, game, plan([], skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")]))
-    assert_as_the_game_ran(game, mod, tested, rebuilt=[DODONGO_STATIC])
+    copy = f"Pack/Actor/{TOKEN}_Item_Boomerang.pack.zs"
+    assert_as_the_game_ran(game, mod, tested, rebuilt=[DODONGO_STATIC, copy, ACTOR_INFO])
     expected = with_lizalfos_standing(game.placement(tested[DODONGO_STATIC]))
     assert game.placement(mod[DODONGO_STATIC]) == expected
 
@@ -1982,7 +1984,8 @@ def tested_skulltula_mod(patch, game, romfs):
 def assert_as_the_game_ran(game, mod, tested, rebuilt=()):
     """The mod's files are those of a mod the game ran with the game's own rows for the weapons: the same files and
     frames, the pouch table with the weapons' rows changed, and its size table entry raised to fit. A rebuilt file is
-    the caller's to check, and its size table entry is raised to fit it too."""
+    the caller's to check, and its size table entry is the game's raised to fit it, as for every file the patcher
+    writes."""
     assert sorted(mod) == sorted(tested), (sorted(mod), sorted(tested))
     for path, data in tested.items():
         assert_same_frame_header(mod[path], data)
@@ -1993,10 +1996,12 @@ def assert_as_the_game_ran(game, mod, tested, rebuilt=()):
     entries = dict(entries)
     pouch_key = size_key(POUCH_ACTOR_INFO)
     entries[pouch_key] = max(entries[pouch_key], load_size(len(pouch)))
+    game_entries = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
     for path in rebuilt:
         tested.pop(path)
-        size = load_size(len(decompressed(game, mod.pop(path))), PACK_OVERHEAD if path.startswith("Pack/") else 264)
-        entries[size_key(path)] = max(entries[size_key(path)], size)
+        overhead = ACTOR_INFO_OVERHEAD if path == ACTOR_INFO else PACK_OVERHEAD if path.startswith("Pack/") else 264
+        size = load_size(len(decompressed(game, mod.pop(path))), overhead)
+        entries[size_key(path)] = max(game_entries.get(size_key(path), 0), size)
     assert read_size_table(zstd.decompress(mod.pop(SIZE_TABLE))) == (header, list(entries.items()), names)
     for path, data in tested.items():
         assert decompressed(game, mod[path]) == decompressed(game, data), path
@@ -2009,7 +2014,7 @@ def in_key_order(node):
     return [in_key_order(item) for item in node] if isinstance(node, list) else node
 
 
-def pouch_chain(files, member):
+def parent_chain(files, member):
     chain = []
     while member in files:
         chain.append(member)
@@ -2018,6 +2023,9 @@ def pouch_chain(files, member):
 
 
 def assert_token_copy(game, mod, item, copy):
+    """The copy is the token's drop showing the item alone: the item's model, posed by the item's animations, without
+    the token's effect link, which draws its golden ring and glow, and the token's pack in all else, with the token's
+    pick-up in a pouch content that gives the item."""
     token = game.pack(game.read(f"Pack/Actor/{TOKEN}.pack.zs"))
     ours = game.pack(mod[f"Pack/Actor/{copy}.pack.zs"])
     theirs = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
@@ -2026,13 +2034,16 @@ def assert_token_copy(game, mod, item, copy):
     param = f"Actor/{copy}.engine__actor__ActorParam.bgyml"
     pouch = f"Component/PouchContentParam/{copy}.game__component__PouchContentParam.bgyml"
     own = resolved(theirs, f"Actor/{item}.engine__actor__ActorParam.bgyml")["Components"]
-    chain = pouch_chain(theirs, own["PouchContentRef"].lstrip("?"))
-    kept = token.keys() - {token_param, token_pouch}
+    shown_by = ("ModelInfoRef", "AnimationRef")
+    token_own = {byml(token[token_param])["Components"][ref].lstrip("?") for ref in (*shown_by, "ELinkRef")}
+    chain = [member for ref in ("PouchContentRef", *shown_by) for member in parent_chain(theirs, own[ref].lstrip("?"))]
+    kept = token.keys() - {token_param, token_pouch, *token_own}
     assert ours.keys() == kept | {param, pouch, *chain}, (item, sorted(ours.keys() ^ token.keys()))
     assert all(ours[name] == token[name] for name in kept) and all(ours[name] == theirs[name] for name in chain), item
 
     expected = byml(token[token_param])
-    expected["Components"] |= {"ActorNameRef": own["ActorNameRef"], "PouchContentRef": f"?{pouch}"}
+    expected["Components"] |= {ref: own[ref] for ref in ("ActorNameRef", *shown_by)} | {"PouchContentRef": f"?{pouch}"}
+    del expected["Components"]["ELinkRef"]
     assert byml(ours[param]) == expected, item
     picked_up = ("DefaultAutoGet", "GetDemoOffsetPos", "IsPickedUpEmitXlinkKey", "PickedUpEmitXlinkKey",
                  "PlayGetEventManyTimes")
@@ -2147,6 +2158,10 @@ def copies_play_every_get(patch, game):
 
 
 def skulltulas(patch, game):
+    """A skulltula that holds another item drops a copy of the token that shows the item alone and gives it, with the
+    token's sound and pick-up and without its golden ring and glow. Seen in the game by an agent: Biggoron's Sword, a
+    Red Rupee in its own red and a Piece of Heart at a web, and the sword on a floor, each taken and held up. One that
+    holds a token drops the game's own, so its placement is the game's."""
     planned = [(*SIDE_ROOM_SKULLTULA, "Item_Gauntlet_Silver"), (*GRAVEYARD_SKULLTULA, "TBox_Rupee_Red"),
                (*TREE_SKULLTULA, "Item_Gauntlet_Silver"), (*WATCHTOWER_SKULLTULA, "Item_Token_Gold")]
     mod = patched(patch, game, plan([], skulltulas=planned))
@@ -2174,10 +2189,15 @@ def skulltulas(patch, game):
         assert ours.keys() - rows[path].keys() == set(copies.values()), path
         assert all(ours[actor_name] == row for actor_name, row in rows[path].items()), path
         for item, copy in copies.items():
-            expected = {ACTOR_INFO: rows[ACTOR_INFO][TOKEN] | {"ActorName": rows[ACTOR_INFO][item]["ActorName"]},
-                        GAME_ACTOR_INFO: rows[GAME_ACTOR_INFO][TOKEN],
-                        POUCH_ACTOR_INFO: rows[POUCH_ACTOR_INFO][item]}[path]
-            assert ours[copy] == expected | {"__RowId": copy}, (path, item)
+            if path == ACTOR_INFO:
+                shown = ("ActorName", "AnimationResources", "FmdbName", "ModelProjectName", "ModelAabbMax",
+                         "ModelAabbMin")
+                for keys, of in ((shown, item), (("SLinkUserName",), TOKEN)):
+                    assert {key: ours[copy][key] for key in keys} == {key: rows[path][of][key] for key in keys}, item
+                assert "ELinkUserName" not in ours[copy], item
+            else:
+                expected = rows[path][TOKEN if path == GAME_ACTOR_INFO else item]
+                assert ours[copy] == expected | {"__RowId": copy}, (path, item)
     entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     for path in packs:
         size = len(zstd.decompress(mod[path], zstd_dict=game.pack_dictionary))
