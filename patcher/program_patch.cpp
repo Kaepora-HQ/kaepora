@@ -189,6 +189,77 @@ constexpr std::array AwardDungeonItemInstructions{
     0xD65F03C0u, // ret
 };
 
+// For a seed whose dungeon items may be found outside their dungeon, AwardDungeonItem's branch for an item that is
+// none of those three goes to NamedDungeonItem instead of the end of the routine.
+constexpr uint32_t NoneOfTheThree = 0x3C46E14;
+constexpr std::array BranchToNamedDungeonItem{
+    0x34FFB760u, // cbz  w0, 0x3C46500        NamedDungeonItem, in place of cbz w0, done
+};
+
+// For an item named for its kind, Map or Compass, then _ and a place of the saved struct DungeonInfo, as
+// Map_ForestTemple, sets the place's IsGetMap or IsGetCompass. Any other item it leaves. It builds the saved value's
+// name, such as DungeonInfo.ForestTemple.IsGetMap, in a buffer on the stack, hashes it with the game's function, and
+// sets the Bool by that hash, as the game's own flow action that sets a value by its name does. It runs inside
+// AwardDungeonItem, with the item's name in x19, and goes back to its end, which restores x0 to x19, x30 and the flags;
+// of the callee-saved registers it uses only x20 and x21, and keeps them.
+constexpr std::array NamedDungeonItemInstructions{
+    0xD101C3FFu, // sub  sp, sp, #0x70
+    0xA90657F4u, // stp  x20, x21, [sp, #0x60]
+    0x910003F5u, // mov  x21, sp                0x60 bytes for the saved value's name
+    0xAA1303E0u, // mov  x0, x19                the item's name, as Map_ForestTemple
+    0x100005E1u, // adr  x1, s_map
+    0x94000013u, // bl   after_prefix
+    0x70000661u, // adr  x1, s_is_get_map
+    0xB50000C0u, // cbnz x0, bool
+    0xAA1303E0u, // mov  x0, x19
+    0x30000561u, // adr  x1, s_compass
+    0x9400000Eu, // bl   after_prefix
+    0x10000621u, // adr  x1, s_is_get_compass
+    0xB4000120u, // cbz  x0, out
+    0xAA0003F4u, // bool: mov x20, x0           the place; x1 names the member
+    0x94000011u, // bl   flat_hash
+    0x2A0003E2u, // mov  w2, w0
+    0x900081C8u, // adrp x8, 0x4C7E000
+    0xF940C108u, // ldr  x8, [x8, #0x180]
+    0xF9400100u, // ldr  x0, [x8]               the GameData manager
+    0x52800021u, // mov  w1, #0x1
+    0x9728F174u, // bl   0x682B20               set bool, by its hash
+    0xA94657F4u, // out: ldp x20, x21, [sp, #0x60]
+    0x9101C3FFu, // add  sp, sp, #0x70
+    0x14000244u, // b    0x3C46E6C              AwardDungeonItem's done
+    0x38401422u, // after_prefix: ldrb w2, [x1], #0x1     x0 = the string at x0 after the prefix at x1, or 0
+    0x340000A2u, // cbz  w2, after_prefix_end
+    0x38401403u, // ldrb w3, [x0], #0x1
+    0x6B03005Fu, // cmp  w2, w3
+    0x54FFFF80u, // b.eq after_prefix
+    0xAA1F03E0u, // mov  x0, xzr
+    0xD65F03C0u, // after_prefix_end: ret
+    0xF81F0FFEu, // flat_hash: str x30, [sp, #-0x10]!     w0 = the game's hash of DungeonInfo.<x20>.<x1>
+    0xAA1503E2u, // mov  x2, x21
+    0x500002A3u, // adr  x3, s_dungeon_info
+    0x9400000Cu, // bl   copy
+    0xAA1403E3u, // mov  x3, x20
+    0x9400000Au, // bl   copy
+    0x528005C4u, // mov  w4, #0x2E              '.'
+    0x38001444u, // strb w4, [x2], #0x1
+    0xAA0103E3u, // mov  x3, x1
+    0x94000006u, // bl   copy
+    0xAA1503E0u, // mov  x0, x21
+    0x2A1F03E1u, // mov  w1, wzr
+    0x9714B50Du, // bl   0x1739E0               the game's mmh3
+    0xF84107FEu, // ldr  x30, [sp], #0x10
+    0xD65F03C0u, // ret
+    0x38401464u, // copy: ldrb w4, [x3], #0x1   copies the string at x3 to x2 and leaves x2 at its NUL
+    0x38001444u, // strb w4, [x2], #0x1
+    0x35FFFFC4u, // cbnz w4, copy
+    0xD1000442u, // sub  x2, x2, #0x1
+    0xD65F03C0u, // ret
+};
+
+// The routine's strings, right after its code: s_map, s_compass, s_dungeon_info, s_is_get_map and s_is_get_compass,
+// each with its NUL.
+constexpr std::string_view NamedDungeonItemStrings{ "Map_\0Compass_\0DungeonInfo.\0IsGetMap\0IsGetCompass", 49 };
+
 // The skip controller of an event's runner, in its state for a scene that allows Skip now, tests a flag here to choose
 // between the prompt of a flowchart's skip window and that of a timeline or movie. The branch in its place goes to the
 // code the Plus button's confirm runs, which sets the state of a confirmed skip and clears the prompt's flags, so the
@@ -199,14 +270,17 @@ constexpr std::array ConfirmSkip{
     0x1400002Eu, // b    0x5729FC             the confirm, in place of tbnz w8, #0, 0x5729B8 (0x370003A8)
 };
 
-// The routines lie in three pieces of the zero space after the program's code, around two places they leave alone.
-// In the order of the checks below, the pieces run from Lichii's FPS Unlock movie routine to the code tomvita's cheats
-// write after the game loads, from that code to Lichii's text speed routine, and from the text speed routine to
-// Lichii's Epona jump routine (src/core/file_sys/patch_manager.cpp at nx2 8e7348b260, and
-// docs/nx2/ocarina-dynamic-fps.md for the cheats).
+// The routines lie in four pieces of the zero space after the program's code, around places they leave alone. In the
+// order of the checks below, the pieces run from Lichii's second solver steps routine to its sound gate, from its FPS
+// Unlock movie routine to the code tomvita's cheats write after the game loads, from that code to Lichii's text speed
+// routine, and from the text speed routine to Lichii's Epona jump routine (src/core/file_sys/patch_manager.cpp and
+// docs/nx2/ocarina-dynamic-fps.md, for the cheats, at nx2 b1510716d3).
+constexpr uint32_t NamedDungeonItem = 0x3C46500;
 constexpr uint32_t KeepDeeper = 0x3C46C00;
 constexpr uint32_t AwardDungeonItem = 0x3C46DB0;
 constexpr uint32_t KeepHigher = 0x3C46F14;
+static_assert(0x3C464FC <= NamedDungeonItem &&
+              NamedDungeonItem + 4 * NamedDungeonItemInstructions.size() + NamedDungeonItemStrings.size() <= 0x3C46800);
 static_assert(0x3C46BFC <= KeepDeeper && KeepDeeper + 4 * KeepDeeperInstructions.size() <= 0x3C46CC0);
 static_assert(0x3C46DB0 <= AwardDungeonItem && AwardDungeonItem + 4 * AwardDungeonItemInstructions.size() <= 0x3C46F00);
 static_assert(0x3C46F14 <= KeepHigher && KeepHigher + 4 * KeepHigherInstructions.size() <= 0x3C46FB4);
@@ -226,20 +300,31 @@ constexpr std::array Records{
 
 } // namespace
 
-std::string ProgramPatch(bool cutscenesSkipped) {
+std::string ProgramPatch(bool cutscenesSkipped, bool dungeonItemsNamed) {
     std::vector<Code> records(Records.begin(), Records.end());
     if (cutscenesSkipped) {
         records.push_back({ SkipPromptChoice, ConfirmSkip });
     }
+    if (dungeonItemsNamed) {
+        records.push_back({ NoneOfTheThree, BranchToNamedDungeonItem });
+        records.push_back({ NamedDungeonItem, NamedDungeonItemInstructions });
+    }
     std::string ips = "IPS32";
-    for (const Code& code : records) {
-        const uint32_t offset = code.address + NsoHeaderSize;
-        const uint16_t size = uint16_t(code.instructions.size_bytes());
+    const auto write = [&](uint32_t address, std::string_view data) {
+        const uint32_t offset = address + NsoHeaderSize;
+        const uint16_t size = uint16_t(data.size());
         const size_t record = ips.size();
         ips.resize(record + sizeof(offset) + sizeof(size));
         WriteAt(ips, record, ToByteOrder(offset, std::endian::big));
         WriteAt(ips, record + sizeof(offset), ToByteOrder(size, std::endian::big));
-        ips.append(reinterpret_cast<const char*>(code.instructions.data()), code.instructions.size_bytes());
+        ips.append(data);
+    };
+    for (const Code& code : records) {
+        write(code.address,
+              { reinterpret_cast<const char*>(code.instructions.data()), code.instructions.size_bytes() });
+    }
+    if (dungeonItemsNamed) {
+        write(NamedDungeonItem + 4 * NamedDungeonItemInstructions.size(), NamedDungeonItemStrings);
     }
     return ips + "EEOF";
 }

@@ -172,6 +172,15 @@ struct PlannedCowCopy {
     std::vector<PlacedActor> placements;
 };
 
+// A dungeon item under a name of its own: the item's kind, then the DungeonInfo place it counts for, as
+// Map_ForestTemple. A chest, a loose spot or a gift gives it by that name, and the program patch sets the saved value
+// it counts for, as DungeonInfo.ForestTemple.IsGetMap, wherever it is found. It is a copy of the game's item.
+struct PlannedDungeonItemCopy {
+    std::string name;
+    std::string item;
+    std::string counts;
+};
+
 // An Enum's value, by its name.
 struct Choice {
     std::string name;
@@ -210,6 +219,7 @@ struct Plan {
     std::vector<PlannedExpression> expressions;
     std::vector<PlannedCowCopy> cowCopies;
     std::vector<PlannedGate> gates;
+    std::vector<PlannedDungeonItemCopy> dungeonItemCopies;
 };
 
 // Throws, naming the part, when the plan is not the shape the generator writes.

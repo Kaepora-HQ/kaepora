@@ -2910,6 +2910,84 @@ def loose_items(patch, game):
         assert entries[size_key(path)] == load_size(size, PACK_OVERHEAD), path
 
 
+# AwardDungeonItem's branch for an item that is none of the game's map, compass and boss key, and the end of the
+# routine, where the branch goes in a mod with no copy of a dungeon item.
+NONE_OF_THE_THREE, AWARD_DONE = 0x3C46E14, 0x3C46E6C
+MMH3, SET_BOOL_BY_HASH = 0x1739E0, 0x682B20
+# Zero space after the program's code that no built-in patch of Lichii writes, from its second solver steps routine to
+# its sound gate (src/core/file_sys/patch_manager.cpp, Kaepora-HQ/Lichii nx2 at b1510716d3).
+COPIES_ROOM = range(0x3C464FC, 0x3C46800)
+
+
+def dungeon_item_copies(patch, game):
+    """A copy of a map or a compass named for its dungeon is an item of its own: its pack under its name, which it
+    gives itself by, its rows, and its two icons with their rows in the size table. A loose spot's pickup gives the
+    copy under the copy's names. The program patch then sends AwardDungeonItem's last branch to a routine in free space,
+    which hashes the saved value's name and sets it, and a plan with no copy carries no routine."""
+    in_chest, at_spot, from_gift = "Map_ForestTemple", "Compass_WaterTemple", "Map_FireTemple"
+    copies = {in_chest: "Item_Dungeon_Map", at_spot: "Item_Dungeon_Compass", from_gift: "Item_Dungeon_Map"}
+    planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, at_spot)],
+                   event_texts=[(*BOTTLE_GIFT, from_gift)])
+    planned["dungeon_item_copies"] = list(copies)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        result = run(patch, game, planned, tmp)
+        assert result.returncode == 0, result.stderr
+        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    pickup = f"Obj_PickupShield_{at_spot}"
+    tables = [ACTOR_INFO, GAME_ACTOR_INFO, POUCH_ACTOR_INFO]
+    rows = every_mod_rows(game, tables)
+    ours = {path: {row["__RowId"]: row for row in byml(zstd.decompress(mod[path]))} for path in tables}
+    for path in tables:
+        assert ours[path].keys() - rows[path].keys() == {*copies, pickup}, path
+    entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+    game_entries = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
+    for copy, item in copies.items():
+        files_of = game.pack(mod[f"Pack/Actor/{copy}.pack.zs"])
+        theirs = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
+        components = resolved(files_of, f"Actor/{copy}.engine__actor__ActorParam.bgyml")["Components"]
+        own = resolved(theirs, f"Actor/{item}.engine__actor__ActorParam.bgyml")["Components"]
+        assert components == own | {"ActorNameRef": f"?ActorSystem/ActorName/{copy}.engine__actor__ActorName.bgyml"}
+        files_of.pop(f"Actor/{copy}.engine__actor__ActorParam.bgyml")
+        theirs.pop(f"Actor/{item}.engine__actor__ActorParam.bgyml")
+        assert files_of == theirs, copy
+        assert ours[ACTOR_INFO][copy] == rows[ACTOR_INFO][item] | {"__RowId": copy, "ActorName": copy}, copy
+        for path in (GAME_ACTOR_INFO, POUCH_ACTOR_INFO):
+            assert ours[path][copy] == rows[path][item] | {"__RowId": copy}, (path, copy)
+        for folder, end in (("Icon", ""), ("IconSh", "_Sh")):
+            icon = f"UI/Tex/{folder}/{copy}{end}.bntx.zs"
+            assert zstd.decompress(mod[icon]) == zstd.decompress(game.read(f"UI/Tex/{folder}/{item}{end}.bntx.zs")), icon
+        # Each file of a copy has the row the game's rule for its kind of file gives it: its size rounded up to 32, plus
+        # what the game's own row for the item's file of that kind adds to that file's size.
+        for kind, dictionary in (("Pack/Actor/{}.pack.zs", game.pack_dictionary), ("UI/Tex/Icon/{}.bntx.zs", None),
+                                 ("UI/Tex/IconSh/{}_Sh.bntx.zs", None)):
+            def size(data):
+                return len(zstd.decompress(data, zstd_dict=dictionary) if dictionary else zstd.decompress(data))
+            mine, its = kind.format(copy), kind.format(item)
+            overhead = game_entries[size_key(its)] - load_size(size(game.read(its)), 0)
+            assert entries[size_key(mine)] == load_size(size(mod[mine]), overhead), (mine, overhead)
+    components = resolved(game.pack(mod[f"Pack/Actor/{pickup}.pack.zs"]),
+                          f"Actor/{pickup}.engine__actor__ActorParam.bgyml")["Components"]
+    assert components["ActorNameRef"] == f"?ActorSystem/ActorName/{at_spot}.engine__actor__ActorName.bgyml"
+    assert ours[ACTOR_INFO][pickup]["ActorName"] == at_spot
+    assert ours[POUCH_ACTOR_INFO][pickup] == ours[POUCH_ACTOR_INFO][at_spot] | {"__RowId": pickup}
+
+    (ips,) = exefs.values()
+    records = ips_records(ips)
+    (word,) = struct.unpack("<I", records.pop(NONE_OF_THE_THREE))
+    routine = NONE_OF_THE_THREE + 4 * (((word >> 5) & 0x7FFFF) - (1 << 19 if word >> 23 & 1 else 0))
+    assert word >> 24 == 0x34 and routine in COPIES_ROOM, hex(word)
+    code = records.pop(routine)
+    strings = records.pop(routine + len(code))
+    assert routine + len(code) + len(strings) - 1 in COPIES_ROOM, (len(code), len(strings))
+    words = [word for (word,) in struct.iter_unpack("<I", code)]
+    targets = {branch_target(routine + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
+    assert {t for t in targets if t not in range(routine, routine + len(code))} == {MMH3, SET_BOOL_BY_HASH, AWARD_DONE}
+    assert {b"Map_", b"Compass_", b"DungeonInfo.", b"IsGetMap", b"IsGetCompass"} <= set(strings.split(b"\0")), strings
+    (plain,) = patched(patch, game, plan([]), part="exefs").values()
+    assert records == ips_records(plain)
+
+
 def goods_and_copies(patch, game):
     mod = patched(patch, game, plan([], shops=[(GORON_TUNIC_SLOT, "Item_Boomerang", 10)],
                                     skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")],
@@ -4137,6 +4215,9 @@ def bad_input(patch, game):
     }
     for name, (entry, named) in schedule_entries.items():
         plans[name] = (good | {"schedule_entries": [entry]}, named)
+    for copy, named in (("Map_KokiriForest", ["DungeonInfo.KokiriForest.IsGetMap", "game data list"]),
+                        ("SmallKey_ForestTemple", ["plan.json", "dungeon_item_copies[0]"])):
+        plans[f"copy {copy}"] = (good | {"dungeon_item_copies": [copy]}, named)
     valid_presence = plan([], presences=colossus_gates()[:1])["presences"][0]
     stone_area = {"file": COLOSSUS_ADULT_STATIC, "hash": str(COLOSSUS_STONE_AREA), "flag": PAST_SPIRIT_STEP02}
     unknown_flag = "SageOfSpirit_IsAfter_Step99_Exp"
@@ -4494,6 +4575,7 @@ def main():
         "skulltulas": skulltulas,
         "skulltula-table": skulltula_table,
         "goods-and-copies": goods_and_copies,
+        "dungeon-item-copies": dungeon_item_copies,
         "tested-pickup-mod": tested_pickup_mod,
         "loose-items": loose_items,
         "copies-play-every-get": copies_play_every_get,

@@ -50,18 +50,35 @@ struct NewActor {
 // item's own actor gives when bought. Its base price is 0, so a slot's PriceOffset is its whole price.
 NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
 
+// An item's own actor, as a copy that shows and gives the item reads it. A map or compass named for its dungeon is an
+// actor the mod adds, and every other item the game's.
+struct ItemActor {
+    std::string name;
+    sarc::Files pack;
+    byml::Node actorInfo;
+    byml::Node pouchActorInfo;
+};
+
+ItemActor GameItem(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
+
 // A copy of the Gold Skulltula token that gives the item: the token's sound, pick-up and record of the skulltula's
 // kill, with the item's name, model and animation and without the token's golden ring and glow, and what the item's
 // own actor gives.
-NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
+NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given);
 
 // A copy of the game's Hylian Shield pickup that gives the item: taken by touch, with the pickup's record of being
 // taken and its body sunk by the model's depth under its origin, the item's name, model, animation and parameters, and
 // what the item's own actor gives.
-NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
+NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given);
 
 // How far an actor's model reaches under its origin, in meters, from its ActorInfo row's bounds, and 0 for a model
 // whose bounds start above it. The bounds are trusted only that way: seen in the game, they put a copy of the token,
 // the map and the Megaton Hammer on the floor, and one of the Lens of Truth, whose bounds start 0.92 m above its
 // origin, out of sight under it.
 float DepthUnderOrigin(byml::Node& actorInfoRow);
+
+// A copy of an item under a name of its own, which names it in both of the game's name sources: its ActorInfo row's
+// ActorName and its pack's ActorNameRef. The item's actor gives itself, so the copy gives the copy, and the function
+// that adds an item to Link's pouch sees the copy's name.
+NewActor ItemCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item,
+                  const std::string& name);

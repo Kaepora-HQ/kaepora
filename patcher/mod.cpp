@@ -200,6 +200,25 @@ static PlannedMessageText ParseMessageText(const nlohmann::json& message) {
 // A new game starts with up to 20 hearts, as SoH's, and the game holds no more (inferred from the program).
 constexpr int32_t MostHearts = 20;
 
+// The dungeon items a copy names its dungeon for, by the kind its name starts with. The program patch sets the
+// dungeon's DungeonInfo member IsGet and the kind for it.
+constexpr std::pair<std::string_view, std::string_view> NamedDungeonItems[] = {
+    { "Map", "Item_Dungeon_Map" },
+    { "Compass", "Item_Dungeon_Compass" },
+};
+
+static PlannedDungeonItemCopy ParseDungeonItemCopy(const std::string& name) {
+    const size_t end = name.find('_');
+    const auto kind = std::ranges::find(NamedDungeonItems, name.substr(0, end),
+                                        &std::pair<std::string_view, std::string_view>::first);
+    if (end == std::string::npos || end + 1 == name.size() || kind == std::end(NamedDungeonItems)) {
+        throw std::runtime_error(std::format("{} is no map or compass followed by the place it counts for", name));
+    }
+    return { .name = name,
+             .item = std::string(kind->second),
+             .counts = std::format("DungeonInfo.{}.IsGet{}", name.substr(end + 1), kind->first) };
+}
+
 Plan ParsePlan(const nlohmann::json& json) {
     const auto chests = json.at("chests").get<std::vector<nlohmann::json>>();
     const auto texts = json.at("event_texts").get<std::vector<nlohmann::json>>();
@@ -313,6 +332,19 @@ Plan ParsePlan(const nlohmann::json& json) {
             }
         } catch (const std::exception& e) {
             throw std::runtime_error(std::format("cow_copies[{}]: {}", i, e.what()));
+        }
+    }
+    if (json.contains("dungeon_item_copies")) {
+        const auto names = json.at("dungeon_item_copies").get<std::vector<std::string>>();
+        for (size_t i = 0; i < names.size(); ++i) {
+            try {
+                plan.dungeonItemCopies.push_back(ParseDungeonItemCopy(names[i]));
+                if (std::ranges::count(names, names[i]) > 1) {
+                    throw std::runtime_error(std::format("{} is listed twice", names[i]));
+                }
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("dungeon_item_copies[{}]: {}", i, e.what()));
+            }
         }
     }
     const auto gates = json.at("gates").get<std::vector<nlohmann::json>>();
@@ -1874,6 +1906,26 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
 
+    const std::map<uint32_t, std::string_view> flags = Flags(game, zsDictionary, plan.claims, plan.expressions);
+    // Each copy counts for a place whose member the program patch sets, so the game data list holds that member.
+    std::map<std::string, NewActor> dungeonItemCopies;
+    for (const PlannedDungeonItemCopy& copy : plan.dungeonItemCopies) {
+        try {
+            CheckFlag(flags, copy.counts);
+            dungeonItemCopies.emplace(copy.name, ItemCopy(game, packDictionary, tables, copy.item, copy.name));
+        } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", copy.name, e.what())); }
+    }
+    const auto given = [&](const std::string& item) {
+        const auto copy = dungeonItemCopies.find(item);
+        if (copy == dungeonItemCopies.end()) {
+            return GameItem(game, packDictionary, tables, item);
+        }
+        const NewActor& actor = copy->second;
+        return ItemActor{ .name = actor.name,
+                          .pack = actor.pack,
+                          .actorInfo = actor.rows.at(std::string(ActorInfoPath)),
+                          .pouchActorInfo = actor.rows.at(std::string(PouchActorInfoPath)) };
+    };
     for (const PlannedActorItem& skulltula : plan.skulltulas) {
         if (skulltula.item == TokenItem) {
             continue;
@@ -1881,8 +1933,9 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         auto copy = tokenCopies.find(skulltula.item);
         if (copy == tokenCopies.end()) {
             try {
-                copy = tokenCopies.emplace(skulltula.item, TokenCopy(game, packDictionary, tables, skulltula.item))
-                           .first;
+                copy =
+                    tokenCopies.emplace(skulltula.item, TokenCopy(game, packDictionary, tables, given(skulltula.item)))
+                        .first;
             } catch (const std::exception& e) {
                 throw std::runtime_error(std::format("skulltula {}: {}", skulltula.hash, e.what()));
             }
@@ -1906,7 +1959,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             auto copy = pickupCopies.find(loose.item);
             if (copy == pickupCopies.end()) {
                 try {
-                    copy = pickupCopies.emplace(loose.item, PickupCopy(game, packDictionary, tables, loose.item)).first;
+                    copy = pickupCopies.emplace(loose.item, PickupCopy(game, packDictionary, tables, given(loose.item)))
+                               .first;
                 } catch (const std::exception& e) {
                     throw std::runtime_error(std::format("loose item {}: {}", loose.hash, e.what()));
                 }
@@ -1942,7 +1996,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", copy.name, e.what())); }
     }
 
-    const std::map<uint32_t, std::string_view> flags = Flags(game, zsDictionary, plan.claims, plan.expressions);
     for (const PlannedPresence& presence : plan.presences) {
         try {
             CheckFlag(flags, presence.flag);
@@ -2113,7 +2166,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
 
     std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),
-                                              ProgramPatch(plan.cutscenesSkipped) } };
+                                              ProgramPatch(plan.cutscenesSkipped, !plan.dungeonItemCopies.empty()) } };
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };
@@ -2193,7 +2246,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     // Each new actor's pack.
     std::vector<const NewActor*> newActors;
-    for (const auto* actors : { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies }) {
+    for (const auto* actors : { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies }) {
         for (const NewActor& actor : std::views::values(*actors)) {
             newActors.push_back(&actor);
         }
@@ -2204,6 +2257,16 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         AddSize(table, path, data.size(), ActorPackOverhead);
         tableChanged = true;
         compressToRomfs(path, data, packDictionary);
+    }
+    // The game shows an item's picture and its shadow by the name its ActorNameRef gives, so each copy has its item's.
+    for (const PlannedDungeonItemCopy& copy : plan.dungeonItemCopies) {
+        for (const auto& [folder, end] : { std::pair{ "Icon", "" }, std::pair{ "IconSh", "_Sh" } }) {
+            const std::string picture = std::format("UI/Tex/{}/{}{}.bntx.zs", folder, copy.item, end);
+            const std::string path = std::format("UI/Tex/{}/{}{}.bntx.zs", folder, copy.name, end);
+            AddSizeOf(table, path, picture);
+            tableChanged = true;
+            addToRomfs(path, game.Read(picture));
+        }
     }
     for (auto& [path, rows] : tables) {
         const bool edited = path == PouchActorInfoPath || (path == ActorInfoPath && !notes.empty());

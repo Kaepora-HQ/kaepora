@@ -1563,6 +1563,40 @@ is SoH's. Not seen: the trial's end beyond the chest's platform and its switch, 
 `Obj_LiftRock_C_05` and two step switches (`Obj_StepSwitch_A_01`) and the logic asks the Megaton Hammer; and the glass
 path found without the Lens of Truth.
 
+## A map or a compass outside its dungeon
+
+The game counts a dungeon item for the dungeon Link stands in, and outside every dungeon for none (read in the program:
+the pouch add's small key case, the large chest's dungeon item nodes and every mod's own routine for the map, the
+compass and the boss key each find the current dungeon first). The game's own small key put in Mido's chest counted for
+no place, and one put in the Forest Temple opened no lock of the Fire Temple (seen in the game).
+
+So a map or a compass that may be found outside its dungeon is an item of its own, named for the dungeon it counts for:
+its kind and then the dungeon's place in the saved struct `DungeonInfo`, as `Map_ForestTemple`. A gift or a cow holds up
+its item by at most 31 characters of the item's name: the player's `ExecuteEventCreateShowItem` node copies the name
+into a string of 32 bytes (read in the program at `0x26AA800`). Seen by an agent at the House of Skulltula's first
+reward, with one save: a name of 31 characters showed the item in Link's hands at once, and names of 32 and 36
+characters showed empty hands, with the item's window some seconds late. The longest name,
+`Compass_InsideJabuJabuBelly`, has 27. A chest's raise showed a name of 38 characters. The plan lists each copy under
+`dungeon_item_copies`, and a chest, a loose spot or a gift names it as it names any item.
+
+A copy is its item's pack with the copy's name in the two places the game takes an item's name from: the pack's
+`ActorNameRef` and its `RSDB/ActorInfo` row's `ActorName`. Every other member of the pack, its animation's references
+among them, and its rows in the other two tables are its item's. A loose spot's pickup of a copy names the copy in both
+places too, as a pickup gives the item named in those two places and not its `PouchActor` (seen: a pickup whose
+`PouchActor` alone named the copy gave the game's compass). Each copy has its item's picture and shadow under its own
+name, `UI/Tex/Icon/<copy>.bntx.zs` and `UI/Tex/IconSh/<copy>_Sh.bntx.zs`, as the game finds an item's picture by the
+name its `ActorNameRef` gives. Each takes the size table row of the game's own picture it copies: the game gives every
+picture under those two folders its size rounded up to 32, plus 8,264 (measured over the update's 257 rows).
+
+A mod with a copy carries one more part of the program patch. `AwardDungeonItem`'s branch for an item that is none of
+the game's three goes to a routine at `0x3C46500`, in the 772 bytes up to `0x3C46800` that no built-in patch of Lichii
+writes (`src/core/file_sys/patch_manager.cpp` at the fork's `nx2` `b1510716d3`, read 2026-11-30). For an item named
+`Map_` or `Compass_` and a place, the routine builds the saved value's name, such as
+`DungeonInfo.ForestTemple.IsGetMap`, hashes it with the game's mmh3 (`0x1739E0`) and sets the Bool by that hash
+(`0x682B20`), as the game's own flow action that sets a value by its name does (read in the program). It is 204 bytes of
+code and 49 of strings. No item of the game has a name that starts with either kind. A mod with no copy carries none of
+it, so its program patch is the one the game ran before.
+
 ## What a new game starts with
 
 A plan's start items name items as a chest or a gift names them. For each, the patcher writes what a find of it writes
