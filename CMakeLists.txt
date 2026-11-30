@@ -346,6 +346,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_started_item_of_one_step_leaves_the_place_that_gives_it
                      a_started_item_no_place_gives_stays_out_of_the_pool
                      a_started_item_whose_place_is_kept_is_refused
+                     a_seed_starts_with_the_hearts_and_tokens_chosen
+                     hearts_or_tokens_out_of_their_range_are_refused
                      a_place_that_gives_a_started_step_again_counts_for_nothing
                      sarias_place_gives_its_item_with_her_greeting_skipped_or_played
                      a_started_fairy_ocarina_leaves_one_ocarina_out_and_sarias_place_in
@@ -540,7 +542,7 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-pack-roundtrip COMMAND kaepora-patch-pack-roundtrip "${KAEPORA_GAME_NUP}")
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values start-items
-                 start-items-of-every-kind start-songs start-life-and-magic start-counts start-magic-and-bottles
+                 start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  dive-depth skulltulas

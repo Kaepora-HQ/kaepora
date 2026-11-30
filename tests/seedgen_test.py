@@ -47,7 +47,7 @@ DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small and boss keys": "Anywh
                     "Kokiri Forest": "Closed",
                     "Door of Time": "Closed",
                     "Rainbow Bridge": "Vanilla", "Ganon's trials": "All six", "Age": "Child", "Skip": SKIPS,
-                    "Start with": [],
+                    "Start with": [], "Hearts": 3, "Tokens": 0,
                     "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla",
                     "Gifts": ["Minigames", "Characters", "House of Skulltula", "Great Fairies", "Story gifts",
                               "Biggoron Quest", "Deku Scrubs (One Time Rewards)"],
@@ -976,6 +976,17 @@ class SeedgenTest(unittest.TestCase):
                                   (one | {"Shop price": "100"}, 'Shop price: "100"'),
                                   (between | {"Shop price range": [20]}, "Shop price range: [20]"),
                                   (between | {"Shop price range": [200, 20]}, "first number is above its second")):
+            result = subprocess.run([SEEDGEN, "11", out / "spoiler.json", out / "plan.json", json.dumps(settings)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, settings)
+            self.assertIn(message, result.stderr)
+            self.assertFalse((out / "spoiler.json").exists())
+
+    def test_hearts_or_tokens_out_of_their_range_are_refused(self):
+        out = pathlib.Path(self.tmp.name)
+        for settings, message in (({"Hearts": 0}, "Hearts: 0"), ({"Hearts": 21}, "Hearts: 21"),
+                                  ({"Hearts": "5"}, 'Hearts: "5"'), ({"Tokens": -1}, "Tokens: -1"),
+                                  ({"Tokens": 101}, "Tokens: 101")):
             result = subprocess.run([SEEDGEN, "11", out / "spoiler.json", out / "plan.json", json.dumps(settings)],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 1, settings)
@@ -2356,6 +2367,25 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(list(placed.values()).count("TBox_Rupee_Red"),
                              list(unstarted.values()).count("TBox_Rupee_Red") + len(copies), seed)
             self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+
+    def test_a_seed_starts_with_the_hearts_and_tokens_chosen(self):
+        # SoH's balanced pool holds 6 Heart Containers and 28 Pieces of Heart for a start of seven hearts, two and eight
+        # fewer than for three, and none for twenty. It holds a shuffled token fewer for each started token.
+        left_out = collections.Counter({"Obj_Heart_Container": 2, "Obj_Heart_Piece": 8, "Item_Token_Gold": 30})
+        for seed in ("1", "2"):
+            spoiler, plan = self.assert_hints_are_true(seed, SKULLTULAS_SHUFFLED | {"Hearts": 7, "Tokens": 30})
+            self.assertEqual([spoiler["settings"][name] for name in ("Hearts", "Tokens")], [7, 30], seed)
+            self.assertEqual([plan["start_hearts"], plan["start_items"].count("Item_Token_Gold")], [7, 30], seed)
+            unstarted = self.generate(seed, SKULLTULAS_SHUFFLED)
+            self.assertEqual([unstarted[1]["start_hearts"], unstarted[1]["start_items"]], [3, []], seed)
+            self.assertEqual(collections.Counter(placed_remake_items(spoiler, plan).values()),
+                             collections.Counter(placed_remake_items(*unstarted).values()) - left_out
+                             + collections.Counter({"TBox_Rupee_Red": left_out.total()}), seed)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+            spoiler, plan = self.assert_hints_are_true(seed, {"Hearts": 20})
+            placed = set(placed_remake_items(spoiler, plan).values())
+            self.assertFalse({"Obj_Heart_Container", "Obj_Heart_Piece"} & placed, seed)
             self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
 
     def test_a_started_item_no_place_gives_stays_out_of_the_pool(self):

@@ -195,6 +195,9 @@ static PlannedMessageText ParseMessageText(const nlohmann::json& message) {
     return planned;
 }
 
+// A new game starts with up to 20 hearts, as SoH's, and the game holds no more (inferred from the program).
+constexpr int32_t MostHearts = 20;
+
 Plan ParsePlan(const nlohmann::json& json) {
     const auto chests = json.at("chests").get<std::vector<nlohmann::json>>();
     const auto texts = json.at("event_texts").get<std::vector<nlohmann::json>>();
@@ -272,6 +275,12 @@ Plan ParsePlan(const nlohmann::json& json) {
         }
     }
     plan.startItems = json.at("start_items").get<std::vector<std::string>>();
+    const nlohmann::json& hearts = json.at("start_hearts");
+    if (!hearts.is_number_integer() || hearts < 1 || hearts > MostHearts) {
+        throw std::runtime_error(
+            std::format("start_hearts: {} is not a number of hearts from 1 to {}", hearts.dump(), MostHearts));
+    }
+    plan.startHearts = hearts.get<int32_t>();
     plan.claims = json.at("claims").get<std::vector<std::string>>();
     for (const std::string& claim : plan.claims) {
         if (std::ranges::count(plan.claims, claim) > 1) {
@@ -924,8 +933,7 @@ static void AddBottle(byml::Node& row, std::map<std::string, StartValue>& values
 // finds). What else it counts is not known.
 constexpr std::string_view PieceOfHeartCount = "0x0e34c167";
 
-// What a new game's start sequence sets after the list's defaults, as the items a start holds raise it: the Heart
-// Containers beyond the three hearts every game starts with, and the magic meter.
+// The life and the magic a new game's start sequence sets after the list's defaults.
 struct StartLife {
     int32_t hearts = 0;
     int32_t magic = 0;
@@ -1428,10 +1436,11 @@ static void SwapString(std::string& module, std::string_view from, std::string_v
 }
 
 // A new game's start sequence. It sets life, its limit and the magic meter after the game data list's defaults, so a
-// start that holds a Heart Container or an item that brings magic raises the sequence's own numbers.
+// start of other than three hearts, or that holds a Heart Container or an item that brings magic, sets the sequence's
+// own numbers.
 constexpr std::string_view StartSequence = "Sequence/SetPouchAndStatusForGameStart.module.ainb";
-constexpr int32_t ShippedLife = 12; // three hearts
 constexpr int32_t LifePerHeart = 4;
+constexpr int32_t ShippedLife = 3 * LifePerHeart;
 constexpr int32_t ShippedMagic = 0;
 
 // Where the module's SeqOneShotSetGameDataInt nodes keep the number they set each saved value to, by the value's name,
@@ -1486,7 +1495,7 @@ static std::map<std::string, size_t> GameDataIntInputs(std::string_view module) 
 // module keeps its size. Throws unless each is set by one node that holds the game's own number.
 static void SetStartLife(std::string& module, StartLife life) {
     const std::map<std::string, size_t> numbers = GameDataIntInputs(module);
-    const int32_t raised = ShippedLife + LifePerHeart * life.hearts;
+    const int32_t raised = LifePerHeart * std::min(life.hearts, MostHearts);
     for (const auto& [name, shipped, value] :
          { std::tuple{ "Life", ShippedLife, raised }, std::tuple{ "MaxLife", ShippedLife, raised },
            std::tuple{ "MP", ShippedMagic, life.magic }, std::tuple{ "MPMax", ShippedMagic, life.magic } }) {
@@ -2184,7 +2193,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
     std::map<std::string, StartValue> found;
-    StartLife life;
+    StartLife life{ .hearts = plan.startHearts };
     for (const std::string& item : plan.startItems) {
         try {
             AddFind(tables.find(PouchActorInfoPath)->second.root, RecordActor(game, packDictionary, item), found, life);
@@ -2192,7 +2201,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             throw std::runtime_error(std::format("start item {}: {}", item, e.what()));
         }
     }
-    if (life.hearts > 0 || life.magic > 0) {
+    if (LifePerHeart * life.hearts != ShippedLife || life.magic != ShippedMagic) {
         editModule(std::string(StartSequence), [&](std::string& module) { SetStartLife(module, life); });
     }
     for (auto& [path, module] : modules) {

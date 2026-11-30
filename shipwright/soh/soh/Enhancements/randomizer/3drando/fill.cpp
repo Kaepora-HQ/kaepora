@@ -1050,7 +1050,7 @@ static std::vector<const RemakeChest*> PlaceUnshuffledItems(const std::vector<Re
         pooled.emplace(gift.location, gift.sohItem);
     }
     for (const RemakeSkulltula& skulltula : skulltulas) {
-        pooled.emplace(skulltula.location, RG_GOLD_SKULLTULA_TOKEN);
+        pooled.emplace(skulltula.location, skulltula.sohItem);
     }
     for (const RemakeSongPlace& place : songs) {
         pooled.emplace(place.location, place.sohItem);
@@ -1124,8 +1124,8 @@ static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
 
 // Resets the world graph, the starting inventory, the prices and the scenes' places, and gives every location but the
 // shuffled chests, shop slots, gifts, Gold Skulltulas and song places what the unmodified game gives there. The
-// shuffled chests', gifts' and song places' items, a Red Rupee for each shuffled shop slot and a token for each
-// shuffled skulltula make up the item pool, and each shuffled shop slot takes a price. Returns the shuffled chests.
+// shuffled chests', gifts', skulltulas' and song places' items and a Red Rupee for each shuffled shop slot make up the
+// item pool, and each shuffled shop slot takes a price. Returns the shuffled chests.
 std::vector<const RemakeChest*> SetUpWorld(const std::vector<RemakeChest>& chests, const RemakeShops& shops,
                                            const std::vector<RemakeGift>& gifts,
                                            const std::vector<RemakeSkulltula>& skulltulas,

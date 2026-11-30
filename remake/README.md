@@ -30,6 +30,11 @@ A shuffled chest or loose spot whose item the start makes useless adds a Red Rup
 pool leaves such items out: a key with "Small and boss keys" at "Not needed", Ganon's boss key with "Ganon's boss key"
 at "Not needed", and a map or a compass with "Maps and compasses" at "Given at the start".
 
+A start of more hearts than the game's three leaves heart items out the same way, as SoH's balanced pool holds the
+hearts a start lacks of 20: a heart of four pieces, then half the rest as Heart Containers and half as four pieces each
+(read). Seven hearts leave two Heart Containers and eight Pieces of Heart out, and twenty leave every one. Each started
+token leaves a shuffled Gold Skulltula's token out, as SoH's pool does (read).
+
 Dampé's race has four chests at its goal, and its flow, `MiniGame_DampeRace`, picks one by a count of races won
 (`Result`, `Event275`): none gives the first chest, one the heart piece's for a finish within a minute, and more a red
 rupee for a new record or a blue one. In the game a finish counts only for a Link with the Hookshot in his pouch
@@ -1300,7 +1305,7 @@ from before them were made by hand):
 - Every item counts its find in `IsGet` and `HavePlayedGetEvent`, and one in `PouchData.<actor>.StockNum` where the
   list holds that count. An item listed again is found again. A row with a `FixedMaxNum`, the Gold Skulltula token
   (100) and the magic bean (10), adds one to its count with each find, up to that number, as a bean's get does (read).
-  A seed's pack of beans is that many finds.
+  A seed's started tokens and its pack of beans are that many finds.
 - A rupee raises `PlayerStatus.CurrentRupee` by its worth, its bundle of green rupees, up to the wallet's limit. The
   start holds the child wallet's limit of 200, which the start sequence gives every new game anyway.
 - A bundle counts its own find in `IsGet`, and its ammunition's in both records, and adds the ammunition up to the
@@ -1342,15 +1347,23 @@ Biggoron's place kept, his wait's record stays 0 until the eye-drops scene, and 
 while SoH's logic would give his sword for the receipt at once.
 
 The start sequence, `Sequence/SetPouchAndStatusForGameStart`, sets `Life` and `MaxLife` to 12 and `MP`, `MPEconomy`
-and `MPMax` to 0 after the list's defaults (read), so start values cannot carry them. A start that holds a Heart
-Container or an item that brings magic sets the sequence's own numbers in place: life and its limit 12 plus 4 for each
-Heart Container, and `MP` and `MPMax` ten times the largest `MPMax` of a started item's row, the meter full. A Heart Container's find raised
+and `MPMax` to 0 after the list's defaults (read), so start values cannot carry them. A plan names the hearts a new
+game starts with, from 1 to 20, as SoH's setting does. A start of other than three hearts, or that holds a Heart
+Container or an item that brings magic, sets the sequence's own numbers in place: life and its limit 4 for each heart
+and each Heart Container, at most 20 hearts, as the game's own limit of 20 (inferred from the program), and `MP` and
+`MPMax` ten times the largest `MPMax` of a started item's row, the meter full. A Heart Container's find raised
 `MaxLife` by 4 and filled `Life`, a first find of an item whose row's `MPMax` is 24 set both 240, and the Great Fairy's
 gift of doubled magic, whose row holds 48, set both 480 (measured). Her two gifts of magic write nothing else beside
 their records, the improved spin attack included (measured in a save after both, read in the program).
 
 A started Big Poe takes a bottle slot with the content `BigPoe`, as a caught one. The poe collector counts any bottle
 that holds one, with no record of the catch (read), and bought two set by hand (seen).
+
+Seen in the game by an agent, with a mod that starts a thing of each kind: a new game started from the title showed
+five hearts, a meter twice the single gift's length, and in its menu the Biggoron Sword, the Lenses of Truth, Din's
+Fire, ten beans, Ruto's Letter and three empty bottles. Its records read both magic gifts, 30 tokens and
+`Get_MagicBeans` at 10. In saves set to that new game's life and meter, Din's Fire cast and shortened the meter, the 30
+tokens bought the House of Skulltula's 10-token reward, and a fourth Piece of Heart over the five hearts made a sixth.
 
 A start does not write what a find writes beside these: a sword or a shield in Link's hand (`PlayerStatus.EquipWeapon`,
 `EquipShield`), the menu's counts (`UI_GetAssignableItemNum`, `UI_GetWeaponShieldArmorNum`), an item's place among the

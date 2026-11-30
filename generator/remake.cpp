@@ -482,8 +482,9 @@ std::map<RandomizerCheck, std::string> PlacedRemakeItems(const std::vector<Remak
     for (const RemakeGift& gift : gifts) {
         names[gift.sohItem].push_back(gift.item);
     }
-    names[RG_GOLD_SKULLTULA_TOKEN].insert(names[RG_GOLD_SKULLTULA_TOKEN].end(), skulltulas.size(),
-                                          std::string(TokenName));
+    for (const RemakeSkulltula& skulltula : skulltulas) {
+        names[skulltula.sohItem].push_back(skulltula.item);
+    }
     for (const RemakeSongPlace& place : songs) {
         names[place.sohItem].push_back(place.item);
     }
@@ -1718,9 +1719,13 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             }
         }
     }
+    for (int token = 0; token < settings.tokens; ++token) {
+        plan["start_items"].push_back(TokenName);
+    }
     if (adultStart) {
         plan["start_items"].push_back(masterSword);
         plan["start_items"].push_back(adultStart->raurusGift);
     }
+    plan["start_hearts"] = settings.hearts;
     return plan;
 }

@@ -160,8 +160,14 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     if (const size_t songs = StartedIn(StartSongs, settings.startWith)) {
         started << Counted(songs, "song");
     }
+    if (settings.hearts != SeedSettings{}.hearts) {
+        started << Counted(size_t(settings.hearts), "heart");
+    }
+    if (settings.tokens != SeedSettings{}.tokens) {
+        started << Counted(size_t(settings.tokens), "token");
+    }
     if (!started.isEmpty()) {
-        changed << "starts with " + started.join(" and ");
+        changed << "starts with " + Listed(started);
     }
     if (settings.shops) {
         changed << "shop goods shuffled";
@@ -274,6 +280,8 @@ QString Details(const SeedSettings& settings, LoggedGifts gifts) {
                         Line(AgeSetting, QString::fromUtf8(Words(AgeChoices, settings.age))),
                         Line(SkipSetting, Skipped(settings)),
                         Line(StartWithSetting, StartWith(settings)),
+                        Line(HeartsSetting, QString::number(settings.hearts)),
+                        Line(TokensSetting, QString::number(settings.tokens)),
                         Line(ShopsSetting, QString::fromUtf8(ShopsWords(settings.shops))) };
     if (ShopPricesApply(settings.shops)) {
         lines << Line(ShopPricesSetting, ShopPricesDetail(settings.shops->prices));
@@ -403,6 +411,13 @@ static void Select(QComboBox* box, Value value) {
 template <typename Value>
 static Value Selected(const QComboBox* box) {
     return static_cast<Value>(box->currentData().toInt());
+}
+
+static QSpinBox* NumberBox(std::string_view setting, StartCount count) {
+    auto* box = new QSpinBox;
+    box->setRange(count.least, count.most);
+    box->setAccessibleName(QString::fromUtf8(setting));
+    return box;
 }
 
 static void OpenList(QWidget* settingsDialog, std::string_view setting, const QString& title, QLayout* choices,
@@ -750,6 +765,17 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
            { { .text = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. With "
                        "the songs shuffled among themselves, a lesson left without a song hands you one of the seed's "
                        "items instead." } });
+    QSpinBox* hearts = NumberBox(HeartsSetting, StartHearts);
+    AddRow(
+        startForm, HeartsSetting, hearts,
+        { { .text = "The hearts every new game of this seed starts with. The game starts with three. Heart Containers "
+                    "and Pieces of Heart add to them as usual. With more than three, the seed hides that many fewer "
+                    "hearts, so it still holds 20 in all." } });
+    QSpinBox* tokens = NumberBox(TokensSetting, StartTokens);
+    AddRow(startForm, TokensSetting, tokens,
+           { { .text = "The Gold Skulltula tokens every new game of this seed starts with. They count at the House of "
+                       "Skulltula as the tokens you collect do. With Gold Skulltulas shuffled, the seed hides one "
+                       "fewer token for each one you start with." } });
     auto* startGroup = new QGroupBox("Start");
     startGroup->setLayout(startForm);
 
@@ -853,6 +879,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
             box->setChecked(shown.skips.contains(skip));
         }
         showStartWith(shown.startWith);
+        hearts->setValue(shown.hearts);
+        tokens->setValue(shown.tokens);
         shops->setCurrentIndex(shown.shops ? shops->findData(static_cast<int>(shown.shops->count)) : 0);
         const ShopPrices prices = shown.shops ? shown.shops->prices : DefaultShopPrices;
         shopPrices->setCurrentIndex(static_cast<int>(&ShopPricesChoice(prices) - std::begin(ShopPricesChoices)));
@@ -901,6 +929,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
             }
         }
         shown.startWith = *startWith;
+        shown.hearts = hearts->value();
+        shown.tokens = tokens->value();
         if (shops->currentIndex() != 0) {
             shown.shops = ShuffledShops{ Selected<ShopCount>(shops) };
         }

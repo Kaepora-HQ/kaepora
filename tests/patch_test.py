@@ -604,7 +604,8 @@ def actor(placement, hash):
 def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_texts=(), shops=(),
          mido_castle_entry_removed=False, opening_skipped=False, cutscenes_skipped=False, skulltulas=(),
          loose_items=(), event_numbers=(), presences=(), start_items=(), claims=(), expressions=(), event_nexts=(),
-         kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), cow_copies=(), gates=()):
+         kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), cow_copies=(), gates=(),
+         start_hearts=3):
     return {"seed": "1", "chests": [{"hash": str(h), "files": files, "drop_actor": d} for h, files, d in chests],
             "presences": [{"file": path, "hash": str(h), "flag": flag} for path, h, flag in presences],
             "event_texts": [{"flow": flow, "event": event, "param": param, "text": text}
@@ -627,6 +628,7 @@ def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_text
             "skulltulas": [{"hash": str(h), "files": files, "item": item} for h, files, item in skulltulas],
             "loose_items": [{"hash": str(h), "files": files, "item": item} for h, files, item in loose_items],
             "start_items": list(start_items),
+            "start_hearts": start_hearts,
             "claims": list(claims),
             "expressions": [{"name": name, "all_of": list(names)} for name, names in expressions],
             "cow_copies": [{"name": name, "placements": [{"file": path, "hash": str(h)} for path, h in placed]}
@@ -1279,7 +1281,7 @@ def together(patch, game):
                          "shops", "skulltulas", "loose_items", "start_items", "claims", "expressions",
                          "schedule_entries", "cow_copies", "gates")}
     whole |= {"seed": "1", "start_values": values, "mido_castle_entry_removed": False, "opening_skipped": False,
-              "cutscenes_skipped": False}
+              "cutscenes_skipped": False, "start_hearts": 3}
     *alone, combined = (patched(patch, game, part) for part in parts + [whole])
     tables = [read_size_table(zstd.decompress(part.pop(SIZE_TABLE))) for part in alone if SIZE_TABLE in part]
     assert len(tables) == 3, len(tables)
@@ -1453,6 +1455,17 @@ def start_counts(patch, game):
     values = found("Item_Token_Gold", "Item_MagicBean") | {"PouchData.Item_Token_Gold.StockNum": 31,
                                                            "PouchData.Item_MagicBean.StockNum": 10}
     assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, values)
+
+
+def start_hearts(patch, game):
+    """A new game's hearts set the start sequence's life and its limit, and a started Heart Container adds one."""
+    mod = patched(patch, game, plan([], start_items=["Obj_Heart_Container"], start_hearts=7))
+    assert sorted(mod) == [GAME_DATA_LIST, START_SEQUENCE], sorted(mod)
+    life = started_life(mod[START_SEQUENCE])
+    assert [life[name] for name in ("Life", "MaxLife", "MP", "MPMax")] == [32, 32, 0, 0], life
+    assert len(mod[START_SEQUENCE]) == len(game.read(START_SEQUENCE))
+    one = started_life(patched(patch, game, plan([], start_hearts=1))[START_SEQUENCE])
+    assert [one["Life"], one["MaxLife"]] == [4, 4], one
 
 
 def skipped_opening(flow):
@@ -4077,6 +4090,9 @@ def bad_input(patch, game):
                          ("Item_FairyBless_DefenseDouble", "FairyBlessDefenseDouble"), ("Item_Bombchu", "bag")):
         plans[f"start item {item}"] = (good | {"start_items": ["Item_Hammer", item]}, ["start item", item, reason])
     plans["start item with no row"] = (good | {"start_items": ["Item_Nowhere"]}, ["start item", "Item_Nowhere"])
+    plans["no start_hearts"] = ({key: value for key, value in good.items() if key != "start_hearts"},
+                                ["plan.json", "start_hearts"])
+    plans["start hearts past 20"] = (good | {"start_hearts": 21}, ["start_hearts", "21"])
     # A start value may be named by its hash, so a value named twice is refused whichever way each is named.
     plans["start value named by its hash and its name"] = (
         good | {"start_values": {"0xa77921d7": 5, "PlayerStatus.CurrentRupee": 7}},
@@ -4293,6 +4309,7 @@ def main():
         "start-items": start_items,
         "start-items-of-every-kind": start_items_of_every_kind,
         "start-counts": start_counts,
+        "start-hearts": start_hearts,
         "start-magic-and-bottles": start_magic_and_bottles,
         "start-songs": start_songs,
         "start-life-and-magic": start_life_and_magic,

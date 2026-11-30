@@ -735,6 +735,8 @@ private slots:
                                 "Skip: Opening movie, Player skippable scenes, New area scenes, Tutorial messages and "
                                 "Saria's greeting\n"
                                 "Start with: None\n"
+                                "Hearts: 3\n"
+                                "Tokens: 0\n"
                                 "Shop goods: Vanilla\n"
                                 "Gold Skulltulas: Vanilla\n"
                                 "Gifts: All but 100 Gold Skulltulas, Gerudo Pass, Malon's Egg, Zelda's Letter, "
@@ -1153,7 +1155,7 @@ private slots:
         QCOMPARE(rows("Shuffle"), (QStringList{ "Shop goods", "Shop prices", "Gold Skulltulas", "Gifts", "Songs",
                                                 "Loose items", "Dungeon rewards", "Kokiri Sword" }));
         QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
-        QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items", "Songs" }));
+        QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items", "Songs", "Hearts", "Tokens" }));
     }
 
     void theSkipRowHasACheckedBoxForEachSkipOneUnderAnother() {
@@ -1270,6 +1272,25 @@ private slots:
                  (QJsonArray{ "Kokiri Sword", "Hylian Shield", "Hover Boots", "Megaton Hammer", "Boomerang" }));
         QCOMPARE(listed(1), QStringList{ "Starts with 5 items" });
         QVERIFY(entry("7")->toolTip(1).split('\n').contains(line));
+    }
+
+    void heartsAndTokensGoIntoTheSeed() {
+        button("Settings…")->click();
+        QCOMPARE(number("Hearts")->value(), 3);
+        QCOMPARE(number("Tokens")->value(), 0);
+        QCOMPARE((QList<int>{ number("Hearts")->minimum(), number("Hearts")->maximum(), number("Tokens")->minimum(),
+                              number("Tokens")->maximum() }),
+                 (QList<int>{ 1, 20, 0, 100 }));
+        number("Hearts")->setValue(7);
+        number("Tokens")->setValue(30);
+        dialogButton("OK")->click();
+        QVERIFY(shows("Starts with 7 hearts and 30 tokens"));
+        QVERIFY(label("Starts with 7 hearts and 30 tokens")->toolTip().split('\n').contains("Hearts: 7"));
+
+        QVERIFY(create("7"));
+        const QJsonObject settings = ReadJson(library + "/7/spoiler.json")["settings"].toObject();
+        QCOMPARE(settings["Hearts"].toInt(), 7);
+        QCOMPARE(settings["Tokens"].toInt(), 30);
     }
 
     void stepsToStartWithGoIntoTheSeed() {

@@ -2491,5 +2491,6 @@
   ],
   "cow_copies": [],
   "gates": [],
-  "start_items": []
+  "start_items": [],
+  "start_hearts": 3
 }

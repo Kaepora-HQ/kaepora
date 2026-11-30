@@ -25,6 +25,8 @@ inline constexpr std::string_view TrialsSetting = "Ganon's trials";
 inline constexpr std::string_view AgeSetting = "Age";
 inline constexpr std::string_view SkipSetting = "Skip";
 inline constexpr std::string_view StartWithSetting = "Start with";
+inline constexpr std::string_view HeartsSetting = "Hearts";
+inline constexpr std::string_view TokensSetting = "Tokens";
 inline constexpr std::string_view ShopsSetting = "Shop goods";
 inline constexpr std::string_view ShopPricesSetting = "Shop prices";
 inline constexpr std::string_view ShopPriceSetting = "Shop price";
@@ -257,6 +259,14 @@ inline constexpr auto StartSteps = [] {
     return steps;
 }();
 
+// The numbers a new game can start with, as SoH's: its hearts, three in the game, and its Gold Skulltula tokens.
+struct StartCount {
+    int least;
+    int most;
+};
+inline constexpr StartCount StartHearts{ 1, 20 };
+inline constexpr StartCount StartTokens{ 0, 100 };
+
 // A count's value is the number of goods it shuffles in each shop. As in SoH's shopsanity, the fill puts the game's
 // goods SoH keeps on the slots a count leaves, so a count of none moves the shops' goods among the shops.
 enum class ShopCount { AmongTheShops, OnePerShop, TwoPerShop, ThreePerShop, FourPerShop, FivePerShop, SixPerShop,
@@ -461,7 +471,9 @@ struct SeedSettings {
     Trials trials = Trials::AllSix;
     Age age = Age::Child;
     std::set<Skip> skips{ std::views::keys(SkipChoices).begin(), std::views::keys(SkipChoices).end() };
-    std::set<StartStep> startWith;      // at most one step of each item
+    std::set<StartStep> startWith; // at most one step of each item
+    int hearts = 3;
+    int tokens = 0;
     std::optional<ShuffledShops> shops; // none when "Shop goods" is "Vanilla"
     std::set<GiftGroup> gifts = DefaultGifts(); // at most one choice of each row
     Rewards rewards = Rewards::ShuffledAmongThemselves;

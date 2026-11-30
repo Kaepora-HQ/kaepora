@@ -5,6 +5,7 @@ Each test places items at locations, leaves every other location as the unmodifi
 Link can ever collect what is at one location. Names are SoH's English names.
 """
 
+import csv
 import pathlib
 import subprocess
 import sys
@@ -366,6 +367,13 @@ class LogicTest(unittest.TestCase):
 
     def test_a_started_spell_brings_the_meter_from_the_start(self):
         self.assertTrue(self.reachable("LH Grotto Chest", *NO_METER, settings={"Start with": ["Din's Fire"]}))
+
+    def test_started_tokens_count_at_the_house_of_skulltula(self):
+        with open(pathlib.Path(__file__).resolve().parent.parent / "remake" / "skulltulas.tsv", newline="") as f:
+            no_token = [(row["location"], "Green Rupee") for row in csv.DictReader(f, delimiter="\t")]
+        for tokens, reached in ((0, False), (9, False), (10, True)):
+            self.assertEqual(self.reachable("Kak 10 Gold Skulltula Reward", *no_token, settings={"Tokens": tokens}),
+                             reached, tokens)
 
     def test_the_great_fairies_ask_no_dins_fire(self):
         # Every mod's Triforce mark lets each fairy come for Zelda's Lullaby whether or not Link holds Din's Fire.

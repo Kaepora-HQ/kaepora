@@ -179,17 +179,20 @@ std::vector<RemakeGift> LoadRemakeRewards(const std::vector<RemakeChest>& chests
 // adds, and the filler.
 void CheckShopGoods(const std::vector<RemakeChest>& chests, const std::vector<RemakeGift>& gifts);
 
+inline constexpr std::string_view TokenName = "Item_Token_Gold";
+
+// A shuffled skulltula adds its token to the pool, or the filler in its stead.
 struct RemakeSkulltula {
     RandomizerCheck location;
     RemakeChest::Actor actor;
+    std::string item{ TokenName };
+    RandomizerGet sohItem = RG_GOLD_SKULLTULA_TOKEN;
 };
 
 // The skulltulas of remake/skulltulas.tsv, read from the copy built into the program. A skulltula that stands outside
 // its location's SoH area moves the location into the area of its place, so hints and the barren areas name where it
 // is. Throws, naming the row, on a table that is not in the form remake/README.md gives.
 std::vector<RemakeSkulltula> LoadRemakeSkulltulas();
-
-inline constexpr std::string_view TokenName = "Item_Token_Gold";
 
 // The places of remake/songs.tsv, read from the copy built into the program. Throws when a row names anything but a SoH
 // song location, repeats one or its melody, names a song that is not the location's, or names a flow or a message

@@ -217,9 +217,6 @@ static constexpr std::pair<RandomizerSettingKey, uint8_t> unmodifiedGame[] = {
     { RSK_STARTING_REQUIEM_OF_SPIRIT, RO_GENERIC_OFF },
     { RSK_STARTING_NOCTURNE_OF_SHADOW, RO_GENERIC_OFF },
     { RSK_STARTING_PRELUDE_OF_LIGHT, RO_GENERIC_OFF },
-    { RSK_STARTING_SKULLTULA_TOKEN, 0 },
-    // Three hearts.
-    { RSK_STARTING_HEARTS, 2 },
     { RSK_NO_LOGIC, RO_GENERIC_OFF },
     { RSK_ALL_CHECKS_REACHABLE, RO_GENERIC_OFF },
     { RSK_SKULLS_SUNS_SONG, RO_GENERIC_OFF },
@@ -421,5 +418,8 @@ void SetOptions(const SeedSettings& settings) {
     for (size_t bottle = 0; bottle < std::min(bottles.size(), std::size(startingBottles)); ++bottle) {
         ctx->GetOption(startingBottles[bottle]).Set(bottles[bottle]);
     }
+    // SoH's option counts the hearts beyond the first.
+    ctx->GetOption(RSK_STARTING_HEARTS).Set(uint8_t(settings.hearts - 1));
+    ctx->GetOption(RSK_STARTING_SKULLTULA_TOKEN).Set(uint8_t(settings.tokens));
     ctx->GetLogic()->LensNeeded = settings.lens == Lens::Needed;
 }

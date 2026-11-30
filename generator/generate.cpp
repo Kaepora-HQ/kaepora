@@ -202,6 +202,27 @@ static std::vector<std::string_view> StartedCopies(const SeedSettings& settings)
     return copies;
 }
 
+// SoH's balanced pool holds the hearts a start lacks of 20: a heart of the treasure game's piece and three more, then
+// half the rest as Heart Containers and half as four pieces each.
+static std::pair<int, int> SohHeartItems(int hearts) {
+    if (hearts >= StartHearts.most) {
+        return { 0, 0 };
+    }
+    const int rest = StartHearts.most - hearts - 1;
+    return { rest - rest / 2, 4 + rest / 2 * 4 };
+}
+
+// The game's places hold SoH's heart items for its start of three hearts, so a start of more leaves the difference out
+// of the pool. Each started token leaves a shuffled skulltula's out, as SoH's pool does.
+static std::vector<std::string_view> StartedCounts(const SeedSettings& settings) {
+    const auto [containers, pieces] = SohHeartItems(SeedSettings{}.hearts);
+    const auto [startContainers, startPieces] = SohHeartItems(settings.hearts);
+    std::vector<std::string_view> copies(std::max(0, containers - startContainers), "Obj_Heart_Container");
+    copies.insert(copies.end(), std::max(0, pieces - startPieces), "Obj_Heart_Piece");
+    copies.insert(copies.end(), settings.tokens, TokenName);
+    return copies;
+}
+
 static std::vector<RemakeGift> GiftsIn(const std::vector<GroupedGift>& table, const std::set<GiftGroup>& groups) {
     std::vector<RemakeGift> gifts;
     for (const auto& [group, gift] : table) {
@@ -295,7 +316,9 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     // and the fill takes it with what it adds to the pool.
     std::vector<RemakeChest> pooledLooseItems = Pooled(looseItems, settings);
     // SoH's pool puts junk in place of a started item.
-    for (const std::string_view copy : StartedCopies(settings)) {
+    std::vector<std::string_view> leftOut = StartedCopies(settings);
+    std::ranges::copy(StartedCounts(settings), std::back_inserter(leftOut));
+    for (const std::string_view copy : leftOut) {
         const auto names = [&](const auto& place) { return place.item == copy; };
         const auto shuffledNames = [&](const RemakeChest& place) { return place.shuffled && names(place); };
         if (const auto chest = std::ranges::find_if(chests, shuffledNames); chest != chests.end()) {
@@ -307,6 +330,8 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
         } else if (const auto looseItem = std::ranges::find_if(pooledLooseItems, names);
                    looseItem != pooledLooseItems.end()) {
             GiveFiller(*looseItem);
+        } else if (const auto skulltula = std::ranges::find_if(skulltulas, names); skulltula != skulltulas.end()) {
+            GiveFiller(*skulltula);
         }
     }
     const std::vector<RemakeChest> locations = Joined(chests, pooledLooseItems);

@@ -41,6 +41,15 @@ static PricesBetween ShopPriceRange(const nlohmann::json& value) {
     return range;
 }
 
+static int StartNumber(std::string_view setting, const nlohmann::json& value, StartCount count) {
+    if (!value.is_number_integer() || value.get<std::int64_t>() < count.least ||
+        value.get<std::int64_t>() > count.most) {
+        throw std::runtime_error(
+            std::format("{}: {} is not a number from {} to {}", setting, value.dump(), count.least, count.most));
+    }
+    return value.get<int>();
+}
+
 static std::set<StartStep> StartWith(const std::string& setting, const nlohmann::json& names) {
     std::set<StartStep> steps;
     for (const nlohmann::json& name : names) {
@@ -214,6 +223,8 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
     for (const StartStep& step : StartWithInOrder(settings)) {
         json[std::string(StartWithSetting)].push_back(step.name);
     }
+    json[std::string(HeartsSetting)] = settings.hearts;
+    json[std::string(TokensSetting)] = settings.tokens;
     json[std::string(ShopsSetting)] = ShopsWords(settings.shops);
     if (ShopPricesApply(settings.shops)) {
         json[std::string(ShopPricesSetting)] = ShopPricesChoice(settings.shops->prices).second;
@@ -289,6 +300,10 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
             }
         } else if (setting == StartWithSetting) {
             settings.startWith = StartWith(setting, value);
+        } else if (setting == HeartsSetting) {
+            settings.hearts = StartNumber(setting, value, StartHearts);
+        } else if (setting == TokensSetting) {
+            settings.tokens = StartNumber(setting, value, StartTokens);
         } else if (const auto shop = std::ranges::find(ShopSettings, setting); shop != std::end(ShopSettings)) {
             shops.emplace(*shop, value);
         } else if (setting == GiftsSetting) {
