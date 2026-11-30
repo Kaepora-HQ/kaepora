@@ -2167,20 +2167,39 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             throw std::runtime_error(std::format("event entry {} in {}: {}", entry.entry, entry.flow, e.what()));
         }
     }
-    // A scene shows an item whose own actor has a body as a copy that has none, so Link never walks into it.
-    std::map<std::string, NewActor> propCopies;
+    // The items a scene of the seed shows by playing clips of its own on its cast, as a Spiritual Stone's scene does.
+    // Such a cast's UseEventAS names a file of the scene's animation set, which takes the place of the item's; every
+    // other scene cast's names none, Zelda's in the Temple of Time among them (read).
+    std::set<std::string> clipped;
+    for (const PlannedCastName& cast : plan.castNames) {
+        const std::vector<bfevfl::Actor>& actors = flowAt(cast.flow).actors;
+        const auto actor = std::ranges::find(actors, cast.actor, &bfevfl::Actor::name);
+        if (actor == actors.end()) {
+            continue;
+        }
+        const auto animations = std::ranges::find(actor->params, "UseEventAS", &bfevfl::Param::key);
+        if (animations != actor->params.end() && std::get<std::string>(animations->value).starts_with("Work/")) {
+            clipped.insert(cast.name);
+        }
+    }
+    // An item is shown by the same copy in every scene of its place: Zelda's give in the shared get flow finds her cast
+    // by its name. A song's actor names no animation, so a scene's clips leave its note where the scene makes it
+    // (seen); its copy is animated as the rupee its note is drawn on.
+    std::map<std::string, NewActor> sceneCopies;
     for (const PlannedCastName& cast : plan.castNames) {
         try {
             // A gift may give a dungeon item named for its dungeon, whose row only the mod has.
             ItemActor item = given(cast.name);
-            std::string shown = cast.name;
-            if (HasBody(item)) {
-                auto copy = propCopies.find(cast.name);
-                if (copy == propCopies.end()) {
-                    copy = propCopies.emplace(cast.name, PropCopy(game, packDictionary, tables, item)).first;
+            const bool clips = clipped.contains(cast.name);
+            if (!sceneCopies.contains(cast.name)) {
+                if (clips && !IsSong(cast.name) && RestsOffRoot(game, zsDictionary, item)) {
+                    sceneCopies.emplace(cast.name, HeldCopy(game, packDictionary, zsDictionary, tables, item));
+                } else if (HasBody(item) || (clips && IsSong(cast.name))) {
+                    sceneCopies.emplace(cast.name, PropCopy(game, packDictionary, tables, item));
                 }
-                shown = copy->second.name;
             }
+            const auto copy = sceneCopies.find(cast.name);
+            const std::string shown = copy == sceneCopies.end() ? cast.name : copy->second.name;
             const uint16_t renamed = bfevfl::RenameActor(flowAt(cast.flow), cast.actor, shown);
             // An item with no hold-up pose lists no animation in its row: a stone, a medallion, a song or an ocarina. A
             // copy has its item's animations.
@@ -2189,7 +2208,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             }
             changedFlows.insert(cast.flow);
         } catch (const std::exception& e) {
-            throw std::runtime_error(std::format("cast {} in {}: {}", cast.actor, cast.flow, e.what()));
+            throw std::runtime_error(
+                std::format("cast {} in {}, shown as {}: {}", cast.actor, cast.flow, cast.name, e.what()));
         }
     }
     const std::string arrival(ArrivalFlow);
@@ -2374,7 +2394,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     // Each new actor's pack.
     std::vector<const NewActor*> newActors;
     for (const auto* actors :
-         { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies, &propCopies }) {
+         { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies, &sceneCopies }) {
         for (const NewActor& actor : std::views::values(*actors)) {
             newActors.push_back(&actor);
         }
@@ -2385,6 +2405,10 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         AddSize(table, path, data.size(), ActorPackOverhead);
         tableChanged = true;
         compressToRomfs(path, data, packDictionary);
+        if (actor->model) {
+            AddSizeOf(table, actor->model->path, actor->model->madeFrom);
+            compressToRomfs(actor->model->path, actor->model->data, zsDictionary);
+        }
     }
     // The game shows an item's picture and its shadow by the name its ActorNameRef gives, so each copy has its item's.
     for (const PlannedDungeonItemCopy& copy : plan.dungeonItemCopies) {

@@ -1375,15 +1375,49 @@ such as `Dm_Awake_Forest_Get_Glitter_00` of `Item_Medal_Forest` (read), and the 
 most items name no effect link at all (read). Seen by an agent: Phantom Ganon's scene shows the Forest Medallion with
 its glitter, and the Light Medallion in its place with none.
 
-The pose does not reach the stones' scenes. Their clips move only the cast's `Root` and `Skl_Root` bones (read), and the
-bones below keep the model's resting shape, which for most items sits where the stone does. Five rest far from it: the
-Iron Boots and the Hover Boots 0.71 m below, the Lens of Truth 0.40 m above, and the Golden and Silver Gauntlets 0.35 m
-above, spread 1.6 m wide as they are worn (measured). One of them lands at a stone's place in 17 of seeds 1 to 200 with
-rewards "Shuffled" (measured). In Ruto's scene each of the five came down where its rest puts it and was out of the
-close-up at the hold-up, so the hold-up was empty (seen by an agent). With the Golden Gauntlets the picture also stayed
-black through Ruto's last three lines, in two runs; the Silver Gauntlets, which rest in the same place with the same
-span, left her in view, so the shape does not explain the black, and its cause is unknown. The Ocarina of Time showed
-nothing in the reward's place there (seen by an agent). Each of those scenes gave the item and ended.
+The pose does not reach the stones' scenes. Each plays clips of its own on its cast: the cast's `UseEventAS` names the
+scene's animation set, which takes the place of the item's (read). The clips move only the cast's `Root` and `Skl_Root`
+bones (read), and the bones below keep the model's resting shape, which for most items sits where the stone does. Five
+rest far from it: the Iron Boots and the Hover Boots 0.71 m below, the Lens of Truth 0.40 m above, and the Golden and
+Silver Gauntlets 0.35 m above, spread 1.6 m wide as they are worn (measured). Shown as themselves in Ruto's scene, each
+came down where its rest puts it and was out of the close-up at the hold-up (seen by an agent). A song's actor names no
+animation (read), so the clips leave its note where the scene makes it: in King Dodongo's scene the note stayed on
+Link's head, with only its top corner at the bottom edge of the hold-up (seen by an agent).
+
+So where a scene plays clips of its own on its cast, the patcher shows these items by a copy. For an item whose model
+at rest has the middle of its bounds more than 0.28 m from `Skl_Root`, it names `Held_` and the item's name: the copy a bodied item gets (below), with a model of its own,
+`Model/Held_<item>.<model>.bfres.zs`, the size of the item's. That model is the item's with only its bones' rest values
+changed: each bone under `Skl_Root` takes the item's hold-up pose (`Pose_GetDemo`, or else `Pose_Common`, which
+`Rotate_GetDemo` plays; read, the order between the two inferred), and each bone that hangs on `Skl_Root` takes its place
+in the pose about the model's origin. The vertices and the inverse bind matrices the game skins with stay the item's, so
+the clips draw the item as its hold-up does, where the stone would be. The 0.28 m is half the height the close-up shows
+at the stone: the Blue Rupee, 0.38 m tall, fills 0.69 of it in Ruto's scene (measured). Of the 97 items a seed can
+place, the rule gives the five above, and no other item rests within 0.05 m of the line (measured by the patcher and,
+from every vertex, by `tests/patch_test.py`). A song is shown there by the bodied items' copy, which is animated as the
+rupee its note is drawn on. The copy is chosen per item, so every scene of a place names the same actor. Any other item
+in such a scene is shown as it is in every other scene: by its own actor, or by a `Prop_` copy when it has a body. Seen
+in the game by an agent, cutscenes skipped: in Ruto's scene each of the five came down onto Link's raised hands and was
+in the close-up through "You found ...", the gauntlets and the boots filling it, and the Sun's Song's note came down and
+stood in it through its window; in King Dodongo's scene the Golden Gauntlets did the same. Each item was given and the
+scene's own stone not, the scene ended, and Link could move.
+
+Three gifts' scenes play clips of their own on their cast too, and take the same copies: Darunia's bracelet, Zelda's
+letter and the Lost Woods target's bag (read). None is seen with a copy, and two play clips that hold a scale on a root
+bone (Zelda's letter `Root` at 0.7, the target `Skl_Root` at 0.234, read), which a held copy may not follow (inferred);
+they are to be tested in the game. Zelda's scene in the Temple of Time plays the item's own `Rotate_GetDemo` on its cast
+and names no animation set of its own, so it keeps the item's own actor.
+
+With the Golden Gauntlets, Ruto's scene and King Dodongo's turn the picture black from the first line after the hold-up
+until Link can move (seen by an agent). It is the give, not the cast: Ruto's scene showing its own Zora Sapphire while
+giving the gauntlets went black the same way, the copy that shows the gauntlets in the close-up did not clear it, and
+that copy shown while the scene gave a Blue Rupee left Ruto in view (seen by an agent). Given to a child from Mido's
+chest, with no scene, the gauntlets turn the picture black for about a second as the window closes, where the Silver
+Gauntlets from the same chest do not (seen by an agent). The Silver Gauntlets, the boots, the Lens and a song left Ruto
+in view, and a sage's scene giving the Golden Gauntlets to adult Link stayed lit (seen by an agent). Why a child given
+the Golden Gauntlets loses the picture is unknown. Their window gives a child the adult's line ("You can feel power
+coursing through your arms ..."), where the Silver Gauntlets' gives a child its own ("They're too big for a kid ...")
+(seen by an agent), so the game may have no child's path for this give (inferred). Whether an ocarina shows in a stone's
+scene is unseen.
 
 A Piece of Heart and a Heart Container have a body that hits only Link (read from their packs), so a scene shows either
 through a copy that has none, as a gift's scene does (`gifts.tsv`'s `cast`, above).

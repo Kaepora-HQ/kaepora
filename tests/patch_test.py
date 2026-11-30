@@ -1966,7 +1966,7 @@ def reward_cast_poses(patch, game):
     rows = {row["location"]: row for row in remake_table("rewards.tsv")}
     casts = [("Phantom Ganon", "Item_Gauntlet_Gold", True), ("Gift from Rauru", "Item_GlassTruth", True),
              ("Volvagia", "Item_Medal_Light", False), ("Morpha", "Item_Ocarina_Time", False),
-             ("Twinrova", "Item_Melody_SunSong", False), ("Barinade", "Item_Gauntlet_Silver", False)]
+             ("Twinrova", "Item_Melody_SunSong", False), ("Barinade", "Item_Boomerang", False)]
     mod = patched(patch, game, plan([], cast_names=[(rows[place]["flow"], rows[place]["cast"], item)
                                                     for place, item, _ in casts]))
     rotate = next(event for event in game.event_flow(game.read(ZELDAS_ARROWS[0]))["events"]
@@ -2114,6 +2114,190 @@ def prop_copies(patch, game):
     assert not has_body(game.pack(game.read("Pack/Actor/Item_Boomerang.pack.zs")))
     assert renamed(plain, darunia) == "Item_Boomerang"
     assert sorted(plain) == [darunia], sorted(plain)
+
+
+def clipped_scenes(game):
+    """The places of remake/rewards.tsv and remake/gifts.tsv whose scene plays clips of its own on its cast, by
+    location: their row. Such a cast's UseEventAS names a file of the scene's animation set under Work/, and every other
+    cast's names none (read from the game's flows)."""
+    def plays_clips(row):
+        actor = next(a for a in game.event_flow(game.read(row["flow"]))["actors"] if a[0] == row["cast"])
+        (names, values) = actor[3]
+        params = dict(zip((name for _, name in names[1:]), values))
+        return params.get("UseEventAS", [5, ""])[1].startswith("Work/")
+
+    return {row["location"]: row for table in ("rewards.tsv", "gifts.tsv") for row in remake_table(table)
+            if row["cast"] and plays_clips(row)}
+
+
+def bones_of(model):
+    skeleton = model.u64(model.u64(0x28) + 0x18)
+    bones = []
+    for i in range(model.u16(skeleton + 0x38)):
+        at = model.u64(skeleton + 0x10) + 0x58 * i
+        bones.append({"values": range(at + 0x2C, at + 0x58), "name": model.string(model.u64(at)),
+                      "parent": struct.unpack_from("<h", model.data, at + 0x22)[0], "flags": model.u32(at + 0x2C),
+                      "S": model.floats(at + 0x30, 3), "R": model.floats(at + 0x3C, 4), "T": model.floats(at + 0x4C, 3)})
+    return bones
+
+
+def middle(points):
+    return [(min(p[k] for p in points) + max(p[k] for p in points)) / 2 for k in range(3)]
+
+
+def hold_up_pose(game, row):
+    """The item's hold-up pose, as Rotate_GetDemo plays it: Pose_GetDemo of its animations, or else Pose_Common (read
+    from the items' animation set, which names both; which one it takes first is inferred)."""
+    from shop_goods import Bfres
+    poses = {}
+    for resource in row.get("AnimationResources", []):
+        path = f"Model/{resource['ModelProjectName']}.anim.bfres.zs"
+        if path in game.files:
+            poses = Bfres(zstd.decompress(game.read(path), zstd_dict=game.zs_dictionary)).poses() | poses
+    return poses.get("Pose_GetDemo", poses.get("Pose_Common"))
+
+
+def model_path(row):
+    return f"Model/{row['ModelProjectName']}.{row['FmdbName']}.bfres.zs"
+
+
+def held_copies(patch, game):
+    """A Spiritual Stone's scene plays its own clips on its cast, which move only the model's Root and Skl_Root bones
+    (read), so a cast shows there as its model rests. The five items that rest far from Skl_Root (measured) were out of
+    the close-up at the hold-up in Ruto's scene (seen by an agent). There the scene casts a copy that only shows the
+    item and whose model rests in its hold-up pose: the item's model with only its bones' rest values changed, which
+    drawn with Root and Skl_Root at rest is the item as its hold-up pose draws it about its origin. A song's actor names
+    no animation, and its note stayed where King Dodongo's scene made it (seen by an agent); there the scene casts a
+    copy animated as the rupee the note is drawn on. A gift's scene that plays its own clips does the same (Darunia's
+    bracelet). Each new file is within the game's size table rule for its folder. An item that rests at its root keeps
+    its own actor, and so does any item in a scene that plays the item's own hold-up pose; the mod then holds only the
+    scenes' flows."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from shop_goods import Bfres, posed_points
+    scenes = clipped_scenes(game)
+    ruto, dodongo = scenes["Barinade"], scenes["King Dodongo"]
+    game_rows = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(ACTOR_INFO)))}
+    game_sizes = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
+
+    def gives(*shown):
+        return plan([], event_texts=[(row["flow"], row["event"], row["param"], item) for row, item in shown],
+                    cast_names=[(row["flow"], row["cast"], item) for row, item in shown])
+
+    def cast_of(mod, row):
+        index = [actor[0] for actor in game.event_flow(game.read(row["flow"]))["actors"]].index(row["cast"])
+        return game.event_flow(mod[row["flow"]])["actors"][index][0]
+
+    def copy_of(mod, row, item):
+        """The copy the scene casts for the item: a new actor with no body that names the item, its pack on the
+        size table's rule. Answers its name, its pack and the mod's ActorInfo rows."""
+        copy = cast_of(mod, row)
+        assert copy not in (item, row["cast"]) and len(copy) <= 31, copy
+        path = f"Pack/Actor/{copy}.pack.zs"
+        pack = game.pack(mod[path])
+        sizes = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+        size = len(zstd.decompress(mod[path], zstd_dict=game.pack_dictionary))
+        assert sizes[size_key(path)] == load_size(size, PACK_OVERHEAD), copy
+        assert not has_body(pack), copy
+        components = resolved(pack, f"Actor/{copy}.engine__actor__ActorParam.bgyml")["Components"]
+        own = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
+        own_components = resolved(own, f"Actor/{item}.engine__actor__ActorParam.bgyml")["Components"]
+        assert components["ActorNameRef"] == own_components["ActorNameRef"], copy
+        return copy, components, pack, {row["__RowId"]: row for row in byml(zstd.decompress(mod[ACTOR_INFO]))}
+
+    at_rest = {"S": [1, 1, 1], "R": [0, 0, 0, 1], "T": [0, 0, 0]}
+    for item in HELD_ITEMS:
+        mod = patched(patch, game, gives((ruto, item)))
+        held, components, pack, rows = copy_of(mod, ruto, item)
+        # The copy names a model of its own, made from the item's.
+        own_row = game_rows[item]
+        info = resolved(pack, components["ModelInfoRef"].lstrip("?"))
+        named = {"FmdbName": own_row["FmdbName"], "ModelProjectName": held}
+        assert {key: info[key] for key in named} == {key: rows[held][key] for key in named} == named, item
+        assert rows[held]["AnimationResources"] == own_row["AnimationResources"], item
+        path, own_path = model_path(rows[held]), model_path(own_row)
+        sizes = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+        assert sizes[size_key(path)] == game_sizes[size_key(own_path)], item
+        ours = zstd.decompress(mod[path], zstd_dict=game.zs_dictionary)
+        theirs = zstd.decompress(game.read(own_path), zstd_dict=game.zs_dictionary)
+        assert len(ours) == len(theirs), item
+        model, bones = Bfres(theirs), bones_of(Bfres(theirs))
+        changed = [i for i in range(len(ours)) if ours[i] != theirs[i]]
+        assert changed and all(any(i in b["values"] for b in bones) for i in changed), item
+        # posed_points skins with the bind of the model it is given, so the item's own model, drawn by the copy's rest
+        # values, skins as the game skins the copy, which keeps the item's inverse bind matrices.
+        rest = {b["name"]: {key: b[key] for key in ("S", "R", "T", "flags")} for b in bones_of(Bfres(ours))}
+        rest |= {"Root": at_rest, "Skl_Root": at_rest}
+        drawn, posed = posed_points(model, rest, {}), posed_points(model, hold_up_pose(game, own_row), {})
+        assert max(abs(a - b) for p, q in zip(drawn, posed, strict=True) for a, b in zip(p, q)) < 1e-3, item
+        assert math.dist(middle(posed), [0, 0, 0]) < 0.1, (item, middle(posed))
+
+    song, rupee = "Item_Melody_SunSong", "TBox_Rupee_Green"
+    mod = patched(patch, game, gives((dodongo, song)))
+    noted, components, _, rows = copy_of(mod, dodongo, song)
+    rupee_components = resolved(game.pack(game.read(f"Pack/Actor/{rupee}.pack.zs")),
+                                f"Actor/{rupee}.engine__actor__ActorParam.bgyml")["Components"]
+    assert components["AnimationRef"] == rupee_components["AnimationRef"]
+    assert rows[noted]["AnimationResources"] == rows[rupee]["AnimationResources"]
+
+    boots = "Item_HeavyBoot"
+    copy_of(patched(patch, game, gives((scenes["GC Darunias Joy"], boots))), scenes["GC Darunias Joy"], boots)
+
+    temple = next(row for row in remake_table("gifts.tsv") if row["location"] == "Market ToT Light Arrow Cutscene")
+    shown = ((ruto, "Item_Boomerang"), (temple, "Item_GlassTruth"))
+    plain = patched(patch, game, gives(*shown))
+    assert [cast_of(plain, row) for row, _ in shown] == [item for _, item in shown]
+    assert sorted(plain) == sorted(row["flow"] for row, _ in shown), sorted(plain)
+
+
+HELD_ITEMS = ["Item_Gauntlet_Gold", "Item_Gauntlet_Silver", "Item_GlassTruth", "Item_HeavyBoot", "Item_HoverBoot"]
+
+
+def held_copy_items(patch, game):
+    """Which items a scene that plays its own clips on its cast shows by a copy, for every item a seed can place: a held copy for an item whose model, drawn at rest, has its middle more than 0.28 m from its Skl_Root bone,
+    half the height a stone's close-up shows (measured; read apart from the patcher, from every vertex); a copy that
+    only shows for a song and for an item whose actor has a body; and the item's own actor for every other. The first
+    are the five pinned here."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from shop_goods import Bfres, posed_points, world_matrices
+    scenes = list(clipped_scenes(game).values())
+    assert sorted(row["location"] for row in scenes) == ["Barinade", "GC Darunias Joy", "HC Zeldas Letter", "King Dodongo",
+                                                         "LW Target in Woods", "Queen Gohma"], scenes
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(ACTOR_INFO)))}
+    items = sorted({row["remake_item"] for row in remake_table("items.tsv")})
+
+    def rest_offset(item):
+        model = Bfres(zstd.decompress(game.read(model_path(rows[item])), zstd_dict=game.zs_dictionary))
+        bones = bones_of(model)
+        root = world_matrices(bones, {}, True)[[b["name"] for b in bones].index("Skl_Root")]
+        return math.dist(middle(posed_points(model, {}, {})), [root[k][3] for k in range(3)])
+
+    offsets = {item: rest_offset(item) for item in items}
+    expected = {item: "held" if offsets[item] > 0.28 else "copy" if item.startswith("Item_Melody_") or has_body(
+        game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))) else "own" for item in items}
+    assert sorted(item for item, kind in expected.items() if kind == "held") == HELD_ITEMS, offsets
+    # The patcher reads each model's bounds and this test every vertex; no item lies within 0.05 m of the line, so both
+    # readings put each item on the same side of it.
+    assert all(abs(offset - 0.28) > 0.05 for offset in offsets.values()), offsets
+
+    shown = {}
+    left = list(items)
+    while left:
+        batch = []
+        for row in scenes:
+            names = [actor[0] for actor in game.event_flow(game.read(row["flow"]))["actors"]]
+            item = next((item for item in left if item not in names), None)
+            if item is not None:
+                left.remove(item)
+                batch.append((row, item))
+        assert batch, left
+        mod = patched(patch, game, plan([], event_texts=[(r["flow"], r["event"], r["param"], i) for r, i in batch],
+                                        cast_names=[(r["flow"], r["cast"], i) for r, i in batch]))
+        mod_rows = {row["__RowId"]: row for row in byml(zstd.decompress(mod[ACTOR_INFO]))} if ACTOR_INFO in mod else {}
+        for row, item in batch:
+            index = [actor[0] for actor in game.event_flow(game.read(row["flow"]))["actors"]].index(row["cast"])
+            cast = game.event_flow(mod[row["flow"]])["actors"][index][0]
+            shown[item] = "own" if cast == item else "held" if mod_rows[cast]["ModelProjectName"] == cast else "copy"
+    assert shown == expected, {item: (shown[item], expected[item]) for item in items if shown[item] != expected[item]}
 
 
 def skulltula_table(patch, game):
@@ -5224,6 +5408,8 @@ def main():
         "gift-casts": gift_casts,
         "prop-copies": prop_copies,
         "small-keys-anywhere": small_keys_anywhere,
+        "held-copies": held_copies,
+        "held-copy-items": held_copy_items,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

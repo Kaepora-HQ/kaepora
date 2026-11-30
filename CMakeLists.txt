@@ -102,7 +102,7 @@ add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patch
                                        patcher/gate.cpp patcher/layouts.cpp
                                        patcher/materials.cpp patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp
                                        patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp
-                                       patcher/song_notes.cpp)
+                                       patcher/held_model.cpp patcher/song_notes.cpp)
 target_include_directories(kaepora-patch-files PUBLIC patcher)
 target_link_libraries(kaepora-patch-files PUBLIC nlohmann_json::nlohmann_json PRIVATE ${ZSTD_LIBRARY})
 target_compile_options(kaepora-patch-files PRIVATE ${WARNINGS})
@@ -601,6 +601,7 @@ if(KAEPORA_GAME_NUP)
                  loose-item-table loose-spot-keys claims expressions weapons-bring-containers
                  bigger-containers-bring-the-small-one
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
+                 held-copies held-copy-items
                  module-texts song-table
                  river-arrival-writes-no-step market-arrival-writes-no-step fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -47,10 +48,19 @@ using ActorTables = std::map<std::string, byml::Document, std::less<>>;
 // The ActorInfo row of an ocarina built on the item base: the base's calc order, and heaps for the base's parts.
 void ShowOcarina(ActorTables& tables, std::string_view ocarina);
 
+// A model the mod adds for an actor. Its data is as large as the game's model it is made from, whose size table entry
+// it takes.
+struct AddedModel {
+    std::string path;
+    std::string data;
+    std::string madeFrom;
+};
+
 struct NewActor {
     std::string name;
     sarc::Files pack;
     std::map<std::string, byml::Node, std::less<>> rows; // by the table's path
+    std::optional<AddedModel> model;
 };
 
 // A goods actor that sells the item: the item's model, animation and name on a goods actor's shelf, and what the
@@ -85,6 +95,15 @@ bool HasBody(const ItemActor& item);
 // A copy of the item's actor that only shows it, for a scene's cast: the item's name, model, animations, poses and
 // pouch content on the Boomerang's actor, which has no body.
 NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given);
+
+// Whether the middle of the item's model at rest, by its ActorInfo row's bounds, lies farther from its Skl_Root bone
+// than a stone's close-up shows around the stone, so that a stone's scene draws it out of the picture (see HeldModel).
+bool RestsOffRoot(GameFile& game, const std::string& zsDictionary, const ItemActor& item);
+
+// A copy that only shows the item, as PropCopy's does, whose model rests in the item's hold-up pose about Skl_Root (see
+// HeldModel): a model of its own, made from the item's.
+NewActor HeldCopy(GameFile& game, const std::string& packDictionary, const std::string& zsDictionary,
+                  ActorTables& tables, const ItemActor& given);
 
 // How far an actor's model reaches under its origin, in meters, from its ActorInfo row's bounds, and 0 for a model
 // whose bounds start above it. The bounds are trusted only that way: seen in the game, they put a copy of the token,

@@ -2,10 +2,12 @@
 
 #include "bytes.h"
 #include "compression.h"
+#include "held_model.h"
 #include "song_notes.h"
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <format>
 #include <ranges>
 #include <stdexcept>
@@ -614,8 +616,8 @@ bool HasBody(const ItemActor& item) {
     });
 }
 
-NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given) {
-    Copy copy = CopyOf(game, packDictionary, PropTemplate, std::format("Prop_{}", given.name));
+static Copy Prop(GameFile& game, const std::string& packDictionary, const ItemActor& given, std::string name) {
+    Copy copy = CopyOf(game, packDictionary, PropTemplate, std::move(name));
     for (const std::string_view member : PropTemplateOwn) {
         copy.actor.pack.erase(std::string(member));
     }
@@ -630,7 +632,70 @@ NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables
         }
     }
     std::erase_if(components.dict, [](const byml::Entry& entry) { return entry.key == "GameParameterTableRef"; });
-    return Done(std::move(copy), { { std::string(ActorInfoPath), ActorInfoRow(tables, PropTemplate, given) },
+    return copy;
+}
+
+static NewActor PropDone(Copy copy, ActorTables& tables, const ItemActor& given, byml::Node actorInfo) {
+    return Done(std::move(copy), { { std::string(ActorInfoPath), std::move(actorInfo) },
                                    { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, PropTemplate) },
                                    { std::string(PouchActorInfoPath), given.pouchActorInfo } });
+}
+
+NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given) {
+    return PropDone(Prop(game, packDictionary, given, std::format("Prop_{}", given.name)), tables, given,
+                    ActorInfoRow(tables, PropTemplate, given));
+}
+
+static std::string ModelPath(byml::Node& actorInfoRow) {
+    return std::format("Model/{}.{}.bfres.zs", Value(actorInfoRow, "ModelProjectName").string,
+                       Value(actorInfoRow, "FmdbName").string);
+}
+
+// Half the height of a stone's close-up at the stone, in meters: the Blue Rupee, 0.38 m tall, fills 0.69 of the
+// picture's height at the hold-up in Ruto's scene (measured), so the picture shows about 0.55 m there.
+constexpr float CloseUpReach = 0.28f;
+
+bool RestsOffRoot(GameFile& game, const std::string& zsDictionary, const ItemActor& item) {
+    byml::Node row = item.actorInfo;
+    const std::array<float, 3> root = SklRootAtRest(Decompress(game.Read(ModelPath(row)), zsDictionary));
+    float distance = 0;
+    for (size_t i = 0; i < 3; ++i) {
+        const std::string_view axis = std::array{ "X", "Y", "Z" }[i];
+        const float middle = (byml::FloatOf(Value(Value(row, "ModelAabbMin"), axis)) +
+                              byml::FloatOf(Value(Value(row, "ModelAabbMax"), axis))) /
+                             2;
+        distance = std::hypot(distance, middle - root[i]);
+    }
+    return distance > CloseUpReach;
+}
+
+NewActor HeldCopy(GameFile& game, const std::string& packDictionary, const std::string& zsDictionary,
+                  ActorTables& tables, const ItemActor& given) {
+    Copy copy = Prop(game, packDictionary, given, std::format("Held_{}", given.name));
+    byml::Node& modelRef = Value(Value(copy.param.root, "Components"), "ModelInfoRef");
+    const std::string ownInfo = Member(modelRef.string);
+    byml::Document info = byml::Parse(copy.actor.pack.at(ownInfo));
+    Value(info.root, "ModelProjectName").string = copy.actor.name;
+    copy.actor.pack.erase(ownInfo);
+    const std::string heldInfo =
+        std::format("Component/ModelInfo/{}.engine__component__ModelInfo.bgyml", copy.actor.name);
+    Add(copy.actor.pack, heldInfo, byml::Write(info));
+    modelRef.string = "?" + heldInfo;
+
+    byml::Node own = given.actorInfo;
+    std::vector<std::string> animations;
+    for (byml::Node& resource : Value(own, "AnimationResources").array) {
+        const std::string path = std::format("Model/{}.anim.bfres.zs", Value(resource, "ModelProjectName").string);
+        if (game.Files().contains(path)) {
+            animations.push_back(Decompress(game.Read(path), zsDictionary));
+        }
+    }
+    byml::Node actorInfo = ActorInfoRow(tables, PropTemplate, given);
+    Value(actorInfo, "ModelProjectName").string = copy.actor.name;
+    AddedModel model{ .path = ModelPath(actorInfo),
+                      .data = HeldModel(Decompress(game.Read(ModelPath(own)), zsDictionary), animations),
+                      .madeFrom = ModelPath(own) };
+    NewActor held = PropDone(std::move(copy), tables, given, std::move(actorInfo));
+    held.model = std::move(model);
+    return held;
 }
