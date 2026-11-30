@@ -7,6 +7,7 @@
 
 #include <functional>
 
+class QCheckBox;
 class QFileInfo;
 class QFormLayout;
 class QLabel;
@@ -31,6 +32,8 @@ private:
     void showSettings();
     void createSeed();
     void useSeed();
+    void putInUse(const QString& seed);
+    void chooseRandomColors(bool on);
     void openSpoilerLog();
     void deleteSeed();
     void play();
@@ -42,6 +45,7 @@ private:
     const QString library; // holds a folder for each seed made
     QString inUse;         // the seed in the mods folder, as of the last refresh
     QThread* making = nullptr;
+    QThread* putting = nullptr;
     QThread* readingPictures = nullptr;
     QPointer<TrackerWindow> tracker;
     SeedSettings newSeedSettings;
@@ -52,6 +56,7 @@ private:
     QLineEdit* seedField;
     QPushButton* createButton;
     QLabel* settingsSummary;
+    QCheckBox* randomColors;
     QTreeWidget* seeds;
     QPushButton* useButton;
     QPushButton* spoilerButton;

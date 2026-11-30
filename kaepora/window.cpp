@@ -1,5 +1,7 @@
 #include "window.h"
 
+#include "color_choices.h"
+#include "colors.h"
 #include "game_file.h"
 #include "game_values.h"
 #include "mod.h"
@@ -11,6 +13,7 @@
 #include "tracker_window.h"
 
 #include <QBitmap>
+#include <QCheckBox>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirListing>
@@ -43,6 +46,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <system_error>
 
@@ -60,6 +64,7 @@ constexpr char SeedFile[] = "seed.txt";
 constexpr char LichiiLoad[] = "lichii/load";
 constexpr char GameId[] = "0400486024DEC000";
 
+constexpr char GameFileKey[] = "gameFile";
 constexpr char SettingsKey[] = "seedSettings";
 
 static bool IsSeed(const QString& text) {
@@ -249,7 +254,7 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     // The Mac's style keeps a form's fields at their size hint, which leaves a wide window empty at both sides.
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
-    gameFile = addPathRow(form, "Game file", "gameFile", &QFileInfo::isFile, [this] {
+    gameFile = addPathRow(form, "Game file", GameFileKey, &QFileInfo::isFile, [this] {
         return QFileDialog::getOpenFileName(this, "Choose the game file", {}, "Game file (*.nup)");
     });
     modsFolder = addPathRow(form, "Mods folder", "modsFolder", &QFileInfo::isDir,
@@ -275,6 +280,11 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     settingsSummary = new ElidedLabel;
     showSettings();
     form->addRow("Settings", settingsSummary);
+    randomColors = new QCheckBox("Random colors");
+    randomColors->setToolTip("Each seed you use gets colors of its own, the same every time you use it.");
+    randomColors->setChecked(std::ranges::all_of(std::views::values(RememberedColors()),
+                                                 [](ColorChoice choice) { return choice == ColorChoice::Random; }));
+    form->addRow({}, randomColors);
 
     seeds = new QTreeWidget;
     seeds->setColumnCount(2);
@@ -313,6 +323,7 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
         seedField->setText(seed);
     });
     connect(settingsButton, &QPushButton::clicked, this, &Window::chooseSettings);
+    connect(randomColors, &QCheckBox::toggled, this, &Window::chooseRandomColors);
     connect(createButton, &QPushButton::clicked, this, &Window::createSeed);
     connect(seeds, &QTreeWidget::currentItemChanged, this, &Window::updateButtons);
     connect(useButton, &QPushButton::clicked, this, &Window::useSeed);
@@ -323,10 +334,14 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     refresh();
 }
 
-// The thread writes into the library, so the window waits for it rather than leave half a seed behind.
+// The threads write into the library and the mods folder, so the window waits for them rather than leave half a seed
+// behind.
 Window::~Window() {
     if (making != nullptr) {
         making->wait();
+    }
+    if (putting != nullptr) {
+        putting->wait();
     }
     if (readingPictures != nullptr) {
         readingPictures->wait();
@@ -414,8 +429,13 @@ void Window::createSeed() {
 }
 
 void Window::useSeed() {
-    const QString seed = SeedOf(seeds->currentItem());
-    const QString folder = FolderOf(seeds->currentItem());
+    putInUse(SeedOf(seeds->currentItem()));
+}
+
+// Copies the seed's mod into the mods folder and writes the colors the window keeps into the copy, while the window
+// goes on.
+void Window::putInUse(const QString& seed) {
+    const QString folder = QDir(library).filePath(seed);
     const QDir mods(modsFolder->text());
     const QString kaepora = mods.filePath(ModName);
     if (QFileInfo::exists(kaepora) && seedNamedBy(SeedFile).isEmpty() && seedNamedBy(CopyingFile).isEmpty()) {
@@ -425,46 +445,82 @@ void Window::useSeed() {
                  .arg(ModName));
         return;
     }
-    const std::filesystem::path target = Path(kaepora);
-    try {
-        // The folder is gone or holds the file naming a seed, checked above, so this program made it.
-        std::filesystem::remove_all(target);
-        WriteFile(target / CopyingFile, seed.toStdString());
-        for (const char* part : { "romfs", "exefs" }) {
-            std::filesystem::copy(Path(folder + "/" + part), target / part, std::filesystem::copy_options::recursive);
-        }
-        std::filesystem::rename(target / CopyingFile, target / SeedFile);
-    } catch (const std::exception& e) {
-        // Part of a seed would change some of its files and not others. The folder is this call's.
-        std::error_code ignored;
-        std::filesystem::remove_all(target, ignored);
+    const std::map<std::string, Rgb> colors = SeedColors(RememberedColors(), seed.toStdString());
+    // The field is empty when the game file the window keeps was gone at its start, so the words name the kept path.
+    const QString game = QSettings().value(GameFileKey).toString();
+    if (!colors.empty() && !QFileInfo(gameFile->text()).isReadable()) {
         Tell(this, QMessageBox::Critical,
-             "The seed could not be put in the mods folder.\n\n" + QString::fromUtf8(e.what()));
-        refresh();
+             QString("The seed could not be put in the mods folder.\n\nThe game file could not be opened: %1. Choose "
+                     "the game file again.")
+                 .arg(game));
         return;
     }
-    refresh();
-
-    // Each folder in the mods folder replaces the game's files it holds, so two that hold the same file conflict.
-    const QDir romfs(folder + "/romfs");
-    QStringList files;
-    for (const auto& file : QDirListing(romfs.path(), QDirListing::IteratorFlag::FilesOnly |
-                                                          QDirListing::IteratorFlag::Recursive)) {
-        files << romfs.relativeFilePath(file.filePath());
-    }
-    QStringList others;
-    for (const QFileInfo& mod : mods.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        if (mod.fileName() != ModName && std::ranges::any_of(files, [&](const QString& file) {
-                return QFileInfo::exists(mod.filePath() + "/romfs/" + file);
-            })) {
-            others << mod.fileName();
+    const std::filesystem::path target = Path(kaepora);
+    auto error = std::make_shared<QString>();
+    putting = QThread::create([seed, folder, target, nup = Path(gameFile->text()), colors, error] {
+        try {
+            // The folder is gone or holds the file naming a seed, checked above, so this program made it.
+            std::filesystem::remove_all(target);
+            WriteFile(target / CopyingFile, seed.toStdString());
+            for (const char* part : { "romfs", "exefs" }) {
+                std::filesystem::copy(Path(folder + "/" + part), target / part,
+                                      std::filesystem::copy_options::recursive);
+            }
+            WriteColors(nup, colors, target);
+            std::filesystem::rename(target / CopyingFile, target / SeedFile);
+        } catch (const std::exception& e) {
+            // Part of a seed would change some of its files and not others. The folder is this call's.
+            std::error_code ignored;
+            std::filesystem::remove_all(target, ignored);
+            *error = QString::fromUtf8(e.what());
         }
+    });
+    putting->setParent(this);
+    connect(putting, &QThread::finished, this, [this, mods, kaepora, error] {
+        putting->deleteLater();
+        putting = nullptr;
+        refresh();
+        if (!error->isEmpty()) {
+            Tell(this, QMessageBox::Critical, "The seed could not be put in the mods folder.\n\n" + *error);
+            return;
+        }
+
+        // Each folder in the mods folder replaces the game's files it holds, so two that hold the same file conflict.
+        const QDir romfs(kaepora + "/romfs");
+        QStringList files;
+        for (const auto& file : QDirListing(romfs.path(), QDirListing::IteratorFlag::FilesOnly |
+                                                              QDirListing::IteratorFlag::Recursive)) {
+            files << romfs.relativeFilePath(file.filePath());
+        }
+        QStringList others;
+        for (const QFileInfo& mod : mods.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+            if (mod.fileName() != ModName && std::ranges::any_of(files, [&](const QString& file) {
+                    return QFileInfo::exists(mod.filePath() + "/romfs/" + file);
+                })) {
+                others << mod.fileName();
+            }
+        }
+        if (!others.isEmpty()) {
+            Tell(this, QMessageBox::Warning,
+                 "These folders in the mods folder change the same files as the seed:\n\n" + others.join('\n') +
+                     "\n\nThe game may load their files in place of the seed's. Move them out of the mods folder "
+                     "before you play.");
+        }
+    });
+    putting->start();
+    refresh();
+}
+
+// The box sets every entry's choice. The seed in use takes the colors at once, so that the game shows what the box
+// says.
+void Window::chooseRandomColors(bool on) {
+    ColorChoices choices = RememberedColors();
+    for (ColorChoice& choice : std::views::values(choices)) {
+        choice = on ? ColorChoice::Random : ColorChoice::Vanilla;
     }
-    if (!others.isEmpty()) {
-        Tell(this, QMessageBox::Warning,
-             "These folders in the mods folder change the same files as the seed:\n\n" + others.join('\n') +
-                 "\n\nThe game may load their files in place of the seed's. Move them out of the mods folder before "
-                 "you play.");
+    RememberColors(choices);
+    if (!inUse.isEmpty()) {
+        putInUse(inUse);
     }
 }
 
@@ -557,7 +613,7 @@ void Window::refresh(QString select) {
     if (select.isEmpty() && seeds->currentItem() != nullptr) {
         select = SeedOf(seeds->currentItem());
     }
-    if (!seedNamedBy(CopyingFile).isEmpty()) {
+    if (putting == nullptr && !seedNamedBy(CopyingFile).isEmpty()) {
         // A copy that was cut short left part of a seed where the game loads it. The file shows this program made it.
         std::error_code ignored;
         std::filesystem::remove_all(Path(QDir(modsFolder->text()).filePath(ModName)), ignored);
@@ -585,19 +641,22 @@ void Window::refresh(QString select) {
     }
     seeds->resizeColumnToContents(0);
     seeds->setColumnWidth(0, seeds->columnWidth(0) + seeds->fontMetrics().horizontalAdvance("MM"));
-    status->setText(making != nullptr ? "Creating seed…"
-                    : inUse.isEmpty() ? "No seed in use"
-                                      : "Seed " + inUse + " is in use");
+    status->setText(making != nullptr    ? "Creating seed…"
+                    : putting != nullptr ? "Putting the seed in use…"
+                    : inUse.isEmpty()    ? "No seed in use"
+                                         : "Seed " + inUse + " is in use");
     updateButtons();
 }
 
 void Window::updateButtons() {
     const bool selected = seeds->currentItem() != nullptr;
     createButton->setEnabled(making == nullptr && !gameFile->text().isEmpty() && seedField->hasAcceptableInput());
-    useButton->setEnabled(selected && !modsFolder->text().isEmpty());
+    useButton->setEnabled(selected && !modsFolder->text().isEmpty() && putting == nullptr);
     spoilerButton->setEnabled(selected);
-    deleteButton->setEnabled(selected);
-    playButton->setEnabled(!emulator->text().isEmpty() && !gameFile->text().isEmpty() && !inUse.isEmpty());
+    deleteButton->setEnabled(selected && putting == nullptr);
+    playButton->setEnabled(!emulator->text().isEmpty() && !gameFile->text().isEmpty() && !inUse.isEmpty() &&
+                           putting == nullptr);
+    randomColors->setEnabled(putting == nullptr);
     trackerButton->setEnabled(readingPictures == nullptr && !gameFile->text().isEmpty());
 }
 

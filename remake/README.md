@@ -1391,6 +1391,26 @@ that would pass full brightness stops there, so a color whose lit texels would p
 Each entry draws its color from the seed's text and its id: the three channels are bytes of the MurmurHash3 of
 `<seed>/<id>`, the same on every system.
 
+The window writes the colors when a seed is put in use, into its copy in the mods folder, so the seed's own folder
+stays as it was made. Each texture of the list is rewritten in its own format by the writers of `pictures.h`: ASTC is
+redrawn, BC1 and BC3 keep their blocks with each block's endpoints recolored, and BC7 is written back as ASTC 4x4.
+Where a part names a copy, the models of `kept_by` are rewritten to name it, the game's texture is added under the
+copy's name, and the size table takes the copy's row. A seed's mod that holds one of these files already is refused,
+by the file's name. The encoder writes whole blocks of texels, so a texel outside a band moves too where its block
+holds texels in the band: by the encoder's loss, and by more where the two colors meet. In a BC1 or BC3 block whose
+endpoints lie either side of a band, the texels between them take a mix of the new color and the kept one.
+
+Link's parts:
+
+- The child's Kokiri Tunic: `Mt_Vest_Player_Child_Alb` (ASTC 10x8), `Mt_Cloth_Parts_Player_Child_Alb` (ASTC 8x5),
+  `Angin_Tile_A_Alb` (BC3, his cap and sleeves) and `Angin_Tile_A_Dark_Alb` (ASTC 5x4, his trousers). Seen recolored
+  in the game by an agent, with the design's prototype writers, with Mido beside him in the game's green: Mido and the
+  Fairy Ocarina's holder draw `Angin_Tile_A_Alb` too, and keep it as `Angin_Tile_M_Alb`. Saria names a texture of her
+  own. Adult Link's sleeves are `Angin_Tile_A_Alb` too, so they take the child's color. Read and left out: the trouser
+  parts `Mt_PantsParts_Player_Child_Alb` (BC1) showed no change when recolored.
+- The hair: `Mt_Hairs_Player_Adult_Alb` (BC7), which the alias table gives the child's hair too. Seen blue in the game
+  by an agent, with the prototype writers, on the Equipment page and in play, with the cap unchanged.
+
 ## Dodongo's Cavern's Lizalfos
 
 Each of the cavern's two Lizalfos rooms has a front door that plays a scene and a back door that plays none (read from

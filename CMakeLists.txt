@@ -415,7 +415,7 @@ if(Qt6Test_FOUND)
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
                      aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
-                     everyEntryIsRandomUntilAChoiceIsKept)
+                     everyEntryIsRandomUntilAChoiceIsKept randomColorsIsTickedAtFirstAndKept)
     if(NOT WIN32)
         list(APPEND WINDOW_TESTS playStartsLichiiWithItsDebugServerOn)
     endif()

@@ -1,11 +1,20 @@
 #include "colors.h"
 
 #include "bytes.h"
+#include "compression.h"
+#include "game_file.h"
+#include "materials.h"
+#include "mod.h"
+#include "size_table.h"
 #include "table.h"
 
 #include <algorithm>
 #include <cmath>
+#include <array>
 #include <format>
+#include <fstream>
+#include <future>
+#include <iterator>
 #include <ranges>
 #include <stdexcept>
 #include <tuple>
@@ -96,4 +105,208 @@ const std::vector<ColorEntry>& ColorEntries() {
 Rgb RandomColor(std::string_view seed, std::string_view entry) {
     const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry));
     return { .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
+}
+
+namespace {
+
+using Linear = std::array<double, 3>;
+
+double LinearChannel(uint8_t channel) {
+    const double value = channel / 255.0;
+    return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+}
+
+uint8_t SrgbChannel(double linear) {
+    linear = std::clamp(linear, 0.0, 1.0);
+    return uint8_t(
+        std::lround(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * std::pow(linear, 1 / 2.4) - 0.055)));
+}
+
+Linear ToLinear(Rgb color) {
+    return { LinearChannel(color.red), LinearChannel(color.green), LinearChannel(color.blue) };
+}
+
+double Luma(const Linear& color) {
+    return 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+}
+
+} // namespace
+
+bool InBand(const Band& band, Rgb texel) {
+    const double red = texel.red / 255.0;
+    const double green = texel.green / 255.0;
+    const double blue = texel.blue / 255.0;
+    const double most = std::max({ red, green, blue });
+    const double range = most - std::min({ red, green, blue });
+    double hue = 0;
+    if (range > 0) {
+        hue = most == red ? std::fmod((green - blue) / range + 6, 6) : most == green ? (blue - red) / range + 2
+                                                                                     : (red - green) / range + 4;
+    }
+    hue *= 60;
+    const double saturation = most > 0 ? range / most : 0;
+    const bool inHue = band.hue.from <= band.hue.to ? hue >= band.hue.from && hue <= band.hue.to
+                                                    : hue >= band.hue.from || hue <= band.hue.to;
+    return inHue && saturation >= band.saturation.from && saturation <= band.saturation.to &&
+           most >= band.value.from && most <= band.value.to;
+}
+
+namespace {
+
+Linear MeanLinear(const Picture& picture, const Band& band) {
+    Linear sum{};
+    double shown = 0;
+    for (size_t texel = 0; texel < picture.rgba.size(); texel += 4) {
+        const Rgb color{ uint8_t(picture.rgba[texel]), uint8_t(picture.rgba[texel + 1]),
+                         uint8_t(picture.rgba[texel + 2]) };
+        const double alpha = uint8_t(picture.rgba[texel + 3]) / 255.0;
+        if (alpha > 0 && InBand(band, color)) {
+            const Linear linear = ToLinear(color);
+            for (size_t channel = 0; channel < 3; ++channel) {
+                sum[channel] += linear[channel] * alpha;
+            }
+            shown += alpha;
+        }
+    }
+    if (shown == 0) {
+        throw std::runtime_error("no texel in the band shows");
+    }
+    return { sum[0] / shown, sum[1] / shown, sum[2] / shown };
+}
+
+// A band's texels take the color, each at its own brightness against the mean brightness of the entry's first band.
+struct Tint {
+    Band band;
+    Linear color;
+    double mean;
+};
+
+// What the step returns, or its error with the path of the file it wrote put first: the writers name a texture or a
+// model, and not every refusal of theirs comes after the name is found.
+template <typename Step>
+auto Named(const std::string& path, const Step& step) {
+    try {
+        return step();
+    } catch (const std::exception& e) {
+        throw std::runtime_error(std::format("{}: {}", path, e.what()));
+    }
+}
+
+std::string ReadWhole(const std::filesystem::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file.is_open()) {
+        throw std::runtime_error(std::format("{}: cannot read", path.string()));
+    }
+    return { std::istreambuf_iterator<char>(file), {} };
+}
+
+std::string TexturePath(std::string_view texture) {
+    return std::format("Tex/{}.bntx.zs", texture);
+}
+
+std::string ModelPath(std::string_view model) {
+    return std::format("Model/{0}.{0}.bfres.zs", model);
+}
+
+Rgb Tinted(const std::vector<Tint>& tints, Rgb texel) {
+    for (const Tint& tint : tints) {
+        if (InBand(tint.band, texel)) {
+            const double scale = Luma(ToLinear(texel)) / tint.mean;
+            return { SrgbChannel(tint.color[0] * scale), SrgbChannel(tint.color[1] * scale),
+                     SrgbChannel(tint.color[2] * scale) };
+        }
+    }
+    return texel;
+}
+
+} // namespace
+
+Rgb MeanColor(const Picture& picture, const Band& band) {
+    const Linear mean = MeanLinear(picture, band);
+    return { SrgbChannel(mean[0]), SrgbChannel(mean[1]), SrgbChannel(mean[2]) };
+}
+
+void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
+                 const std::filesystem::path& mod) {
+    if (colors.empty()) {
+        return;
+    }
+    GameFile game(nup);
+    // Each texture's tints, in the list's order, and the parts whose texture other models keep.
+    std::map<std::string, std::vector<Tint>> tints;
+    std::vector<const ColorPart*> kept;
+    for (const ColorEntry& entry : ColorEntries()) {
+        const auto color = colors.find(entry.id);
+        if (color == colors.end()) {
+            continue;
+        }
+        const ColorPart& first = entry.parts.front();
+        const std::string path = TexturePath(first.texture);
+        const std::string names[] = { first.texture };
+        const std::string bntx = Decompress(game.Read(path));
+        const double mean =
+            Named(path, [&] { return Luma(MeanLinear(ReadTextures(bntx, names).at(first.texture), first.band)); });
+        for (const ColorPart& part : entry.parts) {
+            tints[part.texture].push_back({ part.band, ToLinear(color->second), mean });
+            if (!part.copy.empty()) {
+                kept.push_back(&part);
+            }
+        }
+    }
+    std::vector<std::string> paths;
+    for (const std::string& texture : std::views::keys(tints)) {
+        paths.push_back(TexturePath(texture));
+    }
+    for (const ColorPart* part : kept) {
+        paths.push_back(TexturePath(part->copy));
+        for (const std::string& model : part->keptBy) {
+            paths.push_back(ModelPath(model));
+        }
+    }
+    const std::filesystem::path romfs = mod / "romfs";
+    for (const std::string& path : paths) {
+        if (std::filesystem::exists(romfs / path)) {
+            throw std::runtime_error(std::format("{}: the seed's mod holds this file already", path));
+        }
+    }
+
+    // The encoder takes one thread a texture, so the textures are written side by side.
+    std::vector<std::pair<std::string, std::future<std::string>>> written;
+    for (const auto& [texture, list] : tints) {
+        const std::string path = TexturePath(texture);
+        written.emplace_back(path, std::async(std::launch::async, [path, texture, &list,
+                                                                  bntx = Decompress(game.Read(path))] {
+                                 return Named(path, [&] {
+                                     return Compress(RecolorTexture(bntx, texture,
+                                                                     [&](Rgb texel) { return Tinted(list, texel); }));
+                                 });
+                             }));
+    }
+    const std::filesystem::path tablePath = romfs / SizeTablePath;
+    std::string table = std::filesystem::exists(tablePath) ? Decompress(ReadWhole(tablePath)) : ReadSizeTable(game);
+    const std::string dictionary = Dictionary(game, "zs.zsdic");
+    for (const ColorPart* part : kept) {
+        const std::string path = TexturePath(part->copy);
+        const std::string bntx = Decompress(game.Read(TexturePath(part->texture)));
+        const std::string copy = Named(path, [&] {
+            const std::string renamed = RenameTexture(bntx, part->texture, part->copy);
+            AddSize(table, path, renamed.size(), TextureOverhead);
+            return renamed;
+        });
+        WriteFile(romfs / path, Compress(copy));
+        for (const std::string& model : part->keptBy) {
+            const std::string modelPath = ModelPath(model);
+            const std::string data = Decompress(game.Read(modelPath), dictionary);
+            WriteFile(romfs / modelPath, Compress(Named(modelPath, [&] {
+                                                      return RenameModelTexture(data, part->texture, part->copy);
+                                                  }),
+                                                  dictionary));
+        }
+    }
+    if (!kept.empty()) {
+        WriteFile(tablePath, Compress(table));
+    }
+    for (auto& [path, data] : written) {
+        WriteFile(romfs / path, data.get());
+    }
 }

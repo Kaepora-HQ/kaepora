@@ -1,9 +1,16 @@
 // End-to-end test of the window. It makes real seeds in this process, from the game file in KAEPORA_GAME_NUP, and
 // compares them with what kaepora-make-seed, in KAEPORA_MAKE_SEED, makes in a process of its own.
+#include "bytes.h"
+#include "colors.h"
+#include "compression.h"
+#include "game_file.h"
 #include "kaepora/color_choices.h"
 #include "kaepora/game_values.h"
 #include "kaepora/tracker_window.h"
 #include "kaepora/window.h"
+#include "materials.h"
+#include "pictures.h"
+#include "size_table.h"
 #include "version.h"
 
 #include <QApplication>
@@ -44,8 +51,12 @@
 #include <QTest>
 #include <QTreeWidget>
 
+#include <algorithm>
+#include <cmath>
+#include <format>
 #include <functional>
 #include <memory>
+#include <string>
 
 using Files = QMap<QString, QByteArray>;
 
@@ -102,6 +113,11 @@ static QJsonObject ReadJson(const QString& path) {
 
 static QString Hex(const Rgb& color) {
     return QColor(color.red, color.green, color.blue).name();
+}
+
+static bool Near(const Rgb& color, const Rgb& expected, int off) {
+    return std::abs(color.red - expected.red) <= off && std::abs(color.green - expected.green) <= off &&
+           std::abs(color.blue - expected.blue) <= off;
 }
 
 static void Write(const QString& path, const QByteArray& data) {
@@ -290,6 +306,31 @@ private:
         create->click();
         return !create->isEnabled() && shows("Creating seed…") &&
                QTest::qWaitFor([&] { return create->isEnabled(); }, MakeTimeout);
+    }
+
+    // Presses "Use this seed" on the seed selected. True once the window has put it in use or refused.
+    bool use() {
+        QPushButton* use = button("Use this seed");
+        use->click();
+        return QTest::qWaitFor([&] { return use->isEnabled(); }, MakeTimeout);
+    }
+
+    QCheckBox* checkBox(const QString& text) const {
+        for (QCheckBox* box : window->findChildren<QCheckBox*>()) {
+            if (box->window() == window.get() && box->text() == text) {
+                return box;
+            }
+        }
+        return nullptr;
+    }
+
+    QCheckBox* randomColors() const {
+        return checkBox("Random colors");
+    }
+
+    // The files of the mod in use, under its romfs folder.
+    Files inUse() const {
+        return FilesIn(mods + "/Kaepora/romfs");
     }
 
     static QWidget* trackerWindow() {
@@ -547,6 +588,12 @@ private slots:
         settings.setValue("modsFolder", mods);
         // The window asks GitHub on every open while this box is ticked. The tests of that tick it.
         settings.setValue("checkForNewVersions", false);
+        // With every entry at Vanilla, a seed in use is the seed's own mod. The tests of colors choose Random.
+        ColorChoices vanilla = RememberedColors();
+        for (ColorChoice& choice : std::views::values(vanilla)) {
+            choice = ColorChoice::Vanilla;
+        }
+        RememberColors(vanilla);
         github.answer = NotFound;
         github.requests = 0;
         github.requested = nullptr;
@@ -604,7 +651,7 @@ private slots:
         const Files other = FilesIn(mods + "/Other files");
 
         select("7");
-        button("Use this seed")->click();
+        QVERIFY(use());
         QVERIFY(box() != nullptr);
         QVERIFY(box()->text().contains("Same files"));
         QVERIFY(!box()->text().contains("Other files"));
@@ -616,7 +663,7 @@ private slots:
         QCOMPARE(listed(), (QStringList{ "8", "7 (in use)" }));
 
         select("8");
-        button("Use this seed")->click();
+        QVERIFY(use());
         QVERIFY(box() != nullptr);
         QVERIFY(box()->text().contains("Same files"));
         box()->close();
@@ -629,7 +676,7 @@ private slots:
 
     void deleteSeedInUse() {
         QVERIFY(create("7"));
-        button("Use this seed")->click();
+        QVERIFY(use());
         QVERIFY(box() == nullptr);
         QVERIFY(QFileInfo(mods + "/Kaepora/romfs").isDir());
 
@@ -667,7 +714,7 @@ private slots:
         QVERIFY(create("7"));
         QVERIFY(create("8"));
         select("7");
-        button("Use this seed")->click();
+        QVERIFY(use());
         const Files inUse = FilesIn(mods + "/Kaepora");
 
         select("8");
@@ -684,7 +731,7 @@ private slots:
         Write(mods + "/Kaepora/romfs/Pack/Other.pack.zs", "other");
         const Files other = FilesIn(mods + "/Kaepora");
 
-        button("Use this seed")->click();
+        QVERIFY(use());
         QVERIFY(box() != nullptr);
         QVERIFY(box()->text().contains("did not make"));
         box()->close();
@@ -694,7 +741,7 @@ private slots:
 
     void aCopyCutShortIsNotInUse() {
         QVERIFY(create("7"));
-        button("Use this seed")->click();
+        QVERIFY(use());
         // What a copy leaves when the program ends half way: the first name of the file naming the seed, and some files.
         QVERIFY(QFile::rename(mods + "/Kaepora/seed.txt", mods + "/Kaepora/seed.copying"));
         const QStringList files = FilesIn(mods + "/Kaepora/romfs").keys();
@@ -1989,7 +2036,7 @@ private slots:
         QVERIFY(openAndAsk(Ok(Latest("99.0.0"))));
         QVERIFY(box() != nullptr);
         answer("Later");
-        auto* check = window->findChild<QCheckBox*>();
+        auto* check = checkBox("Check for new versions");
         check->click();
         QSignalSpy replies(window->findChild<QNetworkAccessManager*>(), &QNetworkAccessManager::finished);
         check->click();
@@ -2025,7 +2072,7 @@ private slots:
         QVERIFY(button("Download") == nullptr);
 
         QSignalSpy replies(window->findChild<QNetworkAccessManager*>(), &QNetworkAccessManager::finished);
-        window->findChild<QCheckBox*>()->click();
+        checkBox("Check for new versions")->click();
         QVERIFY(replies.wait());
         QCOMPARE(github.requests, 1);
         QVERIFY(box() != nullptr);
@@ -2058,7 +2105,7 @@ private slots:
 
     void theBoxTurnsTheCheckOff() {
         QVERIFY(openAndAsk(Ok(Latest("99.0.0"))));
-        auto* check = window->findChild<QCheckBox*>();
+        auto* check = checkBox("Check for new versions");
         QCOMPARE(check->text(), QString("Check for new versions"));
         QVERIFY(check->isChecked());
         check->click();
@@ -2067,7 +2114,7 @@ private slots:
 
         window = std::make_unique<Window>();
         window->show();
-        QVERIFY(!window->findChild<QCheckBox*>()->isChecked());
+        QVERIFY(!checkBox("Check for new versions")->isChecked());
         QVERIFY(button("Download") == nullptr);
         QTest::qWait(NoRequestWait);
         QCOMPARE(github.requests, 1);
@@ -2096,7 +2143,7 @@ private slots:
         github.requested = [this] {
             // The offscreen platform warns when a window shows. From the request on, nothing may.
             QTest::failOnWarning();
-            window->findChild<QCheckBox*>()->click();
+            checkBox("Check for new versions")->click();
         };
         QVERIFY(openAndAsk(ToTheTag));
         QTest::qWait(NoRequestWait);
@@ -2211,6 +2258,166 @@ private slots:
         QCOMPARE(colors.size(), ColorEntries().size() - 1);
         QVERIFY(!colors.contains("Link.Hair"));
         QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", "Link.KokiriTunic")));
+    }
+
+    void randomColorsIsTickedAtFirstAndKept() {
+        QSettings().remove("colors");
+        window = std::make_unique<Window>();
+        window->show();
+        QVERIFY(randomColors()->isChecked());
+        QVERIFY(!randomColors()->toolTip().isEmpty());
+        randomColors()->setChecked(false);
+        window = std::make_unique<Window>();
+        window->show();
+        QVERIFY(!randomColors()->isChecked());
+    }
+
+    // Each entry's first band in the mod in use has the drawn color as its mean where no texel of the band reaches
+    // white, and no channel above the drawn color's where lit texels do. A few such texels move the mean less than the
+    // encoder does, so a band counts as reaching white from 1% of its texels. Seed 7 draws both kinds.
+    void aSeedInUseHoldsItsColorsUpToWhite() {
+        const std::string seedText = "7";
+        randomColors()->setChecked(true);
+        QVERIFY(create(QString::fromStdString(seedText)));
+        const Files seed = FilesIn(library + "/" + QString::fromStdString(seedText) + "/romfs");
+        QVERIFY(use());
+        QVERIFY(box() == nullptr);
+        const Files used = inUse();
+
+        GameFile files(QFileInfo(game).filesystemFilePath());
+        const auto read = [&](const ColorPart& part) {
+            return std::pair{ Decompress(files.Read("Tex/" + part.texture + ".bntx.zs")),
+                              Decompress(used.value(QString::fromStdString("Tex/" + part.texture + ".bntx.zs"))
+                                             .toStdString()) };
+        };
+        const Band everyTexel{ .hue = { 0, 360 }, .saturation = { 0, 1 }, .value = { 0, 1 } };
+        size_t reachWhite = 0;
+        size_t holdTheColor = 0;
+        for (const ColorEntry& entry : ColorEntries()) {
+            for (const ColorPart& part : entry.parts) {
+                const auto [was, is] = read(part);
+                QVERIFY2(is != was, part.texture.c_str());
+            }
+            const ColorPart& first = entry.parts.front();
+            const auto [was, is] = read(first);
+            const Picture game = ReadLevels(was, first.texture).front();
+            // The written texels where the game's are in the band, each showing as much as the game's.
+            Picture band = ReadLevels(is, first.texture).front();
+            size_t shown = 0;
+            size_t white = 0;
+            for (size_t texel = 0; texel < band.rgba.size(); texel += 4) {
+                const Rgb color{ uint8_t(game.rgba[texel]), uint8_t(game.rgba[texel + 1]),
+                                 uint8_t(game.rgba[texel + 2]) };
+                band.rgba[texel + 3] = InBand(first.band, color) ? game.rgba[texel + 3] : char(0);
+                if (band.rgba[texel + 3] != 0) {
+                    ++shown;
+                    white += std::max({ uint8_t(band.rgba[texel]), uint8_t(band.rgba[texel + 1]),
+                                        uint8_t(band.rgba[texel + 2]) }) >= 250;
+                }
+            }
+            const Rgb mean = MeanColor(band, everyTexel);
+            const Rgb color = RandomColor(seedText, entry.id);
+            const QString seen = QString("%1: %2 for %3").arg(entry.id.c_str(), Hex(mean), Hex(color));
+            if (white * 100 >= shown) {
+                ++reachWhite;
+                QVERIFY2(mean.red <= color.red + 4 && mean.green <= color.green + 4 && mean.blue <= color.blue + 4,
+                         qPrintable(seen));
+            } else {
+                ++holdTheColor;
+                QVERIFY2(Near(mean, color, 4), qPrintable(seen));
+            }
+        }
+        QVERIFY(reachWhite > 0 && holdTheColor > 0);
+
+        // Mido and the Fairy Ocarina's holder keep the game's cloth under the copy's name.
+        const std::string dictionary = Dictionary(files, "zs.zsdic");
+        const std::string tile = "Angin_Tile_A_Alb";
+        const std::string copy = "Angin_Tile_M_Alb";
+        for (const std::string model : { "Npc_Kokiri_MC_Mido", "Item_OcarinaHolder_Fairy" }) {
+            const QString path = QString::fromStdString(std::format("Model/{0}.{0}.bfres.zs", model));
+            size_t copies = 0;
+            for (const Material& material : ReadMaterials(Decompress(used.value(path).toStdString(), dictionary))) {
+                QVERIFY(std::ranges::count(material.textures, tile) == 0);
+                copies += std::ranges::count(material.textures, copy);
+            }
+            QVERIFY2(copies > 0, qPrintable(path));
+        }
+        const std::string kept =
+            Decompress(used.value(QString::fromStdString("Tex/" + copy + ".bntx.zs")).toStdString());
+        QVERIFY(kept == RenameTexture(Decompress(files.Read("Tex/" + tile + ".bntx.zs")), tile, copy));
+        const std::string table = Decompress(used.value(QString::fromUtf8(SizeTablePath)).toStdString());
+        const uint32_t key = Crc32("Tex/" + copy + ".bntx");
+        bool row = false;
+        for (uint32_t entry = 0; entry < ReadAt<uint32_t>(table, 0x0E); ++entry) {
+            row |= ReadAt<uint32_t>(table, 0x16 + 8 * entry) == key &&
+                   ReadAt<uint32_t>(table, 0x16 + 8 * entry + 4) == AlignUp(kept.size(), 32) + TextureOverhead;
+        }
+        QVERIFY(row);
+
+        for (const auto& [path, data] : seed.asKeyValueRange()) {
+            if (path != QString::fromUtf8(SizeTablePath)) {
+                QVERIFY2(used.value(path) == data, qPrintable(path));
+            }
+        }
+    }
+
+    void eachSeedHasColorsOfItsOwnTheSameEachTime() {
+        randomColors()->setChecked(true);
+        QVERIFY(create("7"));
+        QVERIFY(create("8"));
+        select("7");
+        QVERIFY(use());
+        const Files first = inUse();
+        select("8");
+        QVERIFY(use());
+        const QString vest = "Tex/Mt_Vest_Player_Child_Alb.bntx.zs";
+        QVERIFY(first.contains(vest) && inUse().contains(vest) && inUse().value(vest) != first.value(vest));
+        select("7");
+        QVERIFY(use());
+        QVERIFY(inUse() == first);
+    }
+
+    // The colors of a seed in use follow the box as it changes, with the seed's own mod when it is unticked.
+    void theBoxPutsTheSeedInUseAgain() {
+        QVERIFY(create("7"));
+        const Files seven = FilesIn(library + "/7/romfs");
+        QVERIFY(use());
+        QVERIFY(inUse() == seven);
+        randomColors()->setChecked(true);
+        QVERIFY(QTest::qWaitFor([&] { return button("Use this seed")->isEnabled(); }, MakeTimeout));
+        QVERIFY(inUse().contains("Tex/Mt_Vest_Player_Child_Alb.bntx.zs"));
+        QCOMPARE(listed(), QStringList{ "7 (in use)" });
+        randomColors()->setChecked(false);
+        QVERIFY(QTest::qWaitFor([&] { return button("Use this seed")->isEnabled(); }, MakeTimeout));
+        QVERIFY(inUse() == seven);
+    }
+
+    void aMissingGameFileIsNamedWhenTheSeedTakesColors() {
+        QVERIFY(create("7"));
+        const QString gone = QDir::home().filePath("Games/Ocarina of Time.nup");
+        QSettings().setValue("gameFile", gone);
+        window = std::make_unique<Window>();
+        window->show();
+        randomColors()->setChecked(true);
+        select("7");
+        QVERIFY(use());
+        QVERIFY(box() != nullptr);
+        QCOMPARE(box()->text(), "The seed could not be put in the mods folder.\n\nThe game file could not be opened: " +
+                                    gone + ". Choose the game file again.");
+        box()->close();
+        QVERIFY(shows("No seed in use"));
+    }
+
+    void aColorFileTheSeedHoldsIsRefusedByName() {
+        randomColors()->setChecked(true);
+        QVERIFY(create("7"));
+        Write(library + "/7/romfs/Tex/Mt_Vest_Player_Child_Alb.bntx.zs", "the seed's own");
+        QVERIFY(use());
+        QVERIFY(box() != nullptr);
+        QVERIFY2(box()->text().contains("Tex/Mt_Vest_Player_Child_Alb.bntx.zs"), qPrintable(box()->text()));
+        box()->close();
+        QVERIFY(!QFileInfo::exists(mods + "/Kaepora"));
+        QVERIFY(shows("No seed in use"));
     }
 };
 
