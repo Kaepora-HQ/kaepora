@@ -185,6 +185,8 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 - **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword and the Biggoron Sword.
 - **Gloves:** the Goron's Bracelet and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
 - **Equipment:** the Boomerang, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Fairy Ocarina and the Ocarina of Time.
+- **World:** the Blocks of Time and the Gossip Stones.
+- **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, the Gerudo guards and the Iron Knuckles. Mido and Saria keep their own clothes.
 
 Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
 

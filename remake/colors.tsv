@@ -49,3 +49,23 @@ Equipment	Equipment.BunnyHood	Bunny Hood	true	Mt_Body_Armor_Child_Mask_Bunny_Alb
 Equipment	Remake.DekuShield	Deku Shield	false	Mt_Body_Weapon_Shield_Deku_Alb	345-22	0.4-1	0-1		
 Equipment	Remake.FairyOcarina	Fairy Ocarina	false	Mt_Item_Ocarina_Fairy_Alb.00	20-50	0.2-1	0-1		
 Equipment	Remake.OcarinaOfTime	Ocarina of Time	false	Mt_Item_Ocarina_Time_Alb	185-235	0.2-1	0-1		
+World	World.BlockOfTime	Block of Time	true	Obj_SongOfTimeBlock_A_01_Alb	0-360	0-1	0-1		
+World	World.GossipStone	Gossip Stone	true	Mt_Body_Obj_GossipStone_A_01_Alb	0-360	0-0.45	0-1		
+NPCs	NPC.FireKeesePrimary	Fire Keese	false	Mt_Body_Enemy_Keese_Alb.1	0-55	0.25-1	0-1		
+NPCs	NPC.IceKeesePrimary	Ice Keese	false	Mt_Body_Enemy_Keese_Alb.2	180-260	0.2-1	0-1		
+				Mt_Body_Enemy_Keese_Emc	180-260	0.2-1	0-1		
+NPCs	NPC.Dog1	Dog 1	true	Mt_Body_Animal_Dog_Alb.0	0-360	0-0.2	0.45-1		
+NPCs	NPC.Dog2	Dog 2	true	Mt_Body_Animal_Dog_Alb.1	0-45	0.05-1	0-1		
+NPCs	NPC.GoldenSkulltula	Gold Skulltula	false	Mt_Body_Enemy_Skulltula_Gold_Alb	35-65	0.35-1	0.15-1		
+				Mt_Body_Specular_Enemy_Skulltula_Gold_Emc	15-60	0.2-1	0-1		
+				Mt_Obj_Token_Gold_Alb	15-60	0.3-1	0.5-1		
+NPCs	NPC.Kokiri	Kokiri	false	CmnTex_Chara_Mt_Cloth_Npc_Kokiri_WC_001_Alb.00	48-165	0.15-1	0-1		
+				CmnTex_Chara_Mt_Cloth_Npc_Kokiri_WC_001_Alb.01	48-165	0.15-1	0-1		
+				CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb	48-165	0.15-1	0-1		
+				Mt_Cloth_Npc_Kokiri_MC_001_Alb	48-165	0.15-1	0-1		
+				Mt_Cloth_Npc_Kokiri_WC_Fado_Alb	48-165	0.15-1	0-1		
+NPCs	NPC.Gerudo	Gerudo	false	Mt_Cloth_Npc_Gerudo_GEN_004_Alb	250-300	0.2-1	0-1		
+NPCs	NPC.IronKnuckles	Iron Knuckles	false	Mt_Armor_Enemy_IronKnuckle_Silver_Alb.0	0-360	0-0.2	0-1		
+				Mt_Armor_Enemy_IronKnuckle_Silver_Alb.1	0-360	0-0.2	0-1		
+				Mt_Armor_Enemy_IronKnuckle_Silver_Alb.2	0-360	0-0.2	0-1		
+				Mt_Armor_Enemy_MiddleBoss_IronKnuckle_Nabooru_Alb	0-360	0-0.2	0-1		

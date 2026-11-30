@@ -1473,9 +1473,10 @@ rupees.
 the game that holds part of an entry's color. An entry's rows come together, and only its first row fills the columns
 before `texture`.
 
-- `group`, `entry`, `name` and `advanced`: SoH's group, SoH's id of the entry, its name, SoH's or the remake's own
-  for an item, and whether SoH's editor counts it among its advanced entries. A part of the remake's that SoH lacks has
-  an id that starts `Remake.` and comes at the end of the group SoH would file it in: the Deku Shield and the
+- `group`, `entry`, `name` and `advanced`: SoH's group, SoH's id of the entry, its name, and whether SoH's editor
+  counts it among its advanced entries. The name is SoH's, but the game's own where the game calls the part otherwise
+  ("Gold Skulltula", "Fire Keese" and "Ice Keese"). A part of the remake's that SoH lacks has an id that starts
+  `Remake.` and the item's own name, and comes at the end of the group SoH would file it in: the Deku Shield and the
   ocarinas in Equipment, the Iron Boots and the Hover Boots in Link. The sword hilts' entries are in SoH's list and
   switched off in its editor (`CosmeticsEditor.cpp`, lines 205 to 209, at `051e497`); their ids and names are SoH's.
 - `texture`: the texture file, `Tex/<texture>.bntx.zs`, by the name the game's alias table `System/Gfx/UnifyTex`
@@ -1600,6 +1601,40 @@ material's value, not a texture.
 What moves outside the gear's bands with seed 7, as above (measured): under 1% of the texels outside them on every
 texture but four, the bow's 1,653 of 45,732, the hammer's 3,381 of 178,568, the Kokiri Sword's 165 of 5,813 and the
 Silver Gauntlets' 103 of 9,213.
+
+The world and its characters. Every texture below has one layer and needs no copy: every model that draws one is the
+part its row names, or the same part on show (read, every model's materials through the alias table). Three Kokiri
+models, `Npc_Kokiri_MC_002`, `_003` and `_004`, share `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb`; Nabooru's Iron
+Knuckle armor is drawn by her model and its `_Demo` copy; the Keese's glow by all three Keese, and it shows on the Ice
+Keese alone (seen). Each entry was seen in the game by an agent at two colors far from the game's, in mods the scout
+made by hand with prototypes of this writing, which wrote the same colors within 1/255 in each band (measured). With a
+mod of a seed this writing wrote, an agent saw two Kokiri in a picked blue (2026-11-30), and in play with the same mod
+a Kokiri girl was seen in it. The ASTC rewrite moves the alpha of some texels of the dogs' coats and the Kokiri's
+cloths (measured); whether that shows at an edge is unseen.
+
+| Entry | Texture | What the band holds, and what keeps the game's color | Seen |
+| --- | --- | --- | --- |
+| Block of Time | `Obj_SongOfTimeBlock_A_01_Alb` (BC7, written as ASTC 4x4) | every texel; its eye pattern keeps its shading | Fire Temple room 11's |
+| Gossip Stone | `Mt_Body_Obj_GossipStone_A_01_Alb` (ASTC 8x6) | the stone; the red Sheikah eye keeps its color | the four by the Temple of Time |
+| Fire Keese | `Mt_Body_Enemy_Keese_Alb.1` (ASTC 8x6) | the orange and red of the Fire Keese's body; its teal keeps its color | in its flames |
+| Ice Keese | `Mt_Body_Enemy_Keese_Alb.2` and `Mt_Body_Enemy_Keese_Emc` (ASTC 8x6) | the blue of the Ice Keese's body and of the glow all three Keese name, which shows on the Ice Keese alone | yes, with the plain and the Fire Keese unchanged |
+| Dog 1 | `Mt_Body_Animal_Dog_Alb.0` (ASTC 5x5) | the white coat; the pads, the nose and the eyes keep theirs | a white dog in the Market at night |
+| Dog 2 | `Mt_Body_Animal_Dog_Alb.1` (ASTC 6x5) | the brown coat; the pink pads keep theirs | the brown dogs in the Market |
+| Gold Skulltula | `Mt_Body_Enemy_Skulltula_Gold_Alb` (ASTC 8x6), `Mt_Body_Specular_Enemy_Skulltula_Gold_Emc` (ASTC 12x12) and `Mt_Obj_Token_Gold_Alb` (ASTC 8x8) | the gold plates, the specular map, which holds most of its gold, and the token's coin; the bone, the brown and the coin's dark eye sockets keep theirs | the Gold Skulltula, and its token held up |
+| Kokiri | `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_WC_001_Alb.00` and `.01` (ASTC 8x5), `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb`, `Mt_Cloth_Npc_Kokiri_MC_001_Alb` and `Mt_Cloth_Npc_Kokiri_WC_Fado_Alb` (BC7, written as ASTC 4x4) | the green cloth; the brown belts and the red and yellow trim keep theirs. Mido and Saria have cloth of their own | a girl, Fado and a boy in the cap; `.01` and the shopkeeper's `MC_001` not |
+| Gerudo | `Mt_Cloth_Npc_Gerudo_GEN_004_Alb` (ASTC 8x5) | the purple of the fortress guards, the Gerudo SoH's entry colors; the gold, the skin and the white keep theirs | the guards who catch Link |
+| Iron Knuckles | `Mt_Armor_Enemy_IronKnuckle_Silver_Alb.0`, `.1` and `.2` (ASTC 8x6) and `Mt_Armor_Enemy_MiddleBoss_IronKnuckle_Nabooru_Alb` (ASTC 8x5) | the metal of the Silver, White and Black Iron Knuckles and of Nabooru's; the red cloth and the gold trim keep theirs | all four |
+
+SoH colors the flames around its Fire and Ice Keese, its "Primary" and "Secondary", which in the remake are an
+effect with no known way to color, so the two entries color the body that tells one Keese from the other. The White
+Iron Knuckle's armor is brighter than the Silver's, whose texture is the first row, so a bright color stops at white on
+it and its shading flattens.
+
+Left out of the world and its characters: Navi's body and the red ice, each a material's value, not a texture. Navi's
+second color has no part of her own: her glow follows her body (seen).
+
+What moves outside these bands with seed 7, as above (measured): under 1% of the texels outside them on every texture
+but three, the Gossip Stone's 1,452 of 39,529, the White Iron Knuckle's 1,276 of 59,201 and the Black's 331 of 31,783.
 
 ## Dodongo's Cavern's Lizalfos
 

@@ -2723,7 +2723,7 @@ private slots:
         QVERIFY(openColors());
         advanced()->setChecked(true);
         // The order in which SoH's groups first appear in its cosmeticOptions.
-        const QStringList groups{ "Link", "Mirror Shield", "Swords", "Gloves", "Equipment" };
+        const QStringList groups{ "Link", "Mirror Shield", "Swords", "Gloves", "Equipment", "World", "NPCs" };
         QCOMPARE(shownGroups(), groups);
         for (const QString& group : groups) {
             showGroup(group);
