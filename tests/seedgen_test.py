@@ -422,12 +422,16 @@ SMALL_KEY_DOORS = [
     "16099041652987252990",
     "2559901135200913892"]
 BOSS_KEY_DUNGEONS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle"]
+SMALL_KEY_DUNGEONS = [*BOSS_KEY_DUNGEONS, "BottomOfTheWell", "GerudoTrainingGround"]
 KEYS = {"Item_Dungeon_SmallKey", "Item_Dungeon_BossKey"}
 MAPS_AND_COMPASSES = {"Item_Dungeon_Map", "Item_Dungeon_Compass"}
 MAPS_IN_ANY_DUNGEON = {"Maps and compasses": "Any dungeon"}
 MAPS_IN_THE_OVERWORLD = {"Maps and compasses": "Overworld"}
 MAPS_ANYWHERE = {"Maps and compasses": "Anywhere"}
 BOSS_KEYS_ANYWHERE = {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"}
+SMALL_KEYS_IN_ANY_DUNGEON = {"Small keys": "Any dungeon"}
+SMALL_KEYS_IN_THE_OVERWORLD = {"Small keys": "Overworld"}
+SMALL_KEYS_ANYWHERE = {"Small keys": "Anywhere"}
 # Every kind of holder in the shuffle: Gold Skulltulas, cows, the ocarinas, the rewards' places and song places among
 # them.
 EVERY_HOLDER = {"Gold Skulltulas": "All", "Gifts": DEFAULT_SETTINGS["Gifts"] + ["Cows", "Ocarinas"],
@@ -440,6 +444,7 @@ SEEN_GIFT_PARAMS = {"ActorName", "TakenRewardActor"}
 # Seeds that show each choice's case.
 ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
+SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
 GANONS_KEY_HINTED_SEEDS = ["1", "5", "11"]
 GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
@@ -473,6 +478,20 @@ ITEM_NAMES |= {f"{kind}_{row['label']}": f"the {word} for {row['says']}" for row
 # The boss keys by the spoiler log's name, with the area of their own dungeon.
 BOSS_KEY_HOMES = {item: item.removesuffix(" Boss Key") for remake, item in ITEM_PAIRS
                   if remake == "Item_Dungeon_BossKey"}
+# A hint names a small key named for its dungeon as its get line does.
+ITEM_NAMES |= {f"SmallKey_{row['label']}": f"a small key for {row['says']}" for row in read_tsv("places.tsv")
+               if row["label"] in SMALL_KEY_DUNGEONS}
+# The small keys by the spoiler log's name, with the area of their own dungeon: the one whose name ends in the key's name
+# but for "Small Key", as "Training Ground Small Key" is the Gerudo Training Ground's.
+SMALL_KEY_HOMES = {
+    item: next(area for area in DUNGEON_PLACES
+               if re.sub("[^a-z]", "", area.lower()).endswith(re.sub("[^a-z]", "", item.lower()[:-len(" small key")])))
+    for remake, item in ITEM_PAIRS if remake == "Item_Dungeon_SmallKey"}
+# Every small key of the pool with the chests and loose spots shuffled, by its dungeon's area.
+SMALL_KEYS = collections.Counter(next(area for area in DUNGEON_PLACES if row["location"].startswith(area + " "))
+                                 for row in SHUFFLED + LOOSE_ITEMS if row["item"] == "Item_Dungeon_SmallKey")
+# A dungeon's folder by its area.
+DUNGEON_FOLDERS = {row["area"]: row["label"] for row in read_tsv("places.tsv") if row["area"] in DUNGEON_PLACES}
 CHEST_SENTENCES = {row["location"]: row["sentence"] for row in read_tsv("chest_hints.tsv")}
 JUNK = [row["hint"] for row in read_tsv("junk_hints.tsv")]
 PRIZE_LINES = read_tsv("prize_lines.tsv")
@@ -1487,20 +1506,57 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual({in_a_dungeon(location) for location in homes}, {True, False})
         self.assert_ends_at_ganon_with_true_hints(BOSS_KEYS_ANYWHERE_SEED, BOSS_KEYS_ANYWHERE)
 
+    def assert_small_keys(self, seed, settings, where):
+        """The seed's small keys by the place that holds each, every key of the pool placed, each where its row puts it;
+        for each its own dungeon's area."""
+        spoiler, _ = self.generate(seed, settings)
+        held = {location: item for location, placed in spoiler["locations"].items()
+                if (item := spoiler_item(placed)) in SMALL_KEY_HOMES}
+        self.assertEqual(collections.Counter(SMALL_KEY_HOMES[item] for item in held.values()), SMALL_KEYS, seed)
+        self.assertEqual([location for location in held if not where(location)], [], seed)
+        return {location: SMALL_KEY_HOMES[item] for location, item in held.items()}
+
+    def test_small_keys_in_any_dungeon_not_always_their_own(self):
+        homes = self.assert_small_keys(SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_ANY_DUNGEON, in_a_dungeon)
+        self.assertTrue([location for location, home in homes.items() if soh_area(location) != home])
+        self.assert_ends_at_ganon_with_true_hints(SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_ANY_DUNGEON)
+
+    def test_small_keys_in_the_overworld(self):
+        self.assert_small_keys(SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_IN_THE_OVERWORLD,
+                               lambda location: not in_a_dungeon(location))
+        self.assert_ends_at_ganon_with_true_hints(SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_IN_THE_OVERWORLD)
+
+    def test_small_keys_anywhere_end_at_ganon(self):
+        homes = self.assert_small_keys(SMALL_KEYS_ANYWHERE_SEED, SMALL_KEYS_ANYWHERE, lambda location: True)
+        self.assertEqual({in_a_dungeon(location) for location in homes}, {True, False})
+        self.assert_ends_at_ganon_with_true_hints(SMALL_KEYS_ANYWHERE_SEED, SMALL_KEYS_ANYWHERE)
+
+    def test_a_small_key_that_may_leave_is_named_for_its_dungeon_wherever_it_lands(self):
+        # A chest, a gift or a loose spot gives each by its copy's name, the two keys of the loose spots too, so that
+        # the program patch counts it for its own dungeon.
+        spoiler, plan = self.generate(SMALL_KEYS_ANYWHERE_SEED, SMALL_KEYS_ANYWHERE)
+        homes = self.assert_small_keys(SMALL_KEYS_ANYWHERE_SEED, SMALL_KEYS_ANYWHERE, lambda location: True)
+        given = placed_remake_items(spoiler, plan)
+        self.assertEqual({location: given[location] for location, home in homes.items()
+                          if given[location] != f"SmallKey_{DUNGEON_FOLDERS[home]}"}, {})
+        self.assertEqual(sorted(name for name in plan["dungeon_item_copies"] if name.startswith("SmallKey_")),
+                         sorted(f"SmallKey_{folder}" for folder in SMALL_KEY_DUNGEONS))
+
     def test_no_dungeon_item_on_a_holder_not_seen_to_count_it(self):
         # A Gold Skulltula's token, a song place, a reward's scene and a gift that names its item by a parameter no copy
-        # was seen given by do not take a map, a compass or a boss key, while each holds other items. Three started
-        # songs leave their places to the pool.
+        # was seen given by do not take a map, a compass or a key, while each holds other items. Three started songs
+        # leave their places to the pool.
         unseen_gifts = {row["location"] for row in GIFT_SITES if row["param"] not in SEEN_GIFT_PARAMS}
         unseen = ({row["location"] for row in SKULLTULAS} | {row["location"] for row in SONG_PLACES} |
                   {row["location"] for row in REWARD_SITES} | unseen_gifts)
         held = collections.Counter()
         free_song_places = 0
-        anywhere = MAPS_ANYWHERE | BOSS_KEYS_ANYWHERE | EVERY_HOLDER
+        anywhere = MAPS_ANYWHERE | BOSS_KEYS_ANYWHERE | SMALL_KEYS_ANYWHERE | EVERY_HOLDER
         for settings in (anywhere, anywhere | SONGS_STARTED):
             for seed in map(str, range(1, 11)):
                 homes = self.assert_maps_and_compasses(seed, settings, lambda location: True)
                 homes |= self.assert_boss_keys(seed, settings, lambda location, item: True)
+                homes |= self.assert_small_keys(seed, settings, lambda location: True)
                 self.assertFalse(homes.keys() & unseen, (seed, settings))
                 spoiler, _ = self.generate(seed, settings)
                 held.update(spoiler_item(spoiler["locations"][location]) for location in unseen)

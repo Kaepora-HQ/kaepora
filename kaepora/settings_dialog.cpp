@@ -119,6 +119,8 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     }
     if (settings.smallKeys == DungeonItems::Vanilla) {
         changed << "small keys in their own chests";
+    } else if (const auto away = PlacesAway.find(settings.smallKeys); away != PlacesAway.end()) {
+        changed << "small keys " + away->second;
     } else if (settings.smallKeys == DungeonItems::GivenAtTheStart) {
         changed << "small keys not needed";
     }
@@ -296,8 +298,8 @@ static QString GiftsDetail(const SeedSettings& settings, LoggedGifts gifts) {
 
 QString Details(const SeedSettings& settings, LoggedGifts gifts) {
     QStringList lines{ Line(ShuffledDungeonsSetting, Chosen(ShuffledAndLeftOut(settings))),
-                        Line(SmallKeysSetting, QString::fromUtf8(Words(SmallKeysChoices, settings.smallKeys))),
-                        Line(BossKeysSetting, QString::fromUtf8(Words(BossKeysChoices, settings.bossKeys))),
+                        Line(SmallKeysSetting, QString::fromUtf8(Words(KeysChoices, settings.smallKeys))),
+                        Line(BossKeysSetting, QString::fromUtf8(Words(KeysChoices, settings.bossKeys))),
                         Line(GanonsBossKeySetting,
                              QString::fromUtf8(Words(GanonsBossKeyChoices, settings.ganonsBossKey))),
                         Line(MapsAndCompassesSetting,
@@ -566,19 +568,25 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         checklist->addWidget(box, index % rows, index / rows);
         dungeons.emplace_back(dungeon, box);
     }
-    QComboBox* smallKeys = Choice(SmallKeysChoices);
-    QComboBox* bossKeys = Choice(BossKeysChoices);
+    QComboBox* smallKeys = Choice(KeysChoices);
+    QComboBox* bossKeys = Choice(KeysChoices);
     QComboBox* ganonsBossKey = Choice(GanonsBossKeyChoices);
     QComboBox* mapsAndCompasses = Choice(MapsAndCompassesChoices);
     auto* dungeonForm = new QFormLayout;
     dungeonForm->addRow(QString::fromUtf8(ShuffledDungeonsSetting), checklist);
     dungeonForm->labelForField(checklist)->setToolTip(shuffledDungeons);
     AddRow(dungeonForm, SmallKeysSetting, smallKeys,
-           Explained(SmallKeysChoices, { { DungeonItems::OwnDungeon, "each key is somewhere in its own dungeon." },
-                                         { DungeonItems::Vanilla, "each key is where the game has it." },
-                                         { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked." } }));
+           Explained(KeysChoices,
+                     { { DungeonItems::Vanilla, "each key is where the game has it." },
+                       { DungeonItems::OwnDungeon, "each key is somewhere in its own dungeon." },
+                       { DungeonItems::AnyDungeon, "each is in a dungeon, not always its own." },
+                       { DungeonItems::Overworld, "each is outside every dungeon." },
+                       { DungeonItems::Anywhere, "each is in a dungeon or outside one." },
+                       { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked." } })
+               << Paragraph{ .text = "A small key that can be outside its dungeon is named for it, as the Forest "
+                                     "Temple Small Key." });
     AddRow(dungeonForm, BossKeysSetting, bossKeys,
-           Explained(BossKeysChoices,
+           Explained(KeysChoices,
                      { { DungeonItems::Vanilla, "each boss key is where the game has it." },
                        { DungeonItems::OwnDungeon, "each boss key is somewhere in its own dungeon." },
                        { DungeonItems::AnyDungeon, "each is in a dungeon, not always its own." },

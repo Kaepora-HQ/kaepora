@@ -328,7 +328,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     }
     // The plan leaves the game's pickup at a spot that holds its own item, so it takes each spot with its own item,
     // and the fill takes it with what it adds to the pool.
-    std::vector<RemakeChest> pooledLooseItems = Pooled(looseItems, settings);
+    std::vector<RemakeChest> pooledLooseItems = NamedForTheirDungeon(Pooled(looseItems, settings), settings);
     // SoH's pool puts junk in place of a started item.
     std::vector<std::string_view> leftOut = StartedCopies(settings);
     std::ranges::copy(StartedCounts(settings), std::back_inserter(leftOut));

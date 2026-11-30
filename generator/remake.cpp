@@ -361,6 +361,11 @@ static bool HasBossKey(const Dungeon& dungeon) {
     return dungeon.folder.ends_with("Temple") || dungeon.folder == "InsideGanonCastle";
 }
 
+// The dungeons with a boss key, the Bottom of the Well and the Gerudo Proving Grounds have small keys.
+static bool HasSmallKey(const Dungeon& dungeon) {
+    return HasBossKey(dungeon) || dungeon.folder == "BottomOfTheWell" || dungeon.folder == "GerudoTrainingGround";
+}
+
 // The words of a dungeon item named for its dungeon, for each dungeon that has the item: what its get line and a hint
 // call it ({2}), and the game's name, get line and caption of the item, with the dungeon named where the game's own
 // words are true only inside it, by the name its items take ({0}) or as a sentence names it ({1}). The game picks each
@@ -390,6 +395,12 @@ constexpr NamedItemWords NamedItems[] = {
       { { { "_Name", "{0} Boss Key" },
           { "_GetMessage", "You found {2}!" },
           { "_GetCaption", "With this, you'll be able to enter the chamber\nwhere the boss of {1} lurks!" } } } },
+    { "Item_Dungeon_SmallKey",
+      HasSmallKey,
+      "a small key for {1}",
+      { { { "_Name", "{0} Small Key" },
+          { "_GetMessage", "You found {2}!" },
+          { "_GetCaption", "You can use it to unlock doors in {1},\nbut it won't fit locks you find elsewhere." } } } },
 };
 
 static_assert(std::ranges::all_of(NamedItems, [](const NamedItemWords& named) {

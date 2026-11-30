@@ -3073,10 +3073,10 @@ void Logic::Set(LogicVal logicVal, bool value) {
     inLogic[logicVal] = value;
 }
 
+// SoH locks the Fire Temple's lowest door once its keys may leave the temple. Every Kaepora mod opens it, whatever
+// "Small keys" says (generator/remake.cpp's start values), so no rule asks a key at it.
 bool Logic::IsFireLoopLocked() {
-    return ctx->GetOption(RSK_KEYSANITY).Is(RO_DUNGEON_ITEM_LOC_ANYWHERE) ||
-           ctx->GetOption(RSK_KEYSANITY).Is(RO_DUNGEON_ITEM_LOC_OVERWORLD) ||
-           ctx->GetOption(RSK_KEYSANITY).Is(RO_DUNGEON_ITEM_LOC_ANY_DUNGEON);
+    return false;
 }
 
 bool Logic::ReachScarecrow() {

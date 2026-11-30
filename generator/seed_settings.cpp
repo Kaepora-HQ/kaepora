@@ -286,8 +286,8 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
         }
     }
     nlohmann::ordered_json json = { { ShuffledDungeonsSetting, dungeons },
-             { SmallKeysSetting, Words(SmallKeysChoices, settings.smallKeys) },
-             { BossKeysSetting, Words(BossKeysChoices, settings.bossKeys) },
+             { SmallKeysSetting, Words(KeysChoices, settings.smallKeys) },
+             { BossKeysSetting, Words(KeysChoices, settings.bossKeys) },
              { GanonsBossKeySetting, Words(GanonsBossKeyChoices, settings.ganonsBossKey) },
              { MapsAndCompassesSetting, Words(MapsAndCompassesChoices, settings.mapsAndCompasses) },
              { ForestSetting, Words(ForestChoices, settings.forest) },
@@ -347,11 +347,11 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
                 settings.shuffledDungeons.insert(DungeonNamed(setting, name));
             }
         } else if (setting == SmallKeysSetting) {
-            settings.smallKeys = ParseDungeonItems(SmallKeysChoices, setting, value);
+            settings.smallKeys = ParseDungeonItems(KeysChoices, setting, value);
         } else if (setting == BossKeysSetting) {
-            settings.bossKeys = ParseDungeonItems(BossKeysChoices, setting, value);
+            settings.bossKeys = ParseDungeonItems(KeysChoices, setting, value);
         } else if (setting == ReleasedKeysSetting) {
-            settings.smallKeys = settings.bossKeys = ParseDungeonItems(SmallKeysChoices, setting, value);
+            settings.smallKeys = settings.bossKeys = ParseDungeonItems(KeysChoices, setting, value);
         } else if (setting == GanonsBossKeySetting) {
             settings.ganonsBossKey = Parse(GanonsBossKeyChoices, setting, value);
         } else if (setting == MapsAndCompassesSetting) {

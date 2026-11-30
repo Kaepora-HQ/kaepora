@@ -1895,7 +1895,7 @@ is SoH's. Not seen: the trial's end beyond the chest's platform and its switch, 
 `Obj_LiftRock_C_05` and two step switches (`Obj_StepSwitch_A_01`) and the logic asks the Megaton Hammer; and the glass
 path found without the Lens of Truth.
 
-## A map or a compass outside its dungeon
+## A dungeon item outside its dungeon
 
 The game counts a dungeon item for the dungeon Link stands in, and outside every dungeon for none (read in the program:
 the pouch add's small key case, the large chest's dungeon item nodes and every mod's own routine for the map, the
@@ -1909,7 +1909,7 @@ into a string of 32 bytes (read in the program at `0x26AA800`). Seen by an agent
 reward, with one save: a name of 31 characters showed the item in Link's hands at once, and names of 32 and 36
 characters showed empty hands, with the item's window some seconds late. The generator keeps the limit as
 `HeldUpNameLength` beside the code that names the copies, and checks every name against it as it builds. The longest
-name, `Compass_InsideJabuJabuBelly`, has 27. A chest's raise showed a name of 38 characters. The plan lists each copy
+name, `SmallKey_GerudoTrainingGround`, has 29. A chest's raise showed a name of 38 characters. The plan lists each copy
 under `dungeon_item_copies`, and a chest, a loose spot or a gift names it as it names any item.
 
 A copy is its item's pack with the copy's name in the two places the game takes an item's name from: the pack's
@@ -2033,6 +2033,80 @@ Forest Temple, the Fire Temple's copy sets the Fire Temple's `IsGetBossKey` alon
 Temple's boss door stays chained. The unsaved request the copy sets after it is read by the HUD's key panel alone, no
 boss door or map page: the panel plays its appear once, as for the game's own boss key, and clears the request at once.
 Whether that appear shows the boss key's picture is not read.
+
+With "Small keys" at "Any dungeon", "Overworld" or "Anywhere", each small key of a shuffled dungeon is such a copy
+wherever it lands, as `SmallKey_ForestTemple`, the two keys of the loose spots too once "Loose items" shuffles them. Its
+words are made as a boss key's: "Forest Temple Small Key", "You found a small key for the Forest Temple!", and the
+caption "You can use it to unlock doors in the Forest Temple, / but it won't fit locks you find elsewhere.", which stays
+true of a copy. A hint names "a small key for the Forest Temple".
+
+The generator sets SoH's `RSK_KEYSANITY` from the row. Of SoH's code in Kaepora, the test of a major item, the starting
+items and `Logic::IsFireLoopLocked` read it (read). A small key that may leave its dungeon is a major item, so a hint
+may name it, as SoH's do. The starting items read it at "Not needed", which starts every key in hand as before, and at
+"Vanilla", which adds keys only for the Spirit Temple's Master Quest layout, which Kaepora never has. SoH's
+`IsFireLoopLocked` locks the Fire Temple's lowest door once keys may leave the temple, and then asks all eight keys at
+it. Every mod opens that door (above), so Kaepora's copy returns false whatever the row says, and the temple's rules
+keep counting the key SoH counts for the open door. Of Kaepora's own code, the fill's dungeon step assumed a key stays
+in its dungeon; it leaves a key that may leave to the later steps (read).
+
+The fill places them as SoH's `RandomizeDungeonItems` does: the small keys and boss keys of "Any dungeon" together, with
+the logic, among the dungeons' places, and those of "Overworld" together among the others, before the maps and
+compasses. Those of "Anywhere" stay in the pool and go with the boss keys first among the advancement items. They go
+only to the holders a map, a compass or a boss key may go to.
+
+A key-order search finds no order of spending keys that shuts a player out of a dungeon whose keys may lie outside it
+(measured on this generator's rules and tables, 2026-11-30). For every way of putting a dungeon's keys among the places
+a seed can put them at that the logic accepts, with any number of them outside the dungeon, no order of opening its
+locks leaves a player with no key while a place the logic claims is out of reach. What the searches model: each lock
+is a door that opens once, Link may open any locked door he stands at while he holds a key, and a key outside the
+dungeon is in hand from the start. The places are the dungeon's shuffled chests and loose spots in `remake/chests.tsv`
+and `remake/loose_items.tsv`, its boss's heart container and Ganon's tower's chest among them, and for the Spirit
+Temple the two hand chests in the Desert Colossus's files too. Six dungeons are searched with every other item held and
+both ages acting at once. The Gerudo Proving Grounds is searched for an adult with every item, and with each of seven
+kinds of item missing. The Spirit Temple is searched on the generator's own compiled rules, child and adult apart, with
+every item and with each of 240 cases of one item found only at one of its places. What they leave out: a key outside
+that the player finds only late, which holds him to fewer keys than the search's; the six dungeons with an item
+missing; and places outside the dungeon's own rule file.
+
+| Dungeon | Keys | Places | Placements | Accepted | Unsound |
+| --- | --- | --- | --- | --- | --- |
+| Forest Temple | 5 | 13 | 2,380 | 402 | 0 |
+| Fire Temple | 8, and the one SoH counts for the open door | 17 | 65,536 | 47,605 | 0 |
+| Water Temple | 4 | 10 | 386 | 349 | 0 |
+| Shadow Temple | 5 | 16 | 6,885 | 2,556 | 0 |
+| Spirit Temple | 5 | 16 | 6,885 in each of 241 cases, 1,659,285 in all | 253,076 | 0 |
+| Bottom of the Well | 2 | 13 | 92 | 92 | 0 |
+| Gerudo Proving Grounds | 9 | 22 | 1,097,790 in each of 9 cases | 2,036 to 695,860 by case, 695,860 with every item | 0 |
+| Ganondorf's Castle | 1 | 12 | 13 | 12 | 0 |
+
+Seen in the game by an agent, with this patcher's mods, each value read in the game. Mido's top right chest held the
+Forest Temple's copy up over Link's hands with its two lines and counted it for that temple alone, its `SmallKeyNum`,
+`SmallKeyTotalNum` and `IsGetSmallKeyOnce` each 1, and the game's autosave holds them so, with the temple never visited.
+His top left chest did the same for the Fire Temple's copy beside it. From a save with both counts set to 1, as those
+autosaves hold them, the Forest Temple's first locked door opened and took the Forest Temple's key, the Fire Temple's
+staying 1, and the Fire Temple's first locked door took the Fire Temple's, the Forest Temple's staying 1; from the same
+counts, a first walk into the Fire Temple left both as they were. Two of the Fire Temple's copies, one in each of Mido's
+top chests, counted 1 and then 2: the second run started from a save set to the values the first run's autosave holds,
+and its own autosave holds 2. From a save set to those 2 keys, the temple's first locked door took one, and from a save
+set to the 1 left, with that door open, the big lava room's door to the lava geyser room took the other, the total
+staying 2. In the Forest Temple, its first room chest's copy counted 1 for the temple, and the map's page showed one
+small key. From a save with that count, the map's page showed one small key, the temple's first locked door took it, and
+the page then showed none. The Forest Temple's first room chest held up the Fire Temple's copy and counted it for the
+Fire Temple alone, a key the unmodified game never gives inside another dungeon. The crater's wall spot gave the Water
+Temple's copy, "You found a small key for the Water Temple!", and counted it. A lock reads and spends the count of the
+dungeon Link stands in, so one dungeon's key opens no lock of another (seen in the game without a mod, above), and no
+number showed over Link while a lock took a key.
+
+When a copy's row was stockable, as the small key's is, a key and a 0 showed over Link after the copy's get: in Mido's
+house, and in the Forest Temple with its count at 1, with or without `UI_RequestSmallKeyCountUpDemo`. With the row not
+stockable, nothing showed, and the copy counted as before. Neither the game's own key nor a map's copy showed one (all
+seen by an agent). Where the game shows a dungeon's key count while Link takes a key, spends one or walks in is not
+settled: after its own key's get nothing showed, at a lock nothing showed, and what sets the key panel's two show flags
+(`0xA69458` and `0xA68B54` in the program) is not read.
+
+Not seen: a gift's scene that shows a small key copy. The Light Arrows scene's start, at which the gift scenes' own
+looks reached control, did not reach it in three runs by an agent, two with a mod whose scene gives a copy and one with
+a mod that leaves the scene alone, and Darunia's dance did not start in two.
 
 ## What a new game starts with
 

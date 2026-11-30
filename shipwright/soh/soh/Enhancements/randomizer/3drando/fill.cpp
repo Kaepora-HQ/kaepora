@@ -843,8 +843,8 @@ static bool IsRewardPlace(RandomizerCheck location) {
 // reward's scene were not seen, and Saria's scene, named by Actor, shows its own ocarina in Link's hands.
 constexpr std::array<std::string_view, 2> SeenGiftParams = { "ActorName", "TakenRewardActor" };
 
-// Whether a map, a compass or a boss key may leave its dungeon for the gift: a cow, or a gift that names its item only
-// by seen parameters.
+// Whether a dungeon item may leave its dungeon for the gift: a cow, or a gift that names its item only by seen
+// parameters.
 static bool TakesDungeonItems(const RemakeGift& gift) {
     return !IsRewardPlace(gift.location) && std::ranges::all_of(gift.sites, [](const RemakeGift::Site& site) {
                return std::ranges::find(SeenGiftParams, site.param) != SeenGiftParams.end();
@@ -1161,6 +1161,8 @@ static Away AwayTo(RandomizerGet item) {
         return place == places.end() ? Away::Nowhere : place->second;
     };
     switch (Rando::StaticData::RetrieveItem(item).GetItemType()) {
+        case ITEMTYPE_SMALLKEY:
+            return option(RSK_KEYSANITY, DungeonItemsAway);
         case ITEMTYPE_BOSSKEY:
             return item == RG_GANONS_CASTLE_BOSS_KEY ? option(RSK_GANONS_BOSS_KEY, GanonsBossKeyAway)
                                                      : option(RSK_BOSS_KEYSANITY, DungeonItemsAway);
@@ -1207,7 +1209,8 @@ static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
 }
 
 // As SoH's RandomizeDungeonItems places the dungeon items its settings put in any dungeon or in the overworld, only
-// among the places given there: the boss keys of each with the logic, then each dungeon's map and compass in turn.
+// among the places given there: the small and boss keys of each together with the logic, then each dungeon's map and
+// compass in turn.
 static void PlaceDungeonItemsAway(const std::vector<RandomizerCheck>& places) {
     std::vector<RandomizerCheck> inDungeons;
     std::vector<RandomizerCheck> outside;
@@ -1219,8 +1222,8 @@ static void PlaceDungeonItemsAway(const std::vector<RandomizerCheck>& places) {
     for (const auto& [away, among] : amongPlaces) {
         AssumedFill(FilterAndEraseFromPool(itemPool,
                                            [&](RandomizerGet item) {
-                                               return Rando::StaticData::RetrieveItem(item).GetItemType() ==
-                                                          ITEMTYPE_BOSSKEY &&
+                                               const ItemType type = Rando::StaticData::RetrieveItem(item).GetItemType();
+                                               return (type == ITEMTYPE_SMALLKEY || type == ITEMTYPE_BOSSKEY) &&
                                                       AwayTo(item) == away;
                                            }),
                     *among, true);
@@ -1437,9 +1440,9 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                         rewardPlaces);
         }
 
-        // The places a map, a compass or a boss key may leave its dungeon for: a chest, a loose spot, a cow and the gifts
-        // that take one. A Gold Skulltula's token and a song place were not seen to count one, and the shops keep every
-        // dungeon item off their shelves.
+        // The places a dungeon item may leave its dungeon for: a chest, a loose spot, a cow and the gifts that take one.
+        // A Gold Skulltula's token and a song place were not seen to count one, and the shops keep every dungeon item off
+        // their shelves.
         std::vector<RandomizerCheck> dungeonItemPlaces;
         std::ranges::transform(shuffled, std::back_inserter(dungeonItemPlaces),
                                [](const RemakeChest* place) { return place->location; });
@@ -1449,8 +1452,8 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
             }
         }
         PlaceDungeonItemsAway(dungeonItemPlaces);
-        // SoH leaves the dungeon items it puts anywhere to its last fills: the boss keys go with the advancement items,
-        // and the maps and compasses with the rest. The boss keys stay in the pool till then, so that every step before
+        // SoH leaves the dungeon items it puts anywhere to its last fills: the keys go with the advancement items, and
+        // the maps and compasses with the rest. The keys stay in the pool till then, so that every step before
         // counts them held. The maps and compasses wait out of it, as a step before would put them on any holder.
         std::vector<RandomizerGet> lastMapsAndCompasses = FilterAndEraseFromPool(itemPool, [](RandomizerGet item) {
             const ItemType type = Rando::StaticData::RetrieveItem(item).GetItemType();
@@ -1488,7 +1491,7 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         }
         shuffledLocations.insert(shuffledLocations.end(), calls.begin(), calls.end());
         if (!shops.shuffled.empty()) {
-            // A boss key put anywhere waits for the advancement items, which place it among its own places.
+            // A key put anywhere waits for the advancement items, which place it among its own places.
             AssumedFill(FilterAndEraseFromPool(itemPool,
                                                [](RandomizerGet item) {
                                                    return KeptFromShops(item) && AwayTo(item) != Away::Anywhere;
@@ -1503,7 +1506,7 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         }
 
         SPDLOG_INFO("Shuffling Advancement Items");
-        // Then place the rest of the advancement items, the boss keys put anywhere first, among their places.
+        // Then place the rest of the advancement items, the keys put anywhere first, among their places.
         AssumedFill(FilterAndEraseFromPool(itemPool, [](RandomizerGet item) { return AwayTo(item) == Away::Anywhere; }),
                     dungeonItemPlaces, true);
         std::vector<RandomizerGet> advancementItems = FilterAndEraseFromPool(

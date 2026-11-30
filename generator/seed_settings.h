@@ -76,12 +76,8 @@ std::string_view Words(const std::pair<Value, std::string_view> (&choices)[Size]
 
 // SoH's places for a dungeon's items: Vanilla, Own Dungeon, Any Dungeon, Overworld, Anywhere and Start With.
 enum class DungeonItems { Vanilla, OwnDungeon, AnyDungeon, Overworld, Anywhere, GivenAtTheStart };
-inline constexpr std::pair<DungeonItems, std::string_view> SmallKeysChoices[] = {
-    { DungeonItems::OwnDungeon, "Own dungeon" },
-    { DungeonItems::Vanilla, "Vanilla" },
-    { DungeonItems::GivenAtTheStart, "Not needed" },
-};
-inline constexpr std::pair<DungeonItems, std::string_view> BossKeysChoices[] = {
+// The choices of "Small keys" and of "Boss keys".
+inline constexpr std::pair<DungeonItems, std::string_view> KeysChoices[] = {
     { DungeonItems::Vanilla, "Vanilla" },
     { DungeonItems::OwnDungeon, "Own dungeon" },
     { DungeonItems::AnyDungeon, "Any dungeon" },

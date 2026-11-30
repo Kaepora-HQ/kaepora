@@ -126,8 +126,6 @@ static constexpr std::pair<RandomizerSettingKey, uint8_t> unmodifiedGame[] = {
     { RSK_SHUFFLE_BEAN_FAIRIES, RO_GENERIC_OFF },
     { RSK_SHUFFLE_SONG_FAIRIES, RO_GENERIC_OFF },
     { RSK_SHUFFLE_BUTTERFLY_FAIRIES, RO_GENERIC_OFF },
-    // The game credits a key to the scene Link stands in. The fill keeps each in its chest's scene.
-    { RSK_KEYSANITY, RO_DUNGEON_ITEM_LOC_OWN_DUNGEON },
     { RSK_GERUDO_KEYS, RO_GERUDO_KEYS_VANILLA },
     { RSK_GANONS_SOUL, RO_GANONS_SOUL_STARTWITH },
     { RSK_WINCON, RO_WINCON_DEFEAT_GANON },
@@ -359,11 +357,9 @@ void SetOptions(const SeedSettings& settings) {
         ctx->GetOption(key).Set(value);
     }
     ctx->GetOption(RSK_SHUFFLE_MAPANDCOMPASS).Set(Option(DungeonItemPlaces, settings.mapsAndCompasses));
+    ctx->GetOption(RSK_KEYSANITY).Set(Option(DungeonItemPlaces, settings.smallKeys));
     ctx->GetOption(RSK_BOSS_KEYSANITY).Set(Option(DungeonItemPlaces, settings.bossKeys));
     ctx->GetOption(RSK_GANONS_BOSS_KEY).Set(Option(GanonsBossKeyPlaces, settings.ganonsBossKey));
-    if (settings.smallKeys == DungeonItems::GivenAtTheStart) {
-        ctx->GetOption(RSK_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);
-    }
     if (settings.forest == Forest::ClosedDeku) {
         ctx->GetOption(RSK_FOREST).Set(RO_CLOSED_FOREST_DEKU_ONLY);
     } else if (settings.forest == Forest::Open) {
