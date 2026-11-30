@@ -46,8 +46,8 @@ RELEASED_DUNGEON_NAMES = {"Deku Tree": "Great Deku Tree", "Dodongo's Cavern": "D
                           "Gerudo Training Ground": "Gerudo Proving Grounds",
                           "Ganon's Castle": "Inside Ganondorf's Castle"}
 SKIPS = ["Opening movie", "Player skippable scenes", "New area scenes", "Tutorial messages", "Saria's greeting"]
-DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small and boss keys": "Anywhere in their dungeon",
-                    "Ganon's boss key": "In its own chest", "Maps and compasses": "Anywhere in their dungeon",
+DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small and boss keys": "Own dungeon",
+                    "Ganon's boss key": "Vanilla", "Maps and compasses": "Own dungeon",
                     "Kokiri Forest": "Closed",
                     "Door of Time": "Closed",
                     "Rainbow Bridge": "Vanilla", "Ganon's trials": "All six", "Age": "Child", "Skip": SKIPS,
@@ -65,8 +65,8 @@ NO_HINTS = {"Gossip stones": "Vanilla"}
 NO_CHARACTER_HINTS = {"Hints from characters": "Vanilla"}
 EVERY_SETTING_CHANGED = {
     "Shuffled dungeons": [name for name in DUNGEONS if name not in ("Water Temple", "Ice Cavern")],
-    "Small and boss keys": "In their own chests", "Ganon's boss key": "Anywhere in the castle",
-    "Maps and compasses": "In their own chests", "Kokiri Forest": "Open",
+    "Small and boss keys": "Vanilla", "Ganon's boss key": "Anywhere in the castle",
+    "Maps and compasses": "Vanilla", "Kokiri Forest": "Open",
     "Door of Time": "Open",
     "Rainbow Bridge": "Always open", "Ganon's trials": "None", "Skip": [],
     "Start with": ["Hover Boots", "Megaton Hammer"],
@@ -982,9 +982,8 @@ class SeedgenTest(unittest.TestCase):
         self.assertGreater(len(placed), len(colossus))
 
     def test_spoiler_log_records_the_settings(self):
-        settings = {"Shuffled dungeons": ["Fire Temple", "Great Deku Tree"],
-                    "Small and boss keys": "In their own chests", "Ganon's boss key": "Not needed",
-                    "Maps and compasses": "In their own chests",
+        settings = {"Shuffled dungeons": ["Fire Temple", "Great Deku Tree"], "Small and boss keys": "Vanilla",
+                    "Ganon's boss key": "Not needed", "Maps and compasses": "Vanilla",
                     "Kokiri Sword": "Shuffled", "Lens of Truth": "Never needed", **NO_HINTS}
         spoiler, _ = self.generate("9", settings)
         self.assertEqual(spoiler["settings"],
@@ -1002,6 +1001,12 @@ class SeedgenTest(unittest.TestCase):
     def test_default_settings_are_the_settings_left_out(self):
         self.assertEqual(self.run_seedgen("10", DEFAULT_SETTINGS), self.run_seedgen("10"))
         self.assertEqual(self.run_seedgen("10", {}), self.run_seedgen("10"))
+
+    def test_the_words_of_released_seeds_for_keys_maps_and_compasses_load_as_their_new_words(self):
+        # Every release up to 0.8.0 wrote Vanilla and Own dungeon of these two rows in other words.
+        for setting in ("Small and boss keys", "Maps and compasses"):
+            for old, new in (("In their own chests", "Vanilla"), ("Anywhere in their dungeon", "Own dungeon")):
+                self.assertEqual(self.run_seedgen("12", {setting: old}), self.run_seedgen("12", {setting: new}))
 
     def test_an_unknown_setting_is_refused(self):
         out = pathlib.Path(self.tmp.name)
@@ -1086,10 +1091,10 @@ class SeedgenTest(unittest.TestCase):
         kept = [row for row in SHUFFLED
                 if row["item"] in KEYS and row["location"] != "Ganon's Castle Tower Boss Key Chest"]
         self.assertTrue(kept)
-        self.assert_kept_in_place(kept, CHESTS_ALONE | {"Small and boss keys": "In their own chests"},
+        self.assert_kept_in_place(kept, CHESTS_ALONE | {"Small and boss keys": "Vanilla"},
                                   [str(seed) for seed in range(310, 320)], on_route=True)
         # Seed 310 puts it in a chest of the Light trial.
-        spoiler, _ = self.generate("310", CHESTS_ALONE | {"Small and boss keys": "In their own chests"})
+        spoiler, _ = self.generate("310", CHESTS_ALONE | {"Small and boss keys": "Vanilla"})
         self.assertEqual(spoiler["locations"]["Ganon's Castle Light Trial Second Right Chest"],
                          "Ganon's Castle Boss Key")
 
@@ -1108,13 +1113,13 @@ class SeedgenTest(unittest.TestCase):
     def test_ganons_boss_key_stays_in_its_own_chest(self):
         # As SoH's "Ganon's Boss Key" at Vanilla keeps it, whatever the other keys do. Ganon's door asks for it.
         kept = [row for row in SHUFFLED if row["location"] == "Ganon's Castle Tower Boss Key Chest"]
-        self.assert_kept_in_place(kept, CHESTS_ALONE | {"Ganon's boss key": "In its own chest"},
+        self.assert_kept_in_place(kept, CHESTS_ALONE | {"Ganon's boss key": "Vanilla"},
                                   [str(seed) for seed in range(340, 350)], on_route=True)
 
     def test_maps_and_compasses_stay_in_their_own_chests(self):
         kept = [row for row in SHUFFLED if row["item"] in MAPS_AND_COMPASSES]
         self.assertTrue(kept)
-        self.assert_kept_in_place(kept, CHESTS_ALONE | {"Maps and compasses": "In their own chests"},
+        self.assert_kept_in_place(kept, CHESTS_ALONE | {"Maps and compasses": "Vanilla"},
                                   [str(seed) for seed in range(320, 330)], on_route=False)
 
     def test_forest_open(self):
@@ -2235,9 +2240,9 @@ class SeedgenTest(unittest.TestCase):
         keys = {row["location"]: folder(row["files"]) for row in LOOSE_ITEMS if row["item"] == "Item_Dungeon_SmallKey"}
         names = {"BottomOfTheWell": "Bottom of the Well", "ShadowTemple": "Shadow Temple"}
         dungeon_item = re.compile(r".* (Small Key|Boss Key|Map|Compass)$")
-        spoiler, _ = self.generate("22", LOOSE_SHUFFLED | {"Small and boss keys": "In their own chests"})
+        spoiler, _ = self.generate("22", LOOSE_SHUFFLED | {"Small and boss keys": "Vanilla"})
         self.assertFalse(keys.keys() & spoiler["locations"].keys())
-        for choice in ("Anywhere in their dungeon", "Not needed"):
+        for choice in ("Own dungeon", "Not needed"):
             moved = set()
             for seed in map(str, range(700, 710)):
                 spoiler, _ = self.generate(seed, LOOSE_SHUFFLED | {"Small and boss keys": choice})

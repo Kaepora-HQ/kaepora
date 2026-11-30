@@ -43,7 +43,7 @@ SEEDS = ([FIXED_SEED, "0", "7", "OWL", "Z9"]
 EVERY_DUNGEON = ["Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple", "Fire Temple",
                  "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern",
                  "Gerudo Proving Grounds", "Inside Ganondorf's Castle"]
-IN_OWN_CHESTS = "In their own chests"
+IN_OWN_CHESTS = "Vanilla"
 SETTINGS = {
     "default": {},
     "chests-alone": {"Gifts": [], "Songs": "Vanilla", "Loose items": "Vanilla", "Dungeon rewards": "Vanilla"},

@@ -109,19 +109,19 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (!leftOut.isEmpty()) {
         changed << Listed(leftOut) + " not shuffled";
     }
-    if (settings.keys == DungeonItems::InTheirOwnChests) {
+    if (settings.keys == DungeonItems::Vanilla) {
         changed << "keys in their own chests";
     } else if (settings.keys == DungeonItems::GivenAtTheStart) {
         changed << "keys not needed";
     }
     // Ganon's Castle left out of the shuffle keeps its chests, the key's among them.
-    if (settings.ganonsBossKey == DungeonItems::AnywhereInTheirDungeon &&
+    if (settings.ganonsBossKey == DungeonItems::OwnDungeon &&
         settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, "InsideGanonCastle", &Dungeon::folder))) {
         changed << "Ganon's boss key anywhere in the castle";
     } else if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {
         changed << "Ganon's boss key not needed";
     }
-    if (settings.mapsAndCompasses == DungeonItems::InTheirOwnChests) {
+    if (settings.mapsAndCompasses == DungeonItems::Vanilla) {
         changed << "maps and compasses in their own chests";
     } else if (settings.mapsAndCompasses == DungeonItems::GivenAtTheStart) {
         changed << "maps and compasses given at the start";
@@ -546,21 +546,21 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     dungeonForm->labelForField(checklist)->setToolTip(shuffledDungeons);
     AddRow(
         dungeonForm, KeysSetting, keys,
-        Explained(KeysChoices, { { DungeonItems::AnywhereInTheirDungeon, "each key is somewhere in its own dungeon." },
-                                 { DungeonItems::InTheirOwnChests, "each key is where the game has it." },
+        Explained(KeysChoices, { { DungeonItems::OwnDungeon, "each key is somewhere in its own dungeon." },
+                                 { DungeonItems::Vanilla, "each key is where the game has it." },
                                  { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked, and every "
                                                                   "boss key but Ganon's is in hand." } })
             << Paragraph{ .text = "Ganon's boss key has a row of its own." });
     AddRow(dungeonForm, GanonsBossKeySetting, ganonsBossKey,
            Explained(GanonsBossKeyChoices,
-                     { { DungeonItems::InTheirOwnChests, "the key is where the game has it." },
-                       { DungeonItems::AnywhereInTheirDungeon, "the key is somewhere in Ganondorf's Castle." },
+                     { { DungeonItems::Vanilla, "the key is where the game has it." },
+                       { DungeonItems::OwnDungeon, "the key is somewhere in Ganondorf's Castle." },
                        { DungeonItems::GivenAtTheStart, "you start with the key in hand." } }));
     AddRow(
         dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
         Explained(MapsAndCompassesChoices,
-                  { { DungeonItems::AnywhereInTheirDungeon, "each map and compass is somewhere in its own dungeon." },
-                    { DungeonItems::InTheirOwnChests, "each is where the game has it." },
+                  { { DungeonItems::OwnDungeon, "each map and compass is somewhere in its own dungeon." },
+                    { DungeonItems::Vanilla, "each is where the game has it." },
                     { DungeonItems::GivenAtTheStart, "you start with every map and compass." } }));
     auto* dungeonGroup = new QGroupBox("Dungeons");
     dungeonGroup->setLayout(dungeonForm);

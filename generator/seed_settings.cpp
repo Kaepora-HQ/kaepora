@@ -140,6 +140,20 @@ static Dungeon DungeonNamed(const std::string& setting, const nlohmann::json& va
     return *dungeon;
 }
 
+// The words the settings of released seeds have for two choices of "Small and boss keys" and "Maps and compasses".
+static constexpr std::pair<DungeonItems, std::string_view> ReleasedDungeonItemsChoices[] = {
+    { DungeonItems::OwnDungeon, "Anywhere in their dungeon" },
+    { DungeonItems::Vanilla, "In their own chests" },
+};
+
+template <size_t Size>
+static DungeonItems ParseDungeonItems(const std::pair<DungeonItems, std::string_view> (&choices)[Size],
+                                      const std::string& setting, const nlohmann::json& words) {
+    const auto released = std::ranges::find(ReleasedDungeonItemsChoices, words.get<std::string>(),
+                                            &std::pair<DungeonItems, std::string_view>::second);
+    return released != std::end(ReleasedDungeonItemsChoices) ? released->first : Parse(choices, setting, words);
+}
+
 // The shop settings as read, by name. Only the prices in effect are kept: none while no slot is shuffled, a price only
 // with one price and a range only between two prices. A left-out price takes its default.
 static std::optional<ShuffledShops> ParseShops(const std::map<std::string_view, nlohmann::json>& read) {
@@ -322,11 +336,11 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
                 settings.shuffledDungeons.insert(DungeonNamed(setting, name));
             }
         } else if (setting == KeysSetting) {
-            settings.keys = Parse(KeysChoices, setting, value);
+            settings.keys = ParseDungeonItems(KeysChoices, setting, value);
         } else if (setting == GanonsBossKeySetting) {
             settings.ganonsBossKey = Parse(GanonsBossKeyChoices, setting, value);
         } else if (setting == MapsAndCompassesSetting) {
-            settings.mapsAndCompasses = Parse(MapsAndCompassesChoices, setting, value);
+            settings.mapsAndCompasses = ParseDungeonItems(MapsAndCompassesChoices, setting, value);
         } else if (setting == ForestSetting) {
             settings.forest = Parse(ForestChoices, setting, value);
         } else if (setting == DoorOfTimeSetting) {

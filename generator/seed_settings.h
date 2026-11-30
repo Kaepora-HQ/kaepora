@@ -69,21 +69,22 @@ std::string_view Words(const std::pair<Value, std::string_view> (&choices)[Size]
     return std::ranges::find(choices, value, &std::pair<Value, std::string_view>::first)->second;
 }
 
-enum class DungeonItems { AnywhereInTheirDungeon, InTheirOwnChests, GivenAtTheStart };
+// SoH's places for a dungeon's items: Vanilla, Own Dungeon and Start With.
+enum class DungeonItems { Vanilla, OwnDungeon, GivenAtTheStart };
 inline constexpr std::pair<DungeonItems, std::string_view> KeysChoices[] = {
-    { DungeonItems::AnywhereInTheirDungeon, "Anywhere in their dungeon" },
-    { DungeonItems::InTheirOwnChests, "In their own chests" },
+    { DungeonItems::OwnDungeon, "Own dungeon" },
+    { DungeonItems::Vanilla, "Vanilla" },
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
 // SoH's "Ganon's Boss Key", apart from the other boss keys: its Vanilla, its Own Dungeon, and its Start With.
 inline constexpr std::pair<DungeonItems, std::string_view> GanonsBossKeyChoices[] = {
-    { DungeonItems::InTheirOwnChests, "In its own chest" },
-    { DungeonItems::AnywhereInTheirDungeon, "Anywhere in the castle" },
+    { DungeonItems::Vanilla, "Vanilla" },
+    { DungeonItems::OwnDungeon, "Anywhere in the castle" },
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
 inline constexpr std::pair<DungeonItems, std::string_view> MapsAndCompassesChoices[] = {
-    { DungeonItems::AnywhereInTheirDungeon, "Anywhere in their dungeon" },
-    { DungeonItems::InTheirOwnChests, "In their own chests" },
+    { DungeonItems::OwnDungeon, "Own dungeon" },
+    { DungeonItems::Vanilla, "Vanilla" },
     { DungeonItems::GivenAtTheStart, "Given at the start" },
 };
 
@@ -465,9 +466,9 @@ inline constexpr std::pair<HintsFromCharacters, std::string_view> HintsFromChara
 
 struct SeedSettings {
     std::set<Dungeon> shuffledDungeons{ std::begin(Dungeons), std::end(Dungeons) };
-    DungeonItems keys = DungeonItems::AnywhereInTheirDungeon;
-    DungeonItems ganonsBossKey = DungeonItems::InTheirOwnChests;
-    DungeonItems mapsAndCompasses = DungeonItems::AnywhereInTheirDungeon;
+    DungeonItems keys = DungeonItems::OwnDungeon;
+    DungeonItems ganonsBossKey = DungeonItems::Vanilla;
+    DungeonItems mapsAndCompasses = DungeonItems::OwnDungeon;
     Forest forest = Forest::Closed;
     DoorOfTime doorOfTime = DoorOfTime::Closed;
     Bridge bridge = Bridge::Vanilla;

@@ -113,7 +113,7 @@ static bool KeptInPlace(const RemakeChest& chest, const SeedSettings& settings) 
     if (dungeon != std::end(Dungeons) && !settings.shuffledDungeons.contains(*dungeon)) {
         return true;
     }
-    return DungeonItemsChoice(chest, settings) == DungeonItems::InTheirOwnChests;
+    return DungeonItemsChoice(chest, settings) == DungeonItems::Vanilla;
 }
 
 // SoH's shopsanity takes a shop's items in the order 7, 5, 8, 6, 3, 1, 4, 2, and a count stops at seven.

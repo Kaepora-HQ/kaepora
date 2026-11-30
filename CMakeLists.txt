@@ -366,6 +366,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_route_takes_the_fortress_cows_item_once_the_gerudo_let_link_be
                      a_route_takes_the_moat_for_its_scene_whatever_the_moat_holds
                      no_place_holds_a_key_map_or_compass_the_start_makes_useless
+                     the_words_of_released_seeds_for_keys_maps_and_compasses_load_as_their_new_words
                      the_places_of_what_the_start_makes_useless_hold_the_pool
                      a_seed_starts_with_the_songs_chosen
                      a_warp_song_that_lands_outside_the_forest_starts_only_with_its_way_back_open
