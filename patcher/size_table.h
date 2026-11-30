@@ -21,6 +21,7 @@ constexpr size_t ActorTableOverhead = 264;
 constexpr size_t ActorInfoOverhead = 3064;
 constexpr size_t GameDataListOverhead = 264;
 constexpr size_t TextureOverhead = 264;
+constexpr size_t EffectLinkOverhead = 264;
 
 // The update's size table, decompressed.
 std::string ReadSizeTable(GameFile& game);

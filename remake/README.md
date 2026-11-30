@@ -1532,6 +1532,60 @@ Chest Game's key and the Great Fairy's gift of halved damage, whose find also se
 (measured). No seed places them where a start gives: the dungeon items go to their own dungeon's chests, the game's key
 stays in its unshuffled chests, and the fairy's gift goes to chests only.
 
+## Effect colors
+
+The game plays an effect, such as the glow on the sword while a spin is charged, through its effect link file,
+`ELink2/elink2.Product.110.belnk`. It reads the update's file and not the base game's `.100` (inferred: a mod that
+changed only the `.110` file changed the effects' colors). The file is an XLNK resource of version 0x24. Its users are
+the things that play effects, each named by the CRC-32 of the name the program gives it, such as `NormalArrow`,
+`Npc_Navi` and `Weapon_Sword_Kokiri`. `Player` is the child (seen: coloring its calls colored the child's spin).
+`Player_Adult` is the adult by its name, and no look has colored its calls (inferred). Each asset call of a user plays
+an effect set of an `Effect/` bundle, with a record of parameters that other calls may share. Among the parameters
+are `Red`, `Green` and `Blue`, which the game's own file sets on 1,282 asset calls: the poison bog's splashes are the
+water splashes played with (0.349, 0.996, 0.184) (read). All but four of the game's 17,176 asset calls name their
+effect set in `RuntimeAssetName`. The four are three calls of `Dm_Locator` (`Dm_ForestTemple_BossOut_C06` to `_C08`)
+and one of `Dm_Npc_Hylia_Rauru` (`Dm_SageRoom_0020_Dust_Light_01`). Each sets `DelayResolveEset`, and how the game
+finds their effect sets is unknown (read).
+
+`SetEffectColors` (`patcher/effect_link.h`) gives every call of a user that plays a named effect set a Red, a Green and
+a Blue. It matches a call by its `RuntimeAssetName`, so no color reaches the four calls that name none. Calls share
+their parameters (17,176 asset calls share 10,366 records), so no record changes in place. Each record a colored call
+uses is copied to the end of the record table with the three values set, once for each color it takes, and the call
+points at the copy. A value that the direct value table lacks is added to its end. Everything after those two tables
+moves by the bytes added, so the header's file size, its counts of values, records and direct values, its five positions
+and every user's position change with it. Nothing in a user holds a position in the file (read). The header's count of
+values is the number of values the records hold, as in the game's own files (measured on `.100` and `.110`). With no
+color, the file is the game's byte for byte. The game's size table row for the file is its size rounded up to 32, plus
+264 (`EffectLinkOverhead`).
+
+When it plays an effect set, the game multiplies each channel of the set's own colors by the call's value (read in the
+set's compiled programs, and measured in a frame: the values reach the parameter block of the set's instance). So 1
+keeps a channel, a value above 1 brightens it, and a channel the effect does not draw stays dark. Which channels each
+part of an effect reads is compiled into its program in the `Effect/` bundle.
+
+- Seen in the game by an agent, with this writer's file: the child's spin and charge sets, the spin's light and its
+  push on the ground's mist and the water at (0, 2, 0) turned the blade's glow and some of the spin's sparkles green
+  after the button was let go, and lit Link and the ground green, while the large swirl over the ground and the
+  sparkles in it stayed light blue. So the spin's line light, `Ply_Attack_Rotation_Light_00` and `_01`, takes the color
+  too (inferred: with its in-line color in `Effect/static` set to red and no call colored, it lit Link red). With a
+  prototype's file, at (2, 0.5, 0.5), nothing turned red.
+- Seen in the game by a player, with a prototype's file for the same calls and the line light's in-line color made
+  green as well: the glow on the sword turned green while the button was held, and the swirl and its sparkles stayed
+  light blue.
+- Inferred and unseen: the arrows' trails, the sword's trail and Navi's glows at a target read every channel, so any
+  color reaches them. Din's Fire's flames, Nayru's Love's barrier and Farore's Wind's body read only alpha and keep
+  their colors; their sparks, edges and glows read the color. Each part's program was read; which program belongs to
+  which part is inferred. The sword's trail is `Wpn_Sword_Slash_00`, which five of the six `Weapon_Sword_*` users play,
+  all but `Weapon_Sword_DarkLinkSword`, as `Item_DekuStick` and three enemies do (read).
+- Out of the file's reach: the spin's swirl and the sparkles in it, whose color is compiled into its program in
+  `Effect/static`.
+
+The layout is the xlink2 library's resource as WoomLink (github.com/shadowninja108/WoomLink) describes it. WoomLink
+reproduces the library and has a build for resource version 36, which is 0x24. It was read as documentation only. One
+public program writes the format, dt-12345/xlink2 (github.com/dt-12345/xlink2): a command-line tool and no library,
+under GPL-3.0, a work in progress of one maintainer. It handles version 0x24 on the Switch 2, and it lays the file out
+anew rather than keeping the game's bytes. No library writes the format.
+
 ## Quests
 
 A quest is one saved value, `Step_<quest>`, and the game moves it as Link acts. A write names the step it sets, and asks

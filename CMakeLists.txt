@@ -98,7 +98,8 @@ else()
 endif()
 
 add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patcher/compression.cpp
-                                       patcher/cow_copy.cpp patcher/game_file.cpp patcher/gate.cpp patcher/layouts.cpp
+                                       patcher/cow_copy.cpp patcher/effect_link.cpp patcher/game_file.cpp
+                                       patcher/gate.cpp patcher/layouts.cpp
                                        patcher/materials.cpp patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp
                                        patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp
                                        patcher/song_notes.cpp)
@@ -538,6 +539,8 @@ set(KAEPORA_TESTED_STONE_TEXT_MOD "" CACHE PATH
     "The romfs folder of the mod tested in the game with a text of ours on the Kokiri Forest gossip stone")
 set(KAEPORA_TESTED_MESSAGE_TEXT_MOD "" CACHE PATH
     "The romfs folder of the mod tested in the game with Mido's lines, the owner's, the children's and the sign")
+set(KAEPORA_TESTED_EFFECT_COLOR_MOD "" CACHE PATH
+    "The romfs folder of the mod tested in the game with the child's spin attack and charge effects green")
 set(PATCH_TEST ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/patch_test.py)
 if(KAEPORA_GAME_NUP)
     add_test(NAME patch-roundtrip COMMAND kaepora-patch-roundtrip "${KAEPORA_GAME_NUP}")
@@ -770,6 +773,20 @@ if(KAEPORA_GAME_NUP)
     target_link_libraries(kaepora-materials-test PRIVATE kaepora-patch-files)
     target_compile_options(kaepora-materials-test PRIVATE ${WARNINGS})
     add_test(NAME materials COMMAND kaepora-materials-test "${KAEPORA_GAME_NUP}")
+
+    add_executable(kaepora-effect-colors tests/effect_colors.cpp)
+    target_link_libraries(kaepora-effect-colors PRIVATE kaepora-patch-files)
+    target_compile_options(kaepora-effect-colors PRIVATE ${WARNINGS})
+    foreach(TEST IN ITEMS unchanged spin-colors refused size-table)
+        add_test(NAME effect-colors-${TEST}
+                 COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py ${TEST}
+                         $<TARGET_FILE:kaepora-effect-colors> "${KAEPORA_GAME_NUP}")
+    endforeach()
+    if(KAEPORA_TESTED_EFFECT_COLOR_MOD)
+        add_test(NAME effect-colors-tested-mod
+                 COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py tested-mod
+                         $<TARGET_FILE:kaepora-effect-colors> "${KAEPORA_GAME_NUP}" "${KAEPORA_TESTED_EFFECT_COLOR_MOD}")
+    endif()
 
     add_executable(kaepora-layouts-test tests/layouts_test.cpp)
     target_link_libraries(kaepora-layouts-test PRIVATE kaepora-patch-files)
