@@ -1,5 +1,6 @@
 #include "setup.h"
 
+#include "overloaded.h"
 #include "soh/Enhancements/randomizer/SeedContext.h"
 #include "soh/Enhancements/randomizer/logic.h"
 #include "soh/Enhancements/randomizer/settings.h"
@@ -321,11 +322,6 @@ void InitializeRandomizer() {
     Rando::StaticData::InitHashMaps();
     ctx->AddExcludedOptions();
 }
-
-template <typename... Calls>
-struct Overloaded : Calls... {
-    using Calls::operator()...;
-};
 
 // SoH's option of each place for a dungeon's items, and for Ganon's boss key.
 static constexpr std::pair<DungeonItems, uint8_t> DungeonItemPlaces[] = {

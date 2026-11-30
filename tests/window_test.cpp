@@ -4,6 +4,7 @@
 #include "colors.h"
 #include "compression.h"
 #include "game_file.h"
+#include "generator/seed_code.h"
 #include "kaepora/color_choices.h"
 #include "kaepora/game_values.h"
 #include "kaepora/tracker_window.h"
@@ -15,6 +16,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -324,14 +326,12 @@ private:
 
     // Types the seed and presses "Create seed". True once the window has made it.
     bool create(const QString& seed) {
-        QLineEdit* field = nullptr;
-        for (QLineEdit* candidate : window->findChildren<QLineEdit*>()) {
-            if (!candidate->isReadOnly() && candidate->window() == window.get()) {
-                field = candidate;
-            }
-        }
-        field->clear();
-        QTest::keyClicks(field, seed);
+        seedBox()->clear();
+        QTest::keyClicks(seedBox(), seed);
+        return pressCreate();
+    }
+
+    bool pressCreate() {
         QPushButton* create = button("Create seed");
         create->click();
         return !create->isEnabled() && shows("Creating seed…") &&
@@ -772,6 +772,23 @@ private:
         Write(library + "/" + seed + "/spoiler.json", QByteArray::fromStdString(log.dump()));
     }
 
+    void pasteAfterChoosingASeedAndSettings(const QString& copied) {
+        QTest::keyClicks(seedBox(), "ZELDA");
+        chooseForestOutKeysInChestsLensNeverNeeded();
+        dialogButton("OK")->click();
+        QGuiApplication::clipboard()->setText(copied);
+        button("Paste seed code")->click();
+    }
+
+    void expectTheSeedAndTheSettingsChosen() {
+        QCOMPARE(seedBox()->text(), QString("ZELDA"));
+        const QString chosen = "Forest Temple not shuffled, small keys in their own chests, Lens never needed";
+        QVERIFY(shows(chosen));
+        window = std::make_unique<Window>();
+        window->show();
+        QVERIFY(shows(chosen));
+    }
+
     void chooseAnEmptyGameFile() {
         Write(QDir::home().filePath("game.nup"), {});
         QSettings().setValue("gameFile", QDir::home().filePath("game.nup"));
@@ -949,6 +966,109 @@ private slots:
             QCOMPARE(box()->text(), refusal);
             QVERIFY(!shows("Creating seed…"));
         }
+    }
+
+    void aSeedMadeFromAnotherSeedsCodeIsTheSameGame() {
+        chooseForestOutKeysInChestsLensNeverNeeded();
+        dialogButton("OK")->click();
+        QVERIFY(create("OWL"));
+        const QByteArray log = Read(library + "/OWL/spoiler.json");
+        button("Copy seed code")->click();
+        button("Delete")->click();
+        answer("Delete");
+        button("Settings…")->click();
+        dialogButton("Defaults")->click();
+        dialogButton("OK")->click();
+        QVERIFY(shows("Default settings"));
+        seedBox()->clear();
+
+        button("Paste seed code")->click();
+        QCOMPARE(seedBox()->text(), QString("OWL"));
+        QVERIFY(shows("Forest Temple not shuffled, small keys in their own chests, Lens never needed"));
+        QVERIFY(pressCreate());
+        QCOMPARE(Read(library + "/OWL/spoiler.json"), log);
+    }
+
+    void everySettingSurvivesASeedCode() {
+        const auto step = [](std::string_view name) { return *std::ranges::find(StartSteps, name, &StartStep::name); };
+        const auto group = [](std::string_view name) { return *std::ranges::find(GiftGroups, name, &GiftGroup::name); };
+        // An adult start needs the Door of Time open and the forest not Closed. It must also skip the opening movie and
+        // Saria's greeting. Songs anywhere need the forest not Closed too.
+        SeedSettings changed{ .shuffledDungeons = { Dungeons[0], Dungeons[11] },
+                              .smallKeys = DungeonItems::GivenAtTheStart,
+                              .bossKeys = DungeonItems::Anywhere,
+                              .ganonsBossKey = DungeonItems::GivenAtTheStart,
+                              .mapsAndCompasses = DungeonItems::Overworld,
+                              .forest = Forest::Open,
+                              .doorOfTime = DoorOfTime::Open,
+                              .bridge = Bridge::AlwaysOpen,
+                              .trials = Trials::None,
+                              .age = Age::Adult,
+                              .skips = { Skip::OpeningMovie, Skip::NewAreaScenes, Skip::SariasGreeting },
+                              .startWith = { step("Biggoron Sword"), step("Fairy Bow (50 arrows)"), step("Longshot"),
+                                             step("Gift of Doubled Magic"), step("Fairy Ocarina"),
+                                             step("Empty Bottles (3)"), step("Bolero of Fire") },
+                              .hearts = 20,
+                              .tokens = 100,
+                              .shops = ShuffledShops{ ShopCount::RandomPerShop },
+                              .gifts = { group(GerudoPassGroup), group("Deku Scrubs (One Time Rewards)"),
+                                         group(CowsGroup) },
+                              .rewards = Rewards::Shuffled,
+                              .skulltulas = Skulltulas::All,
+                              .songs = Songs::Anywhere,
+                              .looseItems = LooseItems::Vanilla,
+                              .kokiriSword = KokiriSword::Shuffled,
+                              .lens = Lens::NeverNeeded,
+                              .allChecksReachable = AllChecksReachable::On,
+                              .gossipStones = GossipStones::Vanilla,
+                              .hintsFromCharacters = HintsFromCharacters::Vanilla };
+        for (const ShopPrices& prices :
+             { ShopPrices(VanillaPrices{}), ShopPrices(CheapPrices{}), ShopPrices(BalancedPrices{}),
+               ShopPrices(OnePrice{ 995 }), ShopPrices(PricesBetween{ 5, 990 }) }) {
+            changed.shops->prices = prices;
+            QDir(library).removeRecursively();
+            putInLibrary("OWL", KAEPORA_VERSION, changed);
+            window = std::make_unique<Window>();
+            window->show();
+            select("OWL");
+            button("Copy seed code")->click();
+            // A line copied from a chat ends with a line break.
+            QGuiApplication::clipboard()->setText(QGuiApplication::clipboard()->text() + "\n");
+            button("Paste seed code")->click();
+            QCOMPARE(seedBox()->text(), QString("OWL"));
+            QCOMPARE(QSettings().value("seedSettings").toString(), QString::fromStdString(ToJson(changed).dump()));
+        }
+    }
+
+    void aSeedCodeOfAnotherVersionNamesBothVersions() {
+        pasteAfterChoosingASeedAndSettings("99.0.0_OWL_ABCDEFGHIJKLMNOPQ");
+        QVERIFY(box() != nullptr);
+        QCOMPARE(box()->text(), QString("This seed code is from Kaepora 99.0.0, and this is Kaepora " KAEPORA_VERSION
+                                        ". The same seed can be a different game in another version, so both "
+                                        "players need the same version."));
+        expectTheSeedAndTheSettingsChosen();
+    }
+
+    void whatWasCopiedIsNotASeedCodeThisVersionCanRead() {
+        const QString withOneMoreSetting = QString::fromStdString(ToSeedCode("OWL", {})) + "A";
+        pasteAfterChoosingASeedAndSettings(withOneMoreSetting);
+        QVERIFY(box() != nullptr);
+        QCOMPARE(box()->text(), QString("What you copied is not a seed code that Kaepora can read. Copy the whole code "
+                                        "and click Paste seed code again."));
+        expectTheSeedAndTheSettingsChosen();
+    }
+
+    void onlyASeedOfThisVersionHasASeedCode() {
+        putInLibrary("OLD", "0.6.0", {});
+        putInLibrary("NEW", KAEPORA_VERSION, {});
+        window = std::make_unique<Window>();
+        window->show();
+        select("OLD");
+        QVERIFY(!button("Copy seed code")->isEnabled());
+        QCOMPARE(button("Copy seed code")->toolTip(),
+                 QString("Only a seed made by this version of Kaepora has a seed code."));
+        select("NEW");
+        QVERIFY(button("Copy seed code")->isEnabled());
     }
 
     void deleteLeavesAnotherSeedInUse() {

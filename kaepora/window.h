@@ -32,7 +32,9 @@ private:
     QLineEdit* addPathRow(QFormLayout* form, const QString& label, const QString& key,
                           bool (QFileInfo::*valid)() const, const std::function<QString()>& choose);
     void chooseSettings();
+    void setNewSeedSettings(const SeedSettings& settings);
     void showSettings();
+    void pasteSeedCode();
     void createSeed();
     void useSeed();
     void putInUse(const QString& seed);
@@ -70,6 +72,7 @@ private:
     QTreeWidget* seeds;
     QPushButton* useButton;
     QPushButton* spoilerButton;
+    QPushButton* codeButton;
     QPushButton* deleteButton;
     QPushButton* playButton;
     QPushButton* trackerButton;
