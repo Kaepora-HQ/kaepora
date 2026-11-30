@@ -15,6 +15,7 @@
 class QCheckBox;
 class QComboBox;
 class QLabel;
+class QListWidget;
 class QPushButton;
 
 // "All picked", "All random" or "All vanilla", or how many entries are picked, random and vanilla, as "2 picked,
@@ -63,6 +64,7 @@ private:
     const std::optional<SeedInUse> inUse;
     const std::function<void(const ColorChoices&)> changed;
     std::vector<Row> rows;
+    QListWidget* groups;
     QCheckBox* advanced;
     QLabel* takes;
     QLabel* unread;

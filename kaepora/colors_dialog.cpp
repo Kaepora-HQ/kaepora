@@ -51,10 +51,10 @@ QString ColorsSummary(const ColorChoices& choices) {
 ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& seedShown,
                            std::optional<SeedInUse> seedInUse, std::function<void(const ColorChoices&)> onChange)
     : QDialog(window), choices(std::move(chosen)), seed(seedShown.toStdString()), inUse(std::move(seedInUse)),
-      changed(std::move(onChange)), advanced(new QCheckBox("Advanced")), takes(new QLabel), unread(new QLabel) {
+      changed(std::move(onChange)), groups(new QListWidget), advanced(new QCheckBox("Advanced")), takes(new QLabel),
+      unread(new QLabel) {
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowTitle("Colors");
-    auto* groups = new QListWidget;
     groups->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
     groups->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Expanding);
 
@@ -245,6 +245,15 @@ void ColorsWindow::showAdvanced() {
              std::initializer_list<QWidget*>{ row.swatch, row.name, row.choice, row.choose, row.lock }) {
             control->setVisible(shown(*row.entry));
         }
+    }
+    for (int place = 0; place < groups->count(); ++place) {
+        QListWidgetItem* group = groups->item(place);
+        group->setHidden(std::ranges::none_of(rows, [&](const Row& row) {
+            return row.entry->group == group->text().toStdString() && shown(*row.entry);
+        }));
+    }
+    for (int place = 0; groups->currentItem()->isHidden(); ++place) {
+        groups->setCurrentRow(place);
     }
 }
 

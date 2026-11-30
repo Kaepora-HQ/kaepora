@@ -2933,13 +2933,19 @@ private slots:
         openWithDefaultColors();
         QVERIFY(openColors());
         QVERIFY(!advanced()->isChecked());
+        // A group whose every entry is advanced is not listed, and the selection leaves it as it goes.
         QStringList groups;
         for (const ColorEntry& entry : ColorEntries()) {
-            if (!groups.contains(QString::fromStdString(entry.group))) {
+            if (!entry.advanced && !groups.contains(QString::fromStdString(entry.group))) {
                 groups << QString::fromStdString(entry.group);
             }
         }
         QCOMPARE(shownGroups(), groups);
+        QVERIFY(!groups.contains("World"));
+        advanced()->setChecked(true);
+        showGroup("World");
+        advanced()->setChecked(false);
+        QCOMPARE(colorGroups()->currentItem()->text(), QString("Link"));
         for (const QString& group : groups) {
             showGroup(group);
             QStringList names;

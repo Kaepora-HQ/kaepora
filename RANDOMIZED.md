@@ -190,7 +190,7 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 
 Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
 
-**Random** and **Reset** set every part of a group to **Random** or **Vanilla**, and **Randomize all** and **Reset all** every part there is. Each passes over a part whose **Lock** is ticked. **Advanced** shows the parts that Ship of Harkinian's editor shows only in its advanced mode, such as the hair. While it is unticked, **Random** and **Randomize all** pass over those parts too.
+**Random** and **Reset** set every part of a group to **Random** or **Vanilla**, and **Randomize all** and **Reset all** every part there is. Each passes over a part whose **Lock** is ticked. **Advanced** shows the parts that Ship of Harkinian's editor shows only in its advanced mode, such as the hair. While it is unticked, **Random** and **Randomize all** pass over those parts too. A group whose every part is such a one, such as **World**, is listed only while **Advanced** is ticked.
 
 The colors are written when you use a seed, not when you make it. While a seed is in use and does not have the colors your choices give it, the Colors window and the **Colors** line under **Settings** say so, and the seed takes them when the window closes. A game that is running shows them once you restart it.
 
