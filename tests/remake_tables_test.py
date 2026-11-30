@@ -13,6 +13,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import effect_colors_test  # noqa: E402
 import patch_test  # noqa: E402
 import quests  # noqa: E402
 import shop_goods  # noqa: E402
@@ -209,6 +210,26 @@ def holds_the_event(actor, action, given):
         return action
     return None
 
+CHILD_AND_ADULT = ("Player", "Player_Adult")
+# Each effect entry's calls: the spin's sparkles, the light on the blade, the glow on it and the
+# sparkle at its tip while charged, the child's and the adult's, without and with magic; the sword's trail as each
+# sword plays it.
+EFFECT_ROWS = [
+    *[("SpinAttack.Level1Secondary", user, effect_set) for user in CHILD_AND_ADULT
+      for effect_set in ("Ply_Attack_Rotation_00", "Ply_Attack_Rotation_Light_00", "Ply_ChargeLv2_Loop_00",
+                         "Ply_ChargeLv2_Loop_01", *["Ply_ChargeLv2_Loop_02"][:user == "Player_Adult"],
+                         "Ply_ChargeLv2_Omen_00")],
+    *[("SpinAttack.Level2Secondary", user, effect_set) for user in CHILD_AND_ADULT
+      for effect_set in ("Ply_Attack_Rotation_01", "Ply_Attack_Rotation_Light_01", "Ply_ChargeLv2_Start_00",
+                         *(["Ply_ChargeLv3_Loop_00", "Ply_ChargeLv3_Loop_01"] if user == "Player" else
+                           ["Ply_ChargeLv3_Loop_01", "Ply_ChargeLv3_Loop_02", "Ply_ChargeLv3_Loop_03"]),
+                         "Ply_ChargeLv3_Omen_00")],
+    ("Trails.KokiriSword", "Weapon_Sword_Kokiri", "Wpn_Sword_Slash_00"),
+    ("Trails.MasterSword", "Weapon_Sword_Master", "Wpn_Sword_Slash_00"),
+    *[("Trails.BiggoronSword", f"Weapon_Sword_{sword}", "Wpn_Sword_Slash_00")
+      for sword in ("Biggoron", "Giant", "BrokenGiant")],
+]
+
 
 class RemakeTablesTest(unittest.TestCase):
     @classmethod
@@ -381,6 +402,18 @@ class RemakeTablesTest(unittest.TestCase):
             entry = next((e for e in data.get(kind, []) if e["Hash"][1] == named), None)
             if name and (entry is None or kind == "Enum" and choice not in entry["RawValues"]):
                 missing.append((name, kind, choice))
+        self.assertEqual(missing, [])
+
+    def test_every_effect_color_row_is_a_call_its_user_plays(self):
+        rows = [(row["entry"], row["user"], row["effect_set"]) for row in read_tsv("effect_colors.tsv")]
+        self.assertEqual(rows, EFFECT_ROWS)
+        link = effect_colors_test.EffectLink(effect_colors_test.game_link(self.game))
+        missing = []
+        for entry, user, effect_set in rows:
+            hash_ = effect_colors_test.user_hash(user)
+            played = {p.get("RuntimeAssetName") for _, p in link.calls(hash_) if p} if hash_ in link.users else set()
+            if effect_set not in played:
+                missing.append((entry, user, effect_set))
         self.assertEqual(missing, [])
 
 

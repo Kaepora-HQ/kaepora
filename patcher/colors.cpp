@@ -22,6 +22,9 @@
 static constexpr char colorTable[] = {
 #embed "../remake/colors.tsv"
 };
+static constexpr char effectTable[] = {
+#embed "../remake/effect_colors.tsv"
+};
 
 // Digits with a point and more digits after it, or none. The point is read by hand, as std::stof reads the decimal mark
 // of the system's language.
@@ -73,6 +76,12 @@ static std::vector<ColorEntry> ReadEntries() {
                                 .id = std::string(entry),
                                 .name = std::string(name),
                                 .advanced = advanced == "true" });
+            if (texture.empty()) {
+                if (!hue.empty() || !saturation.empty() || !value.empty() || !copy.empty() || !keptBy.empty()) {
+                    throw std::runtime_error(where + "an entry with no texture names no band, copy or models");
+                }
+                continue;
+            }
         } else if (entries.empty() || !group.empty() || !name.empty() || !advanced.empty()) {
             throw std::runtime_error(where + "a row with no entry adds a part to the entry above, and gives nothing "
                                              "else of it");
@@ -94,6 +103,26 @@ static std::vector<ColorEntry> ReadEntries() {
             }
         }
     }
+    line = 1;
+    for (const auto& fields : ReadTable("remake/effect_colors.tsv", { effectTable, sizeof effectTable },
+                                        "entry\tuser\teffect_set\tred\tgreen\tblue")) {
+        const std::string where = std::format("remake/effect_colors.tsv line {}: ", ++line);
+        const auto entry = std::ranges::find(entries, fields[0], &ColorEntry::id);
+        if (entry == entries.end()) {
+            throw std::runtime_error(std::format("{}remake/colors.tsv has no entry {}", where, fields[0]));
+        }
+        const std::array own = { Decimal(where, fields[3]), Decimal(where, fields[4]), Decimal(where, fields[5]) };
+        if (std::ranges::min(own) <= 0 || std::ranges::max(own) != 1) {
+            throw std::runtime_error(where + "an effect's own color has every channel above 0 and its brightest at 1");
+        }
+        entry->effects.push_back({ .user = std::string(fields[1]), .effectSet = std::string(fields[2]), .own = own });
+    }
+    for (const ColorEntry& entry : entries) {
+        if (entry.parts.empty() == entry.effects.empty()) {
+            throw std::runtime_error(
+                std::format("{}: an entry holds its color in textures or in effects, one of the two", entry.id));
+        }
+    }
     return entries;
 }
 
@@ -102,9 +131,18 @@ const std::vector<ColorEntry>& ColorEntries() {
     return entries;
 }
 
-Rgb RandomColor(std::string_view seed, std::string_view entry) {
-    const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry));
-    return { .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
+Rgb RandomColor(std::string_view seed, const ColorEntry& entry) {
+    const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
+    const Rgb color{ .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
+    if (entry.effects.empty()) {
+        return color;
+    }
+    const int most = std::max({ color.red, color.green, color.blue });
+    if (most == 0) {
+        return { 255, 255, 255 };
+    }
+    const auto full = [&](uint8_t channel) { return uint8_t((channel * 255 + most / 2) / most); };
+    return { full(color.red), full(color.green), full(color.blue) };
 }
 
 namespace {
@@ -230,6 +268,11 @@ std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup) {
     GameFile game(nup);
     std::map<std::string, Rgb> colors;
     for (const ColorEntry& entry : ColorEntries()) {
+        if (!entry.effects.empty()) {
+            const auto [red, green, blue] = entry.effects.front().own;
+            colors.emplace(entry.id, Rgb{ SrgbChannel(red), SrgbChannel(green), SrgbChannel(blue) });
+            continue;
+        }
         const ColorPart& first = entry.parts.front();
         const std::string path = TexturePath(first.texture);
         const std::string names[] = { first.texture };
@@ -238,6 +281,29 @@ std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup) {
                        Named(path, [&] { return MeanColor(ReadTextures(bntx, names).at(first.texture), first.band); }));
     }
     return colors;
+}
+
+std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors) {
+    // A tint is written in steps of this size, far below what shows, so that the last bit of each system's pow cannot
+    // change the value written.
+    constexpr double TintStep = 1.0 / 4096;
+    std::vector<EffectColor> tints;
+    for (const ColorEntry& entry : ColorEntries()) {
+        const auto color = colors.find(entry.id);
+        if (color == colors.end()) {
+            continue;
+        }
+        const Linear chosen = ToLinear(color->second);
+        for (const EffectPart& part : entry.effects) {
+            std::array<float, 3> tint{};
+            for (size_t channel = 0; channel < tint.size(); ++channel) {
+                tint[channel] = float(std::round(chosen[channel] / part.own[channel] / TintStep) * TintStep);
+            }
+            tints.push_back(
+                { .user = part.user, .effectSet = part.effectSet, .red = tint[0], .green = tint[1], .blue = tint[2] });
+        }
+    }
+    return tints;
 }
 
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
@@ -251,7 +317,7 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     std::vector<const ColorPart*> kept;
     for (const ColorEntry& entry : ColorEntries()) {
         const auto color = colors.find(entry.id);
-        if (color == colors.end()) {
+        if (color == colors.end() || entry.parts.empty()) {
             continue;
         }
         const ColorPart& first = entry.parts.front();
@@ -276,6 +342,10 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         for (const std::string& model : part->keptBy) {
             paths.push_back(ModelPath(model));
         }
+    }
+    const std::vector<EffectColor> effects = EffectColors(colors);
+    if (!effects.empty()) {
+        paths.emplace_back(EffectLinkPath);
     }
     const std::filesystem::path romfs = mod / "romfs";
     for (const std::string& path : paths) {
@@ -321,7 +391,14 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
                                  dictionary };
         }
     }
-    if (!kept.empty()) {
+    if (!effects.empty()) {
+        const std::string path(EffectLinkPath);
+        std::string link =
+            Named(path, [&] { return SetEffectColors(Decompress(game.Read(path), dictionary), effects); });
+        RaiseSize(table, path, link.size(), EffectLinkOverhead);
+        files[path] = { std::move(link), dictionary };
+    }
+    if (!kept.empty() || !effects.empty()) {
         files[std::string(SizeTablePath)].data = std::move(table);
     }
     for (const auto& [path, frame] : Compress(files)) {

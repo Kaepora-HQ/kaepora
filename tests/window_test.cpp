@@ -55,6 +55,8 @@
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
 #include <format>
 #include <functional>
@@ -117,6 +119,21 @@ static QJsonObject ReadJson(const QString& path) {
 
 static QString Hex(const Rgb& color) {
     return QColor(color.red, color.green, color.blue).name();
+}
+
+// A color in linear light, as sRGB.
+static Rgb Srgb(const std::array<float, 3>& linear) {
+    std::array<uint8_t, 3> channels{};
+    for (size_t channel = 0; channel < channels.size(); ++channel) {
+        const double value = linear[channel];
+        channels[channel] =
+            uint8_t(std::lround(255 * (value <= 0.0031308 ? 12.92 * value : 1.055 * std::pow(value, 1 / 2.4) - 0.055)));
+    }
+    return { channels[0], channels[1], channels[2] };
+}
+
+static const ColorEntry& Entry(std::string_view id) {
+    return *std::ranges::find(ColorEntries(), id, &ColorEntry::id);
 }
 
 static bool Near(const Rgb& color, const Rgb& expected, int off) {
@@ -588,7 +605,7 @@ private:
 
     bool showsTheDrawOf(const QString& seed) {
         return std::ranges::all_of(ColorEntries(), [&](const ColorEntry& entry) {
-            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), entry.id));
+            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), entry));
         });
     }
 
@@ -2532,10 +2549,79 @@ private slots:
     // Every system runs this test, so each draws these colors. The hash reads its text four bytes at a time, and the
     // four texts end with each number of bytes left over.
     void aRandomColorComesFromTheSeedAndTheEntry() {
-        QCOMPARE(Hex(RandomColor("6332265119", "Link.KokiriTunic")), QString("#a1fe16"));
-        QCOMPARE(Hex(RandomColor("6332265119", "Link.Hair")), QString("#25a7aa"));
-        QCOMPARE(Hex(RandomColor("7", "Link.KokiriTunic")), QString("#578cdf"));
-        QCOMPARE(Hex(RandomColor("OWL", "Link.Hair")), QString("#696e08"));
+        QCOMPARE(Hex(RandomColor("6332265119", Entry("Link.KokiriTunic"))), QString("#a1fe16"));
+        QCOMPARE(Hex(RandomColor("6332265119", Entry("Link.Hair"))), QString("#25a7aa"));
+        QCOMPARE(Hex(RandomColor("7", Entry("Link.KokiriTunic"))), QString("#578cdf"));
+        QCOMPARE(Hex(RandomColor("OWL", Entry("Link.Hair"))), QString("#696e08"));
+    }
+
+    // An effect's color is its light: a random one keeps its hue at full brightness, and a texture's is as drawn.
+    void anEffectsRandomColorIsAtFullBrightness() {
+        for (int seed = 1; seed <= 50; ++seed) {
+            for (const ColorEntry& entry : ColorEntries()) {
+                const Rgb color = RandomColor(std::to_string(seed), entry);
+                const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
+                if (entry.effects.empty()) {
+                    QCOMPARE(color, (Rgb{ uint8_t(bits), uint8_t(bits >> 8), uint8_t(bits >> 16) }));
+                } else {
+                    QCOMPARE(std::max({ color.red, color.green, color.blue }), uint8_t(255));
+                }
+            }
+        }
+    }
+
+    // Every system runs this test, so each writes these tints for a seed with every effect at Random.
+    void aSeedsEffectTintsAreTheSameOnEverySystem() {
+        std::map<std::string, Rgb> colors;
+        for (const ColorEntry& entry : ColorEntries()) {
+            if (!entry.effects.empty()) {
+                colors.emplace(entry.id, RandomColor("6332265119", entry));
+            }
+        }
+        std::string written;
+        for (const EffectColor& tint : EffectColors(colors)) {
+            written += std::format("{} {} {:08x} {:08x} {:08x}\n", tint.user, tint.effectSet,
+                                   std::bit_cast<uint32_t>(tint.red), std::bit_cast<uint32_t>(tint.green),
+                                   std::bit_cast<uint32_t>(tint.blue));
+        }
+        QCOMPARE(QString::fromStdString(written.substr(0, written.find('\n'))),
+                 QString("Player Ply_Attack_Rotation_00 3d7c0000 3eb7c000 3f800000"));
+        QCOMPARE(std::ranges::count(written, '\n'), 29);
+        QCOMPARE(Murmur3(written), 298798796u);
+    }
+
+    // The choices a player kept name some entries alone. Each keeps its meaning, and an entry with none kept, as every
+    // effect may be, is Random.
+    void aChoiceKeptByAnEarlierBuildKeepsItsMeaning() {
+        QSettings().remove("colors");
+        QSettings().setValue("colors/Link.Hair", "Vanilla");
+        QSettings().setValue("colors/Swords.KokiriBlade", "#123456");
+        QSettings().setValue("colors/Link.Boots", "Random");
+        QSettings().setValue("colorLocks", QStringList{ "Link.Hair" });
+        const ColorChoices choices = RememberedColors();
+        QCOMPARE(choices.at("Link.Hair"), (EntryColor{ .choice = ColorChoice::Vanilla, .locked = true }));
+        QCOMPARE(choices.at("Swords.KokiriBlade"),
+                 (EntryColor{ .choice = ColorChoice::Custom, .picked = { 0x12, 0x34, 0x56 } }));
+        QCOMPARE(choices.at("Link.Boots"), EntryColor{});
+        QVERIFY(choices.contains("Trails.KokiriSword"));
+        for (const ColorEntry& entry : ColorEntries()) {
+            if (!entry.effects.empty()) {
+                QVERIFY2(choices.at(entry.id) == EntryColor{}, entry.id.c_str());
+            }
+        }
+    }
+
+    void theSpinAttackSaysWhatKeepsTheGamesLightBlue() {
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        QVERIFY(shownGroups().contains("Spin Attack"));
+        showGroup("Spin Attack");
+        const QString line = "The large swirl keeps the game's light blue whatever color you choose.";
+        QVERIFY(std::ranges::any_of(colorsWindow()->findChildren<QLabel*>(),
+                                    [&](QLabel* label) { return label->text() == line && label->isVisible(); }));
+        showGroup("Trails");
+        QVERIFY(std::ranges::none_of(colorsWindow()->findChildren<QLabel*>(),
+                                     [&](QLabel* label) { return label->text() == line && label->isVisible(); }));
     }
 
     void everyEntryIsRandomUntilAChoiceIsKept() {
@@ -2551,7 +2637,7 @@ private slots:
         const std::map<std::string, Rgb> colors = SeedColors(choices, "7");
         QCOMPARE(colors.size(), ColorEntries().size() - 1);
         QVERIFY(!colors.contains("Link.Hair"));
-        QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", "Link.KokiriTunic")));
+        QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", Entry("Link.KokiriTunic"))));
     }
 
     // Each entry's first band in the mod in use has the drawn color as its mean where no texel of the band reaches
@@ -2575,7 +2661,11 @@ private slots:
         const Band everyTexel{ .hue = { 0, 360 }, .saturation = { 0, 1 }, .value = { 0, 1 } };
         size_t reachWhite = 0;
         size_t holdTheColor = 0;
+        QVERIFY(used.contains(QString::fromUtf8(EffectLinkPath)));
         for (const ColorEntry& entry : ColorEntries()) {
+            if (entry.parts.empty()) {
+                continue;
+            }
             for (const ColorPart& part : entry.parts) {
                 const auto [was, is] = read(part);
                 QVERIFY2(is != was, part.texture.c_str());
@@ -2598,7 +2688,7 @@ private slots:
                 }
             }
             const Rgb mean = MeanColor(band, everyTexel);
-            const Rgb color = RandomColor(seedText, entry.id);
+            const Rgb color = RandomColor(seedText, entry);
             const QString seen = QString("%1: %2 for %3").arg(entry.id.c_str(), Hex(mean), Hex(color));
             if (white * 100 >= shown) {
                 ++reachWhite;
@@ -2754,7 +2844,8 @@ private slots:
         QVERIFY(openColors());
         advanced()->setChecked(true);
         // The order in which SoH's groups first appear in its cosmeticOptions.
-        const QStringList groups{ "Link", "Mirror Shield", "Swords", "Gloves", "Equipment", "World", "NPCs" };
+        const QStringList groups{ "Link",      "Mirror Shield", "Swords", "Gloves", "Equipment",
+                                  "Spin Attack", "Trails",      "World",  "NPCs" };
         QCOMPARE(shownGroups(), groups);
         for (const QString& group : groups) {
             showGroup(group);
@@ -2868,7 +2959,7 @@ private slots:
             return QList<QRect>{ row.swatch->geometry(), row.name->geometry(), row.choice->geometry(),
                                  row.choose->geometry(), row.lock->geometry() } == places;
         };
-        const QString drawn = Hex(RandomColor("7", entry.id));
+        const QString drawn = Hex(RandomColor("7", entry));
         QCOMPARE(Shown(row.swatch), drawn);
 
         row.choice->setCurrentText("Custom");
@@ -2876,7 +2967,7 @@ private slots:
         QCOMPARE(Shown(row.swatch), drawn);
         QVERIFY(inPlace());
         QCOMPARE(RememberedColors().at(entry.id),
-                 (EntryColor{ .choice = ColorChoice::Custom, .picked = RandomColor("7", entry.id) }));
+                 (EntryColor{ .choice = ColorChoice::Custom, .picked = RandomColor("7", entry) }));
 
         row.choice->setCurrentText("Vanilla");
         QVERIFY(!row.choose->isEnabled());
@@ -2899,6 +2990,10 @@ private slots:
         GameFile file(QFileInfo(game).filesystemFilePath());
         for (const ColorEntry& entry : ColorEntries()) {
             const ColorRow row = showEntry(entry);
+            if (entry.parts.empty()) {
+                QCOMPARE(Shown(row.swatch), Hex(Srgb(entry.effects.front().own)));
+                continue;
+            }
             const ColorPart& part = entry.parts.front();
             const Picture picture =
                 ReadLevels(Decompress(file.Read("Tex/" + part.texture + ".bntx.zs")), part.texture).front();

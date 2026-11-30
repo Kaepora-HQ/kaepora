@@ -49,11 +49,15 @@ void RememberColors(const ColorChoices& choices) {
 
 std::map<std::string, Rgb> SeedColors(const ColorChoices& choices, std::string_view seed) {
     std::map<std::string, Rgb> colors;
-    for (const auto& [entry, color] : choices) {
-        if (color.choice == ColorChoice::Random) {
-            colors.emplace(entry, RandomColor(seed, entry));
-        } else if (color.choice == ColorChoice::Custom) {
-            colors.emplace(entry, color.picked);
+    for (const ColorEntry& entry : ColorEntries()) {
+        const auto color = choices.find(entry.id);
+        if (color == choices.end()) {
+            continue;
+        }
+        if (color->second.choice == ColorChoice::Random) {
+            colors.emplace(entry.id, RandomColor(seed, entry));
+        } else if (color->second.choice == ColorChoice::Custom) {
+            colors.emplace(entry.id, color->second.picked);
         }
     }
     return colors;

@@ -447,6 +447,9 @@ if(Qt6Test_FOUND)
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
                      aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
+                     anEffectsRandomColorIsAtFullBrightness aSeedsEffectTintsAreTheSameOnEverySystem
+                     aChoiceKeptByAnEarlierBuildKeepsItsMeaning
+                     theSpinAttackSaysWhatKeepsTheGamesLightBlue
                      everyEntryIsRandomUntilAChoiceIsKept colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings
                      theColorsWindowListsTheGroupsAndEntriesOfTheList everyColorStartsRandomAndUnlocked
                      aNewNumberInTheSeedBoxClearsTheSelectionAndTheWindowShowsIt
@@ -848,6 +851,14 @@ if(KAEPORA_GAME_NUP)
         add_test(NAME effect-colors-${TEST}
                  COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py ${TEST}
                          $<TARGET_FILE:kaepora-effect-colors> "${KAEPORA_GAME_NUP}")
+    endforeach()
+    add_executable(kaepora-put-colors tests/put_colors.cpp)
+    target_link_libraries(kaepora-put-colors PRIVATE kaepora-pictures)
+    target_compile_options(kaepora-put-colors PRIVATE ${WARNINGS})
+    foreach(TEST IN ITEMS seed-colors no-effect-colors)
+        add_test(NAME effect-colors-${TEST}
+                 COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py ${TEST}
+                         $<TARGET_FILE:kaepora-put-colors> "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-make-seed>)
     endforeach()
     if(KAEPORA_TESTED_EFFECT_COLOR_MOD)
         add_test(NAME effect-colors-tested-mod

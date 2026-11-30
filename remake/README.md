@@ -1,8 +1,8 @@
 # Remake tables
 
 The generator builds these into the program and checks them when it starts, all but the quest tables, which no program
-reads, and `tracker.tsv` and `colors.tsv`, which the window builds in. The patcher builds in `stones.tsv` and
-`shop_goods.tsv` too. With the game file, `tests/remake_tables_test.py` checks the tables against the game's own files.
+reads, and `tracker.tsv`, `colors.tsv` and `effect_colors.tsv`, which the window builds in. The patcher builds in
+`stones.tsv` and `shop_goods.tsv` too. With the game file, `tests/remake_tables_test.py` checks the tables against the game's own files.
 
 `chests.tsv` has a row for every chest of the remake, 212 in all, and for every SoH chest location of the vanilla
 dungeon layouts, so it is the list of which chests are shuffled and why the others are not. A SoH loose item that the
@@ -1693,6 +1693,8 @@ before `texture`.
 - `copy` and `kept_by`: where other models draw the texture too, the models, by name, that keep the game's texture
   under the name `copy`, a name of the same length.
 
+An entry with no texture holds its color in effects, which `effect_colors.tsv` gives it (Effect colors, below).
+
 An entry's color is the mean color of its first row's band, each texel counted by its alpha, so that row's texture is
 ASTC, BC1, BC3 or BC7, which the patcher reads. Every texel in a band of the entry's rows takes the color at its own
 brightness against the first band's mean brightness, so the parts keep the game's shading, the one against the other. A
@@ -2350,13 +2352,66 @@ part of an effect reads is compiled into its program in the `Effect/` bundle.
 - Seen in the game by a player, with a prototype's file for the same calls and the line light's in-line color made
   green as well: the glow on the sword turned green while the button was held, and the swirl and its sparkles stayed
   light blue.
-- Inferred and unseen: the arrows' trails, the sword's trail and Navi's glows at a target read every channel, so any
-  color reaches them. Din's Fire's flames, Nayru's Love's barrier and Farore's Wind's body read only alpha and keep
+- Read and unseen: Din's Fire's flames, Nayru's Love's barrier and Farore's Wind's body read only alpha and keep
   their colors; their sparks, edges and glows read the color. Each part's program was read; which program belongs to
   which part is inferred. The sword's trail is `Wpn_Sword_Slash_00`, which five of the six `Weapon_Sword_*` users play,
   all but `Weapon_Sword_DarkLinkSword`, as `Item_DekuStick` and three enemies do (read).
 - Out of the file's reach: the spin's swirl and the sparkles in it, whose color is compiled into its program in
   `Effect/static`.
+
+`effect_colors.tsv` gives each effect entry of `colors.tsv` the calls that take its color: a row for each user and
+effect set, with the set's own color in linear light, its brightest channel at 1. A chosen color becomes each call's
+Red, Green and Blue as the color in linear light divided by the set's own, channel by channel, in steps of 1/4096, so
+the effect draws its own color at the chosen one. Every call of an entry takes the color, whatever it is. An effect's
+color is its light, so an effect entry's random color keeps the hue the seed draws at full brightness, its largest
+channel at 255; a picked color is taken as it is. An entry's color in the window's Vanilla swatch is its first row's
+own. With every effect entry at Vanilla, a mod has no effect
+link file. The entries, with SoH's entries each stands for:
+
+- Spin Attack: `SpinAttack.Level1Secondary`, named Spin Attack, the spin without magic, and
+  `SpinAttack.Level2Secondary`, named Improved Spin, the spin with magic, each SoH's primary and secondary of its level
+  in one. The names are the game's: "Spin Attack", and the gift that adds the magic, "Gift of Improved Spin". The first
+  is the calls the child (`Player`) and the adult (`Player_Adult`) make under `Charge` and `RotationCut_Charge`: the
+  glow on the blade (`Ply_ChargeLv2_Loop_00` to `_02`), the sparkle at its tip (`Ply_ChargeLv2_Omen_00`), the spin
+  (`Ply_Attack_Rotation_00`) and its light (`Ply_Attack_Rotation_Light_00`). The second is those under `ChargeFull`
+  and `RotationCut_ChargeFull`: `Ply_ChargeLv2_Start_00`, `Ply_ChargeLv3_Loop_00` to `_03`,
+  `Ply_ChargeLv3_Omen_00`, `Ply_Attack_Rotation_01` and `Ply_Attack_Rotation_Light_01` (read: the calls' paths). The
+  Great Fairy's scene when she gives the gift plays some of each with Link's calls, so it shows both colors. Own color:
+  the spin's light blue, (0.122, 0.552, 1), its line light's in-line color in `Effect/static`, for every call. The
+  window says under the group that the large swirl keeps the game's light blue.
+- Trails: `Trails.KokiriSword`, `MasterSword` and `BiggoronSword`, SoH's, as `Wpn_Sword_Slash_00` played by
+  `Weapon_Sword_Kokiri`, `Weapon_Sword_Master`, and `Weapon_Sword_Biggoron` with the Giant's Knife,
+  `Weapon_Sword_Giant` and `Weapon_Sword_BrokenGiant`, as SoH's Biggoron trail holds both. Each sword plays it from
+  its own `Effect/Weapon_Sword_*` bundle, whose trail program reads every channel (read). Own color: white, as the
+  trail is drawn.
+
+Left out, to come back when each call's tint is made from that call's own color and each is seen at white:
+
+- Navi's glows at a target. A call's one tint reaches the set's glows and its point light alike, so a color made for
+  her glow would light things around her in another hue (inferred), and her lock-on glow is not seen in a chosen
+  color.
+- The arrows' trails. No picture shows a normal arrow's trail in a chosen color.
+
+Seen and not seen with these rows:
+
+- The spin, both rows at one color, seen by an agent at its release, at red, green, blue and white, in mods whose
+  effect link file `main`'s writer wrote with this tint for every spin and charge call of both users, with the child:
+  the blade, the streak behind it, the sparkles and the light on Link took the color, and the large swirl stayed light
+  blue. At white the blade showed white and its streak cyan.
+- The charge while the button is held, seen by a player at green: the glow on the sword green. At a color with red it
+  is not seen. A look cannot take a picture while a button is held: the emulator's debug server answers one request
+  at a time, and a held button is one request.
+- The swords' trails, seen by an agent in mods this writing wrote, at magenta (`#ff00ff`): the Kokiri Sword's in a
+  child's swings at a Deku Baba, the Master Sword's in an adult's swing in the Temple of Time. In the first mod the
+  spin at red showed the blade and the light on Link red and the large swirl light blue.
+- Seen by its neighbors only: the Biggoron Sword's trail, the same call as the Kokiri Sword's and the Master Sword's
+  from its own bundle, whose program reads every channel (read). Not seen: the adult's spin.
+- The spin's sets hold line lights, so Link and the ground near them take the color (read; seen).
+- Not explained: in one run of eight in the Temple of Time, `20261130-181316-5bt3`, with a mod of this writing that
+  also held rows for the arrows' trails and Navi's glows, since left out, the whole room was lit teal from the run's first picture,
+  before any effect of a row played. The same mod, by its digest, with the same save and steps, run again
+  (`20261130-181926-2hrz`), drew the room as the game does, as did that mod with the fire arrow's row alone and without
+  it. The arrows' trail sets hold no light (read). The cause is not found.
 
 The layout is the xlink2 library's resource as WoomLink (github.com/shadowninja108/WoomLink) describes it. WoomLink
 reproduces the library and has a build for resource version 36, which is 0x24. It was read as documentation only. One

@@ -2,8 +2,10 @@
 // seed's mod.
 #pragma once
 
+#include "effect_link.h"
 #include "pictures.h"
 
+#include <array>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -32,10 +34,19 @@ struct ColorPart {
     std::vector<std::string> keptBy;
 };
 
-// An entry's color is the mean color of its first part's band. Every texel in a band of the entry's parts takes the
-// color at its own brightness against the first band's mean brightness, so the parts keep the game's shading, the one
-// against the other. A channel that would pass full brightness stops there, so a color whose lit texels would pass
-// white comes out darker than drawn.
+// The calls of the effect link file by which a user plays an effect set, and the set's own color in linear light, its
+// brightest channel at 1.
+struct EffectPart {
+    std::string user;
+    std::string effectSet;
+    std::array<float, 3> own;
+};
+
+// An entry holds its color in textures or in effects. A texture entry's color is the mean color of its first part's
+// band. Every texel in a band of the entry's parts takes the color at its own brightness against the first band's mean
+// brightness, so the parts keep the game's shading, the one against the other. A channel that would pass full
+// brightness stops there, so a color whose lit texels would pass white comes out darker than drawn. An effect entry's
+// color in the game is its first effect's own.
 struct ColorEntry {
     std::string group;
     // SoH's id of the entry.
@@ -43,14 +54,16 @@ struct ColorEntry {
     std::string name;
     bool advanced;
     std::vector<ColorPart> parts;
+    std::vector<EffectPart> effects;
 };
 
-// The entries of remake/colors.tsv, in its order.
+// The entries of remake/colors.tsv, in its order, with the effects remake/effect_colors.tsv gives them.
 const std::vector<ColorEntry>& ColorEntries();
 
 // The color of an entry in the seed: each channel uniform, from the seed's text and the entry's id alone, so that a
-// seed has the same colors each time and on every system.
-Rgb RandomColor(std::string_view seed, std::string_view entry);
+// seed has the same colors each time and on every system. An effect's color is its light, so an effect entry's color
+// keeps its hue at full brightness, its largest channel at 255.
+Rgb RandomColor(std::string_view seed, const ColorEntry& entry);
 
 // Whether the texel lies in the band.
 bool InBand(const Band& band, Rgb texel);
@@ -59,11 +72,16 @@ bool InBand(const Band& band, Rgb texel);
 // does not show counts for nothing. Throws when no texel in the band shows.
 Rgb MeanColor(const Picture& picture, const Band& band);
 
-// Each entry's color in the game, by the entry's id: the mean color of its first part's band in the game's texture.
+// Each entry's color in the game, by the entry's id.
 std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup);
+
+// The tints the effect link file's calls take for the effect entries among these colors, by the entry's id: the color
+// divided by the set's own, channel by channel, in linear light.
+std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors);
 
 // Writes into the mod, the folder of a seed put in use, the game's textures that give each entry its color, by the
 // entry's id, and for a texture that other models keep, its copy, those models and the copy's row in the size table.
+// An effect entry's color goes into the game's effect link file, written with its row in the size table raised.
 // Writes nothing for no colors. Throws, naming the file, when the seed's mod holds one of them already.
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
                  const std::filesystem::path& mod);

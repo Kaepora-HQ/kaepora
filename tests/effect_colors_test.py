@@ -4,13 +4,18 @@ Usage: python3 -I -B tests/effect_colors_test.py unchanged|spin-colors|refused|s
            <game.nup>
        python3 -I -B tests/effect_colors_test.py tested-mod <kaepora-effect-colors> <game.nup> \
            <tested mod's romfs folder>
+       python3 -I -B tests/effect_colors_test.py seed-colors|no-effect-colors <kaepora-put-colors> <game.nup> \
+           <kaepora-make-seed>
 
 The file is read back by a reader written apart from the patcher's, after the public reproduction of the xlink2 library
 at resource version 36 (github.com/shadowninja108/WoomLink).
 """
 
+import csv
+import math
 import pathlib
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -22,6 +27,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import patch_test  # noqa: E402
 
 EFFECT_LINK = "ELink2/elink2.Product.110.belnk.zs"
+EFFECT_TABLE = pathlib.Path(__file__).resolve().parent.parent / "remake" / "effect_colors.tsv"
+# A tint is written in steps of 1/4096.
+TINT_STEP = 1 / 4096
 GREEN = (0.0, 2.0, 0.0)
 # Three values the game's direct value table lacks, each exact as a float.
 ABSENT = (0.4375, 0.8125, 1.875)
@@ -131,6 +139,31 @@ def float_bits(value):
     return struct.unpack("<I", struct.pack("<f", value))[0]
 
 
+def as_float(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+def linear(channel):
+    value = channel / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def expected_tints(colors):
+    """The Red, Green and Blue each call of remake/effect_colors.tsv takes for these colors, by its user's hash and its
+    effect set: the color in linear light divided by the set's own, in steps of 1/4096."""
+    tints = {}
+    with open(EFFECT_TABLE, newline="") as table:
+        for row in csv.DictReader(table, delimiter="\t"):
+            if row["entry"] not in colors:
+                continue
+            chosen = [linear(channel) for channel in colors[row["entry"]]]
+            own = [as_float(float(row[channel])) for channel in ("red", "green", "blue")]
+            values = [math.floor(c / o / TINT_STEP + 0.5) * TINT_STEP for c, o in zip(chosen, own)]
+            tints[user_hash(row["user"]), row["effect_set"]] = dict(zip(("Red", "Green", "Blue"),
+                                                                         map(float_bits, values)))
+    return tints
+
+
 def game_link(game):
     return zstd.decompress(game.read(EFFECT_LINK), zstd_dict=game.zs_dictionary)
 
@@ -179,9 +212,13 @@ def spin_colors(program, game):
                         if p is not None and p.get("RuntimeAssetName") in names})
     assert len(records[0] & records[1]) == 4
     new = EffectLink(write(program, game, colors)[0])
+    assert_only_asked_changed(old, new, {(user_hash(user), name): dict(zip(("Red", "Green", "Blue"),
+                                                                           map(float_bits, color)))
+                                         for user, name, color in colors})
 
-    asked = {(user_hash(user), name): dict(zip(("Red", "Green", "Blue"), map(float_bits, color)))
-             for user, name, color in colors}
+
+def assert_only_asked_changed(old, new, asked):
+    """Every call asked holds its color, and every other call, parameter and table reads back as the game's."""
     assert new.users.keys() == old.users.keys()
     for user in old.users:
         assert new.user_bytes(user) == old.user_bytes(user), user
@@ -228,10 +265,52 @@ def tested_mod(program, game, romfs):
     assert dict(patch_test.read_size_table(table)[1])[key] == dict(patch_test.read_size_table(tested_table)[1])[key]
 
 
+def put_colors(program, game, make_seed, colors, tmp):
+    """A seed made by kaepora-make-seed, and a copy of it with the colors put in, each as its files by path."""
+    seed, mod = pathlib.Path(tmp, "seed"), pathlib.Path(tmp, "mod")
+    subprocess.run([make_seed, "COLORS", game.nup, seed], check=True, capture_output=True)
+    shutil.copytree(seed, mod)
+    args = [arg for entry, rgb in colors.items() for arg in (entry, "%02x%02x%02x" % rgb)]
+    result = subprocess.run([program, game.nup, mod, *args], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    files = [{path.relative_to(root / "romfs").as_posix(): path.read_bytes() for path in (root / "romfs").rglob("*")
+              if path.is_file()} for root in (seed, mod)]
+    assert files[0], "the seed has no files"
+    return files
+
+
+def seed_colors(program, game, make_seed):
+    """Every entry at a color: the three swords' trails, and the spin without and with magic, the charge's glow
+    included. The mod gains the effect link file and its size table row, and nothing else changes."""
+    colors = {"Trails.KokiriSword": (0x20, 0xC0, 0x40), "Trails.MasterSword": (0x40, 0x60, 0xFF),
+              "Trails.BiggoronSword": (0xFF, 0xFF, 0xFF), "SpinAttack.Level1Secondary": (0xFF, 0x40, 0x00),
+              "SpinAttack.Level2Secondary": (0x00, 0x80, 0xFF)}
+    asked = expected_tints(colors)
+    with tempfile.TemporaryDirectory() as tmp:
+        seed, mod = put_colors(program, game, make_seed, colors, tmp)
+    assert mod.keys() - seed.keys() == {EFFECT_LINK}
+    assert [path for path in seed if mod[path] != seed[path]] == [patch_test.SIZE_TABLE]
+    link = zstd.decompress(mod[EFFECT_LINK], zstd_dict=game.zs_dictionary)
+    new = EffectLink(link)
+    assert_only_asked_changed(EffectLink(game_link(game)), new, asked)
+    assert_header_agrees(new)
+    key = patch_test.size_key(EFFECT_LINK)
+    header, entries, rest = patch_test.read_size_table(zstd.decompress(seed[patch_test.SIZE_TABLE]))
+    raised = [(k, patch_test.load_size(len(link)) if k == key else size) for k, size in entries]
+    assert patch_test.read_size_table(zstd.decompress(mod[patch_test.SIZE_TABLE])) == (header, raised, rest)
+
+
+def no_effect_colors(program, game, make_seed):
+    """With a texture's entry at a color and every effect's at Vanilla, the mod has no effect link file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        seed, mod = put_colors(program, game, make_seed, {"Link.Hair": (0x80, 0x40, 0xC0)}, tmp)
+    assert EFFECT_LINK not in mod and mod.keys() != seed.keys()
+
+
 def main():
     test, program, nup, *rest = sys.argv[1:]
     tests = {"unchanged": unchanged, "spin-colors": spin_colors, "refused": refused, "size-table": size_table,
-             "tested-mod": tested_mod}
+             "tested-mod": tested_mod, "seed-colors": seed_colors, "no-effect-colors": no_effect_colors}
     tests[test](program, patch_test.Game(nup), *rest)
     print(f"{test} passed")
 
