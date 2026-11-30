@@ -2399,6 +2399,24 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"})
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
+    def test_a_seed_starts_with_magic_and_bottles_at_their_highest_step(self):
+        # At the defaults the Great Fairies' magic gifts are shuffled, and so are the bottles of Anju's cuccos, the
+        # Big Poe buyer and Talon's cuccos, which gives a bottle of milk. Each started step and the started Big Poe
+        # leave one of them out of the pool with a Red Rupee in its stead, while any is left.
+        chosen = ["Big Poe", "Gift of Doubled Magic", "Empty Bottles (3)"]
+        copies = ["Item_FairyBless_MP", "Item_FairyBless_MPDouble", "Item_Bottle", "Item_Bottle", "Item_Bottle_Milk"]
+        for seed in ("1", "2"):
+            spoiler, plan = self.assert_hints_are_true(seed, {"Start with": chosen[::-1]})
+            self.assertEqual(spoiler["settings"]["Start with"], chosen, seed)
+            self.assertEqual(plan["start_items"], ["Item_Bottle_BigPoe", "Item_FairyBless_MP",
+                                                   "Item_FairyBless_MPDouble", "Item_Bottle", "Item_Bottle",
+                                                   "Item_Bottle"], seed)
+            placed = collections.Counter(placed_remake_items(spoiler, plan).values())
+            unstarted = collections.Counter(placed_remake_items(*self.generate(seed)).values())
+            self.assertEqual(placed, unstarted - collections.Counter(copies)
+                             + collections.Counter({"TBox_Rupee_Red": len(copies)}), seed)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+
     def test_a_started_strength_step_leaves_darunias_bracelet_out(self):
         # Each step of strength includes the bracelet, so a seed that starts with any leaves Darunia's out of the pool,
         # as it leaves the chest copy of each gauntlet step it holds, each with a Red Rupee in its stead.

@@ -1422,6 +1422,29 @@ def start_life_and_magic(patch, game):
     assert Ainb(ours).nodes == expected
 
 
+def started_life(module):
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import Ainb  # quests.py reads the game through this file, so it is imported here
+    return {node["strings"]["GameDataName"]: node["numbers"]["Value"] for node in Ainb(module).nodes
+            if node["name"] == "SeqOneShotSetGameDataInt"}
+
+
+def start_magic_and_bottles(patch, game):
+    """The Great Fairies' two gifts of magic write their records and the meter, 480 with both, as a save the game wrote
+    after both from chests holds. Each bottle takes the next slot."""
+    started = ["Item_FairyBless_MP", "Item_FairyBless_MPDouble", "Item_Bottle", "Item_Bottle", "Item_Bottle"]
+    mod = patched(patch, game, plan([], start_items=started))
+    assert sorted(mod) == [GAME_DATA_LIST, START_SEQUENCE], sorted(mod)
+    values = (found("Item_FairyBless_MP", "Item_FairyBless_MPDouble")
+              | {"IsGet.Item_Bottle": True, "HavePlayedGetEvent.Item_Bottle": True}
+              | {BOTTLE.format(slot, "IsValid"): True for slot in "ABC"}
+              | {f"PouchData.Bottle{slot}.StockNum": 1 for slot in "ABC"})
+    assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, values)
+    life = started_life(mod[START_SEQUENCE])
+    assert [life[name] for name in ("Life", "MaxLife", "MP", "MPMax")] == [12, 12, 480, 480], life
+    assert len(mod[START_SEQUENCE]) == len(game.read(START_SEQUENCE))
+
+
 def start_counts(patch, game):
     """A start item listed again is another find: each token or bean adds one to its count, up to what its row holds, as
     the game's pouch add does (read)."""
@@ -4048,10 +4071,10 @@ def bad_input(patch, game):
                                    ["plan.json", "claims", "Kaepora_Once_1", "twice"])
     plans["claim of a value the list has"] = (good | {"claims": ["IsGet.Item_Hammer"]},
                                               ["IsGet.Item_Hammer", "hash of a value in Bool"])
-    # A find of each of these writes more than a start does: a map its dungeon's and a Great Fairy's magic her own. No
-    # seed places them where a start gives them. A bombchu goes into a bomb bag, which the start does not hold.
-    for item, reason in (("Item_Dungeon_Map", "NotPushToPouch"), ("Item_FairyBless_MP", "FairyBlessMP"),
-                         ("Item_Bombchu", "bag")):
+    # A find of each of these writes more than a start does: a map its dungeon's and the Great Fairy's halved damage its
+    # own. No seed places them where a start gives them. A bombchu goes into a bomb bag, which the start does not hold.
+    for item, reason in (("Item_Dungeon_Map", "NotPushToPouch"),
+                         ("Item_FairyBless_DefenseDouble", "FairyBlessDefenseDouble"), ("Item_Bombchu", "bag")):
         plans[f"start item {item}"] = (good | {"start_items": ["Item_Hammer", item]}, ["start item", item, reason])
     plans["start item with no row"] = (good | {"start_items": ["Item_Nowhere"]}, ["start item", "Item_Nowhere"])
     # A start value may be named by its hash, so a value named twice is refused whichever way each is named.
@@ -4270,6 +4293,7 @@ def main():
         "start-items": start_items,
         "start-items-of-every-kind": start_items_of_every_kind,
         "start-counts": start_counts,
+        "start-magic-and-bottles": start_magic_and_bottles,
         "start-songs": start_songs,
         "start-life-and-magic": start_life_and_magic,
         "start-steps": start_steps,

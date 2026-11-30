@@ -342,6 +342,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      sarias_greeting_is_skipped_while_listed
                      a_seed_starts_with_each_item_that_comes_in_steps_at_its_highest_step
                      a_started_strength_step_leaves_darunias_bracelet_out a_started_tunic_leaves_the_gifts
+                     a_seed_starts_with_magic_and_bottles_at_their_highest_step
                      a_started_item_of_one_step_leaves_the_place_that_gives_it
                      a_started_item_no_place_gives_stays_out_of_the_pool
                      a_started_item_whose_place_is_kept_is_refused
@@ -539,7 +540,7 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-pack-roundtrip COMMAND kaepora-patch-pack-roundtrip "${KAEPORA_GAME_NUP}")
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values start-items
-                 start-items-of-every-kind start-songs start-life-and-magic start-counts
+                 start-items-of-every-kind start-songs start-life-and-magic start-counts start-magic-and-bottles
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  dive-depth skulltulas

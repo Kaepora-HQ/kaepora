@@ -1239,9 +1239,11 @@ private slots:
                            { "Strength", "None", "Goron Bracelet", "Silver Gauntlets", "Golden Gauntlets" },
                            { "Scale", "None", "Silver Scale", "Golden Scale" },
                            { "Wallet", "None", "Adult's Wallet", "Giant's Wallet" },
+                           { "Magic", "None", "Gift of Improved Spin", "Gift of Doubled Magic" },
                            { "Deku Sticks", "None", "10 sticks", "20 sticks", "30 sticks" },
                            { "Deku Nuts", "None", "20 nuts", "30 nuts", "40 nuts" },
                            { "Ocarina", "None", "Fairy Ocarina" },
+                           { "Empty Bottles", "None", "1 bottle", "2 bottles", "3 bottles" },
                        }));
         QStringList buttons;
         for (QPushButton* button : startWithDialog()->findChildren<QPushButton*>()) {
@@ -1464,7 +1466,7 @@ private slots:
             }
         }
         QCOMPARE(tipped, (QStringList{ "Magic Beans", "Ruto's Letter", "Big Poe", "Weird Egg", "Zelda's Letter",
-                                       "Biggoron Receipt" }));
+                                       "Biggoron Receipt", "Magic" }));
         closeStartWith("Cancel");
     }
 

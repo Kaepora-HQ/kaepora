@@ -268,6 +268,7 @@ static constexpr StartingOption startingOptions[] = {
     { "Strength", RSK_STARTING_STRENGTH },
     { "Scale", RSK_STARTING_SCALE },
     { "Wallet", RSK_STARTING_WALLET },
+    { "Magic", RSK_STARTING_MAGIC_METER },
     { "Ocarina", RSK_STARTING_OCARINA },
     { "Zelda's Lullaby", RSK_STARTING_ZELDAS_LULLABY },
     { "Epona's Song", RSK_STARTING_EPONAS_SONG },
@@ -413,6 +414,8 @@ void SetOptions(const SeedSettings& settings) {
             bottles.insert(bottles.begin(), RO_STARTING_BOTTLE_RUTOS_LETTER);
         } else if (step.item == "Big Poe") {
             bottles.push_back(RO_STARTING_BOTTLE_BIG_POE);
+        } else if (step.item == "Empty Bottles") {
+            bottles.insert(bottles.end(), StepsTo(step).size(), RO_STARTING_BOTTLE_EMPTY);
         }
     }
     for (size_t bottle = 0; bottle < std::min(bottles.size(), std::size(startingBottles)); ++bottle) {

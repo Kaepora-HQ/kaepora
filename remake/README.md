@@ -1344,9 +1344,10 @@ while SoH's logic would give his sword for the receipt at once.
 The start sequence, `Sequence/SetPouchAndStatusForGameStart`, sets `Life` and `MaxLife` to 12 and `MP`, `MPEconomy`
 and `MPMax` to 0 after the list's defaults (read), so start values cannot carry them. A start that holds a Heart
 Container or an item that brings magic sets the sequence's own numbers in place: life and its limit 12 plus 4 for each
-Heart Container, and `MP` and `MPMax` 240, the meter full. A Heart Container's find raised `MaxLife` by 4 and filled
-`Life`, and a first find of an item whose row's `MPMax` is 24 set both 240 (measured). Every row a start accepts holds
-24; that the meter is ten times the largest such row is inferred.
+Heart Container, and `MP` and `MPMax` ten times the largest `MPMax` of a started item's row, the meter full. A Heart Container's find raised
+`MaxLife` by 4 and filled `Life`, a first find of an item whose row's `MPMax` is 24 set both 240, and the Great Fairy's
+gift of doubled magic, whose row holds 48, set both 480 (measured). Her two gifts of magic write nothing else beside
+their records, the improved spin attack included (measured in a save after both, read in the program).
 
 A started Big Poe takes a bottle slot with the content `BigPoe`, as a caught one. The poe collector counts any bottle
 that holds one, with no record of the catch (read), and bought two set by hand (seen).
@@ -1356,8 +1357,9 @@ A start does not write what a find writes beside these: a sword or a shield in L
 items a button can take, or the first item a button takes, or two counts a token's find raises beside its own, Int64
 `0x15ea6aa2` and Int `0x080c4764` (measured). The House of Skulltula reads only the token's own count (read). A started
 sword goes on from the menu and swings (seen in an earlier look). The start refuses the dungeon items, the Treasure
-Chest Game's key and the Great Fairy's three gifts. No seed places them where a start gives: the dungeon items go to
-their own dungeon's chests, the game's key stays in its unshuffled chests, and the fairy's gifts go to chests only.
+Chest Game's key and the Great Fairy's gift of halved damage, whose find also sets `PlayerStatus.IsDefenseUP`
+(measured). No seed places them where a start gives: the dungeon items go to their own dungeon's chests, the game's key
+stays in its unshuffled chests, and the fairy's gift goes to chests only.
 
 ## Quests
 

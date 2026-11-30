@@ -931,8 +931,8 @@ struct StartLife {
     int32_t magic = 0;
 };
 
-// The magic meter a find brings: 240 for a first item whose row's MPMax is 24 (measured in four finds), taken as ten
-// times the largest such row (inferred). Every row a start accepts holds 24.
+// The magic meter a find brings: ten times its row's MPMax. A first item whose row holds 24
+// brought 240 (measured in four finds), and the gift of doubled magic, whose row holds 48, 480 (measured).
 constexpr int32_t MagicPerRowPoint = 10;
 
 // What a find of the actor leaves in the save, as the game's pouch add writes it from the actor's row in
@@ -983,7 +983,7 @@ static void AddFind(byml::Node& rows, const std::string& actor, std::map<std::st
     } else if (deal == "HeartPiece") {
         values[std::string(PieceOfHeartCount)] = 1;
     } else if (deal != "None" && deal != "GoronGauntlet" && deal != "AgonyStone" && deal != "TokenGold" &&
-               deal != "GlassTruth") {
+               deal != "GlassTruth" && deal != "FairyBlessMP" && deal != "FairyBlessMPDouble") {
         throw std::runtime_error(std::format("its PouchSpecialDeal is {}, which a start does not write", deal));
     }
     if (const std::string ability = Text(row, "ExpansionAvility"); ability == "LiftGradeUP") {

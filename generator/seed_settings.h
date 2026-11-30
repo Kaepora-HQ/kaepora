@@ -177,7 +177,8 @@ inline constexpr StartStep StartItems[] = {
     { "Gerudo Pass", "", "Gerudo Pass", "Item_Token_Gerudo", "Item_Token_Gerudo" },
     { "Ruto's Letter", "", "Ruto's Letter", "Item_Bottle_Letter", "Item_Bottle_Letter",
       "In a bottle of its own, for King Zora." },
-    // A started bottle leaves a bottle of the pool out, as SoH's does.
+    // A started bottle leaves a bottle of the pool out, as SoH's does. The remake holds five bottles: the letter, three
+    // empty and one Big Poe.
     { "Big Poe", "", "Big Poe", "Item_Bottle_BigPoe", "Item_Bottle",
       "In a bottle of its own. The poe collector in the Market buys it from adult Link." },
     { "Weird Egg", "", "Weird Egg", "Item_WeirdEgg", "Item_WeirdEgg",
@@ -206,6 +207,10 @@ inline constexpr StartStep StartItems[] = {
     { "Scale", "Golden Scale", "Golden Scale", "Item_Scale_Gold", "Item_Scale_Gold" },
     { "Wallet", "Adult's Wallet", "Adult's Wallet", "Item_Wallet_Medium", "Item_Wallet_Medium" },
     { "Wallet", "Giant's Wallet", "Giant's Wallet", "Item_Wallet_Large", "Item_Wallet_Large" },
+    { "Magic", "Gift of Improved Spin", "Gift of Improved Spin", "Item_FairyBless_MP", "Item_FairyBless_MP",
+      "a magic meter, and a charged spin attack shoots a wave of magic." },
+    { "Magic", "Gift of Doubled Magic", "Gift of Doubled Magic", "Item_FairyBless_MPDouble", "Item_FairyBless_MPDouble",
+      "the gift before it, and the meter holds twice as much." },
     // The first stick and the first nut are ammunition, which a place may give again.
     { "Deku Sticks", "10 sticks", "Deku Sticks (10)", "Item_DekuStick", "" },
     { "Deku Sticks", "20 sticks", "Deku Sticks (20)", "Item_StickBag_Medium", "Item_StickBag_Medium" },
@@ -214,6 +219,10 @@ inline constexpr StartStep StartItems[] = {
     { "Deku Nuts", "30 nuts", "Deku Nuts (30)", "Item_NutBag_Medium", "Item_NutBag_Medium" },
     { "Deku Nuts", "40 nuts", "Deku Nuts (40)", "Item_NutBag_Large", "Item_NutBag_Large" },
     { "Ocarina", "Fairy Ocarina", "Fairy Ocarina", "Item_Ocarina_Fairy", "Item_Ocarina_Fairy" },
+    // The pool's three bottles are Anju's, the poe collector's and Talon's, which comes with milk.
+    { "Empty Bottles", "1 bottle", "Empty Bottles (1)", "Item_Bottle", "Item_Bottle" },
+    { "Empty Bottles", "2 bottles", "Empty Bottles (2)", "Item_Bottle", "Item_Bottle" },
+    { "Empty Bottles", "3 bottles", "Empty Bottles (3)", "Item_Bottle", "Item_Bottle_Milk" },
 };
 
 // The songs, in the game's order. Each is one step, and its place names the song itself.
