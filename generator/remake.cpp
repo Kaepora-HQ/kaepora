@@ -806,9 +806,10 @@ static std::vector<RemakeGift> LoadGives(const std::string& file, const std::vec
 
 std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests) {
     const std::string file = "remake/gifts.tsv";
-    const auto rows = ReadTable(file, giftTable, std::string(GivesHeader) + "\tgroup\tplace");
+    const auto rows = ReadTable(file, giftTable, std::string(GivesHeader) + "\tgroup\tplace\tcast");
     std::map<RandomizerCheck, GiftGroup> groups;
     std::map<RandomizerCheck, std::string> places;
+    std::map<RandomizerCheck, std::string> casts;
     size_t line = 1;
     for (const auto& row : rows) {
         const std::string where = std::format("{} line {}: ", file, ++line);
@@ -819,6 +820,9 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
         }
         if (places.try_emplace(location, row[7]).first->second != row[7]) {
             Fail(where + "\"" + row[7] + "\" is not the place of the location's other rows");
+        }
+        if (casts.try_emplace(location, row[8]).first->second != row[8]) {
+            Fail(where + "\"" + row[8] + "\" is not the cast of the location's other rows");
         }
     }
     // A gift that stands outside its location's SoH area moves the location into the area of its place, as a skulltula
@@ -835,6 +839,9 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
     }
     std::vector<GroupedGift> gifts;
     for (RemakeGift& gift : LoadGives(file, rows, chests)) {
+        if (const std::string& cast = casts.at(gift.location); !cast.empty()) {
+            gift.cast = cast;
+        }
         gifts.push_back({ groups.at(gift.location), std::move(gift) });
     }
     line = 1;
@@ -1096,6 +1103,19 @@ static constexpr std::pair<std::string_view, std::string_view> daruniaJrAfterTem
 // Event56), which says "Kokiri Emerald added to Key Items" whatever the scene gave: seen over the Fire Medallion. When
 // the scene gives anything else, its branch ends before the screen.
 static const EventNext emeraldScreenLeftOut = { "Event/EventFlow/Dm_Kokiri_0130.bfevfl.zs", "Event156", std::nullopt };
+
+// The Lost Woods target's scene shows a bullet bag from Event38: the medium one (Event35's branch) to a Link without
+// it, and the large one (Event18's branch) to a Link who holds it, each an actor of its own under the sub-name
+// LostWood. The shuffled place gives one item to every Link, so both cases go to the large bag's branch when it gives
+// the large bag, and to the medium bag's, the actor the place's cast cell names, when it gives anything else.
+static constexpr std::string_view targetLargeBag = "Item_BulletBag_Large";
+static const EventNext targetMediumBagBranch = { "Event/EventFlow/Dm_LostWood_0040.bfevfl.zs", "Event38", "Event35" };
+static const EventNext targetLargeBagBranch = { "Event/EventFlow/Dm_LostWood_0040.bfevfl.zs", "Event38", "Event18" };
+
+// Zelda's courtyard scene gives through the get flow's entry for her letter, whose Event335 takes her cast offstage as
+// Link's own item is shown, by finding the actor of the letter's name. So when her place gives another item, that
+// actor of the get flow takes the item's name with her cast, and finds her renamed cast.
+static constexpr std::string_view GetInEventFlow = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs";
 
 // Dampé's race picks the chest at its goal by the count of its races won (Result, Event275): none gives the first
 // chest, one the heart piece's chest for a finish within a minute, and more a rupee chest. A finish counts only for a
@@ -1748,6 +1768,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         gohma != gifts.end() && items.at(gohma->location) != gohma->item) {
         addNext(emeraldScreenLeftOut);
     }
+    if (const auto target = std::ranges::find(gifts, RC_LW_TARGET_IN_WOODS, &RemakeGift::location);
+        target != gifts.end()) {
+        addNext(items.at(target->location) == targetLargeBag ? targetLargeBagBranch : targetMediumBagBranch);
+    }
     if (rescue) {
         for (const EventNext& next : gatekeeperNexts) {
             addNext(next);
@@ -1778,9 +1802,21 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     plan["cast_names"] = nlohmann::ordered_json::array();
     for (const RemakeGift& gift : gifts) {
         const std::string& placed = items.at(gift.location);
-        if (gift.cast && placed != gift.item) {
+        // A place keeps its scene when it gives an item the scene casts: its cast, or at the target the large bag,
+        // which the scene casts in a branch of its own (targetLargeBagBranch). A started gift's place takes junk as
+        // its own item, and its scene still casts the gift.
+        if (gift.cast && placed != *gift.cast &&
+            !(gift.location == RC_LW_TARGET_IN_WOODS && placed == targetLargeBag)) {
+            std::set<std::string> flows;
             for (const RemakeGift::Site& site : gift.sites) {
-                plan["cast_names"].push_back({ { "flow", site.flow }, { "actor", *gift.cast }, { "name", placed } });
+                if (flows.insert(site.flow).second) {
+                    plan["cast_names"].push_back(
+                        { { "flow", site.flow }, { "actor", *gift.cast }, { "name", placed } });
+                }
+            }
+            if (gift.location == RC_HC_ZELDAS_LETTER) {
+                plan["cast_names"].push_back(
+                    { { "flow", GetInEventFlow }, { "actor", *gift.cast }, { "name", placed } });
             }
         }
     }

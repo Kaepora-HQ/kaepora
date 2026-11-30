@@ -454,6 +454,52 @@ what the game gives, and the plan names none of its places.
 - `place`: where the place stands, as an `area` of `places.tsv`, when that is not its location's SoH area, and empty
   otherwise. Hints name it there. SoH files the Great Fairy outside Ganon's Castle under Hyrule Castle; her mark stands
   in the scene the game names Ganondorf's Castle, where `skulltulas.tsv` places that scene's skulltula too.
+- `cast`: the actor of the flow that shows the location's own item in its scene, which the flow makes by its name, as
+  in `rewards.tsv`, and empty for a scene that shows none this way. Every row of a location names the same cast.
+
+Six scenes show their place's own item as their `cast` actor, and a place that holds another item shows that item: the
+plan renames the actor to it (`cast_names`), once for each flow of the place and under the actor's own sub-name, as a
+reward's scene does. Saria hands it over in her farewell `Dm_Kokiri_0150`, a timeline, with props of its own
+(`Dm_Item_Ocarina_Fairy` and her own `Dm_Item_Ocarina_Fairy_Saria`), and the patcher writes no timeline, so the
+hand-over still shows an ocarina; `Dm_Kokiri_0155` then binds the cast to Link's left hand, where its window shows it,
+and plays nothing on it, so the cast takes the item's hold-up pose there, as a sage's scene's does. Zelda's scene in the
+Temple of Time binds it to a locator and plays its `Rotate_GetDemo`; Zelda in the courtyard and Darunia's dance play the
+scene's own animation on it, Darunia's bound to his right hand; Biggoron's talk brings it in and takes it offstage.
+Zelda's give in the courtyard, the get flow's entry `GetInEvent_Zeldaletter` (`Dm_SY_GetInEvent`), takes her letter
+offstage as Link's own is shown, by finding the actor of its name (`Event335`), so the plan renames that actor of the
+get flow with her cast. With her cast alone renamed, a letter stood loose in her scene and her cast stayed beside her
+during the hold-up (seen). The Lost Woods target binds a bullet bag to a locator and plays the scene's own animation on
+it: the medium bag (`Event35`'s branch) to a Link without one, and the large bag (`Event18`'s branch) to a Link who
+holds the medium, each an actor of the sub-name `LostWood`, from the query `Event38`. Its `cast` is the medium bag. The
+shuffled place gives one item to every Link, so both of the query's cases go to the large bag's branch when it gives the
+large bag, and to the medium bag's otherwise (`event_nexts`). A place that gives an item its scene casts keeps its
+scene. A place whose gift is started gives junk, and its scene casts the gift, so the junk takes the cast's name. A
+place may give a map or a compass named for its dungeon, an actor the mod adds, and its scene casts that copy (not
+seen). No flow of the six waits on an animation of the cast, emits a link on it or names it by an actor value, and none
+casts an item a seed can place but its `cast` and the place's own item, which the plan never renames to (read, and
+checked by `tests/remake_tables_test.py`). Each holds the cast at a point or in a hand framed for its own small gift, so
+a much larger item can show cut off, as in the reward scenes (inferred). The ocarinas' packs name no animation (read).
+Seen in the game by an agent: Zelda's scene in the Temple of Time with the Ice Arrows, cutscenes skipped, the arrow
+above Link in her light under "You got the ice arrow!", and her scene went on; Saria's farewell with a Piece of Heart,
+cutscenes played, before the pose, Saria handing over an ocarina and Link then holding the Piece of Heart in its window.
+Seen in the game by a player: Biggoron with the Longshot, held up over Link under "You found the Longshot!", and nothing
+given when the receipt was shown again; Darunia's dance with the Ocarina of Time, which he held in his hand, the scene
+ending and the ocarina given, not the bracelet. Link then held up empty hands under "You found the Ocarina of Time!", as
+he did over the Fairy Ocarina from a chest on a mod without this edit: that hold-up is the give's own, and the ocarinas'
+packs name no animation (read). The Lost Woods target's scrub showed the Boomerang, and Link held it up under "You found
+the Boomerang!", for a Link without the medium bag ("scrub works no issues") and for one holding it ("no issues"). Zelda
+in the courtyard, with her cast alone renamed, held out a Piece of Heart and gave it once: "so there is some sort of
+issue in that the letter was there in the cutscene and the actors kept running into it otherwise the heart piece
+worked".
+
+Three more scenes cast their own gift and keep it. The fishing pond names its two prizes only by actor values,
+`DisplayItemActor`, which its entry `HideItem` passes to `NpcCommon:DisplayItemSet` to bring each in and take it
+offstage, so no prize of the cast is shown, and the hand-over shows the placed item through the get call that its rows
+rewrite (read): there is nothing to fix. A pond that hands over another item is not seen yet. The Ocarina of Time's cast
+in `Dm_MelodyGet_Time` is not made by its name (`EventMemberCreateMethod` 4) and carries only two shine links. The
+ocarina in the moat is `Obj_Ocarina_Time_A_01`, placed in `HyruleField_Child_Static` and drawn with the Ocarina of
+Time's model, and the one Zelda throws in her escape is `Dm_Item_Ocarina_Time` of `Dm_HrlField_0060`, a flow that holds
+a timeline (read). Both show the Ocarina of Time whatever the moat gives.
 
 The House of Skulltula's sixth reward, for 100 tokens, comes in the cursed man's thanks once he is human again
 (`GatheringTokenGold`, the entry `Reward100`, read). His talk with 100 tokens or more starts it. It gives the five

@@ -2164,9 +2164,11 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     for (const PlannedCastName& cast : plan.castNames) {
         try {
+            // A gift may give a map or a compass named for its dungeon, whose row only the mod has.
+            ItemActor item = given(cast.name);
             const uint16_t renamed = bfevfl::RenameActor(flowAt(cast.flow), cast.actor, cast.name);
             // An item with no hold-up pose lists no animation in its row: a stone, a medallion, a song or an ocarina.
-            if (byml::Find(Row(tables.find(ActorInfoPath)->second.root, cast.name), "AnimationResources") != nullptr) {
+            if (byml::Find(item.actorInfo, "AnimationResources") != nullptr) {
                 HoldUp(flowAt(cast.flow), renamed);
             }
             changedFlows.insert(cast.flow);

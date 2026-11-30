@@ -262,6 +262,10 @@ DEKU_FAREWELL = "Event/EventFlow/Dm_Kokiri_0130.bfevfl.zs"
 RAURU_SCENE = "Event/EventFlow/Dm_SageRoom_0005.bfevfl.zs"
 # Zelda's scene in the Temple of Time, which binds the Light Arrows to a locator and turns them in their hold-up pose.
 ZELDAS_ARROWS = ("Event/EventFlow/Dm_TimeTemple_0130.bfevfl.zs", "Event15")
+# The Lost Woods target's scene, whose two bags are cast under the sub-name LostWood.
+LOST_WOODS_TARGET = "Event/EventFlow/Dm_LostWood_0040.bfevfl.zs"
+# The flow of the get calls that hold an item up, shared by most gifts.
+GET_IN_EVENT = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs"
 PICKUP_TEMPLATE = "Obj_Shield_Hylian"
 RUPEE_MODEL = "Model/Obj_Rupee.Obj_Rupee.bfres.zs"
 RUPEE_COLOR = ("Mt_Body", 0x68E131E72BCD91AD)
@@ -1901,32 +1905,44 @@ def give_table(patch, game, table):
         assert string_parameter(ours, row["event"], row["param"])[1] == "Item_Hammer", row
 
 
+def scene_casts(game, planned, mod, table):
+    """The places of a table of gives, remake/rewards.tsv or remake/gifts.tsv, whose scene casts an item as the actor
+    its cast cell names: one that gives an item other than its own and its cast's renames that actor to the item, in
+    its plan and in its mod's flow, under the same sub-name, and every other keeps its scene's cast as the game has
+    it. Answers what each such place gives, by location."""
+    rows = [row for row in remake_table(table) if row["cast"]]
+    texts = {(text["flow"], text["event"], text["param"]): text["text"] for text in planned["event_texts"]}
+    gives = {row["location"]: texts.get((row["flow"], row["event"], row["param"]), row["item"]) for row in rows}
+    scenes = {row["location"]: (row["flow"], row["cast"], row["item"]) for row in rows}
+    renamed = {location for location, (_, cast, item) in scenes.items() if gives[location] not in (cast, item)}
+    expected = [{"flow": scenes[location][0], "actor": scenes[location][1], "name": gives[location]}
+                for location in renamed]
+    flows = {flow for flow, _, _ in scenes.values()}
+    assert sorted((row for row in planned["cast_names"] if row["flow"] in flows), key=str) == sorted(
+        expected, key=str), planned["cast_names"]
+    for location, (flow, cast, _) in scenes.items():
+        actors = [actor[:2] for actor in game.event_flow(game.read(flow))["actors"]]
+        if location in renamed:
+            actors = [[gives[location] if name == cast else name, sub] for name, sub in actors]
+        ours = game.event_flow(mod[flow] if flow in mod else game.read(flow))
+        assert [actor[:2] for actor in ours["actors"]] == actors, location
+    return gives
+
+
 def reward_casts(patch, game, seedgen):
     """A reward's scene shows the item its place gives: in a seed's mod, the scene's cast actor that remake/rewards.tsv
     names takes the name of the item placed there, and the Great Deku Tree's farewell ends before the Key Items
     screen, which names the Kokiri Emerald, when it gives anything else. A place that gives its own reward leaves its
     scene as the game has it. Seen in the game by an agent: the Boomerang came down out of the Great Deku Tree's light
     in the Emerald's place."""
-    rows = {row["location"]: row for row in remake_table("rewards.tsv")}
     planned = generated_plan(seedgen, "1", {})
-    gives = {location: text["text"] for location, row in rows.items() for text in planned["event_texts"]
-             if (text["flow"], text["event"], text["param"]) == (row["flow"], row["event"], row["param"])}
-    others = {location for location, item in gives.items() if item != rows[location]["gives"]}
-    # Seed 1 at the defaults: a stone's scene and a sage's give another reward, and Morpha's its own.
-    assert {"Queen Gohma", "King Dodongo", "Phantom Ganon"} <= others and "Morpha" not in others, gives
-    expected = [{"flow": rows[location]["flow"], "actor": rows[location]["cast"], "name": gives[location]}
-                for location in rows if location in others]
-    assert sorted(planned["cast_names"], key=str) == sorted(expected, key=str), planned["cast_names"]
-    assert {"flow": DEKU_FAREWELL, "event": "Event156", "next": None} in planned["event_nexts"]
-
     mod = patched(patch, game, planned)
-    for location, row in rows.items():
-        if location not in others:
-            assert row["flow"] not in mod, location
-            continue
-        names = [actor[0] for actor in game.event_flow(game.read(row["flow"]))["actors"]]
-        renamed = [gives[location] if name == row["cast"] else name for name in names]
-        assert [actor[0] for actor in game.event_flow(mod[row["flow"]])["actors"]] == renamed, location
+    gives = scene_casts(game, planned, mod, "rewards.tsv")
+    # Seed 1 at the defaults: a stone's scene and a sage's give another reward, and Morpha's its own.
+    own = {row["location"]: row["item"] for row in remake_table("rewards.tsv")}
+    others = {location for location, item in gives.items() if item != own[location]}
+    assert {"Queen Gohma", "King Dodongo", "Phantom Ganon"} <= others and "Morpha" not in others, gives
+    assert {"flow": DEKU_FAREWELL, "event": "Event156", "next": None} in planned["event_nexts"]
     screen = next(event for event in game.event_flow(mod[DEKU_FAREWELL])["events"] if event[0] == "Event156")
     assert struct.unpack_from("<H", screen[1], 2)[0] == 0xFFFF
 
@@ -1971,6 +1987,65 @@ def reward_cast_poses(patch, game):
         assert played[2] == rotate[2], place
         assert [event for i, event in enumerate(ours["events"][:count]) if i != bind] == \
             [event for i, event in enumerate(theirs["events"]) if i != bind], place
+
+
+def gift_casts(patch, game, seedgen):
+    """A gift's scene shows the item its place gives, as a reward's does: in a seed's mod, the scene's cast actor that
+    remake/gifts.tsv names takes the name of the item placed there, and a place that gives its own gift leaves its
+    scene's cast as the game has it."""
+    planned = generated_plan(seedgen, "1", {})
+    mod = patched(patch, game, planned)
+    gives = scene_casts(game, planned, mod, "gifts.tsv")
+    # Seed 1 at the defaults: the Lost Woods target, Zelda's scene in the Temple of Time, Darunia's dance and Biggoron
+    # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
+    assert gives == {"LW Target in Woods": "TBox_Rupee_Red", "LW Gift From Saria": "Item_Ocarina_Fairy",
+                     "Market ToT Light Arrow Cutscene": "Obj_Heart_Piece", "HC Zeldas Letter": "Item_ZeldaLetter",
+                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
+    # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
+    assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
+
+    def target_cases(mod):
+        flow = game.event_flow(mod[LOST_WOODS_TARGET])
+        names = [event[0] for event in flow["events"]]
+        query = flow["events"][names.index("Event38")]
+        return [names[struct.unpack_from("<IH", query[3], 8 * case)[1]] for case in range(2)]
+
+    assert target_cases(mod) == ["Event35"] * 2
+    # Default seed 21 puts the target's own large bag there, which it gives to every Link, so both cases go to the
+    # large bag's branch.
+    planned = generated_plan(seedgen, "21", {})
+    mod = patched(patch, game, planned)
+    gives = scene_casts(game, planned, mod, "gifts.tsv")
+    assert gives["LW Target in Woods"] == "Item_BulletBag_Large", gives
+    assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event18"} in planned["event_nexts"]
+    assert target_cases(mod) == ["Event18"] * 2
+    # A started gift's place gives the junk that stands for it in the pool, and its scene still casts the gift: with the
+    # Fairy Ocarina started, seed 1 puts a Red Rupee at Saria's place, which her window shows.
+    planned = generated_plan(seedgen, "1", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
+    gives = scene_casts(game, planned, patched(patch, game, planned), "gifts.tsv")
+    assert gives["LW Gift From Saria"] == "TBox_Rupee_Red", gives
+    # Zelda's courtyard scene gives through the get flow's entry for her letter, which takes the letter offstage as
+    # Link's own is shown by finding the actor of its name. With "Zelda's Letter" ticked, seed 30 puts a Purple Rupee
+    # there, and that actor is renamed with her cast, so it finds her renamed cast.
+    planned = generated_plan(seedgen, "30", {"Gifts": ["Zelda's Letter"]})
+    courtyard = next(row for row in remake_table("gifts.tsv") if row["location"] == "HC Zeldas Letter")
+    assert {"flow": courtyard["flow"], "event": courtyard["event"], "param": courtyard["param"],
+            "text": "TBox_Rupee_Purple"} in planned["event_texts"]
+    assert {"flow": GET_IN_EVENT, "actor": "Item_ZeldaLetter", "name": "TBox_Rupee_Purple"} in planned["cast_names"]
+    mod = patched(patch, game, planned)
+    flow = game.event_flow(mod[GET_IN_EVENT])
+    names = [event[0] for event in flow["events"]]
+    letter = flow["events"][names.index("Event335")]
+    assert flow["actors"][struct.unpack_from("<H", letter[1], 4)[0]][:2] == ["TBox_Rupee_Purple", ""]
+    # With maps and compasses anywhere, such a gift may give a map or a compass named for its dungeon, an actor only the
+    # mod has: seed 7 with every gift group and the rewards shuffled puts the Water Temple's compass at Darunia's dance.
+    # His scene casts that copy.
+    darunia = next(row for row in remake_table("gifts.tsv") if row["location"] == "GC Darunias Joy")
+    compass = "Compass_WaterTemple"
+    planned = plan([], cast_names=[(darunia["flow"], darunia["cast"], compass)])
+    planned["dungeon_item_copies"] = [compass]
+    mod = patched(patch, game, planned)
+    assert compass in [actor[0] for actor in game.event_flow(mod[darunia["flow"]])["actors"]]
 
 
 def skulltula_table(patch, game):
@@ -4798,6 +4873,9 @@ def bad_input(patch, game):
         "cast name the flow has": (
             {"flow": RAURU_SCENE, "actor": "Item_Medal_Light", "name": "Weapon_Sword_Master"},
             ["Weapon_Sword_Master", RAURU_SCENE]),
+        "cast name the flow has under its sub-name": (
+            {"flow": LOST_WOODS_TARGET, "actor": "Item_BulletBag_Medium", "name": "Item_BulletBag_Large"},
+            ["Item_BulletBag_Large", "LostWood", LOST_WOODS_TARGET]),
         "cast listed twice": (
             dict(valid_cast, name="Item_Hammer"), ["plan.json", "cast_names[1]", "Item_Stone_Forest", "twice"]),
     }
@@ -4938,6 +5016,7 @@ def main():
         "boss-keys-anywhere": boss_keys_anywhere,
         "reward-casts": reward_casts,
         "reward-cast-poses": reward_cast_poses,
+        "gift-casts": gift_casts,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

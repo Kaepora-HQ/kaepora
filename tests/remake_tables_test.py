@@ -247,16 +247,21 @@ class RemakeTablesTest(unittest.TestCase):
     def test_every_item_has_the_game_s_name(self):
         self.assert_names("item_names.tsv", "remake_item", "ActorMsg/PouchContent.msbt")
 
-    def test_every_reward_scene_casts_its_reward_once_and_no_other_item(self):
-        """A reward scene shows the item it gives as the actor its cast cell names, renamed for the item. So its flow
-        casts that actor once, and no other actor of its flow bears the name of an item a seed can place, which the
-        rename would collide with."""
+    def test_every_scene_casts_its_item_once_and_no_other_item(self):
+        """A reward's or a gift's scene shows the item it gives as the actor its cast cell names, renamed for the item.
+        So its flow casts that actor once and makes it by its name (EventMemberCreateMethod 1), and no other actor of
+        its flow bears the name of an item a seed can place but the place's own, which the plan never renames to."""
         placeable = {row["remake_item"] for row in read_tsv("items.tsv")}
-        for row in read_tsv("rewards.tsv"):
+        for row in read_tsv("rewards.tsv") + read_tsv("gifts.tsv"):
             if row["cast"]:
-                names = [actor[0] for actor in self.game.event_flow(self.game.read(row["flow"]))["actors"]]
-                self.assertEqual(names.count(row["cast"]), 1, row["location"])
-                self.assertEqual(set(names) & placeable, {row["cast"]}, row["location"])
+                actors = self.game.event_flow(self.game.read(row["flow"]))["actors"]
+                cast = [actor for actor in actors if actor[0] == row["cast"]]
+                self.assertEqual(len(cast), 1, row["location"])
+                (names, values), = [actor[3] for actor in cast]
+                method = values[[name for _, name in names[1:]].index("EventMemberCreateMethod")]
+                self.assertEqual(method, [2, (1).to_bytes(4, "little")], row["location"])
+                self.assertLessEqual({actor[0] for actor in actors} & placeable, {row["cast"], row["item"]},
+                                     row["location"])
 
     def test_every_shop_goods_row_is_the_game_s_goods_or_its_model_on_the_shelf(self):
         infos = shop_goods.actor_infos(self.game)

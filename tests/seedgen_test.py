@@ -1918,8 +1918,11 @@ class SeedgenTest(unittest.TestCase):
         _, plan = self.generate("2000", {"Gifts": [group for group in GIFT_GROUPS if group != "Biggoron Quest"],
                                          **NO_CHARACTER_HINTS})
         _, story = self.generate("2000", {"Gifts": ["Story gifts", "Gerudo Pass"], **NO_CHARACTER_HINTS})
-        self.assertEqual((plan["event_nexts"], plan["expressions"]), (story["event_nexts"], [
-            DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, GATEKEEPER_EXPRESSION]))
+        # The Lost Woods target's row comes with "Minigames", which the first plan ticks.
+        target = {"flow": "Event/EventFlow/Dm_LostWood_0040.bfevfl.zs", "event": "Event38", "next": "Event35"}
+        self.assertEqual(([entry for entry in plan["event_nexts"] if entry != target], plan["expressions"]),
+                         (story["event_nexts"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS,
+                                                 GATEKEEPER_EXPRESSION]))
         self.assertNotIn("GetSwordBigGoron_ElapsedTime", plan["start_values"])
 
     def test_with_malons_place_shuffled_the_vine_hatch_asks_for_the_weird_egg(self):
