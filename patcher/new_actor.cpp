@@ -284,6 +284,12 @@ static byml::Node ShowItem(GameFile& game, const std::string& dictionary, const 
     return ownComponents;
 }
 
+// The copy's own pouch content under its own name, which its actor gives itself by.
+static void OwnPouch(Copy& copy, const byml::Document& pouch) {
+    Add(copy.actor.pack, PouchMember(copy.actor.name), byml::Write(pouch));
+    Value(Value(copy.param.root, "Components"), "PouchContentRef").string = "?" + PouchMember(copy.actor.name);
+}
+
 // The copy done: its actor parameter under its own name, and its rows, each named for it.
 static NewActor Done(Copy copy, std::map<std::string, byml::Node, std::less<>> rows) {
     Add(copy.actor.pack, ActorMember(copy.actor.name), byml::Write(copy.param));
@@ -363,9 +369,7 @@ NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTabl
         byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(item);
     }
     byml::FindOrAdd(pouch.root, "IsNotOpenStockNumDisplay", byml::Type::Bool).scalar = 1;
-    const std::string pouchMember = PouchMember(copy.actor.name);
-    Add(pack, pouchMember, byml::Write(pouch));
-    Value(components, "PouchContentRef").string = "?" + pouchMember;
+    OwnPouch(copy, pouch);
 
     // The tunic's table, without what Link wears, and a price of 0.
     const std::string price =
@@ -423,8 +427,7 @@ NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTable
     } else if (byml::Find(gives, "BundleActor") == nullptr) {
         byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(item);
     }
-    Add(pack, PouchMember(copy.actor.name), byml::Write(pouch));
-    Value(components, "PouchContentRef").string = "?" + PouchMember(copy.actor.name);
+    OwnPouch(copy, pouch);
 
     byml::Node actorInfo = ActorInfoRow(tables, Token, given);
     std::erase_if(actorInfo.dict, [](const byml::Entry& entry) { return entry.key == "ELinkUserName"; });
@@ -545,8 +548,7 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
     if (byml::Find(gives, "PouchActor") == nullptr && byml::Find(gives, "BundleActor") == nullptr) {
         byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(item);
     }
-    Add(pack, PouchMember(copy.actor.name), byml::Write(pouch));
-    Value(components, "PouchContentRef").string = "?" + PouchMember(copy.actor.name);
+    OwnPouch(copy, pouch);
 
     // A pickup's PouchActorInfo row is its item's, as Obj_Arrow_Fire's is Item_Arrow_Fire's.
     return Done(std::move(copy), { { std::string(ActorInfoPath), ActorInfoRow(tables, Pickup.actor, given) },
@@ -554,27 +556,41 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
                                    { std::string(PouchActorInfoPath), given.pouchActorInfo } });
 }
 
+// The pouch add's case for the map, the compass and the boss key, which keeps no count of them. A copy gives itself
+// there, where the program patch reads the copy's name. A PouchActorInfo row names the case, and a pouch content holds
+// the hash of its name.
+constexpr std::string_view NotPushToPouch = "NotPushToPouch";
+
 NewActor ItemCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item,
                   const std::string& name) {
-    NewActor actor{ .name = name };
-    if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", name))) {
-        throw std::runtime_error(std::format("the game already has an actor {}", name));
-    }
-    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, item);
-    byml::Document param = byml::Parse(pack.at(ActorMember(item)));
+    Copy copy = CopyOf(game, packDictionary, item, name);
+    sarc::Files& pack = copy.actor.pack;
     pack.erase(ActorMember(item));
-    Value(Value(param.root, "Components"), "ActorNameRef").string =
+    byml::Node& components = Value(copy.param.root, "Components");
+    Value(components, "ActorNameRef").string =
         std::format("?ActorSystem/ActorName/{}.engine__actor__ActorName.bgyml", name);
-    Add(pack, ActorMember(name), byml::Write(param));
+    byml::Node pouchRow = Row(tables, PouchActorInfoPath, item);
+    // The small key gives itself through the case that counts it for the dungeon Link stands in, and its pouch content
+    // names the game's key. Its copy takes the map's case, with a pouch content that names the copy and keeps no stock,
+    // as the map's does. Its row is not stockable, as the map's is not: with the small key's row stockable, a key and a
+    // 0 showed over Link after the copy's get (seen in the game).
+    if (byml::Node& deal = Value(pouchRow, "PouchSpecialDeal"); deal.string != NotPushToPouch) {
+        deal.string = NotPushToPouch;
+        Value(pouchRow, "PouchStockable").scalar = 0;
+        const std::string ownPouch = Member(Value(components, "PouchContentRef").string);
+        byml::Node own = Resolved(pack, ownPouch);
+        byml::Document pouch{ .order = copy.param.order, .root = { .type = byml::Type::Dict } };
+        byml::FindOrAdd(pouch.root, "$parent", byml::Type::String).string = WorkRef(ownPouch);
+        byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(name);
+        byml::FindOrAdd(pouch.root, "SpecialDeal", Value(own, "SpecialDeal").type).scalar = Murmur3(NotPushToPouch);
+        byml::FindOrAdd(pouch.root, "EnableStock", byml::Type::Bool).scalar = 0;
+        OwnPouch(copy, pouch);
+    }
     byml::Node actorInfo = Row(tables, ActorInfoPath, item);
     Value(actorInfo, "ActorName").string = name;
-    actor.rows = { { std::string(ActorInfoPath), actorInfo },
-                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, item) },
-                   { std::string(PouchActorInfoPath), Row(tables, PouchActorInfoPath, item) } };
-    for (auto& [_, row] : actor.rows) {
-        Value(row, "__RowId").string = name;
-    }
-    return actor;
+    return Done(std::move(copy), { { std::string(ActorInfoPath), actorInfo },
+                                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, item) },
+                                   { std::string(PouchActorInfoPath), pouchRow } });
 }
 
 // The Boomerang's actor, an event object with no body, as most items' actors are. A prop is its pack without these

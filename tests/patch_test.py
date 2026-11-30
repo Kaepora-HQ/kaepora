@@ -3141,10 +3141,18 @@ MMH3, SET_BOOL_BY_HASH = 0x1739E0, 0x682B20
 COPIES_ROOM = range(0x3C464FC, 0x3C46800)
 
 
+# The game's small key gives itself through the pouch add's case that counts it for the dungeon Link stands in, and its
+# pouch content names the game's key. A copy of it gives itself through NotPushToPouch, as the map, the compass and the
+# boss key do, by a pouch content of its own, which holds the case by the hash of its name.
+SMALL_KEY = "Item_Dungeon_SmallKey"
+NOT_PUSH_TO_POUCH = murmur3("NotPushToPouch")
+
+
 def assert_dungeon_item_copies(game, mod, copies, other_actors):
     """Each copy of a dungeon item named for its dungeon is an item of its own: its item's pack under its name, which
-    it gives itself by, its item's rows, and its item's two icons, each file with its row in the size table. The mod's
-    rows add the copies and the other actors alone, and are returned by table."""
+    it gives itself by, its item's rows, and its item's two icons, each file with its row in the size table. A small
+    key's copy gives itself through NotPushToPouch and, as a map is, is not stockable. The mod's rows add the copies
+    and the other actors alone, and are returned by table."""
     tables = [ACTOR_INFO, GAME_ACTOR_INFO, POUCH_ACTOR_INFO]
     rows = every_mod_rows(game, tables)
     ours = {path: {row["__RowId"]: row for row in byml(zstd.decompress(mod[path]))} for path in tables}
@@ -3157,13 +3165,23 @@ def assert_dungeon_item_copies(game, mod, copies, other_actors):
         theirs = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
         components = resolved(files_of, f"Actor/{copy}.engine__actor__ActorParam.bgyml")["Components"]
         own = resolved(theirs, f"Actor/{item}.engine__actor__ActorParam.bgyml")["Components"]
-        assert components == own | {"ActorNameRef": f"?ActorSystem/ActorName/{copy}.engine__actor__ActorName.bgyml"}
+        changed = {"ActorNameRef": f"?ActorSystem/ActorName/{copy}.engine__actor__ActorName.bgyml"}
+        deal = {}
+        if item == SMALL_KEY:
+            pouch = f"Component/PouchContentParam/{copy}.game__component__PouchContentParam.bgyml"
+            changed["PouchContentRef"] = f"?{pouch}"
+            assert byml(files_of.pop(pouch)) == {
+                "$parent": "Work/" + own["PouchContentRef"].removeprefix("?").removesuffix(".bgyml") + ".gyml",
+                "PouchActor": f"Work/Actor/{copy}.engine__actor__ActorParam.gyml",
+                "SpecialDeal": (UINT, NOT_PUSH_TO_POUCH), "EnableStock": (BOOL, 0)}, copy
+            deal = {"PouchSpecialDeal": "NotPushToPouch", "PouchStockable": (BOOL, 0)}
+        assert components == own | changed, copy
         files_of.pop(f"Actor/{copy}.engine__actor__ActorParam.bgyml")
         theirs.pop(f"Actor/{item}.engine__actor__ActorParam.bgyml")
         assert files_of == theirs, copy
         assert ours[ACTOR_INFO][copy] == rows[ACTOR_INFO][item] | {"__RowId": copy, "ActorName": copy}, copy
-        for path in (GAME_ACTOR_INFO, POUCH_ACTOR_INFO):
-            assert ours[path][copy] == rows[path][item] | {"__RowId": copy}, (path, copy)
+        assert ours[GAME_ACTOR_INFO][copy] == rows[GAME_ACTOR_INFO][item] | {"__RowId": copy}, copy
+        assert ours[POUCH_ACTOR_INFO][copy] == rows[POUCH_ACTOR_INFO][item] | {"__RowId": copy} | deal, copy
         for folder, end in (("Icon", ""), ("IconSh", "_Sh")):
             icon = f"UI/Tex/{folder}/{copy}{end}.bntx.zs"
             assert zstd.decompress(mod[icon]) == zstd.decompress(game.read(f"UI/Tex/{folder}/{item}{end}.bntx.zs")), icon
@@ -3259,6 +3277,77 @@ def boss_key_copies(patch, game):
     assert {b"BossKey_", b"IsGetBossKey"} <= set(strings.split(b"\0")), strings
     (plain,) = patched(patch, game, plan([]), part="exefs").values()
     assert records == ips_records(plain)
+
+
+# The boss key part's cbz for a name that is no boss key, which goes to the routine's end in a mod with no small key
+# named for its dungeon.
+BOSS_KEY_MISS = 0x3C4660C
+ADD_INT_BY_HASH = 0xFC42D0
+
+
+def cbz_target(at, word):
+    """Where the cbz instruction at the address goes."""
+    assert word >> 24 & 0x7F == 0x34, hex(word)
+    offset = word >> 5 & 0x7FFFF
+    return at + 4 * (offset - (1 << 19) if offset >> 18 else offset)
+
+
+def small_key_copies(patch, game):
+    """A small key named for its dungeon is a copy of the game's small key, given by a chest, a loose spot or a gift,
+    which gives itself through NotPushToPouch, a loose spot's pickup of it too. A plan with one carries the routine's
+    part for small keys: the branch of the part before it for a name that part does not take goes to it, and it adds 1
+    to the place's SmallKeyNum and SmallKeyTotalNum by their hashes, as the game's key counter does, and sets the
+    place's IsGetSmallKeyOnce. It sets no request to show the key panel, which shows the count of the place Link stands
+    in. With a boss key named too, the boss key part's branch goes to it."""
+    in_chest, at_spot, from_gift = "SmallKey_ForestTemple", "SmallKey_ShadowTemple", "SmallKey_GerudoTrainingGround"
+    copies = {in_chest: SMALL_KEY, at_spot: SMALL_KEY, from_gift: SMALL_KEY}
+    planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, at_spot)],
+                   event_texts=[(*BOTTLE_GIFT, from_gift)])
+    planned["dungeon_item_copies"] = list(copies)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        result = run(patch, game, planned, tmp)
+        assert result.returncode == 0, result.stderr
+        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    pickup = f"Obj_PickupShield_{at_spot}"
+    assert_dungeon_item_copies(game, mod, copies, {pickup})
+    pickup_pack = game.pack(mod[f"Pack/Actor/{pickup}.pack.zs"])
+    components = resolved(pickup_pack, f"Actor/{pickup}.engine__actor__ActorParam.bgyml")["Components"]
+    gives = resolved(pickup_pack, components["PouchContentRef"].removeprefix("?"))
+    assert (gives["PouchActor"], gives["SpecialDeal"]) == (f"Work/Actor/{at_spot}.engine__actor__ActorParam.gyml",
+                                                           (UINT, NOT_PUSH_TO_POUCH)), gives
+
+    (ips,) = exefs.values()
+    records = ips_records(ips)
+    (word,) = struct.unpack("<I", records.pop(NONE_OF_THE_THREE))
+    routine = cbz_target(NONE_OF_THE_THREE, word)
+    code = records.pop(routine)
+    records.pop(routine + len(code))
+    (miss,) = struct.unpack("<I", records.pop(COMPASS_MISS))
+    part = cbz_target(COMPASS_MISS, miss)
+    part_code = records.pop(part)
+    strings = records.pop(part + len(part_code))
+    assert part in COPIES_ROOM and part + len(part_code) + len(strings) - 1 in COPIES_ROOM, hex(part)
+    words = [word for (word,) in struct.iter_unpack("<I", part_code)]
+    targets = {branch_target(part + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
+    outside = {t for t in targets if t not in range(part, part + len(part_code))}
+    assert {ADD_INT_BY_HASH, SET_BOOL_BY_HASH} <= outside, outside
+    assert outside - {ADD_INT_BY_HASH, SET_BOOL_BY_HASH} <= set(range(routine, routine + len(code))), outside
+    # Neither half of UI_RequestSmallKeyCountUpDemo's hash, 0xC8718647, which the game's key credit sets, is built.
+    assert not [word for word in words if word & 0xFF800000 in (0x52800000, 0x72800000) and
+                (word >> 5 & 0xFFFF) in (0x8647, 0xC871)], words
+    assert {b"SmallKey_", b"SmallKeyNum", b"SmallKeyTotalNum", b"IsGetSmallKeyOnce"} <= set(strings.split(b"\0"))
+    (plain,) = patched(patch, game, plan([]), part="exefs").values()
+    assert records == ips_records(plain)
+
+    planned["event_texts"][0]["text"] = "BossKey_FireTemple"
+    planned["dungeon_item_copies"] = [in_chest, at_spot, "BossKey_FireTemple"]
+    (ips,) = patched(patch, game, planned, part="exefs").values()
+    records = ips_records(ips)
+    boss_key = cbz_target(COMPASS_MISS, struct.unpack("<I", records[COMPASS_MISS])[0])
+    (boss_key_miss,) = struct.unpack("<I", records[BOSS_KEY_MISS])
+    assert BOSS_KEY_MISS in range(boss_key, boss_key + len(records[boss_key])), hex(boss_key)
+    assert cbz_target(BOSS_KEY_MISS, boss_key_miss) == part and records[part] == part_code, hex(boss_key_miss)
 
 
 # A seed whose maps and compasses lie anywhere, with a map in a chest, a compass at a loose spot and one at a gift.
@@ -4682,7 +4771,7 @@ def bad_input(patch, game):
     for name, (entry, named) in schedule_entries.items():
         plans[name] = (good | {"schedule_entries": [entry]}, named)
     for copy, named in (("Map_KokiriForest", ["DungeonInfo.KokiriForest.IsGetMap", "game data list"]),
-                        ("SmallKey_ForestTemple", ["plan.json", "dungeon_item_copies[0]"])):
+                        ("Item_Dungeon_SmallKey_ForestTemple", ["plan.json", "dungeon_item_copies[0]"])):
         plans[f"copy {copy}"] = (good | {"dungeon_item_copies": [copy]}, named)
     valid_presence = plan([], presences=colossus_gates()[:1])["presences"][0]
     stone_area = {"file": COLOSSUS_ADULT_STATIC, "hash": str(COLOSSUS_STONE_AREA), "flag": PAST_SPIRIT_STEP02}
@@ -5063,6 +5152,7 @@ def main():
         "goods-and-copies": goods_and_copies,
         "dungeon-item-copies": dungeon_item_copies,
         "boss-key-copies": boss_key_copies,
+        "small-key-copies": small_key_copies,
         "tested-pickup-mod": tested_pickup_mod,
         "loose-items": loose_items,
         "copies-play-every-get": copies_play_every_get,

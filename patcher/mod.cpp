@@ -215,25 +215,30 @@ static PlannedMessageText ParseMessageText(const nlohmann::json& message) {
 // A new game starts with up to 20 hearts, as SoH's, and the game holds no more (inferred from the program).
 constexpr int32_t MostHearts = 20;
 
-// The dungeon items a copy names its dungeon for, by the kind its name starts with. The program patch sets the
-// dungeon's DungeonInfo member IsGet and the kind for it.
-constexpr std::pair<std::string_view, std::string_view> NamedDungeonItems[] = {
-    { "Map", "Item_Dungeon_Map" },
-    { "Compass", "Item_Dungeon_Compass" },
-    { "BossKey", "Item_Dungeon_BossKey" },
+// The dungeon items a copy names its dungeon for, by the kind its name starts with, and the true-or-false member of the
+// dungeon's DungeonInfo that the program patch sets for it.
+struct DungeonItemKind {
+    std::string_view kind;
+    std::string_view item;
+    std::string_view member;
+};
+constexpr DungeonItemKind NamedDungeonItems[] = {
+    { "Map", "Item_Dungeon_Map", "IsGetMap" },
+    { "Compass", "Item_Dungeon_Compass", "IsGetCompass" },
+    { "BossKey", "Item_Dungeon_BossKey", "IsGetBossKey" },
+    { "SmallKey", "Item_Dungeon_SmallKey", "IsGetSmallKeyOnce" },
 };
 
 static PlannedDungeonItemCopy ParseDungeonItemCopy(const std::string& name) {
     const size_t end = name.find('_');
-    const auto kind = std::ranges::find(NamedDungeonItems, name.substr(0, end),
-                                        &std::pair<std::string_view, std::string_view>::first);
+    const auto kind = std::ranges::find(NamedDungeonItems, name.substr(0, end), &DungeonItemKind::kind);
     if (end == std::string::npos || end + 1 == name.size() || kind == std::end(NamedDungeonItems)) {
         throw std::runtime_error(
-            std::format("{} is no map, compass or boss key followed by the place it counts for", name));
+            std::format("{} is no map, compass, boss key or small key followed by the place it counts for", name));
     }
     return { .name = name,
-             .item = std::string(kind->second),
-             .counts = std::format("DungeonInfo.{}.IsGet{}", name.substr(end + 1), kind->first) };
+             .item = std::string(kind->item),
+             .counts = std::format("DungeonInfo.{}.{}", name.substr(end + 1), kind->member) };
 }
 
 Plan ParsePlan(const nlohmann::json& json) {
@@ -2166,7 +2171,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     std::map<std::string, NewActor> propCopies;
     for (const PlannedCastName& cast : plan.castNames) {
         try {
-            // A gift may give a map or a compass named for its dungeon, whose row only the mod has.
+            // A gift may give a dungeon item named for its dungeon, whose row only the mod has.
             ItemActor item = given(cast.name);
             std::string shown = cast.name;
             if (HasBody(item)) {

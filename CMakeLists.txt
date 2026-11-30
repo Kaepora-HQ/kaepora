@@ -593,7 +593,7 @@ if(KAEPORA_GAME_NUP)
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  dive-depth skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
-                 boss-key-copies
+                 boss-key-copies small-key-copies
                  loose-item-table loose-spot-keys claims expressions weapons-bring-containers
                  bigger-containers-bring-the-small-one
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses

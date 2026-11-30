@@ -298,6 +298,60 @@ constexpr std::string_view NamedBossKeyStrings{ "BossKey_\0IsGetBossKey", 22 };
 // What starts the name of a boss key named for its dungeon, as the part reads it.
 constexpr std::string_view BossKeyPrefix = NamedBossKeyStrings.substr(0, NamedBossKeyStrings.find('\0'));
 
+// For a seed with a small key named for its dungeon, the branch for a name the part before NamedSmallKey does not take
+// goes to NamedSmallKey instead of out: NamedDungeonItem's after the compass, or NamedBossKey's after the boss key in a
+// seed that names a boss key too.
+constexpr uint32_t BossKeyMiss = 0x3C4660C;
+constexpr std::array CompassMissToNamedSmallKey{
+    0xB4000980u, // cbz  x0, 0x3C46660        NamedSmallKey, in place of cbz x0, out
+};
+constexpr std::array BossKeyMissToNamedSmallKey{
+    0xB40002A0u, // cbz  x0, 0x3C46660        NamedSmallKey, in place of cbz x0, out
+};
+
+// For an item named SmallKey_ and a place of DungeonInfo, as SmallKey_ForestTemple, does what the game's key counter
+// does for a key found (0x3283160): adds 1 to the place's SmallKeyNum and SmallKeyTotalNum, by their hashes as the
+// game's flow action that adds to a value by its name does (0xFC42D0), and sets its IsGetSmallKeyOnce. Unlike the pouch
+// add's key credit (0x33AC500) it sets no UI_RequestSmallKeyCountUpDemo, so the key panel, which shows the count of the
+// place Link stands in, stays hidden. Any other item it leaves. It runs as part of NamedDungeonItem, calls its
+// after_prefix and flat_hash, and goes back to its out.
+constexpr std::array NamedSmallKeyInstructions{
+    0xAA1303E0u, // mov  x0, x19                the item's name
+    0x10000381u, // adr  x1, s_small_key
+    0x97FFFFBEu, // bl   0x3C46560              after_prefix
+    0xB4FFF740u, // cbz  x0, 0x3C46554          out
+    0xAA0003F4u, // mov  x20, x0                the place
+    0x50000341u, // adr  x1, s_num
+    0x97FFFFC1u, // bl   0x3C4657C              flat_hash
+    0x2A0003E2u, // mov  w2, w0
+    0x52800021u, // mov  w1, #0x1
+    0x9400000Bu, // bl   add_int
+    0x50000301u, // adr  x1, s_total
+    0x97FFFFBCu, // bl   0x3C4657C              flat_hash
+    0x2A0003E2u, // mov  w2, w0
+    0x52800021u, // mov  w1, #0x1
+    0x94000006u, // bl   add_int
+    0x700002E1u, // adr  x1, s_once
+    0x97FFFFB7u, // bl   0x3C4657C              flat_hash
+    0x2A0003E2u, // mov  w2, w0
+    0x94000006u, // bl   set_bool_true
+    0x17FFFFAAu, // b    0x3C46554              out
+    0x900081C8u, // add_int: adrp x8, 0x4C7E000           adds w1 to the Int whose hash is w2
+    0xF940C108u, // ldr  x8, [x8, #0x180]
+    0xF9400100u, // ldr  x0, [x8]               the GameData manager
+    0x174DF705u, // b    0xFC42D0               add int, by its hash
+    0x900081C8u, // set_bool_true: adrp x8, 0x4C7E000     sets the Bool whose hash is w2
+    0xF940C108u, // ldr  x8, [x8, #0x180]
+    0xF9400100u, // ldr  x0, [x8]               the GameData manager
+    0x52800021u, // mov  w1, #0x1
+    0x1728F114u, // b    0x682B20               set bool, by its hash
+};
+
+// The small key part's strings, right after its code: s_small_key, s_num, s_total and s_once, each with its NUL.
+constexpr std::string_view NamedSmallKeyStrings{ "SmallKey_\0SmallKeyNum\0SmallKeyTotalNum\0IsGetSmallKeyOnce", 57 };
+// What starts the name of a small key named for its dungeon, as the part reads it.
+constexpr std::string_view SmallKeyPrefix = NamedSmallKeyStrings.substr(0, NamedSmallKeyStrings.find('\0'));
+
 // The skip controller of an event's runner, in its state for a scene that allows Skip now, tests a flag here to choose
 // between the prompt of a flowchart's skip window and that of a timeline or movie. The branch in its place goes to the
 // code the Plus button's confirm runs, which sets the state of a confirmed skip and clears the prompt's flags, so the
@@ -315,12 +369,14 @@ constexpr std::array ConfirmSkip{
 // docs/nx2/ocarina-dynamic-fps.md, for the cheats, at nx2 b1510716d3).
 constexpr uint32_t NamedDungeonItem = 0x3C46500;
 constexpr uint32_t NamedBossKey = 0x3C46600;
+constexpr uint32_t NamedSmallKey = 0x3C46660;
 constexpr uint32_t KeepDeeper = 0x3C46C00;
 constexpr uint32_t AwardDungeonItem = 0x3C46DB0;
 constexpr uint32_t KeepHigher = 0x3C46F14;
 static_assert(0x3C464FC <= NamedDungeonItem &&
               NamedDungeonItem + 4 * NamedDungeonItemInstructions.size() + NamedDungeonItemStrings.size() <= NamedBossKey &&
-              NamedBossKey + 4 * NamedBossKeyInstructions.size() + NamedBossKeyStrings.size() <= 0x3C46800);
+              NamedBossKey + 4 * NamedBossKeyInstructions.size() + NamedBossKeyStrings.size() <= NamedSmallKey &&
+              NamedSmallKey + 4 * NamedSmallKeyInstructions.size() + NamedSmallKeyStrings.size() <= 0x3C46800);
 static_assert(0x3C46BFC <= KeepDeeper && KeepDeeper + 4 * KeepDeeperInstructions.size() <= 0x3C46CC0);
 static_assert(0x3C46DB0 <= AwardDungeonItem && AwardDungeonItem + 4 * AwardDungeonItemInstructions.size() <= 0x3C46F00);
 static_assert(0x3C46F14 <= KeepHigher && KeepHigher + 4 * KeepHigherInstructions.size() <= 0x3C46FB4);
@@ -349,11 +405,20 @@ std::string ProgramPatch(bool cutscenesSkipped, const std::vector<std::string>& 
         records.push_back({ NoneOfTheThree, BranchToNamedDungeonItem });
         records.push_back({ NamedDungeonItem, NamedDungeonItemInstructions });
     }
-    const bool bossKeysNamed = std::ranges::any_of(
-        dungeonItemCopies, [](const std::string& copy) { return copy.starts_with(BossKeyPrefix); });
+    const auto named = [&](std::string_view prefix) {
+        return std::ranges::any_of(dungeonItemCopies,
+                                   [&](const std::string& copy) { return copy.starts_with(prefix); });
+    };
+    const bool bossKeysNamed = named(BossKeyPrefix);
+    const bool smallKeysNamed = named(SmallKeyPrefix);
     if (bossKeysNamed) {
         records.push_back({ CompassMiss, BranchToNamedBossKey });
         records.push_back({ NamedBossKey, NamedBossKeyInstructions });
+    }
+    if (smallKeysNamed) {
+        records.push_back(bossKeysNamed ? Code{ BossKeyMiss, BossKeyMissToNamedSmallKey }
+                                        : Code{ CompassMiss, CompassMissToNamedSmallKey });
+        records.push_back({ NamedSmallKey, NamedSmallKeyInstructions });
     }
     std::string ips = "IPS32";
     const auto write = [&](uint32_t address, std::string_view data) {
@@ -374,6 +439,9 @@ std::string ProgramPatch(bool cutscenesSkipped, const std::vector<std::string>& 
     }
     if (bossKeysNamed) {
         write(NamedBossKey + 4 * NamedBossKeyInstructions.size(), NamedBossKeyStrings);
+    }
+    if (smallKeysNamed) {
+        write(NamedSmallKey + 4 * NamedSmallKeyInstructions.size(), NamedSmallKeyStrings);
     }
     return ips + "EEOF";
 }

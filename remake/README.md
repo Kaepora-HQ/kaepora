@@ -1914,12 +1914,22 @@ under `dungeon_item_copies`, and a chest, a loose spot or a gift names it as it 
 
 A copy is its item's pack with the copy's name in the two places the game takes an item's name from: the pack's
 `ActorNameRef` and its `RSDB/ActorInfo` row's `ActorName`. Every other member of the pack, its animation's references
-among them, and its rows in the other two tables are its item's. A loose spot's pickup of a copy names the copy in both
-places too, as a pickup gives the item named in those two places and not its `PouchActor` (seen: a pickup whose
-`PouchActor` alone named the copy gave the game's compass). Each copy has its item's picture and shadow under its own
-name, `UI/Tex/Icon/<copy>.bntx.zs` and `UI/Tex/IconSh/<copy>_Sh.bntx.zs`, as the game finds an item's picture by the
-name its `ActorNameRef` gives. Each takes the size table row of the game's own picture it copies: the game gives every
-picture under those two folders its size rounded up to 32, plus 8,264 (measured over the update's 257 rows).
+among them, and its rows in the other two tables are its item's, but for a small key's. The function that adds an item
+to Link's pouch branches on the item's `PouchSpecialDeal`: the map, the compass and the boss key are `NotPushToPouch`,
+which counts them for no dungeon, while the small key is `SmallKey`, which counts it for the dungeon Link stands in, and
+its pouch content, `KeyItemSmallKey`, names the game's key as its `PouchActor` (read in the game's files and program).
+So a small key's copy is `NotPushToPouch` in its `RSDB/PouchActorInfo` row, and its pack holds a pouch content of its
+own, a child of the key's, that names the copy as its `PouchActor`, holds `NotPushToPouch` as its `SpecialDeal` and
+keeps no stock, as the map's does. Its row is not stockable, as the map's is not: with the small key's row stockable, a
+key and a 0 showed over Link after a copy's get, and with it not, nothing did (seen in the game by an agent). A copy of
+the Forest Temple's key made that way counted for that temple from Mido's chest (seen in the game by an agent). From a
+save that held the count as the chest's autosave wrote it, the temple's first locked door opened and took the key (seen
+by an agent). A loose spot's pickup of a copy names the copy in both places too, as a pickup gives the item named in
+those two places and not its `PouchActor` (seen: a pickup whose `PouchActor` alone named the copy gave the game's
+compass). Each copy has its item's picture and shadow under its own name, `UI/Tex/Icon/<copy>.bntx.zs` and
+`UI/Tex/IconSh/<copy>_Sh.bntx.zs`, as the game finds an item's picture by the name its `ActorNameRef` gives. Each takes
+the size table row of the game's own picture it copies: the game gives every picture under those two folders its size
+rounded up to 32, plus 8,264 (measured over the update's 257 rows).
 
 A mod with a copy carries one more part of the program patch. `AwardDungeonItem`'s branch for an item that is none of
 the game's three goes to a routine at `0x3C46500`, in the 772 bytes up to `0x3C46800` that no built-in patch of Lichii
@@ -1930,9 +1940,19 @@ writes (`src/core/file_sys/patch_manager.cpp` at the fork's `nx2` `b1510716d3`, 
 code and 49 of strings. A mod with a boss key copy also carries the routine's part for boss keys at `0x3C46600`, 72
 bytes of code and 22 of strings, and the routine's branch for a name that is neither a map nor a compass goes there. For
 an item named `BossKey_` and a place it sets the place's `IsGetBossKey` the same way, then the unsaved Bool
-`0xFA99A9B8` that the large chest's boss key node sets after the boss key (read in the program). Both parts end at
-`0x3C4665E`. No item of the game has a name that starts with any of the three. A mod with no copy carries none of it,
-so its program patch is the one the game ran before.
+`0xFA99A9B8` that the large chest's boss key node sets after the boss key (read in the program). A mod with a small key
+copy carries the routine's part for small keys at `0x3C46660`, 116 bytes of code and 57 of strings, and the branch for
+a name the part before it does not take goes there: the boss key part's, or with no boss key copy the base routine's
+after the compass. For an item named `SmallKey_` and a place, it does what the game's key counter does for a key found
+(`0x3283160`): it adds 1 to the place's `SmallKeyNum` and `SmallKeyTotalNum` by their hashes, with the function the
+game's flow action for adding to a value by its name calls (`0xFC42D0`), and sets its `IsGetSmallKeyOnce`. It leaves
+out two things the game does for its own key (all read in the program). The counter also passes
+`Item_Dungeon_SmallKey`, 1 and 7 to `0x110D0B0` when the object at `[0x4E6B718]` exists; what reads that is unknown.
+The pouch add's key credit sets `UI_RequestSmallKeyCountUpDemo` after the counter (`0x33AC500`), which asks the key
+panel to count up to the count of the place Link stands in; a copy found outside its dungeon would count up a number
+that is not its own. The three parts end at `0x3C4670D`, 243 bytes short of the room's end. No item of the game has a
+name that starts with any of the four. A mod with no copy carries none of it, so its program patch is the one the game ran
+before.
 
 With "Maps and compasses" at "Any dungeon", "Overworld" or "Anywhere", every map and compass of a shuffled dungeon is
 such a copy wherever it lands, in its own dungeon too, as SoH names each for its dungeon once they may leave it. Its

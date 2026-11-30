@@ -182,8 +182,9 @@ struct PlannedCowCopy {
 };
 
 // A dungeon item under a name of its own: the item's kind, then the DungeonInfo place it counts for, as
-// Map_ForestTemple. A chest, a loose spot or a gift gives it by that name, and the program patch sets the saved value
-// it counts for, as DungeonInfo.ForestTemple.IsGetMap, wherever it is found. It is a copy of the game's item.
+// Map_ForestTemple. A chest, a loose spot or a gift gives it by that name, and the program patch counts it for that
+// place wherever it is found: it sets the saved value counts names, as DungeonInfo.ForestTemple.IsGetMap, and for a
+// small key adds 1 to the place's two key counts too. It is a copy of the game's item.
 struct PlannedDungeonItemCopy {
     std::string name;
     std::string item;

@@ -11,10 +11,10 @@
 // and the small chest's does not, so from a small chest the boss door would stay chained and the map gray. With the
 // patch the function that adds an item to Link's pouch sets the value for these three as the large chest does.
 //
-// A map, compass or boss key named for its dungeon, as Map_ForestTemple, counts for that dungeon wherever it is found.
-// The game counts a dungeon item for the dungeon Link stands in, and outside every dungeon for none, so with the patch
-// the same function sets the value of the dungeon the item's name gives. Only a mod with such an item carries this
-// part, and only a mod with such a boss key its part for boss keys.
+// A map, compass, boss key or small key named for its dungeon, as Map_ForestTemple, counts for that dungeon wherever it
+// is found. The game counts a dungeon item for the dungeon Link stands in, and outside every dungeon for none, so with
+// the patch the same function sets the values of the dungeon the item's name gives. Only a mod with such an item
+// carries this part, and only a mod with such a boss key or small key the part for its kind.
 //
 // With cutscenes skipped, the game presses Skip by itself on each scene a player could skip, the moment the scene
 // allows it.

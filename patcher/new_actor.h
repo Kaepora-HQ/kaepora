@@ -93,7 +93,7 @@ NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables
 float DepthUnderOrigin(byml::Node& actorInfoRow);
 
 // A copy of an item under a name of its own, which names it in both of the game's name sources: its ActorInfo row's
-// ActorName and its pack's ActorNameRef. The item's actor gives itself, so the copy gives the copy, and the function
-// that adds an item to Link's pouch sees the copy's name.
+// ActorName and its pack's ActorNameRef. The copy gives itself through the case of the function that adds an item to
+// Link's pouch for the map, the compass and the boss key, where that function sees the copy's name.
 NewActor ItemCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item,
                   const std::string& name);
