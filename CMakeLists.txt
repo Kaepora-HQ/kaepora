@@ -284,6 +284,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      maps_and_compasses_stay_in_their_own_chests maps_and_compasses_given_at_the_start
                      lens_never_needed_leaves_the_lens_off_the_route
                      all_checks_reachable_leaves_no_placed_item_out_of_reach
+                     songs_at_vanilla_with_ganon_in_reach_at_the_start_end_at_ganon
                      each_count_shuffles_the_first_goods_of_every_shop_in_its_order
                      a_random_number_per_shop_shuffles_one_to_seven_of_its_first_goods
                      seven_per_shop_sells_a_deku_shield_a_child_in_a_closed_forest_reaches

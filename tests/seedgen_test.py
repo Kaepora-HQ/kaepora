@@ -872,6 +872,16 @@ class SeedgenTest(unittest.TestCase):
         on, _ = self.generate("1", GANON_IN_REACH_AT_THE_START | ALL_CHECKS_REACHABLE)
         self.assertEqual(self.placed_out_of_reach(on), [])
 
+    def test_songs_at_vanilla_with_ganon_in_reach_at_the_start_end_at_ganon(self):
+        # With Ganon in reach, the fill places a temple's keys with no logic, so they can shut its boss's door. Sheik's
+        # place in Kakariko waits for three temples, and with songs at "Vanilla" his song there is the only way into
+        # the Shadow Temple. Seed 2 leaves his place out of reach, and the fill still places the Shadow Temple's keys.
+        settings = {"Rainbow Bridge": "Always open", "Ganon's trials": "None", "Door of Time": "Open",
+                    "Kokiri Forest": "Open", "Start with": ["Light Arrow", "Fairy Bow (30 arrows)"], "Songs": "Vanilla"}
+        log, _ = self.generate("2", settings)
+        self.assertFalse(reach.reachable("Sheik in Kakariko", *log["locations"].items(), settings=log["settings"]))
+        self.assert_ends_at_ganon_with_true_hints("2", settings)
+
     def test_route_steps_are_in_reach_in_their_sphere(self):
         # Paring a route keeps what each later step counts on.
         log, _ = self.generate("1")

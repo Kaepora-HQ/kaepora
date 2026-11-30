@@ -940,6 +940,14 @@ static bool HundredTokenRewardInReach() {
     return Rando::Context::GetInstance()->GetItemLocation(RC_KAK_100_GOLD_SKULLTULA_REWARD)->IsAddedToPool();
 }
 
+static bool LogicNoLongerNeeded() {
+    if (Rando::Context::GetInstance()->GetOption(RSK_ALL_CHECKS_REACHABLE)) {
+        return false;
+    }
+    logic->Reset();
+    return CheckBeatable() && HundredTokenRewardInReach();
+}
+
 /*
 | The algorithm places items in the world in reverse.
 | This means we first assume we have every item in the item pool and
@@ -1009,6 +1017,12 @@ static void AssumedFill(const std::vector<RandomizerGet>& items, const std::vect
 
             // retry if there are no more locations to place items
             if (accessibleLocations.empty()) {
+                // An earlier call placed its items with no logic, and they can shut every allowed place of this one.
+                if (LogicNoLongerNeeded()) {
+                    itemsToPlace.push_back(item);
+                    FastFill(itemsToPlace, GetEmptyLocations(allowedLocations), setLocationsAsHintable);
+                    return;
+                }
                 SPDLOG_DEBUG("CANNOT PLACE {}. TRYING_AGAIN...",
                              Rando::StaticData::RetrieveItem(item).GetName().GetEnglish());
 
@@ -1034,16 +1048,11 @@ static void AssumedFill(const std::vector<RandomizerGet>& items, const std::vect
                 ctx->GetItemLocation(selectedLocation)->SetAsHintable();
             }
 
-            // If ACR is off, then we check beatability after placing the item.
-            // If the game is beatable, then we can stop placing items with logic.
-            if (!ctx->GetOption(RSK_ALL_CHECKS_REACHABLE)) {
-                logic->Reset();
-                if (CheckBeatable() && HundredTokenRewardInReach()) {
-                    SPDLOG_DEBUG("Game beatable, now placing items randomly. {} major items remaining",
-                                 itemsToPlace.size());
-                    FastFill(itemsToPlace, GetEmptyLocations(allowedLocations), setLocationsAsHintable);
-                    return;
-                }
+            if (LogicNoLongerNeeded()) {
+                SPDLOG_DEBUG("Game beatable, now placing items randomly. {} major items remaining",
+                             itemsToPlace.size());
+                FastFill(itemsToPlace, GetEmptyLocations(allowedLocations), setLocationsAsHintable);
+                return;
             }
         }
     } while (unsuccessfulPlacement);
