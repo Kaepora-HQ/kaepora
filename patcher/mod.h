@@ -201,9 +201,9 @@ struct Plan {
     bool cutscenesSkipped;
     std::vector<PlannedActorItem> skulltulas;
     std::vector<PlannedActorItem> looseItems;
-    // Items a new game holds, as a chest or a gift names them, with the records a find of each in turn writes. A start
-    // does not put a sword or a shield in Link's hand, count the items in the menu or put one on a button, as a find
-    // does.
+    // Items a new game holds, as a chest or a gift names them, with the records a find of each in turn writes. An item
+    // listed again is found again. A start does not put a sword or a shield in Link's hand, count the items in the menu
+    // or put one on a button, as a find does.
     std::vector<std::string> startItems;
     std::vector<std::string> claims;     // saved Bools of the mod's own, false in a new game
     std::vector<PlannedExpression> expressions;

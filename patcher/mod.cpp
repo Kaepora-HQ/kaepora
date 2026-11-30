@@ -272,11 +272,6 @@ Plan ParsePlan(const nlohmann::json& json) {
         }
     }
     plan.startItems = json.at("start_items").get<std::vector<std::string>>();
-    for (const std::string& item : plan.startItems) {
-        if (std::ranges::count(plan.startItems, item) > 1) {
-            throw std::runtime_error(std::format("start_items: {} is listed twice", item));
-        }
-    }
     plan.claims = json.at("claims").get<std::vector<std::string>>();
     for (const std::string& claim : plan.claims) {
         if (std::ranges::count(plan.claims, claim) > 1) {
@@ -976,7 +971,11 @@ static void AddFind(byml::Node& rows, const std::string& actor, std::map<std::st
     if (deal == "Melody") {
         return;
     }
-    values[std::format("PouchData.{}.StockNum", actor)] = 1;
+    if (const byml::Node* most = Find(row, "FixedMaxNum")) {
+        AddUpTo(values, std::format("PouchData.{}.StockNum", actor), 1, int32_t(most->scalar));
+    } else {
+        values[std::format("PouchData.{}.StockNum", actor)] = 1;
+    }
     if (deal == "Ocarina") {
         values["PlayerStatus.EquipOcarina"] = actor;
     } else if (deal == "Gauntlet") {

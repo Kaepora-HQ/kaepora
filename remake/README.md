@@ -1298,7 +1298,8 @@ from before them were made by hand):
   `Weapon_Range_Bow`, and `TBox_ArrowBundle_Large` names `Obj_ArrowBundle_Large`. Each such item's row equals its
   actor's in every field a start reads (read).
 - Every item counts its find in `IsGet` and `HavePlayedGetEvent`, and one in `PouchData.<actor>.StockNum` where the
-  list holds that count.
+  list holds that count. An item listed again is found again. A row with a `FixedMaxNum`, the Gold Skulltula token
+  (100) and the magic bean (10), adds one to its count with each find, up to that number, as a bean's get does (read).
 - A rupee raises `PlayerStatus.CurrentRupee` by its worth, its bundle of green rupees, up to the wallet's limit. The
   start holds the child wallet's limit of 200, which the start sequence gives every new game anyway.
 - A bundle counts its own find in `IsGet`, and its ammunition's in both records, and adds the ammunition up to the
@@ -1331,10 +1332,11 @@ Heart Container, and `MP` and `MPMax` 240, the meter full. A Heart Container's f
 
 A start does not write what a find writes beside these: a sword or a shield in Link's hand (`PlayerStatus.EquipWeapon`,
 `EquipShield`), the menu's counts (`UI_GetAssignableItemNum`, `UI_GetWeaponShieldArmorNum`), an item's place among the
-items a button can take, or the first item a button takes (measured). A started sword goes on from the menu and swings
-(seen in an earlier look). The start refuses the dungeon items, the Treasure Chest Game's key and the Great Fairy's
-three gifts. No seed places them where a start gives: the dungeon items go to their own dungeon's chests, the game's
-key stays in its unshuffled chests, and the fairy's gifts go to chests only.
+items a button can take, or the first item a button takes, or two counts a token's find raises beside its own, Int64
+`0x15ea6aa2` and Int `0x080c4764` (measured). The House of Skulltula reads only the token's own count (read). A started
+sword goes on from the menu and swings (seen in an earlier look). The start refuses the dungeon items, the Treasure
+Chest Game's key and the Great Fairy's three gifts. No seed places them where a start gives: the dungeon items go to
+their own dungeon's chests, the game's key stays in its unshuffled chests, and the fairy's gifts go to chests only.
 
 ## Quests
 

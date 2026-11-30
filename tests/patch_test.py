@@ -1422,6 +1422,16 @@ def start_life_and_magic(patch, game):
     assert Ainb(ours).nodes == expected
 
 
+def start_counts(patch, game):
+    """A start item listed again is another find: each token or bean adds one to its count, up to what its row holds, as
+    the game's pouch add does (read)."""
+    mod = patched(patch, game, plan([], start_items=[*["Item_Token_Gold"] * 31, *["Item_MagicBean"] * 12]))
+    assert sorted(mod) == [GAME_DATA_LIST], sorted(mod)
+    values = found("Item_Token_Gold", "Item_MagicBean") | {"PouchData.Item_Token_Gold.StockNum": 31,
+                                                           "PouchData.Item_MagicBean.StockNum": 10}
+    assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, values)
+
+
 def skipped_opening(flow):
     """A parsed OpeningEvent flow whose loading entry point starts at the check that the forest has loaded, past the
     narrated movie, and whose wait before Navi's scene goes on to the fade out after it."""
@@ -4033,8 +4043,6 @@ def bad_input(patch, game):
         plans[name] = (good | {"shops": [valid_shop, entry]}, named)
     plans["no start_items"] = (
         {key: value for key, value in good.items() if key != "start_items"}, ["plan.json", "start_items"])
-    plans["start item listed twice"] = (good | {"start_items": ["Item_Hammer", "Item_Hammer"]},
-                                        ["plan.json", "start_items", "Item_Hammer", "twice"])
     plans["no claims"] = ({key: value for key, value in good.items() if key != "claims"}, ["plan.json", "claims"])
     plans["claim listed twice"] = (good | {"claims": ["Kaepora_Once_1", "Kaepora_Once_1"]},
                                    ["plan.json", "claims", "Kaepora_Once_1", "twice"])
@@ -4261,6 +4269,7 @@ def main():
         "start-values": start_values,
         "start-items": start_items,
         "start-items-of-every-kind": start_items_of_every_kind,
+        "start-counts": start_counts,
         "start-songs": start_songs,
         "start-life-and-magic": start_life_and_magic,
         "start-steps": start_steps,
