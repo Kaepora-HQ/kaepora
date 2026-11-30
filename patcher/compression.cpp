@@ -12,9 +12,9 @@
 #include <thread>
 #include <vector>
 
-// zstd writes a single segment frame, the header the game's own files have, only while the content fits the level's
-// window: 4 MiB at level 9.
-constexpr int Level = 9;
+// Level 19 is zstd's highest level whose window is 8 MiB, the game's own: a frame of up to 8 MiB of content is a single
+// segment, and a larger one has an 8 MiB window, as the game's frames are.
+constexpr int Level = 19;
 
 static size_t Check(size_t result) {
     if (ZSTD_isError(result)) {

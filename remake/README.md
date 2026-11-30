@@ -1702,8 +1702,48 @@ anew rather than keeping the game's bytes. No library writes the format.
 
 Each file of a mod that the game keeps compressed is one zstd frame with the header the game's own files have: the
 content size, the ID of the dictionary when the file has one, and no checksum. The patcher compresses at zstd's level
-9. It compresses a mod's files side by side, one file to a thread at a time, on as many threads as the machine has, and
-a file's frame is the same whatever the number of threads.
+19, the highest level whose window is 8 MiB. That is the game's own window: of the 102,185 zstd frames in the game's
+update package, the 101,441 of up to 8 MiB of content are single segments, whose window is their content, and the 744
+larger ones have a window of 8 MiB (measured).
+
+The patcher compresses a mod's files side by side, in one call that runs as many workers as the machine has threads.
+A worker takes one file after another, and a file's frame is the same whatever the number of workers.
+
+The colors written into a mod when a seed is put in use go through the same call, once each texture is recolored on a
+task of its own. Recolored one after another, seed 1's colors took 8.87 s, against 2.34 s with a task a texture
+(measured).
+
+What level 19 costs and gives, against level 9 compressed one file after another, measured on seed 1 at the default
+settings, best of 7 runs on a machine of 32 threads at a load of 23 to 37:
+
+| | Level 9 | Level 19, 1 worker | 4 workers | 32 workers |
+| --- | ---: | ---: | ---: | ---: |
+| Peak memory | 459 MiB | 565 MiB | 717 MiB | 1,627 MiB |
+| Processor time | 1.51 s | 11.62 s | 12.87 s | 18.09 s |
+| Time to make the mod | 1.52 s | 11.66 s | 3.82 s | 1.87 s |
+| Load at that run | 24 | 35 | 29 | 28 |
+| The mod | 19.37 MiB | 17.44 MiB | 17.44 MiB | 17.44 MiB |
+
+Writing seed 1's colors into that mod, as the window does when the seed is put in use, measured the same way:
+
+| | Level 9 | Level 19, 1 worker | 4 workers | 32 workers |
+| --- | ---: | ---: | ---: | ---: |
+| Peak memory | 485 MiB | 551 MiB | 662 MiB | 808 MiB |
+| Processor time | 8.71 s | 9.63 s | 10.92 s | 11.41 s |
+| Time to write the colors | 1.64 s | 2.98 s | 2.30 s | 2.34 s |
+| Load at that run | 35 | 30 | 28 | 28 |
+| The mod with its colors | 26.93 MiB | 24.62 MiB | 24.62 MiB | 24.62 MiB |
+
+Over seeds 1 to 20 a mod is a tenth smaller at level 19: 17.4 MiB against 19.3 MiB on average at the default settings,
+and 17.9 MiB against 20.0 MiB under the tests' `EVERY_SETTING_CHANGED`, which shuffles ten of the twelve dungeons, keeps
+keys, maps and compasses in their own chests, and ticks every gift group but Great Fairies and Cows (measured).
+
+Seen in the game by a player, with a mod written that way at level 19 (seed 1, four goods per shop shuffled), from a new
+game: the opening was skipped and Link could move in his house, Mido's bottom right chest gave the seed's Piece of
+Heart in place of the game's Blue Rupee, the Kokiri Shop showed its goods and sold one, and Mido named the place of the
+Kokiri Sword. Nothing failed to load or stalled. Between them these read an event flow, the game data list, a placement
+file, actor packs with their table rows and size table entries, and a text pack: every kind of file the patcher
+compresses.
 
 ## Quests
 
