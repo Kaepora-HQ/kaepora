@@ -184,7 +184,7 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 - **Mirror Shield:** its red body and its mirror.
 - **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword and the Biggoron Sword.
 - **Gloves:** the Goron's Bracelet and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
-- **Equipment:** the Boomerang, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Fairy Ocarina and the Ocarina of Time.
+- **Equipment:** the Boomerang, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Hylian Shield, the Fairy Ocarina and the Ocarina of Time.
 - **World:** the Blocks of Time and the Gossip Stones.
 - **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, the Gerudo guards and the Iron Knuckles. Mido and Saria keep their own clothes.
 

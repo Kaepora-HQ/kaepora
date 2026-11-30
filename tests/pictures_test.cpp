@@ -364,6 +364,34 @@ static std::array<std::array<int, 4>, 16> Texels(uint16_t first, uint16_t second
 
 constexpr int FiveBitStep = (255 + 30) / 31;
 
+// The largest level the reader gives is the blocks as the texels above decode them, to a rounding: BC1's red, green,
+// blue and alpha, and BC3's red, green and blue.
+static void CheckRead(const std::string& bntx, const std::string& name, const std::vector<size_t>& starts, bool bc3) {
+    Picture read;
+    try {
+        read = ReadLevels(bntx, name).front();
+    } catch (const std::exception& e) {
+        Check(false, std::format("{} is read: {}", name, e.what()));
+        return;
+    }
+    const size_t columns = (read.width + 3) / 4;
+    size_t off = 0;
+    for (size_t block = 0; block < columns * ((read.height + 3) / 4); ++block) {
+        const size_t color = starts[block] + (bc3 ? 8 : 0);
+        const uint16_t first = ReadAt<uint16_t>(bntx, color);
+        const uint16_t second = ReadAt<uint16_t>(bntx, color + 2);
+        const auto texels = Texels(first, second, ReadAt<uint32_t>(bntx, color + 4), bc3 || first > second);
+        for (size_t texel = 0; texel < 16; ++texel) {
+            const size_t x = block % columns * 4 + texel % 4;
+            const size_t y = block / columns * 4 + texel / 4;
+            for (size_t channel = 0; x < read.width && y < read.height && channel < (bc3 ? 3u : 4u); ++channel) {
+                off += std::abs(uint8_t(read.rgba[(y * read.width + x) * 4 + channel]) - texels[texel][channel]) > 2;
+            }
+        }
+    }
+    Check(off == 0, std::format("{} reads as its blocks decode: {} texel channels off", name, off));
+}
+
 static void EndpointsTest(GameFile& game, const std::string& name, bool bc3) {
     const size_t blockSize = bc3 ? 16 : 8;
     const size_t colorAt = bc3 ? 8 : 0;
@@ -374,6 +402,7 @@ static void EndpointsTest(GameFile& game, const std::string& name, bool bc3) {
     const auto [inside, outside] = Changes(bntx, written, BlockBytes(bntx, starts, blockSize));
     Check(inside > 0 && outside == 0,
           std::format("{} changes only its blocks: {} bytes inside them, {} outside", name, inside, outside));
+    CheckRead(bntx, name, starts, bc3);
 
     size_t wrongTexels = 0;
     size_t changedAlpha = 0;

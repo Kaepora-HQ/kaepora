@@ -83,6 +83,9 @@ constexpr size_t AstcBlockSize = 16;
 constexpr uint32_t Bc7Srgb = 0x2006;
 constexpr AstcFormat Astc4x4 = AstcFormats.front();
 
+// A decoder of one block into 4 by 4 texels of four bytes, rows the pitch apart.
+using BlockDecoder = void (*)(const void* block, void* texels, int pitch);
+
 // BC1's and BC3's sRGB formats by their BRTI format word. A block covers 4 by 4 texels, and its color part is two
 // 5:6:5 endpoints and a 2-bit index for each texel.
 struct BcFormat {
@@ -90,10 +93,11 @@ struct BcFormat {
     size_t blockSize;
     size_t colorAt;
     bool alwaysFourColors;
+    BlockDecoder decode;
 };
 constexpr std::array<BcFormat, 2> BcFormats = { {
-    { .word = 0x1A06, .blockSize = 8, .colorAt = 0, .alwaysFourColors = false },
-    { .word = 0x1C06, .blockSize = 16, .colorAt = 8, .alwaysFourColors = true },
+    { .word = 0x1A06, .blockSize = 8, .colorAt = 0, .alwaysFourColors = false, .decode = bcdec_bc1 },
+    { .word = 0x1C06, .blockSize = 16, .colorAt = 8, .alwaysFourColors = true, .decode = bcdec_bc3 },
 } };
 constexpr unsigned BcBlockTexels = 4;
 constexpr uint32_t IndexLowBits = 0x55555555;
@@ -227,14 +231,14 @@ Picture Decode(astcenc_context* context, std::string_view bntx, const Level& lev
     return picture;
 }
 
-Picture DecodeBc7(std::string_view bntx, const Level& level) {
+Picture DecodeBlocks(std::string_view bntx, const Level& level, BlockDecoder decode) {
     const size_t columns = (level.width + BcBlockTexels - 1) / BcBlockTexels;
     const size_t pitch = columns * BcBlockTexels * 4;
     std::string texels(level.blocks.size() / columns * BcBlockTexels * pitch, '\0');
     for (size_t block = 0; block < level.blocks.size(); ++block) {
-        bcdec_bc7(bntx.data() + level.blocks[block],
-                  texels.data() + block / columns * BcBlockTexels * pitch + block % columns * BcBlockTexels * 4,
-                  int(pitch));
+        decode(bntx.data() + level.blocks[block],
+               texels.data() + block / columns * BcBlockTexels * pitch + block % columns * BcBlockTexels * 4,
+               int(pitch));
     }
     Picture picture{ .width = level.width, .height = level.height };
     for (size_t row = 0; row < level.height; ++row) {
@@ -243,15 +247,19 @@ Picture DecodeBc7(std::string_view bntx, const Level& level) {
     return picture;
 }
 
-// A level's texels as stored. Throws when the texture is neither ASTC nor BC7 sRGB.
+// A level's texels as stored. Throws when the texture is not ASTC, BC1, BC3 or BC7 sRGB.
 Picture DecodeLevel(Decoders& decoders, std::string_view bntx, size_t brti, uint16_t index) {
     const uint32_t word = BlockLinearFormat(bntx, brti);
     if (word == Bc7Srgb) {
-        return DecodeBc7(bntx, LevelOf(bntx, brti, index, BcBlockTexels, BcBlockTexels, AstcBlockSize));
+        return DecodeBlocks(bntx, LevelOf(bntx, brti, index, BcBlockTexels, BcBlockTexels, AstcBlockSize), bcdec_bc7);
+    }
+    if (const auto bc = std::ranges::find(BcFormats, word, &BcFormat::word); bc != BcFormats.end()) {
+        return DecodeBlocks(bntx, LevelOf(bntx, brti, index, BcBlockTexels, BcBlockTexels, bc->blockSize), bc->decode);
     }
     const auto format = std::ranges::find(AstcFormats, word, &AstcFormat::word);
     if (format == AstcFormats.end()) {
-        throw std::runtime_error(std::format("its format is {:#06x}, and only ASTC and BC7 sRGB are read", word));
+        throw std::runtime_error(
+            std::format("its format is {:#06x}, and only ASTC, BC1, BC3 and BC7 sRGB are read", word));
     }
     return Decode(DecoderFor(decoders, *format), bntx,
                   LevelOf(bntx, brti, index, format->width, format->height, AstcBlockSize));

@@ -47,6 +47,7 @@ Equipment	Equipment.ChuFace	Bombchu Face	true	Mt_Item_Bombchu_Alb	215-270	0.3-1	
 Equipment	Equipment.ChuBody	Bombchu Body	true	Mt_Item_Bombchu_Alb	38-70	0.3-1	0-1		
 Equipment	Equipment.BunnyHood	Bunny Hood	true	Mt_Body_Armor_Child_Mask_Bunny_Alb	38-75	0.3-1	0.2-1		
 Equipment	Remake.DekuShield	Deku Shield	false	Mt_Body_Weapon_Shield_Deku_Alb	345-22	0.4-1	0-1		
+Equipment	Remake.HylianShield	Hylian Shield	false	Mt_Weapon_Shield_Hylian_Alb	210-260	0.3-1	0-1		
 Equipment	Remake.FairyOcarina	Fairy Ocarina	false	Mt_Item_Ocarina_Fairy_Alb.00	20-50	0.2-1	0-1		
 Equipment	Remake.OcarinaOfTime	Ocarina of Time	false	Mt_Item_Ocarina_Time_Alb	185-235	0.2-1	0-1		
 World	World.BlockOfTime	Block of Time	true	Obj_SongOfTimeBlock_A_01_Alb	0-360	0-1	0-1		

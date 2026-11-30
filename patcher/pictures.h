@@ -18,7 +18,8 @@ struct Picture {
 };
 
 // The textures of these names in a BNTX container, with each texture's own channel selection applied. Throws, naming
-// the texture, when the container has none of that name or holds it other than as block-linear ASTC or BC7 sRGB.
+// the texture, when the container has none of that name or holds it other than as block-linear ASTC, BC1, BC3 or BC7
+// sRGB.
 std::map<std::string, Picture> ReadTextures(std::string_view bntx, std::span<const std::string> names);
 
 // Every level of the texture of this name, from the largest, each read as ReadTextures reads one.

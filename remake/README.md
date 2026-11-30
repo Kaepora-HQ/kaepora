@@ -1487,10 +1487,10 @@ before `texture`.
   under the name `copy`, a name of the same length.
 
 An entry's color is the mean color of its first row's band, each texel counted by its alpha, so that row's texture is
-ASTC or BC7, which the patcher reads. Every texel in a band of the entry's rows takes the color at its own brightness
-against the first band's mean brightness, so the parts keep the game's shading, the one against the other. A channel
-that would pass full brightness stops there, so a color whose lit texels would pass white comes out darker than drawn.
-Each entry draws its color from the seed's text and its id: the three channels are bytes of the MurmurHash3 of
+ASTC, BC1, BC3 or BC7, which the patcher reads. Every texel in a band of the entry's rows takes the color at its own
+brightness against the first band's mean brightness, so the parts keep the game's shading, the one against the other. A
+channel that would pass full brightness stops there, so a color whose lit texels would pass white comes out darker than
+drawn. Each entry draws its color from the seed's text and its id: the three channels are bytes of the MurmurHash3 of
 `<seed>/<id>`, the same on every system.
 
 The window writes the colors when a seed is put in use, into its copy in the mods folder, so the seed's own folder
@@ -1546,9 +1546,13 @@ adult's vest 108 of 41,783, the Goron Tunic's cloth 2,093 of 416,569 at its gold
 128,755 and its BC1 feathers 431 of 68,559 at their white strokes, the Goron linen 41 of 35,273, the adult's boots 274
 of 107,338 and the child's leather 453 of 779,012.
 
-The gear. Every texture below has one layer and is ASTC. The bands were chosen from each texture's texels, and each
-entry was seen in the game by an agent at two colors far from the game's, in mods whose textures this writing wrote,
-on Link in play (the boots worn and the hood put on with the D-pad, the swords drawn) and on the Equipment page.
+The gear. Every texture below has one layer and is ASTC but the Hylian Shield's, BC1. The bands were chosen from each
+texture's texels, and each entry was seen in the game by an agent at two colors far from the game's, in mods whose
+textures this writing wrote, on Link in play (the boots worn and the hood put on with the D-pad, the swords drawn) and
+on the Equipment page. With a mod of a seed this writing wrote with every part at Random, an agent saw the Hylian
+Shield purple on Link's back and arm and the Master Sword's blade lime, the seed's draws (2026-11-30). In play with the
+same mod the Mirror Shield's rim was seen in a picked gold and its mirror in the seed's copper, and the Hylian Shield's
+face magenta with its eagle red, its Triforce gold and its rim silver.
 
 | Entry | Texture | What the band holds, and what keeps the game's color | Seen |
 | --- | --- | --- | --- |
@@ -1573,6 +1577,7 @@ on Link in play (the boots worn and the hood put on with the D-pad, the swords d
 | Bombchu Face and Body | `Mt_Item_Bombchu_Alb` (8x8) | the blue top, the head and the ears; the yellow shell and the eyes | yes |
 | Bunny Hood | `Mt_Body_Armor_Child_Mask_Bunny_Alb` (8x6) | the yellow fur; the inner ears and the black keep theirs | worn |
 | Deku Shield | `Mt_Body_Weapon_Shield_Deku_Alb` (6x6) | the red spiral; the bark keeps its color | yes |
+| Hylian Shield | `Mt_Weapon_Shield_Hylian_Alb` (BC1, its blocks' endpoints recolored) | the blue face; the eagle, the Triforce and the rim keep theirs | yes, in a mod a prototype of this writing wrote, and purple on Link's back and arm in a mod this writing wrote |
 | Fairy Ocarina | `Mt_Item_Ocarina_Fairy_Alb.00` (8x8) | the clay; the holes and the green gem keep theirs. Saria's ocarina is `.01` and keeps its color | yes |
 | Ocarina of Time | `Mt_Item_Ocarina_Time_Alb` (8x8) | the blue; the Triforce and the silver keep theirs | yes |
 
@@ -1593,14 +1598,13 @@ Read about the gear's files (every model's materials, through the alias table):
   Biggoron Sword's blade and hilt, the Mirror Shield's two), and no texel of their largest level lies in two bands
   (measured).
 
-Left out of the gear: the Hylian Shield, whose one texture `Mt_Weapon_Shield_Hylian_Alb` is BC1, which the first row
-of an entry cannot be; the Mirror Shield's Emblem, which has no texels of its own and is part of the Mirror; and the
+Left out of the gear: the Mirror Shield's Emblem, which has no texels of its own and is part of the Mirror; and the
 Master Sword's hilt, the gems of the gauntlets, the bracelet and the boomerang, and the Hover Boots' glow, each a
 material's value, not a texture.
 
 What moves outside the gear's bands with seed 7, as above (measured): under 1% of the texels outside them on every
 texture but four, the bow's 1,653 of 45,732, the hammer's 3,381 of 178,568, the Kokiri Sword's 165 of 5,813 and the
-Silver Gauntlets' 103 of 9,213.
+Silver Gauntlets' 103 of 9,213. The Hylian Shield's are 3,215 of 537,175.
 
 The world and its characters. Every texture below has one layer and needs no copy: every model that draws one is the
 part its row names, or the same part on show (read, every model's materials through the alias table). Three Kokiri
