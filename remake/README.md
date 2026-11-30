@@ -1,8 +1,8 @@
 # Remake tables
 
 The generator builds these into the program and checks them when it starts, all but the quest tables, which no program
-reads, and `tracker.tsv`, which the window builds in. The patcher builds in `stones.tsv` and `shop_goods.tsv` too. With
-the game file, `tests/remake_tables_test.py` checks the tables against the game's own files.
+reads, and `tracker.tsv` and `colors.tsv`, which the window builds in. The patcher builds in `stones.tsv` and
+`shop_goods.tsv` too. With the game file, `tests/remake_tables_test.py` checks the tables against the game's own files.
 
 `chests.tsv` has a row for every chest of the remake, 212 in all, and for every SoH chest location of the vanilla
 dungeon layouts, so it is the list of which chests are shuffled and why the others are not. A SoH loose item that the
@@ -1370,6 +1370,26 @@ heart. A heart container has no picture of its own, so the hearts show the scree
 The maps and compasses tell little and are left out, as are the Gerudo Fortress's keys, which no seed shuffles, the
 Kokiri Tunic and the Kokiri Boots, which Link always owns, the stones and medallions, which open nothing, and the
 rupees.
+
+`colors.tsv` lists what a seed can color, as SoH's cosmetics editor lists it, in SoH's order. A row is one texture of
+the game that holds part of an entry's color. An entry's rows come together, and only its first row fills the columns
+before `texture`.
+
+- `group`, `entry`, `name` and `advanced`: SoH's group, SoH's id of the entry, its name, SoH's or the remake's own
+  for an item, and whether SoH's editor counts it among its advanced entries.
+- `texture`: the texture file, `Tex/<texture>.bntx.zs`, by the name the game's alias table `System/Gfx/UnifyTex`
+  gives a material's texture.
+- `hue`, `saturation` and `value`: the band of the texture's texels that take the color, as HSV gives a texel's
+  color: hue in degrees, wrapping past 360 when the second number is the lower, and saturation and value from 0 to 1.
+- `copy` and `kept_by`: where other models draw the texture too, the models, by name, that keep the game's texture
+  under the name `copy`, a name of the same length.
+
+An entry's color is the mean color of its first row's band, each texel counted by its alpha, so that row's texture is
+ASTC or BC7, which the patcher reads. Every texel in a band of the entry's rows takes the color at its own brightness
+against the first band's mean brightness, so the parts keep the game's shading, the one against the other. A channel
+that would pass full brightness stops there, so a color whose lit texels would pass white comes out darker than drawn.
+Each entry draws its color from the seed's text and its id: the three channels are bytes of the MurmurHash3 of
+`<seed>/<id>`, the same on every system.
 
 ## Dodongo's Cavern's Lizalfos
 

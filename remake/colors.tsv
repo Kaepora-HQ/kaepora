@@ -1,0 +1,6 @@
+group	entry	name	advanced	texture	hue	saturation	value	copy	kept_by
+Link	Link.KokiriTunic	Kokiri Tunic	false	Mt_Vest_Player_Child_Alb	64-180	0.12-1	0-1		
+				Mt_Cloth_Parts_Player_Child_Alb	54-180	0.12-1	0-1		
+				Angin_Tile_A_Alb	54-180	0.12-1	0-1	Angin_Tile_M_Alb	Npc_Kokiri_MC_Mido Item_OcarinaHolder_Fairy
+				Angin_Tile_A_Dark_Alb	54-180	0.12-1	0-1		
+Link	Link.Hair	Hair	true	Mt_Hairs_Player_Adult_Alb	7-72	0.2-1	0-1		

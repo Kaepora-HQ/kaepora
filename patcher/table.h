@@ -1,9 +1,11 @@
 #pragma once
 
 #include <algorithm>
+#include <charconv>
 #include <format>
 #include <ranges>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -27,4 +29,14 @@ inline std::vector<std::vector<std::string_view>> ReadTable(std::string_view nam
         }
     }
     return rows;
+}
+
+// A field of a table as a whole number. Throws, naming the place, when it holds anything else.
+inline int WholeNumber(const std::string& where, std::string_view text) {
+    int number = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
+    if (error != std::errc() || end != text.data() + text.size()) {
+        throw std::runtime_error(std::format("{}\"{}\" is not a number", where, text));
+    }
+    return number;
 }

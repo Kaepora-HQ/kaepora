@@ -77,7 +77,7 @@ target_compile_definitions(kaepora-generator PUBLIC LOG_LEVEL_GAME_PRINTS=6)
 set_source_files_properties(shipwright/soh/src/code/z_inventory.c PROPERTIES COMPILE_OPTIONS
     $<IF:$<C_COMPILER_ID:Clang,AppleClang>,-Wno-incompatible-pointer-types-discards-qualifiers,-Wno-discarded-qualifiers>)
 # GCC and Clang take #embed in C++20 as an extension and warn at each use.
-set_source_files_properties(generator/remake.cpp patcher/mod.cpp kaepora/tracker.cpp
+set_source_files_properties(generator/remake.cpp patcher/colors.cpp patcher/mod.cpp kaepora/tracker.cpp
                             shipwright/soh/soh/Enhancements/Lang/Lang.cpp
     PROPERTIES COMPILE_OPTIONS $<IF:$<CXX_COMPILER_ID:Clang,AppleClang>,-Wno-c23-extensions,-Wno-c++26-extensions>)
 target_link_libraries(kaepora-generator PUBLIC nlohmann_json::nlohmann_json spdlog::spdlog)
@@ -163,7 +163,7 @@ FetchContent_Declare(bcdec
     SOURCE_SUBDIR none)
 FetchContent_MakeAvailable(bcdec)
 
-add_library(kaepora-pictures STATIC patcher/pictures.cpp)
+add_library(kaepora-pictures STATIC patcher/colors.cpp patcher/pictures.cpp)
 target_include_directories(kaepora-pictures SYSTEM PRIVATE ${bcdec_SOURCE_DIR})
 target_link_libraries(kaepora-pictures PUBLIC kaepora-patch-files PRIVATE ${ASTCENC_LIBRARY})
 target_compile_options(kaepora-pictures PRIVATE ${WARNINGS})
@@ -187,8 +187,8 @@ if(Qt6_FOUND)
     target_link_libraries(kaepora-tracker-window PUBLIC kaepora-game-values kaepora-tracker-page Qt6::Widgets)
     target_compile_options(kaepora-tracker-window PRIVATE ${WARNINGS})
 
-    add_executable(kaepora kaepora/main.cpp kaepora/new_version.cpp kaepora/seed.cpp kaepora/settings_dialog.cpp
-                           kaepora/window.cpp $<$<PLATFORM_ID:Windows>:kaepora/kaepora.rc>)
+    add_executable(kaepora kaepora/color_choices.cpp kaepora/main.cpp kaepora/new_version.cpp kaepora/seed.cpp
+                           kaepora/settings_dialog.cpp kaepora/window.cpp $<$<PLATFORM_ID:Windows>:kaepora/kaepora.rc>)
     target_link_libraries(kaepora PRIVATE kaepora-generator kaepora-pictures kaepora-tracker-window Qt6::Widgets
                                           Qt6::Network)
     target_compile_options(kaepora PRIVATE ${WARNINGS})
@@ -374,8 +374,8 @@ add_test(NAME logic COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/te
                             $<TARGET_FILE:kaepora-reach>)
 
 if(Qt6Test_FOUND)
-    add_executable(kaepora-window-test tests/window_test.cpp kaepora/new_version.cpp kaepora/seed.cpp
-                                       kaepora/settings_dialog.cpp kaepora/window.cpp)
+    add_executable(kaepora-window-test tests/window_test.cpp kaepora/color_choices.cpp kaepora/new_version.cpp
+                                       kaepora/seed.cpp kaepora/settings_dialog.cpp kaepora/window.cpp)
     set_target_properties(kaepora-window-test PROPERTIES AUTOMOC ON)
     target_link_libraries(kaepora-window-test PRIVATE kaepora-generator kaepora-pictures kaepora-tracker-window
                                                       Qt6::Widgets Qt6::Network Qt6::Test)
@@ -414,7 +414,8 @@ if(Qt6Test_FOUND)
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
-                     aGameFileWithoutPicturesOpensNoTracker)
+                     aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
+                     everyEntryIsRandomUntilAChoiceIsKept)
     if(NOT WIN32)
         list(APPEND WINDOW_TESTS playStartsLichiiWithItsDebugServerOn)
     endif()

@@ -5,22 +5,12 @@
 
 #include <algorithm>
 #include <cassert>
-#include <charconv>
 #include <format>
 #include <stdexcept>
 
 static constexpr char trackerTable[] = {
 #embed "../remake/tracker.tsv"
 };
-
-static int Number(const std::string& where, std::string_view text) {
-    int number = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
-    if (error != std::errc() || end != text.data() + text.size()) {
-        throw std::runtime_error(std::format("{}\"{}\" is not a number", where, text));
-    }
-    return number;
-}
 
 static ValueType Type(const std::string& where, std::string_view type) {
     if (type == "Bool") {
@@ -58,8 +48,8 @@ Tracker::Tracker() {
         if (!name.empty()) {
             Cell& cell = table.emplace_back();
             cell.view = { .block = std::string(block),
-                          .row = Number(where, row),
-                          .column = Number(where, column),
+                          .row = WholeNumber(where, row),
+                          .column = WholeNumber(where, column),
                           .name = std::string(name),
                           .tint = std::string(tint),
                           .label = std::string(label) };
@@ -67,9 +57,9 @@ Tracker::Tracker() {
                 if (Type(where, countType) != ValueType::Int) {
                     throw std::runtime_error(where + "a count is an Int");
                 }
-                cell.count = Count{ indexOf(where, count, ValueType::Int), per.empty() ? 1 : Number(where, per) };
+                cell.count = Count{ indexOf(where, count, ValueType::Int), per.empty() ? 1 : WholeNumber(where, per) };
                 if (!total.empty()) {
-                    cell.view.total = Number(where, total);
+                    cell.view.total = WholeNumber(where, total);
                 }
             } else if (!total.empty()) {
                 throw std::runtime_error(where + "a total is of a count");
@@ -84,7 +74,7 @@ Tracker::Tracker() {
         if (kind == ValueType::Bool && when != "true") {
             throw std::runtime_error(where + "a Bool's stage holds when it is true");
         }
-        const quint32 at = kind == ValueType::Int    ? quint32(Number(where, when))
+        const quint32 at = kind == ValueType::Int    ? quint32(WholeNumber(where, when))
                            : kind == ValueType::Enum ? Murmur3(when)
                                                      : 1;
         table.back().stages.push_back({ std::string(picture), indexOf(where, value, kind), at });

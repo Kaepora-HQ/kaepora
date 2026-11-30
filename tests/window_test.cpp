@@ -1,5 +1,6 @@
 // End-to-end test of the window. It makes real seeds in this process, from the game file in KAEPORA_GAME_NUP, and
 // compares them with what kaepora-make-seed, in KAEPORA_MAKE_SEED, makes in a process of its own.
+#include "kaepora/color_choices.h"
 #include "kaepora/game_values.h"
 #include "kaepora/tracker_window.h"
 #include "kaepora/window.h"
@@ -97,6 +98,10 @@ static QString TipText(const QString& tip) {
 
 static QJsonObject ReadJson(const QString& path) {
     return QJsonDocument::fromJson(Read(path)).object();
+}
+
+static QString Hex(const Rgb& color) {
+    return QColor(color.red, color.green, color.blue).name();
 }
 
 static void Write(const QString& path, const QByteArray& data) {
@@ -2181,6 +2186,31 @@ private slots:
         button("Play")->click();
         QTRY_COMPARE(QString::fromUtf8(Read(given)), QString("127.0.0.1:%1\n-g\n%2\n").arg(DebugServerPort).arg(game));
 #endif
+    }
+
+    // Every system runs this test, so each draws these colors. The hash reads its text four bytes at a time, and the
+    // four texts end with each number of bytes left over.
+    void aRandomColorComesFromTheSeedAndTheEntry() {
+        QCOMPARE(Hex(RandomColor("6332265119", "Link.KokiriTunic")), QString("#a1fe16"));
+        QCOMPARE(Hex(RandomColor("6332265119", "Link.Hair")), QString("#25a7aa"));
+        QCOMPARE(Hex(RandomColor("7", "Link.KokiriTunic")), QString("#578cdf"));
+        QCOMPARE(Hex(RandomColor("OWL", "Link.Hair")), QString("#696e08"));
+    }
+
+    void everyEntryIsRandomUntilAChoiceIsKept() {
+        QSettings().remove("colors");
+        ColorChoices choices = RememberedColors();
+        QCOMPARE(choices.size(), ColorEntries().size());
+        for (const ColorEntry& entry : ColorEntries()) {
+            QVERIFY2(choices.at(entry.id) == ColorChoice::Random, entry.id.c_str());
+        }
+        choices.at("Link.Hair") = ColorChoice::Vanilla;
+        RememberColors(choices);
+        QVERIFY(RememberedColors() == choices);
+        const std::map<std::string, Rgb> colors = SeedColors(choices, "7");
+        QCOMPARE(colors.size(), ColorEntries().size() - 1);
+        QVERIFY(!colors.contains("Link.Hair"));
+        QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", "Link.KokiriTunic")));
     }
 };
 
