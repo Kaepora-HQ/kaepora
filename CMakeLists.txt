@@ -617,6 +617,7 @@ if(KAEPORA_GAME_NUP)
                                              "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-gift-casts COMMAND ${PATCH_TEST} gift-casts $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                                            $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-prop-copies COMMAND ${PATCH_TEST} prop-copies $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>

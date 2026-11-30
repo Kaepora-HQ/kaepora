@@ -2162,12 +2162,23 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             throw std::runtime_error(std::format("event entry {} in {}: {}", entry.entry, entry.flow, e.what()));
         }
     }
+    // A scene shows an item whose own actor has a body as a copy that has none, so Link never walks into it.
+    std::map<std::string, NewActor> propCopies;
     for (const PlannedCastName& cast : plan.castNames) {
         try {
             // A gift may give a map or a compass named for its dungeon, whose row only the mod has.
             ItemActor item = given(cast.name);
-            const uint16_t renamed = bfevfl::RenameActor(flowAt(cast.flow), cast.actor, cast.name);
-            // An item with no hold-up pose lists no animation in its row: a stone, a medallion, a song or an ocarina.
+            std::string shown = cast.name;
+            if (HasBody(item)) {
+                auto copy = propCopies.find(cast.name);
+                if (copy == propCopies.end()) {
+                    copy = propCopies.emplace(cast.name, PropCopy(game, packDictionary, tables, item)).first;
+                }
+                shown = copy->second.name;
+            }
+            const uint16_t renamed = bfevfl::RenameActor(flowAt(cast.flow), cast.actor, shown);
+            // An item with no hold-up pose lists no animation in its row: a stone, a medallion, a song or an ocarina. A
+            // copy has its item's animations.
             if (byml::Find(item.actorInfo, "AnimationResources") != nullptr) {
                 HoldUp(flowAt(cast.flow), renamed);
             }
@@ -2357,7 +2368,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     // Each new actor's pack.
     std::vector<const NewActor*> newActors;
-    for (const auto* actors : { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies }) {
+    for (const auto* actors :
+         { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies, &propCopies }) {
         for (const NewActor& actor : std::views::values(*actors)) {
             newActors.push_back(&actor);
         }

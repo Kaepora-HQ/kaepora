@@ -1922,10 +1922,17 @@ def scene_casts(game, planned, mod, table):
         expected, key=str), planned["cast_names"]
     for location, (flow, cast, _) in scenes.items():
         actors = [actor[:2] for actor in game.event_flow(game.read(flow))["actors"]]
+        ours = [actor[:2] for actor in game.event_flow(mod[flow] if flow in mod else game.read(flow))["actors"]]
         if location in renamed:
-            actors = [[gives[location] if name == cast else name, sub] for name, sub in actors]
-        ours = game.event_flow(mod[flow] if flow in mod else game.read(flow))
-        assert [actor[:2] for actor in ours["actors"]] == actors, location
+            index = [name for name, _ in actors].index(cast)
+            shown = ours[index][0]
+            # An item whose own actor has a body is shown by a copy the mod adds (prop-copies).
+            if has_body(game.pack(game.read(f"Pack/Actor/{gives[location]}.pack.zs"))):
+                assert shown != gives[location] and f"Pack/Actor/{shown}.pack.zs" in mod, (location, shown)
+            else:
+                assert shown == gives[location], (location, shown)
+            actors[index][0] = shown
+        assert ours == actors, location
     return gives
 
 
@@ -2046,6 +2053,66 @@ def gift_casts(patch, game, seedgen):
     planned["dungeon_item_copies"] = [compass]
     mod = patched(patch, game, planned)
     assert compass in [actor[0] for actor in game.event_flow(mod[darunia["flow"]])["actors"]]
+
+
+def has_body(pack):
+    """Whether an actor's pack holds a rigid body, which Link or the world can meet."""
+    return any(member.startswith("Phive/RigidBodyEntityParam/") for member in pack)
+
+
+def prop_copies(patch, game):
+    """A scene's cast renamed for an item whose own actor has a body becomes a copy that only shows the item: its name,
+    model, animations and hold-up pose, and no body. Seen with the Piece of Heart's own actor in Zelda's courtyard
+    scene: Link stuck on something he could not see. One copy serves every scene that shows the item, a gift's and a
+    reward's. Every item a seed can place whose pack holds a body gets one, and an item with no body keeps its own
+    actor and adds none."""
+    heart = "Obj_Heart_Piece"
+    darunia = "Event/EventFlow/Dm_Goron_0030.bfevfl.zs"
+    casts = {row["flow"]: row["cast"] for table in ("rewards.tsv", "gifts.tsv") for row in remake_table(table)
+             if row["cast"]}
+    bodied = sorted(item for item in {row["remake_item"] for row in remake_table("items.tsv")}
+                    if has_body(game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))))
+    others = [item for item in bodied if item != heart]
+    # A place never shows its own item under another name, so no scene that casts one of them takes one.
+    free = sorted(flow for flow, cast in casts.items() if flow not in (darunia, DEKU_FAREWELL) and cast not in bodied)
+    shown = {darunia: heart, DEKU_FAREWELL: heart} | dict(zip(free, others))
+    assert heart in bodied and len(shown) == len(bodied) + 1, (bodied, shown)
+
+    def renamed(mod, flow):
+        index = [actor[0] for actor in game.event_flow(game.read(flow))["actors"]].index(casts[flow])
+        return game.event_flow(mod[flow])["actors"][index][0]
+
+    mod = patched(patch, game, plan([], cast_names=[(flow, casts[flow], item) for flow, item in shown.items()]))
+    copies = {flow: renamed(mod, flow) for flow in shown}
+    assert all(copy != shown[flow] and len(copy) <= 31 for flow, copy in copies.items()), copies
+    assert copies[darunia] == copies[DEKU_FAREWELL]
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(mod[ACTOR_INFO]))}
+    posed = set()
+    for flow, item in shown.items():
+        copy = copies[flow]
+        # A cast its scene binds and plays nothing on takes the hold-up pose, and the copy is the actor that plays it.
+        theirs = next(actor for actor in game.event_flow(game.read(flow))["actors"] if actor[0] == casts[flow])
+        ours = next(actor for actor in game.event_flow(mod[flow])["actors"] if actor[0] == copy)
+        actions = theirs[5]
+        if "EventTriggerModelBind" in actions and "EventPlayAS" not in actions and "AnimationResources" in rows[item]:
+            posed.add(flow)
+        assert ours[5] == actions + (["EventPlayAS"] if flow in posed else []), (flow, item)
+        pack = game.pack(mod[f"Pack/Actor/{copy}.pack.zs"])
+        assert not has_body(pack), copy
+        components = byml(pack[f"Actor/{copy}.engine__actor__ActorParam.bgyml"])["Components"]
+        own = game.pack(game.read(f"Pack/Actor/{item}.pack.zs"))
+        own_components = byml(own[f"Actor/{item}.engine__actor__ActorParam.bgyml"]).get("Components", {})
+        for key in ("ActorNameRef", "ModelInfoRef", "AnimationRef", "ASRef", "ASInfoRef"):
+            if key in own_components:
+                assert components[key] == own_components[key], (item, key)
+        for key in ("FmdbName", "ModelProjectName", "AnimationResources"):
+            assert rows[copy].get(key) == rows[item].get(key), (item, key)
+    assert posed, shown
+
+    plain = patched(patch, game, plan([], cast_names=[(darunia, casts[darunia], "Item_Boomerang")]))
+    assert not has_body(game.pack(game.read("Pack/Actor/Item_Boomerang.pack.zs")))
+    assert renamed(plain, darunia) == "Item_Boomerang"
+    assert sorted(plain) == [darunia], sorted(plain)
 
 
 def skulltula_table(patch, game):
@@ -5017,6 +5084,7 @@ def main():
         "reward-casts": reward_casts,
         "reward-cast-poses": reward_cast_poses,
         "gift-casts": gift_casts,
+        "prop-copies": prop_copies,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

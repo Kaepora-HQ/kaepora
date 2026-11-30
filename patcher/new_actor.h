@@ -78,6 +78,14 @@ NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTable
 // what the item's own actor gives.
 NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given);
 
+// Whether the item's actor has a body, which Link can walk into where a scene shows the item: the Piece of Heart's
+// stopped him in Zelda's courtyard (seen). Read from its pack.
+bool HasBody(const ItemActor& item);
+
+// A copy of the item's actor that only shows it, for a scene's cast: the item's name, model, animations, poses and
+// pouch content on the Boomerang's actor, which has no body.
+NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given);
+
 // How far an actor's model reaches under its origin, in meters, from its ActorInfo row's bounds, and 0 for a model
 // whose bounds start above it. The bounds are trusted only that way: seen in the game, they put a copy of the token,
 // the map and the Megaton Hammer on the floor, and one of the Lens of Truth, whose bounds start 0.92 m above its

@@ -492,6 +492,25 @@ in the courtyard, with her cast alone renamed, held out a Piece of Heart and gav
 issue in that the letter was there in the cutscene and the actors kept running into it otherwise the heart piece
 worked".
 
+A scene's `cast` actor is the placed item's own actor only when that actor has no body. The Piece of Heart's has one, a
+pickup's sphere that hits only Link. Shown that way in Zelda's courtyard, it stopped him on his way to the window,
+unseen; from the same save, with her own letter there, whose body hits only the camera, he walked to the window freely:
+"link did not get tripped up when trying to walk to the window this time" (both seen by a player). So where the patcher
+applies a `cast_names` row, a gift's or a reward's, for an item whose pack holds a rigid body, it names a copy instead,
+`Prop_` and the item's name: the item's name, model, animations, poses and pouch content on the Boomerang's actor, which
+has none, one copy for every scene of the seed that shows the item. The hold-up pose that a bound cast takes plays on
+the copy, which has the item's poses. Eleven items a seed can place have a body (measured over the packs): both hearts,
+whose bodies hit only Link; Zelda's Letter, the two eggs and the Claim Check, whose bodies hit only the camera; the two
+tunics, whose bodies hit the ground and objects; and the three magic arrows, whose body names no hit mask. Every other
+item is shown by its own actor, so a plan that places none of the eleven makes the mod it made before. Seen in the game
+by an agent: Saria's farewell giving a Piece of Heart, cutscenes played, Link holding the copy upright in both hands in
+its hold-up pose in the window, and the piece counted once; then Link walked forward, back and on into Kokiri Forest.
+Seen in the game by a player: Zelda's courtyard giving a Piece of Heart shown by its copy, from the same save as the
+block, asked whether anything stopped or slowed Link at the window or in the courtyard, whether Zelda held out the Piece
+of Heart and whether Link held it up alone: "everything worked no issues", the piece counted once. Not seen yet: a copy
+in the Great Deku Tree's farewell, and a magic arrow's copy in Zelda's scene in the Temple of Time, where the Ice Arrow
+was seen as its own actor.
+
 Three more scenes cast their own gift and keep it. The fishing pond names its two prizes only by actor values,
 `DisplayItemActor`, which its entry `HideItem` passes to `NpcCommon:DisplayItemSet` to bring each in and take it
 offstage, so no prize of the cast is shown, and the hand-over shows the placed item through the get call that its rows
@@ -1366,10 +1385,8 @@ black through Ruto's last three lines, in two runs; the Silver Gauntlets, which 
 span, left her in view, so the shape does not explain the black, and its cause is unknown. The Ocarina of Time showed
 nothing in the reward's place there (seen by an agent). Each of those scenes gave the item and ended.
 
-A Piece of Heart's and a Heart Container's actors are things of the world with a body that hits only Link (read from
-their packs; no other item a seed can place has a body with a hit mask), and a player was stopped by something on the
-stage after a gift scene that showed a Piece of Heart. This change casts the item's own actor; a show-only copy of the
-item, with no body, takes its place in the change that adds the gift scenes.
+A Piece of Heart and a Heart Container have a body that hits only Link (read from their packs), so a scene shows either
+through a copy that has none, as a gift's scene does (`gifts.tsv`'s `cast`, above).
 
 Seen in the game by an agent, each scene ending, its own reward not given, and the item named in its window:
 - Cutscenes skipped, before the pose: King Dodongo's scene with the Longshot and with the Zora Sapphire, Barinade's with

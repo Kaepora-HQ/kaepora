@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <bit>
 #include <format>
+#include <ranges>
 #include <stdexcept>
 
 // The goods actor of the Zora Tunic, for adult Link's shelf. A new goods actor is its pack without these members,
@@ -574,4 +575,46 @@ NewActor ItemCopy(GameFile& game, const std::string& packDictionary, ActorTables
         Value(row, "__RowId").string = name;
     }
     return actor;
+}
+
+// The Boomerang's actor, an event object with no body, as most items' actors are. A prop is its pack without these
+// members, which are the Boomerang's own.
+constexpr std::string_view PropTemplate = "Item_Boomerang";
+constexpr std::array<std::string_view, 9> PropTemplateOwn = {
+    "Actor/Item_Boomerang.engine__actor__ActorParam.bgyml",
+    "Component/AnimationParam/Item_Boomerang.engine__component__AnimationParam.bgyml",
+    "Component/ModelInfo/Item_Boomerang.engine__component__ModelInfo.bgyml",
+    "Component/PouchContentParam/Item_Boomerang.game__component__PouchContentParam.bgyml",
+    "GameBalance/AttackParam/Item_Boomerang.game__gamebalance__AttackParam.bgyml",
+    "GameParameter/AssginableItemParam/Item_Boomerang.game__actor__AssginableItemParam.bgyml",
+    "GameParameter/Boomerang/Item_Boomerang.game__player__Boomerang.bgyml",
+    "GameParameter/GameParameterTable/Item_Boomerang.engine__actor__GameParameterTable.bgyml",
+    "GameParameter/MenuActorParam/ItemMenuActorBase.game__ui__MenuActorParam.bgyml",
+};
+
+bool HasBody(const ItemActor& item) {
+    return std::ranges::any_of(item.pack | std::views::keys, [](const std::string& member) {
+        return member.starts_with("Phive/RigidBodyEntityParam/");
+    });
+}
+
+NewActor PropCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given) {
+    Copy copy = CopyOf(game, packDictionary, PropTemplate, std::format("Prop_{}", given.name));
+    for (const std::string_view member : PropTemplateOwn) {
+        copy.actor.pack.erase(std::string(member));
+    }
+
+    byml::Node ownComponents = ShowItem(game, packDictionary, given, copy);
+    byml::Node& components = Value(copy.param.root, "Components");
+    // The item's own poses, its hold-up's among them, and what it gives, as a scene shows and names it.
+    for (const std::string_view key : { "ASRef", "ASInfoRef", "PouchContentRef" }) {
+        if (const byml::Node* ref = byml::Find(ownComponents, key)) {
+            Value(components, key) = *ref;
+            AddTree(copy.actor.pack, given.pack, Member(ref->string));
+        }
+    }
+    std::erase_if(components.dict, [](const byml::Entry& entry) { return entry.key == "GameParameterTableRef"; });
+    return Done(std::move(copy), { { std::string(ActorInfoPath), ActorInfoRow(tables, PropTemplate, given) },
+                                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, PropTemplate) },
+                                   { std::string(PouchActorInfoPath), given.pouchActorInfo } });
 }
