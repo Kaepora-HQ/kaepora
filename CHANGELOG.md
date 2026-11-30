@@ -1,5 +1,84 @@
 # Changelog
 
+## [0.9.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.8.0...v0.9.0) (2026-11-30)
+
+
+### Features
+
+* add "Any key fits any lock (experimental)" to "Small keys" ([1f56e13](https://github.com/Kaepora-HQ/kaepora/commit/1f56e13e56e1126ed76287541ce6a789c68206cd))
+* add an "All checks reachable" setting, off by default ([0589bcd](https://github.com/Kaepora-HQ/kaepora/commit/0589bcd287e11c32165ed793954a104c7cb4ee9b))
+* call the unchanged key, map and compass choice Vanilla ([6f63eec](https://github.com/Kaepora-HQ/kaepora/commit/6f63eec661dcdaa4fcea593acfd628e6662d3fe4))
+* color Link's linen under each tunic ([939c33e](https://github.com/Kaepora-HQ/kaepora/commit/939c33e190ef009db367b288c4a85933e1ab9bd9))
+* color the adult's Kokiri Tunic, the other tunics and the boots ([040912f](https://github.com/Kaepora-HQ/kaepora/commit/040912f5084a80867584ec490b0d5981678043e5))
+* color the Blocks of Time, Gossip Stones and characters ([0ca0d88](https://github.com/Kaepora-HQ/kaepora/commit/0ca0d8882c08bc226b330a2b301feca9a592526e))
+* color the Hylian Shield, read from its BC1 texture ([b3aaaa9](https://github.com/Kaepora-HQ/kaepora/commit/b3aaaa97c111fc1fd9041b422b5aba6c21fc5a8b))
+* color the shields, swords, gloves and gear ([10e1253](https://github.com/Kaepora-HQ/kaepora/commit/10e12533c059c2b62e6a4e7ae88ca85fe4d626b2))
+* color the spin attack and the sword trails ([ddcdc3d](https://github.com/Kaepora-HQ/kaepora/commit/ddcdc3d4286134067c5f19af2803215f923732e1))
+* cut the lesson out of a song place that holds no song ([0b7c3e1](https://github.com/Kaepora-HQ/kaepora/commit/0b7c3e1d61896fd8311753be26a7069b6e38dbb8))
+* keep Ganon's boss key in its own chest by default ([33d8a90](https://github.com/Kaepora-HQ/kaepora/commit/33d8a90d1d6ece963755f96b4b7d6440ed371da8))
+* keep the Gerudo Pass at the carpenters' rescue by default ([f33e5e1](https://github.com/Kaepora-HQ/kaepora/commit/f33e5e1bfd7931e585f38ac3a6e13285959cbdc4))
+* keep the Kokiri Sword in its chest by default ([afba678](https://github.com/Kaepora-HQ/kaepora/commit/afba678979ac47a27316626032815210e7ac17ee))
+* let a gift hold a song with the songs anywhere ([c34c593](https://github.com/Kaepora-HQ/kaepora/commit/c34c5939e65dba24e316dbf91137d08d25890671))
+* let a Gold Skulltula hold a song with the songs anywhere ([352adf6](https://github.com/Kaepora-HQ/kaepora/commit/352adf65853bc606f8b080cf9c869338a4429f41))
+* let a Gold Skulltula hold a spell or Biggoron's sword ([3a42162](https://github.com/Kaepora-HQ/kaepora/commit/3a421627ccd533eed09519c920fbd73a2bc4523d))
+* let boss keys leave their dungeon ([37e3cbf](https://github.com/Kaepora-HQ/kaepora/commit/37e3cbfa5ce3c3eb723276009fd5d9f524ecd120))
+* let maps and compasses leave their dungeon ([cc7643d](https://github.com/Kaepora-HQ/kaepora/commit/cc7643d09da08704ea153069f12bd5bf06f5e77f))
+* let small keys leave their dungeon ([3b79d32](https://github.com/Kaepora-HQ/kaepora/commit/3b79d325a5fa4217341ce738c093c1c9a02a20a7))
+* let the songs be found anywhere ([baa907d](https://github.com/Kaepora-HQ/kaepora/commit/baa907df65fa268745a1a725ad0985d64bb47cce))
+* list what a seed colors and draw each color from the seed ([16eb9f6](https://github.com/Kaepora-HQ/kaepora/commit/16eb9f6f72980d5d49e23dc4bcb24a803df322c4))
+* **patch:** give a boss key named for its dungeon ([4863b4a](https://github.com/Kaepora-HQ/kaepora/commit/4863b4a711e398adb61a874eb4fbf799a817515e))
+* **patch:** give a map or compass named for its dungeon ([f0340c6](https://github.com/Kaepora-HQ/kaepora/commit/f0340c6318ba6e90c4eaff9b85206dc1ebe8f768))
+* **patch:** give a small key named for its dungeon ([146fe5e](https://github.com/Kaepora-HQ/kaepora/commit/146fe5e5d521579ecca627cb7bb55527cdf7a125))
+* **patch:** give an effect's calls a color in the effect link file ([fcf7728](https://github.com/Kaepora-HQ/kaepora/commit/fcf7728a1c3c96cec46197d54def2cac0fc68e37))
+* **patch:** keep one shared small key count for a plan ([d196824](https://github.com/Kaepora-HQ/kaepora/commit/d19682418b551d1fb220e257b41d281ea41b26b2))
+* **patch:** let a song lie at a loose spot and stand on a shelf ([7426fea](https://github.com/Kaepora-HQ/kaepora/commit/7426feaf0da7a85fcb3efa8a735d66d56e95ba2c))
+* **patch:** let a start find an item again ([fbaa5af](https://github.com/Kaepora-HQ/kaepora/commit/fbaa5af1103090e45168c32468f543596e27656c))
+* **patch:** read and write a model's material parameters ([c29ed3d](https://github.com/Kaepora-HQ/kaepora/commit/c29ed3d4f5e0ebd12df9542ff46d93d034745aa3))
+* **patch:** recolor a BC1 or BC3 texture by its blocks' endpoints ([28baa08](https://github.com/Kaepora-HQ/kaepora/commit/28baa084bf616be7f20a13f019cbf06ef2d2b3c9))
+* **patch:** recolor a BC7 texture, written back as ASTC 4x4 ([66b7c55](https://github.com/Kaepora-HQ/kaepora/commit/66b7c55c4c0c754a38f07fcca82e9513e00bb1fb))
+* **patch:** redraw an ASTC texture in another color ([633e56a](https://github.com/Kaepora-HQ/kaepora/commit/633e56a6d7bba6b979c6d9fcb3d9003ce8be9879))
+* **patch:** set an entry of an interface layout's palette ([179625b](https://github.com/Kaepora-HQ/kaepora/commit/179625bc8ad1035926abae78c0ab9e0292b495a4))
+* **patch:** show a song from a chest as a note in its color ([ee9d759](https://github.com/Kaepora-HQ/kaepora/commit/ee9d7597d3bb2a1e9539729f9a3e234860987a0e))
+* **patch:** split a shared texture off under a copy's name ([bc50a63](https://github.com/Kaepora-HQ/kaepora/commit/bc50a63132172a7ca038dd661ae80aaa415cf61d))
+* put the songs on dungeon rewards ([532694a](https://github.com/Kaepora-HQ/kaepora/commit/532694aeeab2f996b901e8ffe3e9e2bc3e95b214))
+* share a seed and its settings as a seed code ([f3ac792](https://github.com/Kaepora-HQ/kaepora/commit/f3ac792888133d67da2f583d28e05598156a3ef8))
+* split the keys row into "Small keys" and "Boss keys" ([902c817](https://github.com/Kaepora-HQ/kaepora/commit/902c817fcd23a3be77beb1dfa604f6568fdd210d))
+* start a seed with a number of hearts and of tokens ([35af880](https://github.com/Kaepora-HQ/kaepora/commit/35af880a709a802006565cef03752a73b9aa71a7))
+* start a seed with magic and empty bottles in steps ([f3ea2a0](https://github.com/Kaepora-HQ/kaepora/commit/f3ea2a0f01e6564306fa6149c70a0a0b2da6dcb4))
+* start a seed with the rest of SoH's items of one step ([2761207](https://github.com/Kaepora-HQ/kaepora/commit/27612072a5b6a0e638a4d3a756c9e2649afa2c53))
+* **window:** choose each part's color in a Colors window ([541ee22](https://github.com/Kaepora-HQ/kaepora/commit/541ee223155b2b087147f629571090ff5226f1fa))
+* **window:** color each seed at random when it is put in use ([6c2f683](https://github.com/Kaepora-HQ/kaepora/commit/6c2f6839dc1b419ab52ffe8b15a05a0554f82e5f))
+
+
+### Bug Fixes
+
+* let a child who holds gauntlets lift what the bracelet lifts ([e737bd1](https://github.com/Kaepora-HQ/kaepora/commit/e737bd1ae3fb9dfacf18dd0867446346f6027047))
+* let bombs break the webs they break in the game ([d22283a](https://github.com/Kaepora-HQ/kaepora/commit/d22283a9ee5c75ffcb66011d0ff2e8e81d902246))
+* let the Hookshot pull the Water Temple's lock early ([bff5eb0](https://github.com/Kaepora-HQ/kaepora/commit/bff5eb0fe4c2d444244fe309620f10940d6f4fe0))
+* make seeds with Ganon in reach and songs at "Vanilla" ([916babd](https://github.com/Kaepora-HQ/kaepora/commit/916babda5fa6744abab8d0a3f8ae2eb762e44003))
+* make seeds with Ganon in reach and the shop goods shuffled ([919e6f8](https://github.com/Kaepora-HQ/kaepora/commit/919e6f82b2f99767233de9678740e732b5434d15))
+* name each dungeon as the game does ([33e377d](https://github.com/Kaepora-HQ/kaepora/commit/33e377dda2fe97ac4b6a1b0479b9163f76d94892))
+* name four bundles by the amounts the game gives ([a882ec2](https://github.com/Kaepora-HQ/kaepora/commit/a882ec2c9deb6a8910d34e29414873af4350aaa3))
+* reach the shadow trial's chest by the bow and the Hover Boots ([3dc4e8a](https://github.com/Kaepora-HQ/kaepora/commit/3dc4e8af8e0440039561cf2a9f0f1046820e0dcd))
+* say when a listed seed of the same name is another game ([69e1c72](https://github.com/Kaepora-HQ/kaepora/commit/69e1c726e5e09bec0d692d79e61cdd90899a32b0))
+* show a Gold Skulltula's item where it dies ([9ff655b](https://github.com/Kaepora-HQ/kaepora/commit/9ff655b160b38737ff8186daf22933d0016ebf96))
+* show a scene's item by a copy that has no body ([e1f4344](https://github.com/Kaepora-HQ/kaepora/commit/e1f43447ca0d6be97e92d7f8473547fa44da48f3))
+* show an ocarina where a chest or a gift raises it ([058aa18](https://github.com/Kaepora-HQ/kaepora/commit/058aa18f4ab739077f8d756981447fbc42087454))
+* show in a gift's scene the item it gives ([3ff5079](https://github.com/Kaepora-HQ/kaepora/commit/3ff50799d2201c97b45a9b960dbe49059b8e156b))
+* show in a reward's scene the item it gives ([b5d6e5d](https://github.com/Kaepora-HQ/kaepora/commit/b5d6e5d15593e467e8d89d76a6145c3ebb754485))
+* show in a stone's scene the items it drew out of the picture ([9e302c6](https://github.com/Kaepora-HQ/kaepora/commit/9e302c663cc3c0eb184531aba33a183431a69dea))
+* take SoH's move of the trials' condition to the tower's stairs ([8563452](https://github.com/Kaepora-HQ/kaepora/commit/856345261bfa5f232a746cc6ecb8fca0f8f486fe))
+* take SoH's removal of the hideout double cell's way out ([f55337d](https://github.com/Kaepora-HQ/kaepora/commit/f55337d9398eb2e95d3ec7d72a191a0a4646c5c1))
+* take SoH's wallet check on both of Granny's branches ([9133653](https://github.com/Kaepora-HQ/kaepora/commit/913365338d354d2b303ad6b2752d8f77934171d8))
+* **window:** list no group whose every part Advanced hides ([61283a2](https://github.com/Kaepora-HQ/kaepora/commit/61283a28c8a5f6427721f890c9cd3d4ca038227b))
+
+
+### Performance Improvements
+
+* **patch:** compress a mod's files at zstd level 19 ([ed1ea29](https://github.com/Kaepora-HQ/kaepora/commit/ed1ea29dff8755a0fa5e0b2af41b85551b8fad49))
+* **patch:** compress a mod's files side by side ([6ce2ffa](https://github.com/Kaepora-HQ/kaepora/commit/6ce2ffa6cc11edb52c47f3ff25e53d93fd8ad7ee))
+* **patch:** recolor on as many threads as the machine has ([9f64b78](https://github.com/Kaepora-HQ/kaepora/commit/9f64b78afb2e9a56c06ab5baed6867bb13388eed))
+
 ## [0.8.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.7.1...v0.8.0) (2026-11-29)
 
 
