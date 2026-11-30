@@ -250,17 +250,47 @@ static Animation AnimationOf(GameFile& game, const std::string& dictionary, std:
     return { .ref = Value(Value(param, "Components"), "AnimationRef"), .pack = std::move(pack) };
 }
 
+// A copy of a template actor under a name of its own: the template's pack, and its actor parameter, which the copy's
+// own member takes when the copy is done.
+struct Copy {
+    NewActor actor;
+    byml::Document param;
+};
+
+// Throws when the game already has an actor of the name.
+static Copy CopyOf(GameFile& game, const std::string& dictionary, std::string_view shownOn, std::string name) {
+    if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", name))) {
+        throw std::runtime_error(std::format("the game already has an actor {}", name));
+    }
+    Copy copy{ .actor = { .name = std::move(name), .pack = ActorPack(game, dictionary, shownOn) } };
+    copy.param = byml::Parse(copy.actor.pack.at(ActorMember(shownOn)));
+    return copy;
+}
+
 // Shows the item on a copy: the item's name and model, posed by the animation AnimationOf gives it, with the members
-// they name.
-static void ShowItem(GameFile& game, const std::string& dictionary, const std::string& item, const sarc::Files& own,
-                     byml::Node& ownComponents, sarc::Files& pack, byml::Node& components) {
+// they name. Answers the item's own components.
+static byml::Node ShowItem(GameFile& game, const std::string& dictionary, const ItemActor& given, Copy& copy) {
+    byml::Node ownActor = Resolved(given.pack, ActorMember(given.name));
+    byml::Node& ownComponents = Value(ownActor, "Components");
+    byml::Node& components = Value(copy.param.root, "Components");
     for (const std::string_view key : { "ActorNameRef", "ModelInfoRef" }) {
         Value(components, key) = Value(ownComponents, key);
     }
-    AddTree(pack, own, Member(Value(components, "ModelInfoRef").string));
-    const Animation animation = AnimationOf(game, dictionary, item, own);
+    AddTree(copy.actor.pack, given.pack, Member(Value(components, "ModelInfoRef").string));
+    const Animation animation = AnimationOf(game, dictionary, given.name, given.pack);
     Value(components, "AnimationRef") = animation.ref;
-    AddTree(pack, animation.pack, Member(animation.ref.string));
+    AddTree(copy.actor.pack, animation.pack, Member(animation.ref.string));
+    return ownComponents;
+}
+
+// The copy done: its actor parameter under its own name, and its rows, each named for it.
+static NewActor Done(Copy copy, std::map<std::string, byml::Node, std::less<>> rows) {
+    Add(copy.actor.pack, ActorMember(copy.actor.name), byml::Write(copy.param));
+    copy.actor.rows = std::move(rows);
+    for (auto& [_, row] : copy.actor.rows) {
+        Value(row, "__RowId").string = copy.actor.name;
+    }
+    return std::move(copy.actor);
 }
 
 float DepthUnderOrigin(byml::Node& actorInfoRow) {
@@ -309,23 +339,17 @@ ItemActor GameItem(GameFile& game, const std::string& packDictionary, ActorTable
 }
 
 NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item) {
-    NewActor actor{ .name = std::format("Shop_{}", item) };
-    if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", actor.name))) {
-        throw std::runtime_error(std::format("the game already has an actor {}", actor.name));
-    }
+    Copy copy = CopyOf(game, packDictionary, GoodsTemplate, std::format("Shop_{}", item));
     const ItemActor given = GameItem(game, packDictionary, tables, item);
     const sarc::Files& own = given.pack;
-    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, GoodsTemplate);
-    byml::Document param = byml::Parse(pack.at(ActorMember(GoodsTemplate)));
+    sarc::Files& pack = copy.actor.pack;
     byml::Document table = byml::Parse(pack.at(std::string(TemplateTable)));
     for (const std::string_view member : TemplateOwn) {
         pack.erase(std::string(member));
     }
 
-    byml::Node ownActor = Resolved(own, ActorMember(item));
-    byml::Node& ownComponents = Value(ownActor, "Components");
-    byml::Node& components = Value(param.root, "Components");
-    ShowItem(game, packDictionary, item, own, ownComponents, pack, components);
+    byml::Node ownComponents = ShowItem(game, packDictionary, given, copy);
+    byml::Node& components = Value(copy.param.root, "Components");
 
     // The item's pouch content, under the goods actor's name, gives the item where the item's actor gives itself.
     const std::string ownPouch = Member(Value(ownComponents, "PouchContentRef").string);
@@ -338,33 +362,28 @@ NewActor GoodsActor(GameFile& game, const std::string& packDictionary, ActorTabl
         byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(item);
     }
     byml::FindOrAdd(pouch.root, "IsNotOpenStockNumDisplay", byml::Type::Bool).scalar = 1;
-    const std::string pouchMember = PouchMember(actor.name);
+    const std::string pouchMember = PouchMember(copy.actor.name);
     Add(pack, pouchMember, byml::Write(pouch));
     Value(components, "PouchContentRef").string = "?" + pouchMember;
 
     // The tunic's table, without what Link wears, and a price of 0.
     const std::string price =
-        std::format("GameParameter/PriceParam/{}.game__pouchcontent__PriceParam.bgyml", actor.name);
+        std::format("GameParameter/PriceParam/{}.game__pouchcontent__PriceParam.bgyml", copy.actor.name);
     byml::Node& tableComponents = Value(table.root, "Components");
     std::erase_if(tableComponents.dict, [](const byml::Entry& entry) { return entry.key == "PlayerEquipmentActor"; });
     Value(tableComponents, "PriceParam").string = "?" + price;
     Add(pack, price, ActorPack(game, packDictionary, ZeroPricePack).at(std::string(ZeroPrice)));
     const std::string tableMember =
-        std::format("GameParameter/GameParameterTable/{}.engine__actor__GameParameterTable.bgyml", actor.name);
+        std::format("GameParameter/GameParameterTable/{}.engine__actor__GameParameterTable.bgyml", copy.actor.name);
     Add(pack, tableMember, byml::Write(table));
     Value(components, "GameParameterTableRef").string = "?" + tableMember;
-    Add(pack, ActorMember(actor.name), byml::Write(param));
 
     // The item's pouch row with no BuyingPrice, as the Megaton Hammer's has none, so the base price is 0 there too.
     byml::Node pouchRow = given.pouchActorInfo;
     std::erase_if(pouchRow.dict, [](const byml::Entry& entry) { return entry.key == "BuyingPrice"; });
-    actor.rows = { { std::string(ActorInfoPath), ActorInfoRow(tables, GoodsTemplate, given) },
-                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, GoodsTemplate) },
-                   { std::string(PouchActorInfoPath), pouchRow } };
-    for (auto& [_, row] : actor.rows) {
-        Value(row, "__RowId").string = actor.name;
-    }
-    return actor;
+    return Done(std::move(copy), { { std::string(ActorInfoPath), ActorInfoRow(tables, GoodsTemplate, given) },
+                                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, GoodsTemplate) },
+                                   { std::string(PouchActorInfoPath), pouchRow } });
 }
 
 constexpr std::string_view Token = "Obj_Token_Gold";
@@ -375,27 +394,21 @@ constexpr std::array<std::string_view, 5> TokenPickUp = {
 
 NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given) {
     const std::string& item = given.name;
-    NewActor actor{ .name = std::format("{}_{}", Token, item) };
-    if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", actor.name))) {
-        throw std::runtime_error(std::format("the game already has an actor {}", actor.name));
-    }
+    Copy copy = CopyOf(game, packDictionary, Token, std::format("{}_{}", Token, item));
     const sarc::Files& own = given.pack;
-    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, Token);
-    byml::Document param = byml::Parse(pack.at(ActorMember(Token)));
+    sarc::Files& pack = copy.actor.pack;
     byml::Document pouch = byml::Parse(pack.at(PouchMember(Token)));
     pack.erase(ActorMember(Token));
     pack.erase(PouchMember(Token));
 
-    byml::Node ownActor = Resolved(own, ActorMember(item));
-    byml::Node& ownComponents = Value(ownActor, "Components");
-    byml::Node& components = Value(param.root, "Components");
+    byml::Node& components = Value(copy.param.root, "Components");
     for (const std::string_view key : { "ModelInfoRef", "AnimationRef" }) {
         pack.erase(Member(Value(components, key).string));
     }
     // The token's effect link draws its golden ring and glow around whatever model the copy shows.
     pack.erase(Member(Value(components, TokenEffects).string));
     std::erase_if(components.dict, [](const byml::Entry& entry) { return entry.key == TokenEffects; });
-    ShowItem(game, packDictionary, item, own, ownComponents, pack, components);
+    byml::Node ownComponents = ShowItem(game, packDictionary, given, copy);
     const std::string ownPouch = Member(Value(ownComponents, "PouchContentRef").string);
     AddWithParents(pack, own, ownPouch);
 
@@ -409,19 +422,14 @@ NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTable
     } else if (byml::Find(gives, "BundleActor") == nullptr) {
         byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(item);
     }
-    Add(pack, PouchMember(actor.name), byml::Write(pouch));
-    Value(components, "PouchContentRef").string = "?" + PouchMember(actor.name);
-    Add(pack, ActorMember(actor.name), byml::Write(param));
+    Add(pack, PouchMember(copy.actor.name), byml::Write(pouch));
+    Value(components, "PouchContentRef").string = "?" + PouchMember(copy.actor.name);
 
     byml::Node actorInfo = ActorInfoRow(tables, Token, given);
     std::erase_if(actorInfo.dict, [](const byml::Entry& entry) { return entry.key == "ELinkUserName"; });
-    actor.rows = { { std::string(ActorInfoPath), actorInfo },
-                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, Token) },
-                   { std::string(PouchActorInfoPath), given.pouchActorInfo } };
-    for (auto& [_, row] : actor.rows) {
-        Value(row, "__RowId").string = actor.name;
-    }
-    return actor;
+    return Done(std::move(copy), { { std::string(ActorInfoPath), actorInfo },
+                                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, Token) },
+                                   { std::string(PouchActorInfoPath), given.pouchActorInfo } });
 }
 
 struct PickupTemplate {
@@ -501,26 +509,20 @@ static std::string OwnBody(sarc::Files& pack, const std::string& physics, std::s
 
 NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const ItemActor& given) {
     const std::string& item = given.name;
-    NewActor actor{ .name = std::format("{}{}", Pickup.copyPrefix, item) };
-    if (game.Files().contains(std::format("Pack/Actor/{}.pack.zs", actor.name))) {
-        throw std::runtime_error(std::format("the game already has an actor {}", actor.name));
-    }
+    Copy copy = CopyOf(game, packDictionary, Pickup.actor, std::format("{}{}", Pickup.copyPrefix, item));
     const sarc::Files& own = given.pack;
-    sarc::Files& pack = actor.pack = ActorPack(game, packDictionary, Pickup.actor);
-    byml::Document param = byml::Parse(pack.at(ActorMember(Pickup.actor)));
-    byml::Node taken = Resolved(pack, Member(Value(Value(param.root, "Components"), "PouchContentRef").string));
+    sarc::Files& pack = copy.actor.pack;
+    byml::Node& components = Value(copy.param.root, "Components");
+    byml::Node taken = Resolved(pack, Member(Value(components, "PouchContentRef").string));
     for (const std::string_view member : Pickup.ownMembers) {
         pack.erase(std::string(member));
     }
 
-    byml::Node ownActor = Resolved(own, ActorMember(item));
-    byml::Node& ownComponents = Value(ownActor, "Components");
-    byml::Node& components = Value(param.root, "Components");
-    ShowItem(game, packDictionary, item, own, ownComponents, pack, components);
+    byml::Node ownComponents = ShowItem(game, packDictionary, given, copy);
     // The copy's body lies under its model as the template's lies under a model whose lowest point is its origin.
     byml::Node& physics = Value(components, "PhysicsRef");
     byml::Node ownRow = given.actorInfo;
-    physics.string = "?" + OwnBody(pack, Member(physics.string), actor.name, -DepthUnderOrigin(ownRow));
+    physics.string = "?" + OwnBody(pack, Member(physics.string), copy.actor.name, -DepthUnderOrigin(ownRow));
     if (const byml::Node* table = byml::Find(ownComponents, "GameParameterTableRef")) {
         Value(components, "GameParameterTableRef") = *table;
         AddTree(pack, own, Member(table->string));
@@ -532,7 +534,7 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
     // A child of the item's pouch content, which gives the item where the item's actor gives itself.
     const std::string ownPouch = Member(Value(ownComponents, "PouchContentRef").string);
     AddTree(pack, own, ownPouch);
-    byml::Document pouch{ .order = param.order, .root = { .type = byml::Type::Dict } };
+    byml::Document pouch{ .order = copy.param.order, .root = { .type = byml::Type::Dict } };
     byml::FindOrAdd(pouch.root, "$parent", byml::Type::String).string = WorkRef(ownPouch);
     for (const std::string_view key : Pickup.takeKeys) {
         const byml::Node& value = Value(taken, key);
@@ -542,18 +544,13 @@ NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTabl
     if (byml::Find(gives, "PouchActor") == nullptr && byml::Find(gives, "BundleActor") == nullptr) {
         byml::FindOrAdd(pouch.root, "PouchActor", byml::Type::String).string = WorkPath(item);
     }
-    Add(pack, PouchMember(actor.name), byml::Write(pouch));
-    Value(components, "PouchContentRef").string = "?" + PouchMember(actor.name);
-    Add(pack, ActorMember(actor.name), byml::Write(param));
+    Add(pack, PouchMember(copy.actor.name), byml::Write(pouch));
+    Value(components, "PouchContentRef").string = "?" + PouchMember(copy.actor.name);
 
     // A pickup's PouchActorInfo row is its item's, as Obj_Arrow_Fire's is Item_Arrow_Fire's.
-    actor.rows = { { std::string(ActorInfoPath), ActorInfoRow(tables, Pickup.actor, given) },
-                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, Pickup.actor) },
-                   { std::string(PouchActorInfoPath), given.pouchActorInfo } };
-    for (auto& [_, row] : actor.rows) {
-        Value(row, "__RowId").string = actor.name;
-    }
-    return actor;
+    return Done(std::move(copy), { { std::string(ActorInfoPath), ActorInfoRow(tables, Pickup.actor, given) },
+                                   { std::string(GameActorInfoPath), Row(tables, GameActorInfoPath, Pickup.actor) },
+                                   { std::string(PouchActorInfoPath), given.pouchActorInfo } });
 }
 
 NewActor ItemCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item,
