@@ -220,6 +220,9 @@ struct Plan {
     std::vector<PlannedCowCopy> cowCopies;
     std::vector<PlannedGate> gates;
     std::vector<PlannedDungeonItemCopy> dungeonItemCopies;
+    // The ocarinas the seed hands over at a place other than the game's own: Saria's gift gives the Fairy Ocarina and
+    // the moat the Ocarina of Time. A start is no place.
+    std::vector<std::string> movedOcarinas;
 };
 
 // Throws, naming the part, when the plan is not the shape the generator writes.

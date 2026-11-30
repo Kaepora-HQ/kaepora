@@ -67,12 +67,21 @@ static std::string WorkRef(std::string_view member) {
     return std::format("Work/{}.gyml", member.substr(0, member.size() - std::string_view(".bgyml").size()));
 }
 
+bool IsOcarina(std::string_view actor) {
+    return actor == "Item_Ocarina_Fairy" || actor == "Item_Ocarina_Time";
+}
+
+static void BuildOnItemBase(GameFile& game, const std::string& dictionary, sarc::Files& pack, std::string_view ocarina);
+
 sarc::Files ActorPack(GameFile& game, const std::string& dictionary, std::string_view actor) {
     const std::string path = std::format("Pack/Actor/{}.pack.zs", actor);
     try {
         sarc::Files pack = sarc::Parse(Decompress(game.Read(path), dictionary));
         if (IsSong(actor)) {
             ShowNote(pack, actor);
+        }
+        if (IsOcarina(actor)) {
+            BuildOnItemBase(game, dictionary, pack, actor);
         }
         return pack;
     } catch (const std::exception& e) {
@@ -173,6 +182,35 @@ static void AddTree(sarc::Files& pack, const sarc::Files& from, const std::strin
     }
 }
 
+// The game builds the Goron's Bracelet, an item Link also wears, on the item base most items are built on, and its pack
+// holds the base and what the base names.
+constexpr std::string_view ItemBase = "Item_EventObject_Base";
+constexpr std::string_view ItemBasePack = "Item_Gauntlet_Goron";
+// An ocarina's own parts that it keeps on the item base: its name, model, pouch content, parameters and links, and its
+// accessory and capture parts, as the bracelet keeps its own. Without the accessory part Link plays another ocarina's
+// model (seen). Of its other parts, the base has one of each kind, and the bracelet has none of the rest.
+constexpr std::array<std::string_view, 9> OcarinaParts = {
+    "AccessoryRef", "ActorNameRef",    "CaptureRef", "ELinkRef", "GameParameterTableRef",
+    "ModelInfoRef", "PouchContentRef", "SLinkRef",   "XLinkRef",
+};
+
+// The pack holds only what its actor names, as the game's own packs do.
+static void BuildOnItemBase(GameFile& game, const std::string& dictionary, sarc::Files& pack,
+                            std::string_view ocarina) {
+    byml::Document param = byml::Parse(pack.at(ActorMember(ocarina)));
+    std::erase_if(Value(param.root, "Components").dict, [](const byml::Entry& entry) {
+        return std::ranges::find(OcarinaParts, entry.key) == OcarinaParts.end();
+    });
+    byml::FindOrAdd(param.root, "$parent", byml::Type::String).string = WorkRef(ActorMember(ItemBase));
+    pack[ActorMember(ocarina)] = byml::Write(param);
+    AddTree(pack, ActorPack(game, dictionary, ItemBasePack), ActorMember(ItemBase));
+    sarc::Files named;
+    for (const std::string& member : { ActorMember(ocarina), ActorMember(ItemBase) }) {
+        AddTree(named, pack, member);
+    }
+    pack = std::move(named);
+}
+
 const std::string& RowId(const byml::Node& row) {
     const auto id = std::ranges::find(row.dict, "__RowId", &byml::Entry::key);
     if (id == row.dict.end()) {
@@ -229,9 +267,23 @@ float DepthUnderOrigin(byml::Node& actorInfoRow) {
     return std::max(0.0f, -byml::FloatOf(Value(Value(actorInfoRow, "ModelAabbMin"), "Y")));
 }
 
-// The template's row, showing the item: its name, model, animation and bounds. Its heaps take the item's sizes plus
-// half again, since a goods actor needs less than the item's own actor with the same model (85,672 bytes for the
-// Hylian Shield's goods against 93,432 for its chest item), and its radii the larger of the two.
+// The heaps of an actor the patcher builds on a frame's parts, written into the row: the frame's, or the item's own
+// sizes plus half again where larger, since a goods actor needs less than the item's own actor with the same model
+// (85,672 bytes for the Hylian Shield's goods against 93,432 for its chest item).
+static void SizeHeaps(byml::Node& row, byml::Node frame, byml::Node item) {
+    for (const std::string_view key : { "InstanceHeapSize", "PreActorRenderInfoHeapSize" }) {
+        Value(row, key).scalar = AlignUp(std::max(Value(frame, key).scalar, Value(item, key).scalar * 3 / 2), 8);
+    }
+}
+
+void ShowOcarina(ActorTables& tables, std::string_view ocarina) {
+    byml::Node& row = Row(tables, ActorInfoPath, ocarina);
+    std::erase_if(row.dict, [](const byml::Entry& entry) { return entry.key == "CalcPriority"; });
+    SizeHeaps(row, Row(tables, ActorInfoPath, ItemBasePack), row);
+}
+
+// The template's row, showing the item: its name, model, animation and bounds, its heaps sized as SizeHeaps says, and
+// its radii the larger of the two.
 static byml::Node ActorInfoRow(ActorTables& tables, std::string_view shownOn, const ItemActor& item) {
     byml::Node row = Row(tables, ActorInfoPath, shownOn);
     byml::Node own = item.actorInfo;
@@ -241,10 +293,7 @@ static byml::Node ActorInfoRow(ActorTables& tables, std::string_view shownOn, co
     const std::string_view animated = AnimatedAs(item.name);
     Value(row, "AnimationResources") =
         Value(animated == item.name ? own : Row(tables, ActorInfoPath, animated), "AnimationResources");
-    for (const std::string_view key : { "InstanceHeapSize", "PreActorRenderInfoHeapSize" }) {
-        byml::Node& heap = Value(row, key);
-        heap.scalar = AlignUp(std::max(heap.scalar, Value(own, key).scalar * 3 / 2), 8);
-    }
+    SizeHeaps(row, row, own);
     for (const std::string_view key : { "CalcRadius", "DisplayRadius", "LoadRadius" }) {
         byml::Node& radius = Value(row, key);
         radius = byml::FloatOf(Value(own, key)) > byml::FloatOf(radius) ? Value(own, key) : radius;

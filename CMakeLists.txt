@@ -610,6 +610,8 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-boss-keys-anywhere
              COMMAND ${PATCH_TEST} boss-keys-anywhere $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-ocarinas-held-up COMMAND ${PATCH_TEST} ocarinas-held-up $<TARGET_FILE:kaepora-patch>
+                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>

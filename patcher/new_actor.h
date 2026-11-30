@@ -34,11 +34,18 @@ byml::Node& Value(byml::Node& dict, std::string_view key);
 // The table's row whose __RowId is the actor. Throws when the table has none.
 byml::Node& Row(byml::Node& table, std::string_view actor);
 
-// The actor's pack as a mod writes it: the game's, with a song's model its note.
+// The actor's pack as a mod writes it: the game's, with a song's model its note and an ocarina built on the item base.
 sarc::Files ActorPack(GameFile& game, const std::string& dictionary, std::string_view actor);
+
+// Whether the actor is one of the two ocarinas, the pieces Link plays. The game builds them on no item base, and a
+// chest's raise or a gift's hold-up of one shows empty hands (seen).
+bool IsOcarina(std::string_view actor);
 
 // The actor tables by path.
 using ActorTables = std::map<std::string, byml::Document, std::less<>>;
+
+// The ActorInfo row of an ocarina built on the item base: the base's calc order, and heaps for the base's parts.
+void ShowOcarina(ActorTables& tables, std::string_view ocarina);
 
 struct NewActor {
     std::string name;

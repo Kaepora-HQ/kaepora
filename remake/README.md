@@ -611,8 +611,7 @@ Malon's place and the windmill man's ask for an ocarina, and no other lesson's p
 
 Seen in the game with "Ocarinas" ticked:
 
-- A chest gave the Fairy Ocarina, and it came out and played. Link held up nothing at the chest, and the window showed
-  the item's own line.
+- A chest gave the Fairy Ocarina, and it came out and played, and the window showed the item's own line.
 - Saria gave the seed's item on the bridge with her scenes played. With "Player skippable scenes" ticked the item came
   with no window on screen.
 - At the moat, a child who held the Ocarina of Time got the place's item, a Heart Container (six hearts from five),
@@ -621,8 +620,58 @@ Seen in the game with "Ocarinas" ticked:
 - At the moat, a Link with no ocarina owned or held learned the Song of Time, and the quest moved to Step05.
 - An adult who owned both ocarinas and held the Fairy Ocarina played a warp song and arrived.
 
-Not yet seen: the moat with "Player skippable scenes" ticked, an ocarina from a gift's or a reward's place, and Malon's
-and the windmill man's lessons with no ocarina.
+Not yet seen: the moat with "Player skippable scenes" ticked, an ocarina from a reward's place, and Malon's and the
+windmill man's lessons with no ocarina.
+
+The game builds the two ocarinas, the pieces Link plays, on no item base. Of the 97 items a seed places, they alone name
+no `$parent`, and their own parts make each an accessory with the event AI `Common`, no level-of-detail part and the
+calc order `After` (read). With the game's own packs, a chest's raise and a gift's hold-up of either show Link's hands
+empty under the item's line (seen at Mido's chest, at Darunia's gift and at the House of Skulltula's first reward).
+
+The generator names in the plan, as `moved_ocarinas`, each ocarina a seed hands over at a place other than the game's
+own gift of it: Saria's for the Fairy Ocarina, the moat for the Ocarina of Time (`remake/gifts.tsv`). A start is no
+place, so a seed that only starts with an ocarina names none. The patcher builds each named ocarina on
+`Item_EventObject_Base`, the base the game builds the Goron's Bracelet on, an item Link also wears, and carries the base
+and the members it names from the bracelet's pack:
+
+- The ocarina keeps its own name, model, pouch content, parameters, links, accessory part and capture part. The base
+  gives its event AI, level-of-detail part, model binding, physics part and system setting.
+- The pack holds only what its actor names, as the game's packs do: five members of the game's pack go (the equipment
+  blackboard and its table, the equipment death part, the `Common` event AI's member and its own model binding).
+- Its `ActorInfo` row drops `CalcPriority` and takes the heaps the patcher gives an actor it builds on another's frame:
+  the frame's, or the item's sizes plus half again where larger. That is the bracelet's own, 100,368 bytes of instance
+  heap and 12,912 of render heap, where the game gives the ocarinas 52,792 and 52,952, and 7,528 and 7,560.
+- The flows and timelines send an ocarina actor four commands: `EventTriggerEmitXLink`, `EventTriggerModelBind`,
+  `EventTriggerParticipateEvent` and `EventGoOffstageForUser` (read). Both event AIs take each of them by the same node
+  tree, as they take all 35 commands `Common` has (read).
+
+Seen in the game by an agent at Mido's chest, one change to the Ocarina of Time at a time:
+
+- The base's event AI alone, or its level-of-detail part alone: empty hands.
+- On the base without the accessory part: the ocarina showed, and Link then played the Fairy Ocarina's model in its
+  stead.
+- On the base with the accessory and capture parts, the mod's form: the ocarina showed, and Link played it.
+- The mod's form with the blackboard, the death or the position part kept as well, one at a time: the ocarina showed
+  and played. All three kept on the base with the capture part and no accessory part: the ocarina showed, and Link
+  played the Fairy Ocarina's model.
+- The ocarina's own actor with no `$parent`, every own part kept but its event AI, model binding and system setting,
+  which took the base's, and the base's level-of-detail and physics parts added: the chest showed "Open" and did not
+  open; why is unknown.
+
+Seen in the game by an agent with this form for both ocarinas: Mido's top left chest raised the Ocarina of Time and his
+top right chest the Fairy Ocarina over Link's raised hands. After each chest Link took that ocarina out, held its model,
+played the Prelude of Light and warped to the Temple of Time. Darunia danced to Saria's Song and his gift raised the
+Ocarina of Time the same way, and Link then played the Prelude on it and warped.
+
+Seen in the game with the form before the pack lost the five members and took the bracelet's heaps: the House of
+Skulltula's first reward raised each ocarina over an adult's hands (by an agent), and a new game started with the Fairy
+Ocarina reached control and warped with the Prelude on it (by an agent). At Darunia's a player saw the Ocarina of Time
+over Link's raised hands, then took it out and played it ("done everything works"); his autosave holds it given and
+equipped, and the bracelet not given.
+
+Not yet seen with a built ocarina: one at a cow, at a song's place left over or at a dungeon reward's place; Saria's
+and the moat's scenes; the scarecrow; the lessons; the ending's timeline, which casts the Ocarina of Time; and an adult
+playing one.
 
 A Business Scrub that sells once names its item in a call to the one-time sale of `Enemy_Scrub_Business_Common`. The
 sale charges the call's price, 40 rupees at the bridge and the grotto and 100 at the field and the crater, adds the item

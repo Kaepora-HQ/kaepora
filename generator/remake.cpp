@@ -1937,5 +1937,19 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (!copies.empty()) {
         plan["dungeon_item_copies"] = copies;
     }
+    // The ocarinas the seed hands over at a place other than the game's own gift of each, which the patcher builds so
+    // that a raise shows them. A start is no place.
+    nlohmann::ordered_json moved = nlohmann::ordered_json::array();
+    for (const auto& [location, item] : items) {
+        const auto own = std::ranges::find(gifts, location, &RemakeGift::location);
+        if (Rando::Context::GetInstance()->GetItemLocation(location)->GetPlacedRandomizerGet() ==
+                RG_PROGRESSIVE_OCARINA &&
+            (own == gifts.end() || own->item != item)) {
+            moved.push_back(item);
+        }
+    }
+    if (!moved.empty()) {
+        plan["moved_ocarinas"] = moved;
+    }
     return plan;
 }

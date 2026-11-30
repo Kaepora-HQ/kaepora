@@ -21,7 +21,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|boss-keys-anywhere| \
            mido-hint-every-talk|darunias-dance| \
-           darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
+           darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
            started-songs \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
@@ -3261,6 +3261,103 @@ def gift_songs(patch, game):
     assert sorted(taught) == [IMPA_LESSON_FLOW], sorted(taught)
 
 
+OCARINAS = ("Item_Ocarina_Fairy", "Item_Ocarina_Time")
+
+
+def pack_tree(files, member, named):
+    """Each member of a pack that the member names, at every level, with its $parent chain: a ?Path or a Work path. A
+    document whose root holds nothing names none."""
+    if member in named or member not in files:
+        return named
+    named.add(member)
+    root = int.from_bytes(files[member][12:16], "little")
+    if member.endswith(".bgyml") and int.from_bytes(files[member][root + 1:root + 4], "little"):
+        def walk(node):
+            if isinstance(node, dict):
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+            elif isinstance(node, str) and node.startswith("?"):
+                pack_tree(files, node[1:], named)
+            elif isinstance(node, str) and node.startswith("Work/") and node.endswith(".gyml"):
+                pack_tree(files, work_member(node), named)
+        walk(byml(files[member]))
+    return named
+
+
+def ocarinas_held_up(patch, game, seedgen):
+    """An ocarina a seed hands over at a place other than the game's own shows over Link's raised hands. The game builds
+    the ocarinas, the pieces Link plays, on no item base, and a raise of one shows empty hands. The plan names each
+    ocarina the seed places anywhere but at its own gift in remake/gifts.tsv, and no started one. The mod builds each
+    named one on the base the game builds the Goron's Bracelet on, an item Link also wears: its pack holds the
+    ocarina's own name, model, pouch content, parameters, links, accessory and capture parts and what they name, and
+    the bracelet's base, and nothing else; its row takes the base's calc order and the copies' heaps. An ocarina the
+    plan does not name keeps the game's pack and row."""
+    base = "Actor/Item_EventObject_Base.engine__actor__ActorParam.bgyml"
+    kept = ("AccessoryRef", "ActorNameRef", "CaptureRef", "ELinkRef", "GameParameterTableRef", "ModelInfoRef",
+            "PouchContentRef", "SLinkRef", "XLinkRef")
+    homes = {(row["flow"], row["event"], row["param"]): row["gives"]
+             for row in remake_table("gifts.tsv") if row["gives"] in OCARINAS}
+    bracelet = game.pack(game.read("Pack/Actor/Item_Gauntlet_Goron.pack.zs"))
+    game_rows = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(ACTOR_INFO)))}
+
+    def placed(planned):
+        """Each ocarina the plan gives anywhere but at its own gift, and not as a start."""
+        found = set()
+
+        def walk(node):
+            if isinstance(node, dict):
+                site = node.get("flow"), node.get("event"), node.get("param")
+                if node.get("text") in OCARINAS and homes.get(site) == node["text"]:
+                    return
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+            elif node in OCARINAS:
+                found.add(node)
+        walk({key: value for key, value in planned.items() if key not in ("start_items", "moved_ocarinas")})
+        return found
+
+    ocarinas_only = {"Gifts": ["Ocarinas"]}
+    seeds = {("283", "both at their own gifts"): (ocarinas_only, set()),
+             ("51", "the Fairy Ocarina in a chest"): (ocarinas_only, {"Item_Ocarina_Fairy"}),
+             ("49", "both moved, the Ocarina of Time to Saria's gift"): (ocarinas_only, set(OCARINAS)),
+             ("1", "a started Fairy Ocarina"): ({"Start with": ["Fairy Ocarina"]}, set())}
+    for (seed, case), (settings, moved) in seeds.items():
+        planned = generated_plan(seedgen, seed, settings)
+        assert placed(planned) == moved, (case, placed(planned))
+        assert set(planned.get("moved_ocarinas", [])) == moved, (case, planned.get("moved_ocarinas"))
+        mod = patched(patch, game, planned)
+        rows = {row["__RowId"]: row for row in byml(zstd.decompress(mod.get(ACTOR_INFO, game.read(ACTOR_INFO))))}
+        for ocarina in OCARINAS:
+            path, member = f"Pack/Actor/{ocarina}.pack.zs", f"Actor/{ocarina}.engine__actor__ActorParam.bgyml"
+            if ocarina not in moved:
+                assert path not in mod and rows[ocarina] == game_rows[ocarina], (case, ocarina)
+                continue
+            assert path in mod, (case, ocarina, "no pack of its own in the mod")
+            theirs, ours = game.pack(game.read(path)), game.pack(mod[path])
+            own = byml(theirs[member])["Components"]
+            assert byml(ours[member]) == {"$parent": "Work/" + base.removesuffix(".bgyml") + ".gyml",
+                                          "Components": {key: own[key] for key in kept}}, (case, ocarina)
+            assert sorted(ours) == sorted(pack_tree(ours, member, set())), (case, ocarina)
+            assert all(ours[name] == theirs.get(name, bracelet.get(name)) for name in ours if name != member), case
+            assert ours[base] == bracelet[base], (case, ocarina)
+            # The copies' heaps: the frame's, or the item's sizes plus half again where larger, rounded up to 8. The
+            # reader gives a number as its type and value.
+            heaps = {key: (kind, max(game_rows["Item_Gauntlet_Goron"][key][1], size * 3 // 2) + 7 & ~7)
+                     for key in ("InstanceHeapSize", "PreActorRenderInfoHeapSize")
+                     for kind, size in [game_rows[ocarina][key]]}
+            expected = {key: value for key, value in game_rows[ocarina].items() if key != "CalcPriority"} | heaps
+            assert rows[ocarina] == expected, (case, ocarina)
+            entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+            size = len(zstd.decompress(mod[path], zstd_dict=game.pack_dictionary))
+            assert entries[size_key(path)] >= load_size(size, PACK_OVERHEAD), (case, ocarina)
+
+
 def resolved(files, member):
     """A pack member's values with its $parent chain merged in, as far as the pack holds the chain."""
     data = byml(files[member])
@@ -4714,6 +4811,7 @@ def main():
         "song-notes": song_notes,
         "song-copies": song_copies,
         "gift-songs": gift_songs,
+        "ocarinas-held-up": ocarinas_held_up,
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
         "weapon-copies": weapon_copies,

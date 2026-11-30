@@ -480,6 +480,16 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("presences[{}]: {}", i, e.what()));
         }
     }
+    if (json.contains("moved_ocarinas")) {
+        plan.movedOcarinas = json.at("moved_ocarinas").get<std::vector<std::string>>();
+        for (size_t i = 0; i < plan.movedOcarinas.size(); ++i) {
+            const std::string& ocarina = plan.movedOcarinas[i];
+            if (!IsOcarina(ocarina) || std::ranges::count(plan.movedOcarinas, ocarina) > 1) {
+                throw std::runtime_error(
+                    std::format("moved_ocarinas[{}]: {} is no ocarina, or is listed twice", i, ocarina));
+            }
+        }
+    }
     return plan;
 }
 
@@ -1854,6 +1864,11 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     for (const PlannedGate& gate : plan.gates) {
         show(gate.item);
     }
+    // Each ocarina a seed hands over away from the game's own place is built on the item base.
+    std::set<std::string> ocarinas(plan.movedOcarinas.begin(), plan.movedOcarinas.end());
+    for (const std::string& ocarina : ocarinas) {
+        ShowOcarina(tables, ocarina);
+    }
     const std::string rupee = Decompress(game.Read(std::string(RupeeModel)), zsDictionary);
     for (const std::string& song : notes) {
         ShowNote(Row(tables.find(ActorInfoPath)->second.root, song), song, rupee);
@@ -2265,11 +2280,15 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         tableChanged |= RaiseSize(table, path, data.size(), ActorPackOverhead);
         compressToRomfs(path, data, packDictionary);
     }
+    for (const std::set<std::string>* items : { &notes, &ocarinas }) {
+        for (const std::string& item : *items) {
+            const std::string path = std::format("Pack/Actor/{}.pack.zs", item);
+            const std::string data = sarc::Write(ActorPack(game, packDictionary, item), sarc::ActorPackAlignment);
+            tableChanged |= RaiseSize(table, path, data.size(), ActorPackOverhead);
+            compressToRomfs(path, data, packDictionary);
+        }
+    }
     for (const std::string& song : notes) {
-        const std::string path = std::format("Pack/Actor/{}.pack.zs", song);
-        const std::string data = sarc::Write(ActorPack(game, packDictionary, song), sarc::ActorPackAlignment);
-        RaiseSize(table, path, data.size(), ActorPackOverhead);
-        compressToRomfs(path, data, packDictionary);
         AddSizeOf(table, NotePath(song), RupeeModel);
         tableChanged = true;
         compressToRomfs(NotePath(song), NoteModel(rupee, song), zsDictionary);
@@ -2299,7 +2318,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
     for (auto& [path, rows] : tables) {
-        const bool edited = path == PouchActorInfoPath || (path == ActorInfoPath && !notes.empty());
+        const bool edited =
+            path == PouchActorInfoPath || (path == ActorInfoPath && (!notes.empty() || !ocarinas.empty()));
         if (newActors.empty() && !edited) {
             continue;
         }
