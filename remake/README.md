@@ -214,14 +214,15 @@ back by an adult's Hookshot. None lay in the ground or reached through a wall. A
 model at frames 1 and 2 of its color animation, with Din's Fire's animations and the same kind of give (read). One that
 holds a token drops the game's own.
 
-No skulltula holds a dungeon item, a song or a reward placed among the rewards, which take their places first, or
-what `KeptInChests` and `KeptInChestsAndCalls` keep, the ocarinas among them, which have no animation of their own. The
-three spells and Biggoron's sword are the exception: with skulltulas shuffled the fill places them first, a spell in a
-chest or on a skulltula, the sword in a chest, at a gift or on a skulltula. With shop goods as in the game, a skulltula
-may hold the Bomb Bag, the Fairy Bow and the Fairy Slingshot: a bag fills whenever it raises Link's limit, whoever
-gives it, and a skulltula's Bomb Bag gave 20 bombs to a Link whose limit was 0. The Bow and the Slingshot fill the same
-way, from rows every mod changes (below). With shop slots shuffled no skulltula holds anything `KeptFromShops` keeps,
-these three among them: the fill places those before skulltulas join it.
+No skulltula holds a dungeon item, a song or a reward placed among the rewards, which take their places first, or what
+`KeptInChests` and `KeptInChestsAndCalls` keep, the ocarinas among them, which have no animation of their own. The three
+spells and Biggoron's sword are the exception: with skulltulas shuffled the fill places them first, a spell in a chest
+or on a skulltula, the sword in a chest, at a gift or on a skulltula. With "Songs" at "Anywhere" a skulltula may hold a
+song too (below). With shop goods as in the game, a skulltula may hold the Bomb Bag, the Fairy Bow and the Fairy
+Slingshot: a bag fills whenever it raises Link's limit, whoever gives it, and a skulltula's Bomb Bag gave 20 bombs to a
+Link whose limit was 0. The Bow and the Slingshot fill the same way, from rows every mod changes (below). With shop
+slots shuffled no skulltula holds anything `KeptFromShops` keeps, these three among them: the fill places those before
+skulltulas join it.
 
 `loose_items.tsv` has a row for each item that lies loose in the remake and can be shuffled: the 14 heart pieces, the
 8 heart containers the bosses leave, the loose keys of the Bottom of the Well and the Shadow Temple, the Fire Arrows
@@ -1069,13 +1070,13 @@ with no lesson and taught no song. A song in the Lens of Truth's chest and at th
 
 With "Songs" at "Anywhere", as SoH's "Anywhere", the songs have no places of their own: the song step is skipped and
 every song place is cut by its rows of `lesson_cuts.tsv`, as with "Dungeon rewards". A place that holds a song hands it
-over through its gift. The songs go to the shuffled chests, the loose spots, the shop slots and the song places, and to
-no gift, cow, reward's place or Gold Skulltula, where most ways of giving a song are unseen. SoH's fill takes one list
-of places for every item it places in a pass, so the songs take their places in a pass of their own over that list,
-just before the other items that open the way. A song in a chest is raised as a note, one at a loose spot lies there as
-a note, and one on a shelf stands there as a note (below). The choice needs "Kokiri Forest" at "Open" or "Closed Deku":
-a warp song found inside a "Closed" forest could carry young Link out before the Forest stone's quest lets him back
-over the bridge.
+over through its gift. The songs go to the shuffled chests, the loose spots, the shop slots, the Gold Skulltulas and the
+song places, and to no gift, cow or reward's place, where most ways of giving a song are unseen. SoH's fill takes one
+list of places for every item it places in a pass, so the songs take their places in a pass of their own over that
+list, just before the other items that open the way. A song in a chest is raised as a note, one at a loose spot or
+dropped by a Gold Skulltula lies there as a note, and one on a shelf stands there as a note (below). The choice needs
+"Kokiri Forest" at "Open" or "Closed Deku": a warp song found inside a "Closed" forest could carry young Link out before
+the Forest stone's quest lets him back over the bridge.
 
 Seen in the game: a song raised from a chest, taken where a boss leaves its Heart Container and bought from a shelf,
 each as its note (above and below). A song handed over with no lesson is seen at five song places: by Impa and by Sheik
@@ -1085,6 +1086,15 @@ known (the Prelude of Light, the Prelude, the Serenade of Water) and the place's
 and the tomb's clear flag set, and after Malon's and the tomb's the song had warped Link to the Temple of Time and to
 Lake Hylia. The other seven song places hand over through the same path, their cut's rows and their gift's one call;
 their cuts were seen handing over an item (above), not a song: by agents at six of them, and by a player at the moat.
+
+Seen in the game by an agent, a song from a Gold Skulltula. The skulltula in the Great Deku Tree's compass room, on its
+web, held the Serenade of Water: a blue note hung on the web where it died, the Boomerang brought it back, Link held it
+up under "You learned the Serenade of Water!", and the Serenade then warped him to Lake Hylia. The Market guard house
+box's held the Minuet of Forest: walking to where it died, Link held up a green note under "You learned the Minuet of
+the Forest!", and the Minuet warped him to the Sacred Forest Meadow. Each song was known afterwards, and the token count
+did not move. Seen in the game by a player at the guard house: "done I saw a note on the floor and link held up a note
+and the warp worked"; the autosave holds the Minuet known, Link in the Sacred Forest Meadow after its warp, and the
+token count as before.
 
 Every seed that shuffles the songs also changes two scenes. The windmill man starts his lesson while it has not played,
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the

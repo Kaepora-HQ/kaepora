@@ -125,11 +125,11 @@ class MakeSeedTest(unittest.TestCase):
         self.assertEqual(len(json.loads(plan.read_text())["event_numbers"]), 26)
 
     def test_a_seed_with_the_songs_anywhere_is_patched(self):
-        # Seed 2 puts a song in a chest, at a loose spot and on a shelf. Each shows the song's note.
+        # Seed 6 puts a song in a chest, at a loose spot, on a shelf and at a Gold Skulltula. Each shows the song's note.
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
         settings = json.dumps({"Songs": "Anywhere", "Kokiri Forest": "Open", "Shop goods": "Four per shop shuffled",
                                "Gold Skulltulas": "All"})
-        result = subprocess.run([SEEDGEN, "2", spoiler, plan, settings], capture_output=True, text=True)
+        result = subprocess.run([SEEDGEN, "6", spoiler, plan, settings], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         result = subprocess.run([PATCH, NUP, plan, mod], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -137,11 +137,11 @@ class MakeSeedTest(unittest.TestCase):
         songs = {kind: {entry[key] for entry in planned[kind] if entry.get(key, "").startswith("Item_Melody_")}
                  for kind, key in (("chests", "drop_actor"), ("loose_items", "item"), ("shops", "item"),
                                    ("skulltulas", "item"))}
-        self.assertEqual({kind for kind, held in songs.items() if held}, {"chests", "loose_items", "shops"})
+        self.assertEqual({kind for kind, held in songs.items() if held}, {"chests", "loose_items", "shops", "skulltulas"})
         actors = mod / "romfs" / "Pack" / "Actor"
         for song in set().union(*songs.values()):
             self.assertTrue((mod / "romfs" / "Model" / f"{song}.Obj_Rupee.bfres.zs").is_file(), song)
-        for kind, copy in (("loose_items", "Obj_PickupShield_"), ("shops", "Shop_")):
+        for kind, copy in (("loose_items", "Obj_PickupShield_"), ("shops", "Shop_"), ("skulltulas", "Obj_Token_Gold_")):
             for song in songs[kind]:
                 self.assertTrue((actors / f"{copy}{song}.pack.zs").is_file(), song)
 

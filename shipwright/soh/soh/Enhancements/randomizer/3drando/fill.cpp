@@ -1441,17 +1441,17 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                 shuffledLocations.push_back(slot.location);
             }
         }
-        // The songs the song step leaves in the pool go where the items that open the way go, but to no gift, cow,
-        // place that hands over a stone or a medallion, or Gold Skulltula.
+        for (const RemakeSkulltula& skulltula : skulltulas) {
+            shuffledLocations.push_back(skulltula.location);
+        }
+        // The songs the song step leaves in the pool go where the items that open the way go, but to no gift, cow or
+        // place that hands over a stone or a medallion.
         AssumedFill(FilterAndEraseFromPool(itemPool, IsSong),
                     FilterFromPool(shuffledLocations,
                                    [&](RandomizerCheck location) {
                                        return std::ranges::find(gifts, location, &RemakeGift::location) == gifts.end();
                                    }),
                     true);
-        for (const RemakeSkulltula& skulltula : skulltulas) {
-            shuffledLocations.push_back(skulltula.location);
-        }
 
         SPDLOG_INFO("Shuffling Advancement Items");
         // Then place the rest of the advancement items

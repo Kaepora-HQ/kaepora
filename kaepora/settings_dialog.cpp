@@ -663,10 +663,10 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                        "item, and the other places that teach a song hand you an item." },
                                      { Songs::Anywhere,
                                        "the twelve songs are shuffled with the other items, into chests, the open, "
-                                       "shop shelves and the places that teach a song, but not among the Gifts, to "
-                                       "Gold Skulltulas or where a stone or a medallion is handed over. No lesson "
-                                       "plays. A song is handed over like any item, and a place that teaches a song "
-                                       "hands you whatever the seed put there." } }));
+                                       "shop shelves, Gold Skulltulas and the places that teach a song, but not among "
+                                       "the Gifts or where a stone or a medallion is handed over. No lesson plays. A "
+                                       "song is handed over like any item, and a place that teaches a song hands you "
+                                       "whatever the seed put there." } }));
     AddRow(shuffleForm, LooseItemsSetting, looseItems,
            Explained(LooseItemsChoices,
                      { { LooseItems::Vanilla, "everything that lies in the open is as the game has it." },
