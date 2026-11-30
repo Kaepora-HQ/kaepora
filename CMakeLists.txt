@@ -375,7 +375,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_songs_on_dungeon_rewards_the_songs_are_where_dungeons_end_and_no_lesson_plays
                      with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool
                      songs_on_dungeon_rewards_need_the_forest_open_loose_items_and_the_dungeons_of_their_places
-                     with_the_songs_anywhere_no_lesson_plays_and_no_gift_holds_a_song
+                     with_the_songs_anywhere_a_song_is_found_wherever_a_seed_puts_an_item
                      songs_anywhere_need_a_forest_that_lets_young_link_back_in
                      a_started_warp_song_starts_the_courtyard_scene_played
                      a_started_requiem_keeps_the_colossus_shut_until_its_ways_open
@@ -580,7 +580,7 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values start-items
                  start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
-                 song-notes song-copies
+                 song-notes song-copies gift-songs
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  dive-depth skulltulas

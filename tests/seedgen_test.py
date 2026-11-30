@@ -606,7 +606,8 @@ def cow_gifts(plan):
 HOLDERS = ({row["location"]: "chest" for row in SHUFFLED} | {row["location"]: "loose spot" for row in LOOSE_ITEMS}
            | {row["location"]: "shelf" for row in SHOP_SLOTS}
            | {row["location"]: "Gold Skulltula" for row in SKULLTULAS}
-           | {row["location"]: "gift" for row in GIFT_SITES + REWARD_SITES + COWS}
+           | {row["location"]: "gift" for row in GIFT_SITES} | {row["location"]: "cow" for row in COWS}
+           | {row["location"]: "stone or medallion" for row in REWARD_SITES}
            | {row["location"]: "song place" for row in SONG_PLACES})
 
 
@@ -2263,16 +2264,17 @@ class SeedgenTest(unittest.TestCase):
         spoiler, _ = self.generate("11", SONGS_ON_REWARDS | CLOSED_DEKU | {"Shuffled dungeons": kept})
         self.assertEqual(sorted(spoiler["locations"][location] for location in SONG_REWARD_PLACES), sorted(SONGS))
 
-    def test_with_the_songs_anywhere_no_lesson_plays_and_no_gift_holds_a_song(self):
-        # As SoH's "Anywhere", the songs are items of the general fill: in seed 1, in chests, at a loose spot, on shelves,
-        # at Gold Skulltulas and at a place that teaches a song in the game. No gift, cow or scene after a boss holds
-        # one. Every place that teaches a song hands over what it holds with its lesson cut out.
+    def test_with_the_songs_anywhere_a_song_is_found_wherever_a_seed_puts_an_item(self):
+        # As SoH's "Anywhere", the songs are items of the general fill, so a song may be what a Gold Skulltula leaves,
+        # what anyone or a cow hands over, or what is handed over where the game gives a stone or a medallion: seed 12
+        # puts one at each. Every place that teaches a song hands over what it holds with its lesson cut out.
         settings = SONGS_ANYWHERE | SHOPS_SHUFFLED | SKULLTULAS_SHUFFLED | REWARDS_SHUFFLED | {
             "Gifts": [*GIFT_GROUPS, "Cows"]}
-        spoiler, plan = self.assert_hints_are_true("1", settings)
+        spoiler, plan = self.assert_hints_are_true("12", settings)
         self.assertEqual(spoiler["settings"]["Songs"], "Anywhere")
         holders = {HOLDERS[location] for location, item in spoiler["locations"].items() if spoiler_item(item) in SONGS}
-        self.assertEqual(holders, {"chest", "loose spot", "shelf", "Gold Skulltula", "song place"})
+        missing = {"Gold Skulltula", "gift", "cow", "stone or medallion"} - holders
+        self.assertFalse(missing, f"seed 12 puts no song at {sorted(missing)}: pin a seed that puts one at each")
         self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 

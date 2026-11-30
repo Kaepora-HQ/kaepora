@@ -166,6 +166,21 @@ static std::set<std::string, std::less<>> PairedStones() {
     return labels;
 }
 
+static constexpr char songTable[] = {
+#embed "../remake/songs.tsv"
+};
+
+// The events by which the places that teach a song hand it over, as flow and event.
+static std::set<std::pair<std::string_view, std::string_view>> LessonGifts() {
+    std::set<std::pair<std::string_view, std::string_view>> gifts;
+    for (const auto& row : ReadTable("remake/songs.tsv", { songTable, sizeof songTable },
+                                     "location\tsong\tmelody\tlesson\texamples\tfollows\tline\tgift")) {
+        const size_t colon = row[7].find(':');
+        gifts.emplace(row[7].substr(0, colon), row[7].substr(colon + 1));
+    }
+    return gifts;
+}
+
 static PlannedStoneText ParseStoneText(const nlohmann::json& stone) {
     static const std::set<std::string, std::less<>> paired = PairedStones();
     const std::string label = stone.at("label").get<std::string>();
@@ -1825,6 +1840,17 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         for (const PlannedActorItem& actor : *placed) {
             show(actor.item);
         }
+    }
+    // A gift and a cow hold up what they give from its actor's files, as a chest raises it. A place that teaches a song
+    // hands it over by its lesson's gift, which shows the song's window and holds nothing up.
+    static const std::set<std::pair<std::string_view, std::string_view>> lessonGifts = LessonGifts();
+    for (const PlannedEventText& text : plan.eventTexts) {
+        if (!lessonGifts.contains({ text.flow, text.event })) {
+            show(text.text);
+        }
+    }
+    for (const PlannedGate& gate : plan.gates) {
+        show(gate.item);
     }
     const std::string rupee = Decompress(game.Read(std::string(RupeeModel)), zsDictionary);
     for (const std::string& song : notes) {

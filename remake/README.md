@@ -1068,15 +1068,19 @@ Serenade of Water as a note under its line, the room's taken flag was set, and t
 Hylia. The maze's last chest gave an adult the Requiem of Spirit. Saria, holding a Piece of Heart, handed it over once
 with no lesson and taught no song. A song in the Lens of Truth's chest and at the other seven heart spots is not seen.
 
-With "Songs" at "Anywhere", as SoH's "Anywhere", the songs have no places of their own: the song step is skipped and
-every song place is cut by its rows of `lesson_cuts.tsv`, as with "Dungeon rewards". A place that holds a song hands it
-over through its gift. The songs go to the shuffled chests, the loose spots, the shop slots, the Gold Skulltulas and the
-song places, and to no gift, cow or reward's place, where most ways of giving a song are unseen. SoH's fill takes one
-list of places for every item it places in a pass, so the songs take their places in a pass of their own over that
-list, just before the other items that open the way. A song in a chest is raised as a note, one at a loose spot or
-dropped by a Gold Skulltula lies there as a note, and one on a shelf stands there as a note (below). The choice needs
-"Kokiri Forest" at "Open" or "Closed Deku": a warp song found inside a "Closed" forest could carry young Link out before
-the Forest stone's quest lets him back over the bridge.
+With "Songs" at "Anywhere", as SoH's "Anywhere", the songs have no places of their own: the song step is skipped, every
+song place is cut by its rows of `lesson_cuts.tsv`, as with "Dungeon rewards", and the songs go where the other items
+that open the way go. A place that holds a song hands it over through its gift. A song in a chest is raised as a note,
+one at a loose spot or dropped by a Gold Skulltula lies there as a note, one on a shelf stands there as a note (below),
+and a gift or a cow holds it up as a note. A gift and a cow make what Link holds up from the given item's own files by
+its name (`Player_Event` `EventCreateShowItemFromActorFileName`, which 48 of the 51 gift places and every cow reach,
+read), so the patcher writes the note for a song that a gift's text or a cow's gate names, as for one in a chest. A
+place that teaches a song hands it over by its lesson's gift, which shows the song's window and holds nothing up, so a
+song its gift names gets no note, and the mod of a seed whose songs are shuffled among themselves holds no note. Saria's
+gift on the bridge and the moat's add their item and show its window while Link holds the scene's own ocarina, and
+Zelda's scene with the Light Arrows and the places where a stone or a medallion is handed over give by the lessons' own
+call. The choice needs "Kokiri Forest" at "Open" or "Closed Deku": a warp song found inside a "Closed" forest could
+carry young Link out before the Forest stone's quest lets him back over the bridge.
 
 Seen in the game: a song raised from a chest, taken where a boss leaves its Heart Container and bought from a shelf,
 each as its note (above and below). A song handed over with no lesson is seen at five song places: by Impa and by Sheik
@@ -1095,6 +1099,16 @@ the Forest!", and the Minuet warped him to the Sacred Forest Meadow. Each song w
 did not move. Seen in the game by a player at the guard house: "done I saw a note on the floor and link held up a note
 and the warp worked"; the autosave holds the Minuet known, Link in the Sacred Forest Meadow after its warp, and the
 token count as before.
+
+Seen in the game by an agent, a song at a gift. The House of Skulltula's first reward, holding the Prelude of Light:
+Link held up its yellow note under "You learned the Prelude of Light!" and its warp line, the Prelude was known
+afterwards, and a second talk gave no second reward. The Gerudo Valley cow, holding the Minuet of Forest: for Epona's
+Song Link held up its green note under "You learned the Minuet of the Forest!", a second Epona's Song gave the cow's
+words and no song, and the Minuet warped him to the Sacred Forest Meadow. Saria's gift on the bridge, holding the
+Nocturne of Shadow: Link held the scene's own Fairy Ocarina under "You learned the Nocturne of Shadow!" and its warp
+line, the scene went on, and afterwards the Nocturne was known and the Fairy Ocarina not given. Malon's gift at the
+castle, holding the Prelude of Light, in a mod that held no note for a gift's song: Link held up a green rupee, the
+song's own model in the game, the Prelude was known and its warp took him to the Temple of Time.
 
 Every seed that shuffles the songs also changes two scenes. The windmill man starts his lesson while it has not played,
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the

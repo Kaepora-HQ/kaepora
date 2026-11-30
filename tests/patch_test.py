@@ -26,7 +26,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
-           weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
+           weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|song-copies|gift-songs| \
            presence|lichii-built-ins| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
@@ -3151,6 +3151,21 @@ def song_copies(patch, game):
         assert rows[copy]["ModelProjectName"] == song, copy
 
 
+def gift_songs(patch, game):
+    """A gift and a cow hold up what they give from its own actor's files, as a chest raises it, so a song one of them
+    gives shows its note. A place that teaches a song hands it over by its lesson's gift, with the song's window and
+    nothing held up, so a lesson's gift that names a song, as every place does with the songs shuffled among
+    themselves, writes no note, and the mod holds no note."""
+    gift, cow = "Item_Melody_LightPrelude", "Item_Melody_ForestMinuet"
+    house = ("Event/EventFlow/GatheringTokenGold.bfevfl.zs", "Event398", "TakenRewardActor")
+    mod = mod_files(patch, game, plan([], event_texts=[(*house, gift)], claims=["Kaepora_Once_1"],
+                                      gates=[(COW_FLOW, HOUSE_COW_MILK, "Kaepora_Once_1", cow, "any")]))
+    for song in (gift, cow):
+        assert note_path(song) in mod and f"Pack/Actor/{song}.pack.zs" in mod, song
+    taught = patched(patch, game, plan([], event_texts=[(*IMPA_GIFT, "Item_Melody_ForestMinuet")]))
+    assert sorted(taught) == [IMPA_LESSON_FLOW], sorted(taught)
+
+
 def resolved(files, member):
     """A pack member's values with its $parent chain merged in, as far as the pack holds the chain."""
     data = byml(files[member])
@@ -4603,6 +4618,7 @@ def main():
         "new-actors": new_actors,
         "song-notes": song_notes,
         "song-copies": song_copies,
+        "gift-songs": gift_songs,
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
         "weapon-copies": weapon_copies,

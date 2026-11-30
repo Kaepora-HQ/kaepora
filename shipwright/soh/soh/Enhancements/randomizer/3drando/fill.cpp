@@ -1336,7 +1336,8 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         PlaceDungeonItems(shuffled);
 
         // As SoH places songs at song locations or at its dungeon rewards: once the dungeon items are in their own
-        // dungeons, the songs leave the pool for those places. With the songs anywhere they stay in it.
+        // dungeons, the songs leave the pool for those places. With the songs anywhere they stay in it, as SoH's do, and
+        // go where the other items that open the way go.
         if (!songs.empty() && !SongsAnywhere()) {
             std::vector<RandomizerCheck> songPlaces;
             if (SongsOnDungeonRewards()) {
@@ -1444,14 +1445,6 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         for (const RemakeSkulltula& skulltula : skulltulas) {
             shuffledLocations.push_back(skulltula.location);
         }
-        // The songs the song step leaves in the pool go where the items that open the way go, but to no gift, cow or
-        // place that hands over a stone or a medallion.
-        AssumedFill(FilterAndEraseFromPool(itemPool, IsSong),
-                    FilterFromPool(shuffledLocations,
-                                   [&](RandomizerCheck location) {
-                                       return std::ranges::find(gifts, location, &RemakeGift::location) == gifts.end();
-                                   }),
-                    true);
 
         SPDLOG_INFO("Shuffling Advancement Items");
         // Then place the rest of the advancement items
