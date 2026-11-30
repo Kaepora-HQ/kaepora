@@ -1296,10 +1296,10 @@ static constexpr std::string_view warpSongs[] = { "Item_Melody_ForestMinuet",  "
                                                   "Item_Melody_WaterSerenade", "Item_Melody_SpiritRequiem",
                                                   "Item_Melody_ShadowNocturne", "Item_Melody_LightPrelude" };
 
-// Link can warp to the Desert Colossus before the Gerudo Fortress: with the songs shuffled any place may teach the
+// Link can warp to the Desert Colossus before the Gerudo Fortress: with the songs shuffled any place may hold the
 // Requiem, or the seed starts with it.
 static bool EarlyColossus(const SeedSettings& settings) {
-    return settings.songs == Songs::ShuffledAmongThemselves || StartsWith(settings, "Item_Melody_SpiritRequiem");
+    return settings.songs != Songs::Vanilla || StartsWith(settings, "Item_Melody_SpiritRequiem");
 }
 
 static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adultStart) {
@@ -1338,7 +1338,7 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         }
         values["IsVisitLocation.KokiriForest"] = true;
     }
-    if (settings.songs == Songs::ShuffledAmongThemselves ||
+    if (settings.songs != Songs::Vanilla ||
         std::ranges::any_of(warpSongs, [&](std::string_view song) { return StartsWith(settings, song); })) {
         // A child can learn a warp song, or start with one, and, grown up, warp out of the Temple of Time before he
         // walks through its door. The scene at the door plays only while AllSage stands at Step01, and the adult's
@@ -1569,7 +1569,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     std::vector<SceneCut> lessonCuts;
     for (const RemakeSongPlace& place : songs) {
         const std::string& item = items.at(place.location);
-        const RemakeSongPlace* taught = LessonOf(item);
+        // With the songs on dungeon rewards no place teaches, and a place that holds a song hands it over as an item.
+        const RemakeSongPlace* taught = settings.songs == Songs::ShuffledAmongThemselves ? LessonOf(item) : nullptr;
         if (taught == nullptr) {
             addText(place.giftFlow, place.giftEvent, "ActorName", item);
             std::ranges::copy(LessonCuts().at(place.location), std::back_inserter(lessonCuts));

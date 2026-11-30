@@ -1094,9 +1094,20 @@ static std::vector<const RemakeChest*> PlaceUnshuffledItems(const std::vector<Re
     return shuffled;
 }
 
+static bool SongsOnDungeonRewards() {
+    return Rando::Context::GetInstance()->GetOption(RSK_SHUFFLE_SONGS).Is(RO_SONG_SHUFFLE_DUNGEON_REWARDS);
+}
+
+// SoH's places for the songs at "Dungeon Rewards".
+static bool IsSongRewardPlace(RandomizerCheck location) {
+    return Rando::StaticData::GetLocation(location)->GetRCType() == RCTYPE_BOSS_HEART_OR_OTHER_REWARD ||
+           location == RC_SHEIK_IN_ICE_CAVERN || location == RC_SONG_FROM_IMPA;
+}
+
 // A remake key, map or compass names no dungeon: the chest gives the one of the scene it stands in. Keys go first, as
-// maps and compasses open nothing.
+// maps and compasses open nothing. As SoH's own dungeon step, none goes to a place the songs take later.
 static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
+    const bool songsOnRewards = SongsOnDungeonRewards();
     std::map<std::string, std::vector<const RemakeChest*>> byFolder;
     for (const RemakeChest* chest : shuffled) {
         byFolder[chest->Folder()].push_back(chest);
@@ -1106,7 +1117,9 @@ static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
         std::vector<RandomizerGet> keys;
         std::vector<RandomizerGet> mapsAndCompasses;
         for (const RemakeChest* chest : chests) {
-            locations.push_back(chest->location);
+            if (!songsOnRewards || !IsSongRewardPlace(chest->location)) {
+                locations.push_back(chest->location);
+            }
             ItemType type = Rando::StaticData::RetrieveItem(chest->sohItem).GetItemType();
             if (type == ITEMTYPE_SMALLKEY || type == ITEMTYPE_BOSSKEY) {
                 keys.push_back(chest->sohItem);
@@ -1270,11 +1283,15 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         SPDLOG_INFO("Shuffling and Placing Dungeon Items...");
         PlaceDungeonItems(shuffled);
 
-        // As SoH places songs at song locations: once the dungeon items are in their own dungeons, the songs leave the
-        // pool for the song places.
+        // As SoH places songs at song locations or at its dungeon rewards: once the dungeon items are in their own
+        // dungeons, the songs leave the pool for those places.
         if (!songs.empty()) {
             std::vector<RandomizerCheck> songPlaces;
-            std::ranges::transform(songs, std::back_inserter(songPlaces), &RemakeSongPlace::location);
+            if (SongsOnDungeonRewards()) {
+                songPlaces = FilterFromPool(ctx->allLocations, IsSongRewardPlace);
+            } else {
+                std::ranges::transform(songs, std::back_inserter(songPlaces), &RemakeSongPlace::location);
+            }
             AssumedFill(FilterAndEraseFromPool(itemPool,
                                                [](RandomizerGet item) {
                                                    return Rando::StaticData::RetrieveItem(item).GetItemType() ==

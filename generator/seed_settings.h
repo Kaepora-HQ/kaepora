@@ -54,6 +54,12 @@ inline constexpr Dungeon Dungeons[] = {
     { "BottomOfTheWell" },   { "IceCavern" },     { "GerudoTrainingGround" }, { "InsideGanonCastle" },
 };
 
+// The dungeons that end with a boss, in the game's order. Each boss hands over a stone or a medallion and leaves a
+// Heart Container.
+inline constexpr Dungeon BossDungeons[] = { { "InsideTheDekuTree" }, { "DodongoCavern" }, { "InsideJabuJabuBelly" },
+                                            { "ForestTemple" },      { "FireTemple" },    { "WaterTemple" },
+                                            { "ShadowTemple" },      { "SpiritTemple" } };
+
 // The game's English name for the dungeon, which its banner shows, as remake/places.tsv records it from
 // LocationMsg/Location.msbt.
 std::string_view Name(const Dungeon& dungeon);
@@ -418,10 +424,12 @@ inline constexpr std::pair<Skulltulas, std::string_view> SkulltulasChoices[] = {
     { Skulltulas::All, "All" },
 };
 
-enum class Songs { Vanilla, ShuffledAmongThemselves };
+// SoH's song shuffle: "Shuffled among themselves" is its "Song Locations", and "Dungeon rewards" its "Dungeon Rewards".
+enum class Songs { Vanilla, ShuffledAmongThemselves, DungeonRewards };
 inline constexpr std::pair<Songs, std::string_view> SongsChoices[] = {
     { Songs::Vanilla, "Vanilla" },
     { Songs::ShuffledAmongThemselves, "Shuffled among themselves" },
+    { Songs::DungeonRewards, "Dungeon rewards" },
 };
 
 enum class LooseItems { Vanilla, Shuffled };
@@ -491,6 +499,9 @@ inline bool AnAdultCanStart(const SeedSettings& settings) {
 }
 
 std::optional<std::string> StartRefusal(const SeedSettings& settings, const StartStep& step);
+
+// Why the settings cannot shuffle the songs as they say, if they cannot.
+std::optional<std::string> SongsRefusal(const SeedSettings& settings);
 
 inline bool CanStartWith(const SeedSettings& settings, const StartStep& step) {
     return !StartRefusal(settings, step);

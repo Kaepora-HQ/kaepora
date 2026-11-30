@@ -1012,6 +1012,43 @@ meadow ran the same with the cutscene skip on and off. Some lines around a cut s
 send-off, Navi's "You did it!" at the tomb, and Sheik's at the crater, the Colossus, Kakariko and the Temple of Time.
 Link still holds up his ocarina after Saria's and Malon's gifts, and Sheik still draws his harp at the Colossus.
 
+With "Songs" at "Dungeon rewards", the songs go to SoH's twelve places for its "Dungeon Rewards": the eight bosses'
+heart spots, where each boss leaves its Heart Container (`loose_items.tsv`), the Lens of Truth's chest at the bottom of
+the well and the last chest of the Gerudo Proving Grounds' maze (`chests.tsv`), and two song places, Sheik in the Ice
+Cavern and Impa. As in SoH's fill, the dungeon items' step leaves those twelve to the songs, and the songs take them
+next. Every song place is cut by its rows of `lesson_cuts.tsv`, so no lesson plays. The ten that hold an item hand it
+over as a place left over does. Impa and the Ice Cavern's Sheik hand over their song through the same gift, which names
+it by `ActorName`. With the lesson cut, the gift is the one call that adds the song, as it is today where a Sheik place
+teaches a song of the other group (read). A song at a heart spot lies there as a note, and a song in either chest is
+raised as one (below). The choice needs "Kokiri Forest" at "Open" or "Closed Deku": Queen Gohma's heart lies in her room
+before the blue warp, and the Kokiri at the bridge lets young Link back into a "Closed" forest only once the Forest
+stone's quest is complete, which the escape after the blue warp writes (read: `Npc_Kokiri_007_Child`, entry
+`Get_StoneOfForest_IsCompleted_Exp_Talk`). It also needs the loose items shuffled and the ten dungeons that hold the
+other places ticked, as a kept place keeps the game's item.
+
+Seen in the game by a player, in a seed at "Dungeon rewards". At Impa: "done song came with no lesson only text and it
+read correctly song warp worked after escort"; the autosaves after it hold the Prelude of Light and its get event from
+the courtyard on, and the last comes after the Prelude's warp. At Queen Gohma's heart spot, which held the Serenade of
+Water: "done everything looked and performed correctly", the note lying there and the Serenade's warp; the save holds
+the Serenade and the heart's spot taken, and the last stands at Lake Hylia. At Saria, who held a Piece of Heart: "done
+piece of heart with no lesson"; the save holds one Piece of Heart, her scene played and Saria's Song unknown. At Sheik
+in the Ice Cavern, who held the Nocturne of Shadow, with the cutscene skip off: "done no issues and no lesson warp
+worked"; the autosave in the cavern holds the Nocturne and the Water quest past Ready, and the next stands in the
+graveyard after the Nocturne's warp. Nothing stuck, repeated or went wrong.
+
+Seen in the game by an agent, in the same seed. Impa's talk ran to "Listen carefully.", then with no tune and no notes
+Link learned the Prelude of Light, with its window and its warp line; she went on "Very good. You would do well to
+remember this melody.", her escort ended in Hyrule Field with the Door of Time's quest at Step02, and the Prelude, added
+to Zelda's Lullaby, which Link knew before her scene, then warped him to the Temple of Time. The same with the cutscene
+skip on and off. That a cut scene teaches no song of its own shows elsewhere: in the design's run, all twelve songs were
+unknown after Impa's scene cut with a rupee, and the player's saves from the Ice Cavern hold the Nocturne with Sheik's
+own Serenade of Water unknown. With the skip on, Sheik in the Ice Cavern ended his lines, and with no harp and no notes
+Link learned the Nocturne of Shadow; Sheik left, the meeting count went from 0 to 1, the Water quest went from Ready to
+Step04, and the Nocturne then warped Link to the graveyard. Walking onto Queen Gohma's heart spot, Link held up the
+Serenade of Water as a note under its line, the room's taken flag was set, and the Serenade then warped him to Lake
+Hylia. The maze's last chest gave an adult the Requiem of Spirit. Saria, holding a Piece of Heart, handed it over once
+with no lesson and taught no song. A song in the Lens of Truth's chest and at the other seven heart spots is not seen.
+
 Every seed that shuffles the songs also changes two scenes. The windmill man starts his lesson while it has not played,
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the
 Bolero known.

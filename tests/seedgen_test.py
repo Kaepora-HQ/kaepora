@@ -220,6 +220,17 @@ LOOSE_SHUFFLED = {"Loose items": "Shuffled"}
 SONG_PLACES = read_tsv("songs.tsv")
 LESSON_CUTS = read_tsv("lesson_cuts.tsv")
 SONGS_SHUFFLED = {"Songs": "Shuffled among themselves"}
+SONGS_ON_REWARDS = {"Songs": "Dungeon rewards", "Kokiri Forest": "Open"}
+# SoH's places for the songs at "Dungeon Rewards", and the dungeons that hold the first ten.
+SONG_REWARD_PLACES = ["Deku Tree Queen Gohma Heart Container", "Dodongos Cavern King Dodongo Heart Container",
+                      "Jabu Jabus Belly Barinade Heart Container", "Forest Temple Phantom Ganon Heart Container",
+                      "Fire Temple Volvagia Heart Container", "Water Temple Morpha Heart Container",
+                      "Shadow Temple Bongo Bongo Heart Container", "Spirit Temple Twinrova Heart Container",
+                      "Bottom of the Well Lens of Truth Chest", "Gerudo Training Ground Maze Path Final Chest",
+                      "Sheik in Ice Cavern", "Song from Impa"]
+SONG_REWARD_DUNGEONS = ["Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple", "Fire Temple",
+                        "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well",
+                        "Gerudo Proving Grounds"]
 # A seed starts with a warp song that lands outside the forest only with the forest's way out open.
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 SOH_NAMES = {row["remake_item"]: row["soh_item"] for row in read_tsv("items.tsv")}
@@ -2084,6 +2095,75 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(len(numbers), 26)
         self.assertEqual(plan["presences"], [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES)
         self.assertEqual([entry for entry in plan["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
+
+    def assert_song_places_hand_over_with_no_lesson(self, spoiler, plan):
+        """Every song place hands over what it holds with its lesson cut out, and teaches nothing."""
+        placed = placed_remake_items(spoiler, plan)
+        places = [row["location"] for row in SONG_PLACES]
+        for location in places + SONG_REWARD_PLACES:
+            self.assertIn((placed[location], spoiler_item(spoiler["locations"][location])), ITEM_PAIRS, location)
+        lessons = {row["lesson"] for row in SONG_PLACES} | {row["gift"].split(":")[0] for row in SONG_PLACES}
+        sites = [tuple(row["gift"].split(":")) for row in SONG_PLACES]
+        self.assertEqual([text for text in plan["event_texts"] if (text["flow"], text["event"]) in sites],
+                         [{"flow": flow, "event": event, "param": "ActorName", "text": placed[row["location"]]}
+                          for (flow, event), row in zip(sites, SONG_PLACES)])
+        self.assertFalse([text for text in plan["event_texts"] if text["flow"] in lessons
+                          and text["param"] == "MessageId"])
+        self.assertEqual(plan["event_numbers"], [])
+        entries, nexts = lesson_cuts(places)
+        self.assertEqual([entry for entry in plan["event_entries"] if entry["flow"] in lessons], entries)
+        self.assertEqual([entry for entry in plan["event_nexts"] if entry["flow"] in lessons], nexts)
+        return placed
+
+    def test_with_songs_on_dungeon_rewards_the_songs_are_where_dungeons_end_and_no_lesson_plays(self):
+        # As SoH's "Dungeon Rewards": the twelve songs go to the bosses' heart spots, the Lens of Truth's chest, the
+        # maze's last chest, the Ice Cavern's Sheik and Impa, and so no key, map or compass does. Every place that
+        # teaches a song in the game hands over what it holds with no lesson, a song too.
+        spoiler, plan = self.assert_hints_are_true("21", SONGS_ON_REWARDS)
+        self.assertEqual(spoiler["settings"]["Songs"], "Dungeon rewards")
+        self.assertEqual(sorted(spoiler["locations"][location] for location in SONG_REWARD_PLACES), sorted(SONGS))
+        placed = self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
+        for location in ("Song from Impa", "Sheik in Ice Cavern"):
+            self.assertEqual(placed[location], SONGS[spoiler["locations"][location]]["song"], location)
+        others = {location for location in spoiler["locations"] if location not in SONG_REWARD_PLACES}
+        self.assertFalse({spoiler_item(spoiler["locations"][location]) for location in others} & SONGS.keys())
+        self.assertEqual(plan["presences"], [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES)
+        self.assertIs(plan["start_values"]["HavePlayedEvent.Dm_TimeTemple_0065"], True)
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
+
+    def test_with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool(self):
+        # As in SoH, a started song leaves the pool for a Red Rupee, and one of the twelve places holds another item:
+        # the Ice Cavern Sheik's in seed 19, whose route takes it.
+        spoiler, plan = self.assert_hints_are_true("19", SONGS_ON_REWARDS | {"Start with": ["Sun's Song"]})
+        held = {location: spoiler["locations"][location] for location in SONG_REWARD_PLACES}
+        self.assertEqual(sorted(item for item in held.values() if item in SONGS),
+                         sorted(song for song in SONGS if SONGS[song]["song"] != "Item_Melody_SunSong"))
+        self.assertEqual([location for location, item in held.items() if item not in SONGS], ["Sheik in Ice Cavern"])
+        self.assertIn("Sheik in Ice Cavern", playthrough_steps(spoiler))
+        self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
+
+    def test_songs_on_dungeon_rewards_need_the_forest_open_loose_items_and_the_dungeons_of_their_places(self):
+        # A warp song where Queen Gohma leaves her Heart Container could carry young Link out of a "Closed" forest
+        # before the Great Deku Tree lets him walk back in, and a place the choice fills must be in the shuffle.
+        out = pathlib.Path(self.tmp.name)
+        refused = [({"Songs": "Dungeon rewards"},
+                    'Songs: Dungeon rewards can put a warp song where Queen Gohma leaves her Heart Container, so it '
+                    'needs "Kokiri Forest" at "Open" or "Closed Deku"'),
+                   (SONGS_ON_REWARDS | {"Loose items": "Vanilla"},
+                    'Songs: Dungeon rewards puts songs where the bosses leave their Heart Containers, so it needs '
+                    '"Loose items" at "Shuffled"')]
+        refused += [(SONGS_ON_REWARDS | {"Shuffled dungeons": [name for name in DUNGEONS if name != dungeon]},
+                     f'Songs: Dungeon rewards needs "{dungeon}" among the "Shuffled dungeons": one of its songs is '
+                     'found there') for dungeon in SONG_REWARD_DUNGEONS]
+        for settings, message in refused:
+            result = subprocess.run([SEEDGEN, "11", out / "spoiler.json", out / "plan.json", json.dumps(settings)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, settings)
+            self.assertIn(message, result.stderr)
+            self.assertFalse((out / "spoiler.json").exists())
+        kept = [name for name in DUNGEONS if name not in ("Ice Cavern", "Inside Ganondorf's Castle")]
+        spoiler, _ = self.generate("11", SONGS_ON_REWARDS | CLOSED_DEKU | {"Shuffled dungeons": kept})
+        self.assertEqual(sorted(spoiler["locations"][location] for location in SONG_REWARD_PLACES), sorted(SONGS))
 
     def test_a_route_that_learns_songs_at_other_places_is_in_reach_in_its_sphere(self):
         # Seed 22's route learns songs at places that teach others in the game.

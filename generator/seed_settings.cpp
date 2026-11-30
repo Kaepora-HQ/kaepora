@@ -1,8 +1,10 @@
 #include "seed_settings.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <format>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <ranges>
@@ -197,6 +199,42 @@ std::optional<std::string> StartRefusal(const SeedSettings& settings, const Star
     return std::nullopt;
 }
 
+// The dungeons that hold a place "Dungeon rewards" fills: the bosses', the bottom of the well with its Lens of Truth's
+// chest and the Gerudo Proving Grounds with the last chest of its maze. The Ice Cavern's Sheik takes a song whether the
+// cavern is shuffled or not.
+static constexpr auto SongRewardDungeons = [] {
+    std::array<Dungeon, std::size(BossDungeons) + 2> dungeons{};
+    std::ranges::copy(std::initializer_list<Dungeon>{ { "BottomOfTheWell" }, { "GerudoTrainingGround" } },
+                      std::ranges::copy(BossDungeons, dungeons.begin()).out);
+    return dungeons;
+}();
+
+std::optional<std::string> SongsRefusal(const SeedSettings& settings) {
+    if (settings.songs != Songs::DungeonRewards) {
+        return std::nullopt;
+    }
+    const std::string_view choice = Words(SongsChoices, settings.songs);
+    // Queen Gohma leaves her Heart Container in her room before the blue warp, and only the escape after it lets young
+    // Link back over a "Closed" forest's bridge.
+    if (settings.forest == Forest::Closed) {
+        return std::format("{} can put a warp song where Queen Gohma leaves her Heart Container, so it needs \"{}\" at "
+                           "\"{}\" or \"{}\"",
+                           choice, ForestSetting, Words(ForestChoices, Forest::Open),
+                           Words(ForestChoices, Forest::ClosedDeku));
+    }
+    if (settings.looseItems == LooseItems::Vanilla) {
+        return std::format("{} puts songs where the bosses leave their Heart Containers, so it needs \"{}\" at \"{}\"",
+                           choice, LooseItemsSetting, Words(LooseItemsChoices, LooseItems::Shuffled));
+    }
+    for (const Dungeon& dungeon : SongRewardDungeons) {
+        if (!settings.shuffledDungeons.contains(dungeon)) {
+            return std::format("{} needs \"{}\" among the \"{}\": one of its songs is found there", choice,
+                               Name(dungeon), ShuffledDungeonsSetting);
+        }
+    }
+    return std::nullopt;
+}
+
 std::vector<StartStep> StartWithInOrder(const SeedSettings& settings) {
     std::vector<StartStep> steps;
     std::ranges::copy_if(StartSteps, std::back_inserter(steps),
@@ -361,6 +399,9 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
         if (const auto refusal = StartRefusal(settings, step)) {
             throw std::runtime_error(std::format("{}: {}", StartWithSetting, *refusal));
         }
+    }
+    if (const auto refusal = SongsRefusal(settings)) {
+        throw std::runtime_error(std::format("{}: {}", SongsSetting, *refusal));
     }
     return settings;
 }

@@ -365,6 +365,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_seed_starts_with_the_songs_chosen
                      a_warp_song_that_lands_outside_the_forest_starts_only_with_its_way_back_open
                      with_the_songs_shuffled_a_started_songs_place_holds_an_item_of_the_pool
+                     with_songs_on_dungeon_rewards_the_songs_are_where_dungeons_end_and_no_lesson_plays
+                     with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool
+                     songs_on_dungeon_rewards_need_the_forest_open_loose_items_and_the_dungeons_of_their_places
                      a_started_warp_song_starts_the_courtyard_scene_played
                      a_started_requiem_keeps_the_colossus_shut_until_its_ways_open)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
@@ -413,6 +416,7 @@ if(Qt6Test_FOUND)
                      theSongsListHasTheTwelveSongs oneSongToStartWithIsOneSong
                      theSongsRowAndTheSongsThatStrandAChildExplainThemselves theItemsListShowsNoTooltipWithoutWords
                      anItemStartsOnlyWithItsPlaceShuffled aClosedForestStartsNoWarpSongThatLandsOutside
+                     songsOnDungeonRewardsWaitForWhatTheyNeed
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime

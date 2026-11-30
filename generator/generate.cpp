@@ -156,18 +156,16 @@ static bool Shuffled(const RemakeSkulltula& skulltula, const SeedSettings& setti
     return false;
 }
 
-// The dungeon of each boss whose place hands over a stone or a medallion. Rauru's place is in none.
-static constexpr std::pair<RandomizerCheck, Dungeon> BossDungeons[] = {
-    { RC_QUEEN_GOHMA, { "InsideTheDekuTree" } }, { RC_KING_DODONGO, { "DodongoCavern" } },
-    { RC_BARINADE, { "InsideJabuJabuBelly" } },  { RC_PHANTOM_GANON, { "ForestTemple" } },
-    { RC_VOLVAGIA, { "FireTemple" } },           { RC_MORPHA, { "WaterTemple" } },
-    { RC_BONGO_BONGO, { "ShadowTemple" } },      { RC_TWINROVA, { "SpiritTemple" } },
-};
+// The place of the boss of each of BossDungeons, in its order, which hands over a stone or a medallion. Rauru's place
+// is in none.
+static constexpr RandomizerCheck Bosses[] = { RC_QUEEN_GOHMA, RC_KING_DODONGO, RC_BARINADE,    RC_PHANTOM_GANON,
+                                              RC_VOLVAGIA,    RC_MORPHA,       RC_BONGO_BONGO, RC_TWINROVA };
+static_assert(std::size(Bosses) == std::size(BossDungeons));
 
 // A dungeon left out of the shuffle keeps what its boss hands over, as it keeps its chests.
 static bool KeptInPlace(const RemakeGift& reward, const SeedSettings& settings) {
-    const auto boss = std::ranges::find(BossDungeons, reward.location, &std::pair<RandomizerCheck, Dungeon>::first);
-    return boss != std::end(BossDungeons) && !settings.shuffledDungeons.contains(boss->second);
+    const auto boss = std::ranges::find(Bosses, reward.location);
+    return boss != std::end(Bosses) && !settings.shuffledDungeons.contains(BossDungeons[boss - std::begin(Bosses)]);
 }
 
 template <typename T> static std::vector<T> Joined(std::vector<T> first, const std::vector<T>& second) {
@@ -302,8 +300,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
         anju->item = "Item_ClaimCheck";
         anju->sohItem = RG_CLAIM_CHECK;
     }
-    std::vector<RemakeSongPlace> songs =
-        settings.songs == Songs::ShuffledAmongThemselves ? songTable : std::vector<RemakeSongPlace>{};
+    std::vector<RemakeSongPlace> songs = settings.songs != Songs::Vanilla ? songTable : std::vector<RemakeSongPlace>{};
     std::vector<RemakeSkulltula> skulltulas;
     std::ranges::copy_if(skulltulaTable, std::back_inserter(skulltulas),
                          [&](const RemakeSkulltula& skulltula) { return Shuffled(skulltula, settings); });

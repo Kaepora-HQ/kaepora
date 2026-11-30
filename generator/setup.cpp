@@ -379,6 +379,9 @@ void SetOptions(const SeedSettings& settings) {
     if (settings.rewards == Rewards::ShuffledAmongThemselves) {
         ctx->GetOption(RSK_SHUFFLE_DUNGEON_REWARDS).Set(RO_DUNGEON_REWARDS_END_OF_DUNGEON);
     }
+    if (settings.songs == Songs::DungeonRewards) {
+        ctx->GetOption(RSK_SHUFFLE_SONGS).Set(RO_SONG_SHUFFLE_DUNGEON_REWARDS);
+    }
     if (settings.shops) {
         auto& prices = ctx->GetOption(RSK_SHOPSANITY_PRICES);
         // SoH's options hold one price and the ends of a range in steps.

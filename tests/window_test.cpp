@@ -46,6 +46,7 @@
 #include <QSslConfiguration>
 #include <QSslKey>
 #include <QSslSocket>
+#include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QTcpServer>
 #include <QTemporaryDir>
@@ -1643,8 +1644,8 @@ private slots:
     void theSongsRowAndTheSongsThatStrandAChildExplainThemselves() {
         button("Settings…")->click();
         const QString row = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. "
-                            "With the songs shuffled among themselves, a place left without a song skips its lesson "
-                            "and hands you one of the seed's items.";
+                            "With the songs shuffled, for each song you start with, one place that would hold a song "
+                            "hands you one of the seed's items instead.";
         QCOMPARE(TipText(songsToStartWith()->toolTip()), row);
         for (QLabel* label : dialog()->findChildren<QLabel*>()) {
             if (label->buddy() == songsToStartWith()) {
@@ -1734,6 +1735,58 @@ private slots:
         dialogButton("OK")->click();
         QVERIFY(shows("Starts with 1 song"));
         QVERIFY(label("Starts with 1 song")->toolTip().split('\n').contains("Start with: Minuet of the Forest"));
+    }
+
+    // Whether a player can pick the "Songs" choice with the words given, and what its tooltip says.
+    std::pair<bool, QString> songsChoice(const QString& words) const {
+        const auto* model = qobject_cast<const QStandardItemModel*>(choice("Songs")->model());
+        const QStandardItem* item = model->item(choice("Songs")->findText(words));
+        return { item->isEnabled(), TipText(item->toolTip()) };
+    }
+
+    void songsOnDungeonRewardsWaitForWhatTheyNeed() {
+        button("Settings…")->click();
+        QCOMPARE(choice("Songs")->findText("Dungeon rewards"), 2);
+        const std::pair<bool, QString> open{ true, "" };
+        QCOMPARE(songsChoice("Dungeon rewards"),
+                 std::pair(false, QString("Dungeon rewards can put a warp song where Queen Gohma leaves her Heart "
+                                          "Container, so it needs \"Kokiri Forest\" at \"Open\" or \"Closed Deku\".")));
+        choice("Kokiri Forest")->setCurrentText("Closed Deku");
+        QCOMPARE(songsChoice("Dungeon rewards"), open);
+        choice("Loose items")->setCurrentText("Vanilla");
+        QCOMPARE(songsChoice("Dungeon rewards"),
+                 std::pair(false, QString("Dungeon rewards puts songs where the bosses leave their Heart Containers, "
+                                          "so it needs \"Loose items\" at \"Shuffled\".")));
+        choice("Loose items")->setCurrentText("Shuffled");
+        dungeon("Water Temple")->setChecked(false);
+        QCOMPARE(songsChoice("Dungeon rewards"),
+                 std::pair(false, QString("Dungeon rewards needs \"Water Temple\" among the \"Shuffled dungeons\": "
+                                          "one of its songs is found there.")));
+        dungeon("Water Temple")->setChecked(true);
+        dungeon("Ice Cavern")->setChecked(false);
+        QCOMPARE(songsChoice("Dungeon rewards"), open);
+        // Taking away what the choice needs moves "Songs" back to its default.
+        const std::vector<std::pair<std::function<void()>, std::function<void()>>> takenAndGiven = {
+            { [&] { choice("Kokiri Forest")->setCurrentText("Closed"); },
+              [&] { choice("Kokiri Forest")->setCurrentText("Closed Deku"); } },
+            { [&] { choice("Loose items")->setCurrentText("Vanilla"); },
+              [&] { choice("Loose items")->setCurrentText("Shuffled"); } },
+            { [&] { dungeon("Great Deku Tree")->setChecked(false); },
+              [&] { dungeon("Great Deku Tree")->setChecked(true); } },
+        };
+        for (const auto& [take, give] : takenAndGiven) {
+            choice("Songs")->setCurrentText("Dungeon rewards");
+            take();
+            QCOMPARE(choice("Songs")->currentText(), QString("Shuffled among themselves"));
+            give();
+        }
+        choice("Songs")->setCurrentText("Dungeon rewards");
+        dialogButton("OK")->click();
+        QVERIFY(shows("Ice Cavern not shuffled, forest exit open, songs where dungeons end"));
+        QVERIFY(label("Ice Cavern not shuffled, forest exit open, songs where dungeons end")
+                    ->toolTip()
+                    .split('\n')
+                    .contains("Songs: Dungeon rewards"));
     }
 
     void theItemsListShowsNoTooltipWithoutWords() {

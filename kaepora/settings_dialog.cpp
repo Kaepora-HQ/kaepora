@@ -16,6 +16,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSpinBox>
+#include <QStandardItemModel>
 #include <QStringList>
 #include <QToolTip>
 #include <QVBoxLayout>
@@ -190,6 +191,8 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     }
     if (settings.songs == Songs::Vanilla) {
         changed << "songs not shuffled";
+    } else if (settings.songs == Songs::DungeonRewards) {
+        changed << "songs where dungeons end";
     }
     if (settings.looseItems == LooseItems::Vanilla) {
         changed << "loose items not shuffled";
@@ -639,7 +642,13 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
            Explained(SongsChoices, { { Songs::Vanilla, "every song is where the game has it." },
                                      { Songs::ShuffledAmongThemselves,
                                        "the twelve songs swap places among the places that teach one. For each song "
-                                       "you start with, one place skips its lesson and hands you an item." } }));
+                                       "you start with, one place skips its lesson and hands you an item." },
+                                     { Songs::DungeonRewards,
+                                       "the twelve songs are found where dungeons end, where the eight bosses leave "
+                                       "their Heart Containers, in the Lens of Truth's chest at the bottom of the "
+                                       "well, in the last chest of the Gerudo Proving Grounds' maze, from Sheik in "
+                                       "the Ice Cavern and from Impa. No lesson plays. A song is handed over like any "
+                                       "item, and the other places that teach a song hand you an item." } }));
     AddRow(shuffleForm, LooseItemsSetting, looseItems,
            Explained(LooseItemsChoices,
                      { { LooseItems::Vanilla, "everything that lies in the open is as the game has it." },
@@ -764,8 +773,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                 "place." } });
     AddRow(startForm, "Songs", startSongs,
            { { .text = "Songs every new game of this seed starts knowing. You still need an ocarina to play them. With "
-                       "the songs shuffled among themselves, a place left without a song skips its lesson and hands "
-                       "you one of the seed's items." } });
+                       "the songs shuffled, for each song you start with, one place that would hold a song hands you "
+                       "one of the seed's items instead." } });
     QSpinBox* hearts = NumberBox(HeartsSetting, StartHearts);
     AddRow(
         startForm, HeartsSetting, hearts,
@@ -854,6 +863,43 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     for (QComboBox* box : { doorOfTime, forest, age }) {
         QObject::connect(box, &QComboBox::currentIndexChanged, dialog, showStart);
     }
+
+    const auto ticked = [=] {
+        std::set<Dungeon> shuffled;
+        for (const auto& [dungeon, box] : dungeons) {
+            if (box->isChecked()) {
+                shuffled.insert(dungeon);
+            }
+        }
+        return shuffled;
+    };
+    // A grayed choice of "Songs" says why in its tooltip, and taking away what a choice needs moves "Songs" back to its
+    // default.
+    const auto showSongs = [=] {
+        SeedSettings shown;
+        shown.songs = Songs::DungeonRewards;
+        shown.forest = Selected<Forest>(forest);
+        shown.looseItems = Selected<LooseItems>(looseItems);
+        shown.shuffledDungeons = ticked();
+        const std::optional<std::string> refusal = SongsRefusal(shown);
+        QStandardItem* choice = qobject_cast<QStandardItemModel*>(songs->model())
+                                    ->item(songs->findData(static_cast<int>(Songs::DungeonRewards)));
+        choice->setEnabled(!refusal);
+        if (!refusal) {
+            choice->setToolTip({});
+            return;
+        }
+        choice->setToolTip(Tip({ { .text = QString::fromStdString(*refusal) + "." } }));
+        if (Selected<Songs>(songs) == Songs::DungeonRewards) {
+            Select(songs, SeedSettings{}.songs);
+        }
+    };
+    for (QComboBox* box : { forest, looseItems }) {
+        QObject::connect(box, &QComboBox::currentIndexChanged, dialog, showSongs);
+    }
+    for (QCheckBox* box : std::views::values(dungeons)) {
+        QObject::connect(box, &QCheckBox::toggled, dialog, showSongs);
+    }
     QObject::connect(giftGroups, &QPushButton::clicked, dialog, [=] {
         ChooseInList<GiftGroup>(
             dialog, GiftsSetting, "Gifts", GiftGroups, &GiftGroup::row, "Vanilla", *gifts,
@@ -902,6 +948,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         Select(gossipStones, shown.gossipStones);
         Select(hintsFromCharacters, shown.hintsFromCharacters);
         showStart();
+        showSongs();
     };
     show(settings);
 
@@ -909,12 +956,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QObject::connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, [=] {
         SeedSettings shown;
-        shown.shuffledDungeons.clear();
-        for (const auto& [dungeon, box] : dungeons) {
-            if (box->isChecked()) {
-                shown.shuffledDungeons.insert(dungeon);
-            }
-        }
+        shown.shuffledDungeons = ticked();
         shown.keys = Selected<DungeonItems>(keys);
         shown.ganonsBossKey = Selected<DungeonItems>(ganonsBossKey);
         shown.mapsAndCompasses = Selected<DungeonItems>(mapsAndCompasses);
