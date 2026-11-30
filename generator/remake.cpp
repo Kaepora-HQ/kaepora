@@ -1317,6 +1317,15 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         // world map waits for it.
         values["HavePlayedEvent.Dm_TimeTemple_0065"] = true;
     }
+    if (StartsWith(settings, "Item_ZeldaLetter")) {
+        // As SoH's game, a started letter counts as shown to Kakariko's gate guard: the gate stands open, and the Happy
+        // Mask Shop and the lost dog follow it.
+        values["Npc_Hylia_Soldier_003_GateOpen"] = true;
+    }
+    if (StartsWith(settings, "Item_MagicBean")) {
+        // As SoH's game, the seller has sold the started pack: he counts his sales to ten.
+        values["Get_MagicBeans"] = int(MagicBeansPack);
+    }
     if (settings.bridge == Bridge::AlwaysOpen) {
         // The bridge's logic module builds it once its event has played, whatever the Ganon quest's step.
         values["HavePlayedEvent.GanonCastle_Adult_Field_Rainbow"] = true;
@@ -1704,7 +1713,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     plan["start_items"] = nlohmann::ordered_json::array();
     for (const StartStep& started : StartWithInOrder(settings)) {
         for (const StartStep& step : StepsTo(started)) {
-            plan["start_items"].push_back(step.actor);
+            for (size_t find = 0; find < step.finds; ++find) {
+                plan["start_items"].push_back(step.actor);
+            }
         }
     }
     if (adultStart) {

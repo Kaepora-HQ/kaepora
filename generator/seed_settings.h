@@ -8,6 +8,7 @@
 #include <optional>
 #include <ranges>
 #include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -132,22 +133,27 @@ inline constexpr std::pair<std::string_view, Skip> ReleasedSkipSettings[] = {
 };
 
 // A step of an item a seed can start with. An item comes in one step or in several, and a step includes the ones
-// before it. Each step is one find: the actor whose records a new game holds after it, and the item that a place of
-// the game names for that step, whose copy a seed that starts with the step leaves out of the pool. The names are the
-// game's English ones.
+// before it. Each step is a find, or as many finds of one actor: the actor whose records a new game holds after it,
+// and the item that a place of the game names for that step, whose copy a seed that starts with the step leaves out of
+// the pool. The names are the game's English ones.
 struct StartStep {
     std::string_view item;
     std::string_view choice; // the words of a step among several; empty for an item of one step
     std::string_view name;   // in the settings, the spoiler log and the seed's details
     std::string_view actor;
-    std::string_view copy; // empty where no copy leaves the pool
+    std::string_view copy;  // empty where no copy leaves the pool
     std::string_view about; // what the settings window says of the step, if anything
+    size_t finds = 1;
 
     auto operator<=>(const StartStep&) const = default;
 };
 
+// SoH's started beans are a pack of ten, which the bean seller sells one at a time.
+inline constexpr size_t MagicBeansPack = 10;
+
 inline constexpr StartStep StartItems[] = {
     { "Kokiri Sword", "", "Kokiri Sword", "Weapon_Sword_Kokiri", "Item_Sword_Kokiri" },
+    { "Biggoron Sword", "", "Biggoron Sword", "Weapon_Sword_Biggoron", "Item_Sword_Biggoron" },
     // SoH's pool keeps its Deku Shields whatever the start.
     { "Deku Shield", "", "Deku Shield", "Weapon_Shield_Deku", "" },
     { "Hylian Shield", "", "Hylian Shield", "Weapon_Shield_Hylian", "TBox_Shield_Hylian" },
@@ -158,6 +164,30 @@ inline constexpr StartStep StartItems[] = {
     { "Zora Tunic", "", "Zora Tunic", "Armor_Adult_Zora", "Obj_Armor_Zora" },
     { "Megaton Hammer", "", "Megaton Hammer", "Item_Hammer", "Item_Hammer" },
     { "Boomerang", "", "Boomerang", "Item_Boomerang", "Item_Boomerang" },
+    { "Din's Fire", "", "Din's Fire", "Item_DinFire", "Item_DinFire" },
+    { "Farore's Wind", "", "Farore's Wind", "Item_FaroreWind", "Item_FaroreWind" },
+    { "Nayru's Love", "", "Nayru's Love", "Item_NayruLove", "Item_NayruLove" },
+    { "Fire Arrow", "", "Fire Arrow", "Item_Arrow_Fire", "Item_Arrow_Fire" },
+    { "Ice Arrow", "", "Ice Arrow", "Item_Arrow_Ice", "Item_Arrow_Ice" },
+    { "Light Arrow", "", "Light Arrow", "Item_Arrow_Light", "Item_Arrow_Light" },
+    { "Lenses of Truth", "", "Lenses of Truth", "Armor_GlassTruth", "Item_GlassTruth" },
+    { "Magic Beans", "", "Magic Beans", "Item_MagicBean", "", "Ten beans, and the bean seller has sold them all.",
+      MagicBeansPack },
+    { "Echo Gem", "", "Echo Gem", "Item_AgonyStone", "Item_AgonyStone" },
+    { "Gerudo Pass", "", "Gerudo Pass", "Item_Token_Gerudo", "Item_Token_Gerudo" },
+    { "Ruto's Letter", "", "Ruto's Letter", "Item_Bottle_Letter", "Item_Bottle_Letter",
+      "In a bottle of its own, for King Zora." },
+    // A started bottle leaves a bottle of the pool out, as SoH's does.
+    { "Big Poe", "", "Big Poe", "Item_Bottle_BigPoe", "Item_Bottle",
+      "In a bottle of its own. The poe collector in the Market buys it from adult Link." },
+    { "Weird Egg", "", "Weird Egg", "Item_WeirdEgg", "Item_WeirdEgg",
+      "Needs Malon's Egg among the Gifts: otherwise Malon hands you an egg of her own." },
+    { "Zelda's Letter", "", "Zelda's Letter", "Item_ZeldaLetter", "Item_ZeldaLetter",
+      "Kakariko's gate stands open from the start, as if you had shown the letter. Needs Zelda's Letter among the "
+      "Gifts: otherwise Zelda hands you a letter of her own." },
+    { "Biggoron Receipt", "", "Biggoron Receipt", "Item_ClaimCheck", "Item_ClaimCheck",
+      "Biggoron is ready for it three days into the game. Needs Biggoron Quest among the Gifts: otherwise he gives "
+      "for it only after the trade that ends with it." },
     { "Fairy Slingshot", "30 seeds", "Fairy Slingshot (30 seeds)", "Weapon_Range_SlingShot", "Item_Range_SlingShot" },
     { "Fairy Slingshot", "40 seeds", "Fairy Slingshot (40 seeds)", "Item_BulletBag_Medium", "Item_BulletBag_Medium" },
     { "Fairy Slingshot", "50 seeds", "Fairy Slingshot (50 seeds)", "Item_BulletBag_Large", "Item_BulletBag_Large" },
@@ -444,14 +474,10 @@ inline bool AnAdultCanStart(const SeedSettings& settings) {
     return settings.doorOfTime == DoorOfTime::Open && settings.forest != Forest::Closed;
 }
 
-// Whether a seed may start with the step. In a "Closed" forest the Kokiri at the bridge stops young Link walking back
-// in until the Deku Tree is done (seen), so such a seed starts none of the warp songs that land outside the forest.
-// The Minuet lands in the meadow, from which he walks home through the Lost Woods.
+std::optional<std::string> StartRefusal(const SeedSettings& settings, const StartStep& step);
+
 inline bool CanStartWith(const SeedSettings& settings, const StartStep& step) {
-    static constexpr std::string_view landingOutside[] = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit",
-                                                           "Nocturne of Shadow", "Prelude of Light" };
-    return settings.forest != Forest::Closed ||
-           std::ranges::find(landingOutside, step.name) == std::end(landingOutside);
+    return !StartRefusal(settings, step);
 }
 
 // The steps the settings start with, in the list's order.

@@ -214,15 +214,19 @@ static std::vector<RemakeGift> GiftsIn(const std::vector<GroupedGift>& table, co
 
 std::set<RandomizerCheck> GivenAgain(const SeedSettings& settings, const std::vector<RemakeChest>& table,
                                      const std::vector<GroupedGift>& gifts) {
+    // A kept place that gives a bottle gives one more, and SoH's logic counts each bottle.
+    const auto again = [&](const auto& place, std::string_view copy) {
+        return place.item == copy && !Rando::StaticData::RetrieveItem(place.sohItem).IsBottleItem();
+    };
     std::set<RandomizerCheck> places;
     for (const std::string_view copy : StartedCopies(settings)) {
         for (const RemakeChest& chest : table) {
-            if ((!chest.shuffled || KeptInPlace(chest, settings)) && chest.item == copy) {
+            if ((!chest.shuffled || KeptInPlace(chest, settings)) && again(chest, copy)) {
                 places.insert(chest.location);
             }
         }
         for (const auto& [group, gift] : gifts) {
-            if (!settings.gifts.contains(group) && gift.item == copy) {
+            if (!settings.gifts.contains(group) && again(gift, copy)) {
                 places.insert(gift.location);
             }
         }
@@ -279,19 +283,6 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     }
     std::vector<RemakeSongPlace> songs =
         settings.songs == Songs::ShuffledAmongThemselves ? songTable : std::vector<RemakeSongPlace>{};
-    // SoH's pool puts junk in place of a started item.
-    for (const std::string_view copy : StartedCopies(settings)) {
-        const auto names = [&](const auto& place) { return place.item == copy; };
-        if (const auto chest =
-                std::ranges::find_if(chests, [&](const RemakeChest& chest) { return chest.shuffled && names(chest); });
-            chest != chests.end()) {
-            GiveFiller(*chest);
-        } else if (const auto gift = std::ranges::find_if(gifts, names); gift != gifts.end()) {
-            GiveFiller(*gift);
-        } else if (const auto song = std::ranges::find_if(songs, names); song != songs.end()) {
-            GiveFiller(*song);
-        }
-    }
     std::vector<RemakeSkulltula> skulltulas;
     std::ranges::copy_if(skulltulaTable, std::back_inserter(skulltulas),
                          [&](const RemakeSkulltula& skulltula) { return Shuffled(skulltula, settings); });
@@ -302,7 +293,22 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     }
     // The plan leaves the game's pickup at a spot that holds its own item, so it takes each spot with its own item,
     // and the fill takes it with what it adds to the pool.
-    const std::vector<RemakeChest> pooledLooseItems = Pooled(looseItems, settings);
+    std::vector<RemakeChest> pooledLooseItems = Pooled(looseItems, settings);
+    // SoH's pool puts junk in place of a started item.
+    for (const std::string_view copy : StartedCopies(settings)) {
+        const auto names = [&](const auto& place) { return place.item == copy; };
+        const auto shuffledNames = [&](const RemakeChest& place) { return place.shuffled && names(place); };
+        if (const auto chest = std::ranges::find_if(chests, shuffledNames); chest != chests.end()) {
+            GiveFiller(*chest);
+        } else if (const auto gift = std::ranges::find_if(gifts, names); gift != gifts.end()) {
+            GiveFiller(*gift);
+        } else if (const auto song = std::ranges::find_if(songs, names); song != songs.end()) {
+            GiveFiller(*song);
+        } else if (const auto looseItem = std::ranges::find_if(pooledLooseItems, names);
+                   looseItem != pooledLooseItems.end()) {
+            GiveFiller(*looseItem);
+        }
+    }
     const std::vector<RemakeChest> locations = Joined(chests, pooledLooseItems);
 
     SetOptions(settings);

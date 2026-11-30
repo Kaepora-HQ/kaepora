@@ -342,6 +342,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      sarias_greeting_is_skipped_while_listed
                      a_seed_starts_with_each_item_that_comes_in_steps_at_its_highest_step
                      a_started_strength_step_leaves_darunias_bracelet_out a_started_tunic_leaves_the_gifts
+                     a_started_item_of_one_step_leaves_the_place_that_gives_it
+                     a_started_item_no_place_gives_stays_out_of_the_pool
+                     a_started_item_whose_place_is_kept_is_refused
                      a_place_that_gives_a_started_step_again_counts_for_nothing
                      sarias_place_gives_its_item_with_her_greeting_skipped_or_played
                      a_started_fairy_ocarina_leaves_one_ocarina_out_and_sarias_place_in
@@ -398,7 +401,7 @@ if(Qt6Test_FOUND)
                      oneItemToStartWithIsOneItem cancelLeavesTheItemsToStartWith defaultsClearsTheItemsToStartWith
                      theSongsListHasTheTwelveSongs oneSongToStartWithIsOneSong
                      theSongsRowAndTheSongsThatStrandAChildExplainThemselves theItemsListShowsNoTooltipWithoutWords
-                     aClosedForestStartsNoWarpSongThatLandsOutside
+                     anItemStartsOnlyWithItsPlaceShuffled aClosedForestStartsNoWarpSongThatLandsOutside
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime

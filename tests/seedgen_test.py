@@ -353,6 +353,26 @@ STEP_COPIES = ["Item_Range_SlingShot", "Item_Range_Bow", "Item_BombBag_Small", "
                "Item_BulletBag_Large", "Item_Quiver_Medium", "Item_Quiver_Large", "Item_BombBag_Medium",
                "Item_BombBag_Large", "Item_StickBag_Medium", "Item_StickBag_Large", "Item_NutBag_Medium",
                "Item_NutBag_Large", "Item_Ocarina_Fairy"]
+# More items of one step, in the list's order, by the game's names: the actor a new game holds, the item its usual
+# place names, and that place, which the default groups shuffle with the Gerudo Pass, Malon's Egg and Zelda's Letter.
+START_ITEMS_FROM_PLACES = {
+    "Biggoron Sword": ("Weapon_Sword_Biggoron", "Item_Sword_Biggoron", "DMT Trade Claim Check"),
+    "Din's Fire": ("Item_DinFire", "Item_DinFire", "DMT Great Fairy Din's Fire"),
+    "Farore's Wind": ("Item_FaroreWind", "Item_FaroreWind", "ZF Great Fairy Reward"),
+    "Nayru's Love": ("Item_NayruLove", "Item_NayruLove", "Colossus Great Fairy Reward"),
+    "Fire Arrow": ("Item_Arrow_Fire", "Item_Arrow_Fire", "LH Sun"),
+    "Ice Arrow": ("Item_Arrow_Ice", "Item_Arrow_Ice", "Gerudo Training Ground Maze Path Final Chest"),
+    "Light Arrow": ("Item_Arrow_Light", "Item_Arrow_Light", "Market ToT Light Arrow Cutscene"),
+    "Lenses of Truth": ("Armor_GlassTruth", "Item_GlassTruth", "Bottom of the Well Lens of Truth Chest"),
+    "Echo Gem": ("Item_AgonyStone", "Item_AgonyStone", "Kak 20 Gold Skulltula Reward"),
+    "Gerudo Pass": ("Item_Token_Gerudo", "Item_Token_Gerudo", "GF Freed All Carpenters"),
+    "Ruto's Letter": ("Item_Bottle_Letter", "Item_Bottle_Letter", "LH Underwater Item"),
+    "Weird Egg": ("Item_WeirdEgg", "Item_WeirdEgg", "HC Malon Egg"),
+    "Zelda's Letter": ("Item_ZeldaLetter", "Item_ZeldaLetter", "HC Zeldas Letter"),
+    "Biggoron Receipt": ("Item_ClaimCheck", "Item_ClaimCheck", "Kak Anju as Adult"),
+}
+GROUPS_STARTED_ITEMS_NEED = {"Weird Egg": "Malon's Egg", "Zelda's Letter": "Zelda's Letter",
+                             "Biggoron Receipt": "Biggoron Quest"}
 # The songs a seed can start with, in the game's order, by the game's names, and the actor a new game knows for each.
 START_SONGS = {"Zelda's Lullaby": "Item_Melody_ZeldaLullaby", "Epona's Song": "Item_Melody_EponaSong",
                "Saria's Song": "Item_Melody_SariaSong", "Sun's Song": "Item_Melody_SunSong",
@@ -2315,6 +2335,48 @@ class SeedgenTest(unittest.TestCase):
         self.assert_character_hints_are_true(spoiler, plan)
         self.assertNotIn("KF Mido Hint", spoiler["hints from characters"])
         self.assertEqual(self.route_out_of_reach(spoiler), [])
+
+    def test_a_started_item_of_one_step_leaves_the_place_that_gives_it(self):
+        # With the Gerudo Pass, Malon's Egg and Zelda's Letter beside the default groups, each item's usual place is
+        # shuffled: chests, gifts and two loose spots.
+        chosen = list(START_ITEMS_FROM_PLACES)
+        copies = [copy for _, copy, _ in START_ITEMS_FROM_PLACES.values()]
+        groups = {"Gifts": [*DEFAULT_SETTINGS["Gifts"], "Gerudo Pass", "Malon's Egg", "Zelda's Letter"]}
+        for seed in ("1", "2", "3"):
+            spoiler, plan = self.assert_hints_are_true(seed, groups | {"Start with": chosen[::-1]})
+            self.assertEqual(spoiler["settings"]["Start with"], chosen, seed)
+            self.assertEqual(plan["start_items"], [actor for actor, _, _ in START_ITEMS_FROM_PLACES.values()], seed)
+            self.assertIs(plan["start_values"]["Npc_Hylia_Soldier_003_GateOpen"], True, seed)
+            placed = placed_remake_items(spoiler, plan)
+            unstarted = placed_remake_items(*self.generate(seed, groups))
+            self.assertTrue(set(copies) <= set(unstarted.values()), seed)
+            self.assertFalse(set(copies) & set(placed.values()), seed)
+            for _, copy, place in START_ITEMS_FROM_PLACES.values():
+                self.assertNotEqual(placed[place], copy, (seed, place))
+            self.assertEqual(list(placed.values()).count("TBox_Rupee_Red"),
+                             list(unstarted.values()).count("TBox_Rupee_Red") + len(copies), seed)
+            self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
+            self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+
+    def test_a_started_item_no_place_gives_stays_out_of_the_pool(self):
+        # The pool holds no bean, as SoH's does with its merchants kept.
+        spoiler, plan = self.assert_hints_are_true("4", {"Start with": ["Magic Beans"]})
+        self.assertEqual(spoiler["settings"]["Start with"], ["Magic Beans"])
+        self.assertEqual(plan["start_items"], ["Item_MagicBean"] * 10)
+        self.assertEqual(plan["start_values"]["Get_MagicBeans"], 10)
+        self.assertEqual(collections.Counter(placed_remake_items(spoiler, plan).values()),
+                         collections.Counter(placed_remake_items(*self.generate("4")).values()))
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
+
+    def test_a_started_item_whose_place_is_kept_is_refused(self):
+        out = pathlib.Path(self.tmp.name)
+        for item, group in GROUPS_STARTED_ITEMS_NEED.items():
+            settings = {"Gifts": [name for name in GIFT_GROUPS if name != group], "Start with": [item]}
+            result = subprocess.run([SEEDGEN, "11", out / "spoiler.json", out / "plan.json", json.dumps(settings)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, item)
+            self.assertIn(f'Start with: {item} needs "{group}" among the "Gifts"', result.stderr)
+            self.assertFalse((out / "spoiler.json").exists())
 
     def test_a_seed_that_starts_with_the_kokiri_sword_starts_the_forest_visited(self):
         visited = {"IsVisitLocation.KokiriForest": True, "HavePlayedEvent.Dm_Kokiri_0050": True}

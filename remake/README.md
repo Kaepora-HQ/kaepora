@@ -1300,6 +1300,7 @@ from before them were made by hand):
 - Every item counts its find in `IsGet` and `HavePlayedGetEvent`, and one in `PouchData.<actor>.StockNum` where the
   list holds that count. An item listed again is found again. A row with a `FixedMaxNum`, the Gold Skulltula token
   (100) and the magic bean (10), adds one to its count with each find, up to that number, as a bean's get does (read).
+  A seed's pack of beans is that many finds.
 - A rupee raises `PlayerStatus.CurrentRupee` by its worth, its bundle of green rupees, up to the wallet's limit. The
   start holds the child wallet's limit of 200, which the start sequence gives every new game anyway.
 - A bundle counts its own find in `IsGet`, and its ammunition's in both records, and adds the ammunition up to the
@@ -1323,12 +1324,32 @@ plays the first time he walks in, then puts him back in the field. So a warp son
 would leave him outside. The Minuet lands in the Sacred Forest Meadow, from which the rules walk a child up the ladder
 above the maze and home through the Lost Woods, over no bridge (read), so it starts in any forest.
 
+Some started items need more than their records, each as SoH's own game starts it (read):
+
+- Zelda's Letter also starts `Npc_Hylia_Soldier_003_GateOpen`, which Kakariko's gate guard writes when he takes the
+  letter, as SoH's game sets its guard's flag for a started letter. The gate, the Happy Mask Shop's keeper and door, the
+  lost dog's quest and the Market's dogs read it. The guard's take also writes the Fire quest's DeathMtTrailIn, which
+  only lines and the module every mod replaces read; with the flag started the quest stays Ready until the first walk
+  up the trail writes DeathMtTrailNpc. A flag written into a save opened the shut gate without the guard's scene (seen).
+- Magic Beans are ten finds of a bean, and `Get_MagicBeans` starts at 10: the bean seller counts his sales there and
+  sells one bean each, ten in all (`Npc_Hylia_047_Child`), as SoH's game marks him sold out.
+
+A seed starts with the Weird Egg, Zelda's Letter or the Biggoron Receipt only while it shuffles the place that gives
+it: "Malon's Egg", "Zelda's Letter" or "Biggoron Quest". SoH adds a started egg or letter only while it shuffles them,
+and a kept place hands over one of its own. With her place kept, Zelda's letter would also count Zelda met in SoH's
+logic, which the remake has no record of but the castle quest's Complete, which would lose Malon's gift. With
+Biggoron's place kept, his wait's record stays 0 until the eye-drops scene, and he refuses a receipt until then (seen),
+while SoH's logic would give his sword for the receipt at once.
+
 The start sequence, `Sequence/SetPouchAndStatusForGameStart`, sets `Life` and `MaxLife` to 12 and `MP`, `MPEconomy`
 and `MPMax` to 0 after the list's defaults (read), so start values cannot carry them. A start that holds a Heart
 Container or an item that brings magic sets the sequence's own numbers in place: life and its limit 12 plus 4 for each
 Heart Container, and `MP` and `MPMax` 240, the meter full. A Heart Container's find raised `MaxLife` by 4 and filled
 `Life`, and a first find of an item whose row's `MPMax` is 24 set both 240 (measured). Every row a start accepts holds
 24; that the meter is ten times the largest such row is inferred.
+
+A started Big Poe takes a bottle slot with the content `BigPoe`, as a caught one. The poe collector counts any bottle
+that holds one, with no record of the catch (read), and bought two set by hand (seen).
 
 A start does not write what a find writes beside these: a sword or a shield in Link's hand (`PlayerStatus.EquipWeapon`,
 `EquipShield`), the menu's counts (`UI_GetAssignableItemNum`, `UI_GetWeaponShieldArmorNum`), an item's place among the

@@ -142,6 +142,32 @@ static std::optional<ShuffledShops> ParseShops(const std::map<std::string_view, 
     return shops;
 }
 
+// In a "Closed" forest the Kokiri at the bridge stops young Link walking back in until the Deku Tree is done (seen).
+// The Minuet lands in the meadow, from which he walks home through the Lost Woods.
+static constexpr std::string_view LandingOutside[] = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit",
+                                                       "Nocturne of Shadow", "Prelude of Light" };
+
+// The items a seed starts only while the gift group beside each shuffles their place. SoH starts the egg and the
+// letter only while it shuffles them, as a kept place hands over its own. Biggoron's kept place gives the sword only
+// after the eye drops' trade (read and seen), while SoH's logic gives it to an adult who holds the receipt.
+static constexpr std::pair<std::string_view, std::string_view> StartedWithTheirPlace[] = {
+    { "Weird Egg", "Malon's Egg" }, { "Zelda's Letter", "Zelda's Letter" }, { "Biggoron Receipt", BiggoronQuest }
+};
+
+std::optional<std::string> StartRefusal(const SeedSettings& settings, const StartStep& step) {
+    if (settings.forest == Forest::Closed && std::ranges::find(LandingOutside, step.name) != std::end(LandingOutside)) {
+        return std::format("{} lands outside Kokiri Forest, so it needs \"{}\" at \"{}\" or \"{}\"", step.name,
+                           ForestSetting, Words(ForestChoices, Forest::Open), Words(ForestChoices, Forest::ClosedDeku));
+    }
+    const auto place =
+        std::ranges::find(StartedWithTheirPlace, step.name, &std::pair<std::string_view, std::string_view>::first);
+    if (place != std::end(StartedWithTheirPlace) &&
+        std::ranges::find(settings.gifts, place->second, &GiftGroup::name) == settings.gifts.end()) {
+        return std::format("{} needs \"{}\" among the \"{}\"", step.name, place->second, GiftsSetting);
+    }
+    return std::nullopt;
+}
+
 std::vector<StartStep> StartWithInOrder(const SeedSettings& settings) {
     std::vector<StartStep> steps;
     std::ranges::copy_if(StartSteps, std::back_inserter(steps),
@@ -301,11 +327,8 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
                                              SkipSetting, Words(SkipChoices, Skip::SariasGreeting)));
     }
     for (const StartStep& step : StartWithInOrder(settings)) {
-        if (!CanStartWith(settings, step)) {
-            throw std::runtime_error(
-                std::format("{}: {} lands outside Kokiri Forest, so it needs \"{}\" at \"{}\" or \"{}\"",
-                            StartWithSetting, step.name, ForestSetting, Words(ForestChoices, Forest::Open),
-                            Words(ForestChoices, Forest::ClosedDeku)));
+        if (const auto refusal = StartRefusal(settings, step)) {
+            throw std::runtime_error(std::format("{}: {}", StartWithSetting, *refusal));
         }
     }
     return settings;

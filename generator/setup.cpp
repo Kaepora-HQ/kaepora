@@ -226,15 +226,19 @@ static constexpr std::pair<RandomizerSettingKey, uint8_t> unmodifiedGame[] = {
     { RSK_DAMAGE_MULTIPLIER, RO_DAMAGE_MULTIPLIER_DEFAULT },
 };
 
-// SoH's starting option for each item and song a seed can start with, but sticks and nuts: SoH's logic holds the first
-// bag of each from the start and reads no bigger one. An option's value is the number of the item's steps started.
+// SoH's starting option for each item and song a seed can start with, but the bottles, which share SoH's four options,
+// and sticks and nuts: SoH's logic holds the first bag of each from the start and reads no bigger one. An option's
+// value counts the item's steps started, from the value of its first step.
 struct StartingOption {
     std::string_view item;
     RandomizerSettingKey option;
+    uint8_t firstStep = 1;
 };
 
 static constexpr StartingOption startingOptions[] = {
     { "Kokiri Sword", RSK_STARTING_KOKIRI_SWORD },
+    // SoH's option lists the Giant's Knife before the sword.
+    { "Biggoron Sword", RSK_STARTING_BIGGORON_SWORD, RO_STARTING_BGS_BIGGORON_SWORD },
     { "Deku Shield", RSK_STARTING_DEKU_SHIELD },
     { "Hylian Shield", RSK_STARTING_HYLIAN_SHIELD },
     { "Mirror Shield", RSK_STARTING_MIRROR_SHIELD },
@@ -244,6 +248,19 @@ static constexpr StartingOption startingOptions[] = {
     { "Zora Tunic", RSK_STARTING_ZORA_TUNIC },
     { "Megaton Hammer", RSK_STARTING_MEGATON_HAMMER },
     { "Boomerang", RSK_STARTING_BOOMERANG },
+    { "Din's Fire", RSK_STARTING_DINS_FIRE },
+    { "Farore's Wind", RSK_STARTING_FARORES_WIND },
+    { "Nayru's Love", RSK_STARTING_NAYRUS_LOVE },
+    { "Fire Arrow", RSK_STARTING_FIRE_ARROWS },
+    { "Ice Arrow", RSK_STARTING_ICE_ARROWS },
+    { "Light Arrow", RSK_STARTING_LIGHT_ARROWS },
+    { "Lenses of Truth", RSK_STARTING_LENS_OF_TRUTH },
+    { "Magic Beans", RSK_STARTING_BEANS },
+    { "Echo Gem", RSK_STARTING_STONE_OF_AGONY },
+    { "Gerudo Pass", RSK_STARTING_GERUDO_CARD },
+    { "Weird Egg", RSK_STARTING_WEIRD_EGG },
+    { "Zelda's Letter", RSK_STARTING_ZELDAS_LETTER },
+    { "Biggoron Receipt", RSK_STARTING_CLAIM_CHECK },
     { "Fairy Slingshot", RSK_STARTING_SLINGSHOT },
     { "Fairy Bow", RSK_STARTING_BOW },
     { "Bomb Bag", RSK_STARTING_BOMB_BAG },
@@ -269,6 +286,9 @@ static constexpr StartingOption startingOptions[] = {
 static_assert(std::ranges::all_of(startingOptions, [](const StartingOption& option) {
     return std::ranges::find(StartSteps, option.item, &StartStep::item) != std::end(StartSteps);
 }));
+
+static constexpr RandomizerSettingKey startingBottles[] = { RSK_STARTING_BOTTLE_1, RSK_STARTING_BOTTLE_2,
+                                                            RSK_STARTING_BOTTLE_3, RSK_STARTING_BOTTLE_4 };
 
 // The game opens a hidden grotto to a bomb or the hammer, or the Song of Storms, and never checks the Echo Gem.
 const std::set<RandomizerTrick> enabledTricks = { RT_GROTTOS_WITHOUT_AGONY };
@@ -345,6 +365,14 @@ void SetOptions(const SeedSettings& settings) {
     if (settings.trials == Trials::None) {
         ctx->GetOption(RSK_GANONS_TRIALS).Set(RO_GANONS_TRIALS_SKIP);
     }
+    // SoH starts the egg or the letter only while it shuffles it, and reads a started letter as Zelda met only while it
+    // does not.
+    if (std::ranges::find(settings.gifts, "Malon's Egg", &GiftGroup::name) != settings.gifts.end()) {
+        ctx->GetOption(RSK_SHUFFLE_WEIRD_EGG).Set(RO_WEIRD_EGG_SHUFFLED);
+    }
+    if (std::ranges::find(settings.gifts, "Zelda's Letter", &GiftGroup::name) != settings.gifts.end()) {
+        ctx->GetOption(RSK_SHUFFLE_ZELDAS_LETTER).Set(RO_GENERIC_ON);
+    }
     // With Biggoron's place shuffled, SoH's own shuffle: its adult trade off leaves the chain's places out of the seed,
     // so only the pool's Claim Check counts for his place.
     if (std::ranges::find(settings.gifts, BiggoronQuest, &GiftGroup::name) != settings.gifts.end()) {
@@ -373,8 +401,22 @@ void SetOptions(const SeedSettings& settings) {
     for (const StartStep& step : StartWithInOrder(settings)) {
         if (const auto started = std::ranges::find(startingOptions, step.item, &StartingOption::item);
             started != std::end(startingOptions)) {
-            ctx->GetOption(started->option).Set(uint8_t(StepsTo(step).size()));
+            ctx->GetOption(started->option).Set(uint8_t(started->firstStep - 1 + StepsTo(step).size()));
         }
+    }
+    // SoH starts a bottle in each of four options, the first of which alone may hold Ruto's Letter, and counts no more.
+    // Its settings drop the fourth while Zora's Fountain is closed and the first holds no letter, so its logic may count
+    // a bottle fewer than a new game holds.
+    std::vector<uint8_t> bottles;
+    for (const StartStep& step : StartWithInOrder(settings)) {
+        if (step.item == "Ruto's Letter") {
+            bottles.insert(bottles.begin(), RO_STARTING_BOTTLE_RUTOS_LETTER);
+        } else if (step.item == "Big Poe") {
+            bottles.push_back(RO_STARTING_BOTTLE_BIG_POE);
+        }
+    }
+    for (size_t bottle = 0; bottle < std::min(bottles.size(), std::size(startingBottles)); ++bottle) {
+        ctx->GetOption(startingBottles[bottle]).Set(bottles[bottle]);
     }
     ctx->GetLogic()->LensNeeded = settings.lens == Lens::Needed;
 }

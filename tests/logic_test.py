@@ -364,6 +364,9 @@ class LogicTest(unittest.TestCase):
                 self.assertTrue(self.reachable(check, *NO_METER, *others, ("KF Mido Top Right Chest", source),
                                                settings=settings))
 
+    def test_a_started_spell_brings_the_meter_from_the_start(self):
+        self.assertTrue(self.reachable("LH Grotto Chest", *NO_METER, settings={"Start with": ["Din's Fire"]}))
+
     def test_the_great_fairies_ask_no_dins_fire(self):
         # Every mod's Triforce mark lets each fairy come for Zelda's Lullaby whether or not Link holds Din's Fire.
         # Golden Gauntlets found early open the fountain outside Ganon's Castle: the castle's own lie past the Shadow

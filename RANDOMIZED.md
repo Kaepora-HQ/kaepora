@@ -147,9 +147,14 @@ Other scenes in which someone talks to you in a text box, and item, song and oca
 
 ## What you start with
 
-Under **Start**, **Items** opens a list. Tick an item and every new game of that seed begins with it. The seed then keeps that item out of the shuffled places and puts a small prize in the pool in its stead.
+Under **Start**, **Items** opens a list. Tick an item and every new game of that seed begins with it. Where the seed shuffles the place that gives that item, it keeps the item out of the shuffled places and puts a small prize in the pool in its stead.
 
-Ten items are boxes: the Kokiri Sword, the three shields, the Iron and Hover Boots, the Goron and Zora Tunics, the Megaton Hammer and the Boomerang. A seed still places its Deku Shields, as a Deku Shield can burn.
+Twenty-six items are boxes: the Kokiri Sword and the Biggoron Sword, the three shields, the Iron and Hover Boots, the Goron and Zora Tunics, the Megaton Hammer, the Boomerang, Din's Fire, Farore's Wind and Nayru's Love, the Fire, Ice and Light Arrows, the Lenses of Truth, Magic Beans, the Echo Gem, the Gerudo Pass, Ruto's Letter, a Big Poe, the Weird Egg, Zelda's Letter and the Biggoron Receipt. A seed still places its Deku Shields, as a Deku Shield can burn. A spell, a magic arrow or the Lenses of Truth brings a magic meter, as finding one does.
+
+- Magic Beans are a pack of ten, and the bean seller has sold them all.
+- Ruto's Letter and the Big Poe each come in a bottle of their own. The poe collector in the Market buys the Big Poe from adult Link, and the bottle is then yours.
+- Zelda's Letter opens Kakariko's gate from the start, as if you had shown it to the guard.
+- The Weird Egg, Zelda's Letter and the Biggoron Receipt need their place shuffled: **Malon's Egg**, **Zelda's Letter** and **Biggoron Quest** among the **Gifts**. Otherwise Malon and Zelda hand you their own, and Biggoron gives for a receipt only after the trade that ends with it. With **Biggoron Quest**, he is ready for a started receipt three days into the game.
 
 Nine more come in steps, and each has a row where you choose how far up it starts: the Fairy Slingshot, the Fairy Bow and the Bomb Bag by how much they hold; the Hookshot or the Longshot; the Goron Bracelet or the Silver or Golden Gauntlets; the Silver or Golden Scale; the Adult's or Giant's Wallet; Deku Sticks and Deku Nuts by how many you can carry. A step includes the ones before it, and a bag starts full. The last row is the Fairy Ocarina.
 

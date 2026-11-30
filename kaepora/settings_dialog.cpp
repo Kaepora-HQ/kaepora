@@ -424,6 +424,8 @@ static void OpenList(QWidget* settingsDialog, std::string_view setting, const QS
     dialog->open();
 }
 
+constexpr int MostBoxesInAColumn = 17;
+
 // A list in a dialog: a box for each entry of a row of one choice, and for a row of several choices, a choice among
 // them that starts at the words for none. With about, each entry that has words explains itself. With allowed, the box
 // of an entry it refuses is unticked and grayed.
@@ -437,7 +439,6 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
     std::vector<QComboBox*> rows;
     std::string_view rowName;
     QList<Paragraph> rowExplained;
-    auto* column = new QVBoxLayout;
     auto* form = new QFormLayout;
     for (const Entry& entry : entries) {
         const std::string_view words = about != nullptr ? entry.*about : std::string_view();
@@ -451,7 +452,6 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
                 box->setChecked(false);
                 box->setEnabled(false);
             }
-            column->addWidget(box);
             boxes.emplace_back(entry, box);
             continue;
         }
@@ -474,8 +474,16 @@ static void ChooseInList(QWidget* settingsDialog, std::string_view setting, cons
             rows.back()->setCurrentIndex(rows.back()->count() - 1);
         }
     }
+    auto* grid = new QGridLayout;
+    const int count = int(boxes.size());
+    const int columnCount = std::max(1, (count + MostBoxesInAColumn - 1) / MostBoxesInAColumn);
+    const int height = (count + columnCount - 1) / columnCount;
+    for (int index = 0; index < count; ++index) {
+        grid->addWidget(boxes[index].second, index % height, index / height);
+    }
+    grid->setRowStretch(height, 1);
     auto* columns = new QHBoxLayout;
-    columns->addLayout(column);
+    columns->addLayout(grid);
     columns->addLayout(form);
     OpenList(settingsDialog, setting, title, columns, [=] {
         std::set<Entry> picked;
@@ -565,10 +573,6 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         *gifts = shown;
         giftGroups->setText(CountedGroups(shown.size()));
     };
-    QObject::connect(giftGroups, &QPushButton::clicked, dialog, [=] {
-        ChooseInList<GiftGroup>(dialog, GiftsSetting, "Gifts", GiftGroups, &GiftGroup::row, "Vanilla", *gifts,
-                                showGifts, &GiftGroup::about);
-    });
     QComboBox* songs = Choice(SongsChoices);
     QComboBox* looseItems = Choice(LooseItemsChoices);
     QComboBox* kokiriSword = Choice(KokiriSwordChoices);
@@ -698,6 +702,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
             [=](const StartStep& step) {
                 SeedSettings shown;
                 shown.forest = Selected<Forest>(forest);
+                shown.gifts = *gifts;
                 return CanStartWith(shown, step);
             });
     };
@@ -799,6 +804,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         SeedSettings shown;
         shown.doorOfTime = Selected<DoorOfTime>(doorOfTime);
         shown.forest = Selected<Forest>(forest);
+        shown.gifts = *gifts;
         const bool child = !AnAdultCanStart(shown);
         if (child) {
             Select(age, Age::Child);
@@ -821,6 +827,15 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     for (QComboBox* box : { doorOfTime, forest, age }) {
         QObject::connect(box, &QComboBox::currentIndexChanged, dialog, showStart);
     }
+    QObject::connect(giftGroups, &QPushButton::clicked, dialog, [=] {
+        ChooseInList<GiftGroup>(
+            dialog, GiftsSetting, "Gifts", GiftGroups, &GiftGroup::row, "Vanilla", *gifts,
+            [=](const std::set<GiftGroup>& picked) {
+                showGifts(picked);
+                showStart();
+            },
+            &GiftGroup::about);
+    });
 
     const auto show = [=](const SeedSettings& shown) {
         for (const auto& [dungeon, box] : dungeons) {

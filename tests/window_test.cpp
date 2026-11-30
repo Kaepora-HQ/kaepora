@@ -1215,9 +1215,13 @@ private slots:
                 names << box->text();
             }
         }
-        QCOMPARE(names,
-                 (QStringList{ "Items", "Kokiri Sword", "Deku Shield", "Hylian Shield", "Mirror Shield", "Iron Boots",
-                               "Hover Boots", "Goron Tunic", "Zora Tunic", "Megaton Hammer", "Boomerang" }));
+        QCOMPARE(names, (QStringList{ "Items",         "Kokiri Sword",   "Biggoron Sword",  "Deku Shield",
+                                      "Hylian Shield", "Mirror Shield",  "Iron Boots",      "Hover Boots",
+                                      "Goron Tunic",   "Zora Tunic",     "Megaton Hammer",  "Boomerang",
+                                      "Din's Fire",    "Farore's Wind",  "Nayru's Love",    "Fire Arrow",
+                                      "Ice Arrow",     "Light Arrow",    "Lenses of Truth", "Magic Beans",
+                                      "Echo Gem",      "Gerudo Pass",    "Ruto's Letter",   "Big Poe",
+                                      "Weird Egg",     "Zelda's Letter", "Biggoron Receipt" }));
         QList<QStringList> rows;
         for (QLabel* text : startWithDialog()->findChildren<QLabel*>()) {
             auto* steps = qobject_cast<QComboBox*>(text->buddy());
@@ -1389,6 +1393,37 @@ private slots:
         closeStartWith("Cancel");
     }
 
+    void anItemStartsOnlyWithItsPlaceShuffled() {
+        button("Settings…")->click();
+        const auto grayed = [&] {
+            itemsToStartWith()->click();
+            QStringList names;
+            for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
+                if (!box->isEnabled()) {
+                    names << box->text();
+                }
+            }
+            closeStartWith("Cancel");
+            return names;
+        };
+        QCOMPARE(grayed(), (QStringList{ "Weird Egg", "Zelda's Letter" }));
+        shuffleGifts({ "Malon's Egg", "Zelda's Letter" });
+        QCOMPARE(grayed(), QStringList{ "Biggoron Receipt" });
+        startWith({ "Weird Egg", "Zelda's Letter" });
+        QCOMPARE(itemsToStartWith()->text(), QString("2 items"));
+        shuffleGifts({ "Zelda's Letter" });
+        QCOMPARE(itemsToStartWith()->text(), QString("1 item"));
+        itemsToStartWith()->click();
+        QStringList ticked;
+        for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
+            if (box->isChecked()) {
+                ticked << box->text();
+            }
+        }
+        QCOMPARE(ticked, QStringList{ "Zelda's Letter" });
+        closeStartWith("Cancel");
+    }
+
     void aClosedForestStartsNoWarpSongThatLandsOutside() {
         button("Settings…")->click();
         const QStringList outside = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
@@ -1424,11 +1459,12 @@ private slots:
         itemsToStartWith()->click();
         QStringList tipped;
         for (QWidget* widget : startWithDialog()->findChildren<QWidget*>()) {
-            if (!widget->toolTip().isEmpty()) {
-                tipped << TipText(widget->toolTip());
+            if (!widget->toolTip().isEmpty() && (qobject_cast<QCheckBox*>(widget) || qobject_cast<QLabel*>(widget))) {
+                tipped << widget->property("text").toString();
             }
         }
-        QCOMPARE(tipped, QStringList{});
+        QCOMPARE(tipped, (QStringList{ "Magic Beans", "Ruto's Letter", "Big Poe", "Weird Egg", "Zelda's Letter",
+                                       "Biggoron Receipt" }));
         closeStartWith("Cancel");
     }
 
