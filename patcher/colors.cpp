@@ -284,43 +284,44 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         }
     }
 
-    // The encoder takes one thread a texture, so the textures are written side by side.
-    std::vector<std::pair<std::string, std::future<std::string>>> written;
+    // The encoder takes one thread a texture, so the textures are recolored side by side.
+    std::vector<std::pair<std::string, std::future<std::string>>> recolored;
     for (const auto& [texture, list] : tints) {
         const std::string path = TexturePath(texture);
-        written.emplace_back(path, std::async(std::launch::async, [path, texture, &list,
-                                                                  bntx = Decompress(game.Read(path))] {
-                                 return Named(path, [&] {
-                                     return Compress(RecolorTexture(bntx, texture,
-                                                                     [&](Rgb texel) { return Tinted(list, texel); }));
-                                 });
-                             }));
+        recolored.emplace_back(path, std::async(std::launch::async, [path, texture, &list,
+                                                                    bntx = Decompress(game.Read(path))] {
+                                   return Named(path, [&] {
+                                       return RecolorTexture(bntx, texture,
+                                                             [&](Rgb texel) { return Tinted(list, texel); });
+                                   });
+                               }));
     }
+    std::map<std::string, Uncompressed> files;
     const std::filesystem::path tablePath = romfs / SizeTablePath;
     std::string table = std::filesystem::exists(tablePath) ? Decompress(ReadWhole(tablePath)) : ReadSizeTable(game);
     const std::string dictionary = Dictionary(game, "zs.zsdic");
     for (const ColorPart* part : kept) {
         const std::string path = TexturePath(part->copy);
         const std::string bntx = Decompress(game.Read(TexturePath(part->texture)));
-        const std::string copy = Named(path, [&] {
-            const std::string renamed = RenameTexture(bntx, part->texture, part->copy);
+        files[path].data = Named(path, [&] {
+            std::string renamed = RenameTexture(bntx, part->texture, part->copy);
             AddSize(table, path, renamed.size(), TextureOverhead);
             return renamed;
         });
-        WriteFile(romfs / path, Compress(copy));
         for (const std::string& model : part->keptBy) {
             const std::string modelPath = ModelPath(model);
             const std::string data = Decompress(game.Read(modelPath), dictionary);
-            WriteFile(romfs / modelPath, Compress(Named(modelPath, [&] {
-                                                      return RenameModelTexture(data, part->texture, part->copy);
-                                                  }),
-                                                  dictionary));
+            files[modelPath] = { Named(modelPath, [&] { return RenameModelTexture(data, part->texture, part->copy); }),
+                                 dictionary };
         }
     }
     if (!kept.empty()) {
-        WriteFile(tablePath, Compress(table));
+        files[std::string(SizeTablePath)].data = std::move(table);
     }
-    for (auto& [path, data] : written) {
-        WriteFile(romfs / path, data.get());
+    for (auto& [path, data] : recolored) {
+        files[path].data = data.get();
+    }
+    for (const auto& [path, frame] : Compress(files)) {
+        WriteFile(romfs / path, frame);
     }
 }

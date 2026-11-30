@@ -1385,7 +1385,7 @@ static std::string BombLiftPack(GameFile& game, const std::string& dictionary, s
             throw std::runtime_error(std::format("the pack has no {}", BombLiftFile));
         }
         byml::SetRootUInt(file->second, "LiftGrade", Murmur3("Low"), Murmur3("None"));
-        return Compress(sarc::Write(pack, sarc::ActorPackAlignment), dictionary);
+        return sarc::Write(pack, sarc::ActorPackAlignment);
     } catch (const std::exception& e) {
         throw std::runtime_error(std::format("{}: {}", path, e.what()));
     }
@@ -2117,8 +2117,12 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };
+    std::map<std::string, Uncompressed> compressed;
+    const auto compressToRomfs = [&](std::string_view path, std::string data, std::string_view dictionary = {}) {
+        compressed.emplace(std::format("romfs/{}", path), Uncompressed{ std::move(data), dictionary });
+    };
     for (const std::string_view path : BombLiftPacks) {
-        addToRomfs(path, BombLiftPack(game, packDictionary, path));
+        compressToRomfs(path, BombLiftPack(game, packDictionary, path), packDictionary);
     }
     if (plan.midoCastleEntryRemoved) {
         addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
@@ -2151,12 +2155,12 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     for (const std::string& path : changed) {
         const std::string data = byml::Write(placements.at(path));
         tableChanged |= RaiseSize(table, path, data.size(), PlacementOverhead);
-        addToRomfs(path, Compress(data, dictionary));
+        compressToRomfs(path, data, dictionary);
     }
     for (const std::string& path : changedFlows) {
         const std::string data = bfevfl::Write(flows.at(path));
         tableChanged |= RaiseSize(table, path, data.size(), EventFlowOverhead);
-        addToRomfs(path, Compress(data, zsDictionary));
+        compressToRomfs(path, data, zsDictionary);
     }
     const bool copies = std::ranges::any_of(
         plan.messageTexts, [](const PlannedMessageText& planned) { return planned.copyOf.has_value(); });
@@ -2168,7 +2172,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
         const std::string data = TextPack(game, path, zsDictionary, plan, english);
         tableChanged |= RaiseSize(table, path, data.size(), TextPackOverhead);
-        addToRomfs(path, Compress(data, zsDictionary));
+        compressToRomfs(path, data, zsDictionary);
     }
     for (auto& [path, pack] : packs) {
         for (const auto& [name, list] : pack.goodsLists) {
@@ -2176,16 +2180,16 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
         const std::string data = sarc::Write(pack.files, sarc::ActorPackAlignment);
         tableChanged |= RaiseSize(table, path, data.size(), ActorPackOverhead);
-        addToRomfs(path, Compress(data, packDictionary));
+        compressToRomfs(path, data, packDictionary);
     }
     for (const std::string& song : notes) {
         const std::string path = std::format("Pack/Actor/{}.pack.zs", song);
         const std::string data = sarc::Write(ActorPack(game, packDictionary, song), sarc::ActorPackAlignment);
         RaiseSize(table, path, data.size(), ActorPackOverhead);
-        addToRomfs(path, Compress(data, packDictionary));
+        compressToRomfs(path, data, packDictionary);
         AddSizeOf(table, NotePath(song), RupeeModel);
         tableChanged = true;
-        addToRomfs(NotePath(song), Compress(NoteModel(rupee, song), zsDictionary));
+        compressToRomfs(NotePath(song), NoteModel(rupee, song), zsDictionary);
     }
     // Each new actor's pack.
     std::vector<const NewActor*> newActors;
@@ -2199,7 +2203,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         const std::string data = sarc::Write(actor->pack, sarc::ActorPackAlignment);
         AddSize(table, path, data.size(), ActorPackOverhead);
         tableChanged = true;
-        addToRomfs(path, Compress(data, packDictionary));
+        compressToRomfs(path, data, packDictionary);
     }
     for (auto& [path, rows] : tables) {
         const bool edited = path == PouchActorInfoPath || (path == ActorInfoPath && !notes.empty());
@@ -2214,14 +2218,14 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         const std::string data = byml::Write(rows);
         const size_t overhead = path == ActorInfoPath ? ActorInfoOverhead : ActorTableOverhead;
         tableChanged |= RaiseSize(table, path, data.size(), overhead);
-        addToRomfs(path, Compress(data));
+        compressToRomfs(path, data);
     }
     if (!plan.cowCopies.empty()) {
         for (const auto& [path, events] :
              { std::pair{ EventSettingPath, &*settings }, { AnalyzedEventPath, &*analyzed } }) {
             const std::string data = byml::Write(*events);
             tableChanged |= RaiseSize(table, path, data.size(), ActorTableOverhead);
-            addToRomfs(path, Compress(data));
+            compressToRomfs(path, data);
         }
     }
     // Each saved value a new game starts with, named once, by its name or by its hash.
@@ -2271,12 +2275,13 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         if (const auto data = GameDataList(game, zsDictionary, startValues, soldOnce, plan.looseItems, saved,
                                            plan.expressions)) {
             tableChanged |= RaiseSize(table, GameDataListPath, data->size(), GameDataListOverhead);
-            addToRomfs(GameDataListPath, Compress(*data, zsDictionary));
+            compressToRomfs(GameDataListPath, *data, zsDictionary);
         }
     }
     if (tableChanged) {
-        addToRomfs(SizeTablePath, Compress(table));
+        compressToRomfs(SizeTablePath, table);
     }
+    mod.merge(Compress(compressed));
     return mod;
 }
 

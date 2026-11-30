@@ -2,8 +2,15 @@
 
 #include <zstd.h>
 
+#include <algorithm>
+#include <atomic>
+#include <format>
+#include <future>
 #include <memory>
+#include <optional>
 #include <stdexcept>
+#include <thread>
+#include <vector>
 
 // zstd writes a single segment frame, the header the game's own files have, only while the content fits the level's
 // window: 4 MiB at level 9.
@@ -28,12 +35,47 @@ std::string Decompress(std::string_view frame, std::string_view dictionary) {
     return data;
 }
 
-std::string Compress(std::string_view data, std::string_view dictionary) {
+static std::string Compress(std::string_view data, std::string_view dictionary) {
     std::string frame(ZSTD_compressBound(data.size()), '\0');
     const std::unique_ptr<ZSTD_CCtx, decltype(&ZSTD_freeCCtx)> context(ZSTD_createCCtx(), ZSTD_freeCCtx);
+    if (!context) {
+        throw std::runtime_error("zstd: no memory for a compression context");
+    }
     // libzstd's defaults give the frame header the game's files have: the content size, the dictionary ID when there
     // is a dictionary, and no checksum.
     frame.resize(Check(ZSTD_compress_usingDict(context.get(), frame.data(), frame.size(), data.data(), data.size(),
                                                dictionary.data(), dictionary.size(), Level)));
     return frame;
+}
+
+std::map<std::string, std::string> Compress(const std::map<std::string, Uncompressed>& files) {
+    std::vector<const std::pair<const std::string, Uncompressed>*> queue;
+    for (const auto& file : files) {
+        queue.push_back(&file);
+    }
+    std::vector<std::string> frames(queue.size());
+    std::vector<std::optional<std::string>> errors(queue.size());
+    std::atomic<size_t> next = 0;
+    const auto work = [&] {
+        for (size_t i = next++; i < queue.size(); i = next++) {
+            try {
+                frames[i] = Compress(queue[i]->second.data, queue[i]->second.dictionary);
+            } catch (const std::exception& e) { errors[i] = e.what(); }
+        }
+    };
+    std::vector<std::future<void>> threads;
+    for (size_t n = std::min<size_t>(std::max(std::thread::hardware_concurrency(), 1u), queue.size()); n > 0; --n) {
+        threads.push_back(std::async(std::launch::async, work));
+    }
+    for (std::future<void>& thread : threads) {
+        thread.get();
+    }
+    std::map<std::string, std::string> compressed;
+    for (size_t i = 0; i < queue.size(); ++i) {
+        if (errors[i]) {
+            throw std::runtime_error(std::format("{}: {}", queue[i]->first, *errors[i]));
+        }
+        compressed.emplace(queue[i]->first, std::move(frames[i]));
+    }
+    return compressed;
 }

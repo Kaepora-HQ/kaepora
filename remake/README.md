@@ -1698,6 +1698,13 @@ public program writes the format, dt-12345/xlink2 (github.com/dt-12345/xlink2): 
 under GPL-3.0, a work in progress of one maintainer. It handles version 0x24 on the Switch 2, and it lays the file out
 anew rather than keeping the game's bytes. No library writes the format.
 
+## How a mod's files are compressed
+
+Each file of a mod that the game keeps compressed is one zstd frame with the header the game's own files have: the
+content size, the ID of the dictionary when the file has one, and no checksum. The patcher compresses at zstd's level
+9. It compresses a mod's files side by side, one file to a thread at a time, on as many threads as the machine has, and
+a file's frame is the same whatever the number of threads.
+
 ## Quests
 
 A quest is one saved value, `Step_<quest>`, and the game moves it as Link acts. A write names the step it sets, and asks
