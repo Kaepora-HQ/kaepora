@@ -201,19 +201,27 @@ outside them, or everywhere join the shuffle, as SoH splits them, but for those 
 leaves out. Each adds a token to the pool, and gives the item the seed places there through a copy of the token that
 gives it. The copy shows the item's model, posed by the item's animations, with the token's sound and pick-up and
 without the token's effect link (`ELinkRef`, and `ELinkUserName` in its `ActorInfo` row), which draws the token's golden
-ring and glow around any model. Seen in the game by an agent with this copy, each taken, held up and given once with
-the token count unchanged: at the Deku Tree compass room's web, the hilt of Biggoron's Sword, a Red Rupee in its own
-red and a Piece of Heart, each brought back by the Boomerang; in the Market guard house, once its box broke, the sword
-lying flat on the floor, and a Piece of Heart, each taken by walking into it. Seen with a build of this copy that
-still drew the ring and glow, and differed in nothing else: by a player, the Megaton Hammer on the ground by the Lon
-Lon Ranch tree, Din's Fire above the Lost Woods soft soil by the bridge, Biggoron's Sword flat on the guard house's
-floor and whole at the compass room's web; by an agent, the Golden Gauntlets at the web of Dodongo's Cavern's side
-room, brought back by an adult's Hookshot. None lay in the ground or reached through a wall. A rupee's color is the
-frame its `ModelInfo` member names, which the copy carries. One that holds a token drops the game's own. With shop goods as in the game, a skulltula may hold the Bomb
-Bag, the Fairy Bow and the Fairy Slingshot: a bag fills whenever it raises Link's limit, whoever gives it, and a
-skulltula's Bomb Bag gave 20 bombs to a Link whose limit was 0. The Bow and the Slingshot fill the same way, from rows
-every mod changes (below). With shop slots shuffled no skulltula holds anything `KeptFromShops` keeps, these three
-among them: the fill places those before skulltulas join it.
+ring and glow around any model. Seen in the game by an agent with this copy, each taken, held up and given once with the
+token count unchanged: at the Deku Tree compass room's web, the hilt of Biggoron's Sword, a Red Rupee in its own red, a
+Piece of Heart and Nayru's Love in its own blue, each brought back by the Boomerang; in the Market guard house, once its
+box broke, the sword lying flat on the floor, and a Piece of Heart, each taken by walking into it. Nayru's Love brought
+the meter to a Link who had none, and on the item button it cast its barrier. Seen with a build of this copy that still
+drew the ring and glow, and differed in nothing else: by a player, the Megaton Hammer on the ground by the Lon Lon Ranch
+tree, Din's Fire above the Lost Woods soft soil by the bridge, Biggoron's Sword flat on the guard house's floor and
+whole at the compass room's web; by an agent, the Golden Gauntlets at the web of Dodongo's Cavern's side room, brought
+back by an adult's Hookshot. None lay in the ground or reached through a wall. A rupee's color is the frame its
+`ModelInfo` member names, which the copy carries, and so is a spell's: Farore's Wind and Nayru's Love are Din's Fire's
+model at frames 1 and 2 of its color animation, with Din's Fire's animations and the same kind of give (read). One that
+holds a token drops the game's own.
+
+No skulltula holds a dungeon item, a song or a reward placed among the rewards, which take their places first, or
+what `KeptInChests` and `KeptInChestsAndCalls` keep, the ocarinas among them, which have no animation of their own. The
+three spells and Biggoron's sword are the exception: with skulltulas shuffled the fill places them first, a spell in a
+chest or on a skulltula, the sword in a chest, at a gift or on a skulltula. With shop goods as in the game, a skulltula
+may hold the Bomb Bag, the Fairy Bow and the Fairy Slingshot: a bag fills whenever it raises Link's limit, whoever
+gives it, and a skulltula's Bomb Bag gave 20 bombs to a Link whose limit was 0. The Bow and the Slingshot fill the same
+way, from rows every mod changes (below). With shop slots shuffled no skulltula holds anything `KeptFromShops` keeps,
+these three among them: the fill places those before skulltulas join it.
 
 `loose_items.tsv` has a row for each item that lies loose in the remake and can be shuffled: the 14 heart pieces, the
 8 heart containers the bosses leave, the loose keys of the Bottom of the Well and the Shadow Temple, the Fire Arrows
@@ -701,10 +709,10 @@ false until her paid path writes it, and the entry passes the scene. Seen in the
 to a Link with no meter, no meter appeared, and nothing waited.
 
 The fill keeps the six fairy items, Din's Fire, Farore's Wind, Nayru's Love, the gift of halved damage and the two magic
-blessings, in chests, as it keeps Ruto's Letter (`KeptInChests`). Seen in the game, from chests: Farore's Wind brought
-the meter, the two magic blessings set their records and doubled it, and the gift of halved damage set halved damage.
-The castle's and the crater's blessings stand for SoH's Progressive Magic Meter, and either found first brings the meter
-(measured from the program).
+blessings, in chests, as it keeps Ruto's Letter (`KeptInChests`), but for a spell on a Gold Skulltula (`skulltulas.tsv`,
+above). Seen in the game, from chests: Farore's Wind brought the meter, the two magic blessings set their records and
+doubled it, and the gift of halved damage set halved damage. The castle's and the crater's blessings stand for SoH's
+Progressive Magic Meter, and either found first brings the meter (measured from the program).
 
 `cows.tsv` has a row for each of the game's eight cows, which "Cows" in "Gifts" shuffles: by `location`, the cow's
 `actor` in the game, its `placements` (each a scene file, `#` and the placed cow's hash, comma separated), the cow

@@ -1796,13 +1796,14 @@ class SeedgenTest(unittest.TestCase):
         self.assertNotIn("Item_Quiver_Medium", placed_remake_items(spoiler, plan).values())
         self.assertIn("Item_Quiver_Medium", placed_remake_items(*self.generate("1480", GIFTS_SHUFFLED)).values())
 
-    def test_the_eggs_the_letter_the_receipt_and_the_sword_go_only_to_a_chest_a_gift_or_a_reward_place(self):
-        # With its group ticked each is an item of the pool. No copy of one on the ground or on a Gold Skulltula, and
-        # no shelf, has been seen to give one, so each goes to a chest, a gift or a reward's place, as the Gerudo Pass
-        # does.
+    def test_the_eggs_the_letter_the_receipt_and_the_sword_go_only_to_places_that_give_them(self):
+        # With its group ticked each is an item of the pool. No copy of one on the ground or on a shelf has been seen to
+        # give one, nor on a Gold Skulltula but the sword, so each goes to a chest, a gift or a reward's place, as the
+        # Gerudo Pass does, and the sword also to a skulltula.
         settings = ({"Gifts": sorted({group for group, _ in KEPT_IN_CHESTS_AND_CALLS.values()})} | REWARDS_SHUFFLED
                     | SHOPS_SHUFFLED | SKULLTULAS_SHUFFLED | LOOSE_SHUFFLED)
         chests = {row["location"] for row in SHUFFLED}
+        skulltulas = {row["location"] for row in SKULLTULAS}
         kinds, moved = collections.defaultdict(set), set()
         for seed in map(str, range(660, 680)):
             spoiler, plan = self.generate(seed, settings)
@@ -1813,12 +1814,14 @@ class SeedgenTest(unittest.TestCase):
                 at = [location for location, held in placed.items() if held == item]
                 self.assertEqual(len(at), 1, (seed, item))
                 kinds[item].add("chest" if at[0] in chests else "gift" if at[0] in GIFT_LOCATIONS.values()
-                                else "reward place" if at[0] in REWARD_AREAS else at[0])
+                                else "reward place" if at[0] in REWARD_AREAS
+                                else "skulltula" if at[0] in skulltulas else at[0])
                 if at[0] != place:
                     moved.add(item)
         self.assertEqual(moved, KEPT_IN_CHESTS_AND_CALLS.keys())
         for item, found in kinds.items():
-            self.assertLessEqual(found, {"chest", "gift", "reward place"}, item)
+            given = {"chest", "gift", "reward place"} | ({"skulltula"} if item == "Item_Sword_Biggoron" else set())
+            self.assertLessEqual(found, given, item)
 
     def test_biggoron_quest_shuffles_its_places_as_soh_does_with_adult_trade_off(self):
         # SoH's pool with adult trade off holds the Claim Check and Biggoron's sword and no Pocket Egg, and Biggoron's
@@ -2136,6 +2139,17 @@ class SeedgenTest(unittest.TestCase):
             given.update(entry["item"] for entry in plan["skulltulas"])
         self.assertLessEqual(WEAPONS_WITH_CONTAINERS | {"Item_BombBag_Small"}, given.keys(), given)
 
+    def test_skulltulas_hold_the_spells_and_biggorons_sword(self):
+        # A Gold Skulltula was seen to give Din's Fire, Nayru's Love and Biggoron's sword as a chest gives them, and
+        # Farore's Wind is Din's Fire's model in another color and gives as it does. Seed 1 puts all four on skulltulas.
+        spoiler, plan = self.generate("1", SKULLTULAS_SHUFFLED)
+        four = {"Item_DinFire", "Item_FaroreWind", "Item_NayruLove", "Item_Sword_Biggoron"}
+        self.assertEqual({location: item for location, item in placed_remake_items(spoiler, plan).items()
+                          if item in four},
+                         {"Water Temple GS Near Boss Key Chest": "Item_DinFire",
+                          "Bottom of the Well GS West Inner Room": "Item_FaroreWind",
+                          "Water Temple GS River": "Item_NayruLove", "Forest Temple GS Lobby": "Item_Sword_Biggoron"})
+
     def test_a_dungeon_left_out_keeps_its_skulltulas(self):
         left_out = {"Dodongo Cavern": "DodongoCavern", "Shadow Temple": "ShadowTemple"}
         settings = {"Shuffled dungeons": [name for name in DUNGEONS if name not in left_out], **SKULLTULAS_SHUFFLED}
@@ -2352,16 +2366,20 @@ class SeedgenTest(unittest.TestCase):
                 for location, item in placed_remake_items(spoiler, plan).items() if location in loose}
         self.assertTrue(said & set(spoiler["hints"].values()))
 
-    def test_the_letter_and_the_fairies_gifts_lie_only_in_chests(self):
+    def test_the_letter_and_the_fairies_gifts_lie_only_in_chests_or_a_spell_on_a_skulltula(self):
         # King Zora was seen to take the letter a chest gave, and chests were seen to give Farore's Wind and the three
-        # blessings. Whether a gift, a shop, a skulltula or a loose spot gives any of them is unseen.
+        # blessings. A Gold Skulltula was seen to give Din's Fire and Nayru's Love, and Farore's Wind is their model in
+        # another color and gives as they do. Whether a gift, a shop or a loose spot gives any of them is unseen, as is
+        # whether a skulltula gives the letter or a blessing.
         settings = LOOSE_SHUFFLED | GIFTS_SHUFFLED | SHOPS_SHUFFLED | SKULLTULAS_SHUFFLED | REWARDS_SHUFFLED
         chests = {row["location"] for row in SHUFFLED}
+        skulltulas = {row["location"] for row in SKULLTULAS}
+        spells = {"Item_DinFire", "Item_FaroreWind", "Item_NayruLove"}
         kept = FAIRY_ITEMS | {"Item_Bottle_Letter"}
         for seed in range(830, 840):
             spoiler, plan = self.generate(str(seed), settings)
-            held = sorted((item, location in chests) for location, item in placed_remake_items(spoiler, plan).items()
-                          if item in kept)
+            held = sorted((item, location in chests or item in spells and location in skulltulas)
+                          for location, item in placed_remake_items(spoiler, plan).items() if item in kept)
             self.assertEqual(held, [(item, True) for item in sorted(kept)], seed)
 
     def test_a_route_reaches_the_colossus_only_with_a_way_out(self):
@@ -2400,10 +2418,10 @@ class SeedgenTest(unittest.TestCase):
             self.assert_hints_are_true(seed, EVERY_SETTING_CHANGED)
 
     def test_a_place_called_foolish_holds_nothing_the_seed_needs(self):
-        # With the Kokiri Sword shuffled, seed 78's route takes nothing in Kokiri Forest but the Deku Shield on the
+        # With the Kokiri Sword shuffled, seed 77's route takes nothing in Kokiri Forest but the Deku Shield on the
         # Kokiri Shop's kept shelf, and no place of the forest holds a major item, so SoH's rule alone would call the
         # forest foolish. The seed draws foolish hints, which the hint check finds true.
-        spoiler, _ = self.assert_hints_are_true("78", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
+        spoiler, _ = self.assert_hints_are_true("77", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
                                                 | LOOSE_SHUFFLED | REWARDS_SHUFFLED | SWORD_SHUFFLED)
         steps = playthrough_steps(spoiler)
         self.assertEqual({step: item for step, item in steps.items() if step.startswith("KF ")},
@@ -2917,14 +2935,14 @@ class SeedgenTest(unittest.TestCase):
                                              entry)
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # Seed 5's route takes the Golden Gauntlets from the Hyrule Field tree skulltula that SoH calls LLR GS Back
-        # Wall, and a hint says Hyrule Field is on the way of the hero. Seed 460's route takes the Megaton Hammer from
+        # Seed 122's route takes the Golden Gauntlets from the Hyrule Field tree skulltula that SoH calls LLR GS Back
+        # Wall, and a hint says Hyrule Field is on the way of the hero. Seed 299's route takes the Megaton Hammer from
         # HC OGC GS, in the scene the game calls Ganondorf's Castle, and a hint says the Megaton Hammer can be found at
         # Ganondorf's Castle.
         for seed, skulltula, item, hint in (
-                ("5", "LLR GS Back Wall", "Golden Gauntlets",
+                ("122", "LLR GS Back Wall", "Golden Gauntlets",
                  "They say that Hyrule Field is on the way of the hero."),
-                ("460", "HC OGC GS", "Megaton Hammer",
+                ("299", "HC OGC GS", "Megaton Hammer",
                  "They say that the Megaton Hammer can be found at Ganondorf's Castle.")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gold Skulltulas": "In the overworld"})
             self.assertEqual(playthrough_steps(spoiler).get(skulltula), item, seed)

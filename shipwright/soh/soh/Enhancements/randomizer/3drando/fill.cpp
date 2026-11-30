@@ -1402,8 +1402,6 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
             lastMapsAndCompasses = FilterAndEraseFromPool(itemPool, IsMapOrCompass);
         }
 
-        AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChests), shuffledLocations, true);
-
         // The gifts give through an event flow's call, and so does a song place the songs leave over, as SoH fills the
         // song location left over with any item.
         std::vector<RandomizerCheck> calls;
@@ -1411,6 +1409,23 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         std::ranges::transform(songs, std::back_inserter(calls), &RemakeSongPlace::location);
         std::vector<RandomizerCheck> chestsAndCalls = shuffledLocations;
         chestsAndCalls.insert(chestsAndCalls.end(), calls.begin(), calls.end());
+
+        // A Gold Skulltula gave Din's Fire, Nayru's Love and Biggoron's sword as a chest gives them (seen), and
+        // Farore's Wind is Din's Fire's model in another color and gives as it does (read).
+        if (!skulltulas.empty()) {
+            std::vector<RandomizerCheck> withSkulltulas = shuffledLocations;
+            std::ranges::transform(skulltulas, std::back_inserter(withSkulltulas), &RemakeSkulltula::location);
+            AssumedFill(FilterAndEraseFromPool(itemPool,
+                                               [](RandomizerGet item) {
+                                                   return item == RG_DINS_FIRE || item == RG_FARORES_WIND ||
+                                                          item == RG_NAYRUS_LOVE;
+                                               }),
+                        withSkulltulas, true);
+            withSkulltulas.insert(withSkulltulas.end(), calls.begin(), calls.end());
+            AssumedFill(FilterAndEraseFromPool(itemPool, [](RandomizerGet item) { return item == RG_BIGGORON_SWORD; }),
+                        withSkulltulas);
+        }
+        AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChests), shuffledLocations, true);
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChestsAndCalls), chestsAndCalls);
 
         for (const RemakeChest& looseItem : looseItems) {

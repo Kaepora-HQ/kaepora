@@ -305,7 +305,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      each_bag_prize_gives_its_placed_item_at_every_site a_bigger_bag_has_one_name_wherever_it_lands
                      bigger_bags_stay_out_of_shops a_bigger_quiver_or_bullet_bag_is_no_weapon
                      a_start_with_the_bows_40_arrows_shuffles_no_bigger_quiver
-                     the_eggs_the_letter_the_receipt_and_the_sword_go_only_to_a_chest_a_gift_or_a_reward_place
+                     the_eggs_the_letter_the_receipt_and_the_sword_go_only_to_places_that_give_them
                      biggoron_quest_shuffles_its_places_as_soh_does_with_adult_trade_off
                      with_malons_place_shuffled_the_vine_hatch_asks_for_the_weird_egg
                      a_route_with_the_weird_egg_elsewhere_still_meets_zelda
@@ -326,6 +326,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_dungeon_left_out_keeps_its_boss_reward
                      hints_name_no_stone_or_medallion_as_an_item_to_find hints_name_dungeon_rewards_truly
                      gold_skulltulas_shuffled skulltulas_hold_the_bomb_bag_the_bow_and_the_slingshot
+                     skulltulas_hold_the_spells_and_biggorons_sword
                      a_dungeon_left_out_keeps_its_skulltulas
                      a_route_with_gold_skulltulas_shuffled_is_in_reach_in_its_sphere
                      hints_name_the_place_a_skulltula_stands_in hints_name_gold_skulltulas_truly
@@ -333,7 +334,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      loose_items_hold_the_bomb_bag_the_bow_and_the_slingshot
                      a_dungeon_left_out_keeps_its_loose_items
                      a_route_with_loose_items_shuffled_is_in_reach_in_its_sphere hints_name_loose_items_truly
-                     the_letter_and_the_fairies_gifts_lie_only_in_chests
+                     the_letter_and_the_fairies_gifts_lie_only_in_chests_or_a_spell_on_a_skulltula
                      songs_shuffled_among_themselves a_route_that_learns_songs_at_other_places_is_in_reach_in_its_sphere
                      hints_name_song_places_truly a_route_reaches_the_colossus_only_with_a_way_out
                      every_setting_changed_at_once_400_to_419 every_setting_changed_at_once_420_to_439

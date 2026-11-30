@@ -88,14 +88,15 @@ bool KeptFromShops(RandomizerGet item);
 // The Spiritual Stones, the medallions and the Gerudo's card, key items of the remake's pouch, the two eggs, Zelda's
 // Letter, the Claim Check, Biggoron's sword and the ocarinas. A chest gave the Kokiri Emerald, the Forest Medallion
 // and the Zora Sapphire, each with its model, Link's hold-up pose and its named window (seen), and a gift raises an
-// item the same way. No shop slot, Gold Skulltula or loose spot has been seen to give one, and no shop row names the
-// sword, so the fill places them before those join it: in a chest, at a gift or at one of the nine places that hand
-// over a stone or a medallion.
+// item the same way. No shop slot or loose spot has been seen to give one, nor a Gold Skulltula but the sword, and no
+// shop row names the sword, so the fill places them before those join it: in a chest, at a gift or at one of the nine
+// places that hand over a stone or a medallion, and the sword also at a Gold Skulltula.
 bool KeptInChestsAndCalls(RandomizerGet item);
 
 // Ruto's Letter, and the Great Fairies' three spells and three blessings. King Zora took the letter a chest gave
-// (seen), and chests gave Farore's Wind and the three blessings, each with its record (seen). Whether another place
-// gives them as well is unseen, so the fill places them in chests before the others join.
+// (seen), and chests gave Farore's Wind and the three blessings, each with its record (seen). Whether a gift, a shop
+// slot or a loose spot gives them is unseen, and whether a Gold Skulltula gives the letter or a blessing, so the fill
+// places them in chests before the others join, and a spell also at a Gold Skulltula.
 bool KeptInChests(RandomizerGet item);
 
 std::vector<RandomizerCheck> GetEmptyLocations(std::vector<RandomizerCheck> allowedLocations);
