@@ -60,6 +60,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <tuple>
 
 using Files = QMap<QString, QByteArray>;
 
@@ -2579,30 +2580,34 @@ private slots:
         }
         QVERIFY(reachWhite > 0 && holdTheColor > 0);
 
-        // Mido and the Fairy Ocarina's holder keep the game's cloth under the copy's name.
         const std::string dictionary = Dictionary(files, "zs.zsdic");
+        const std::string table = Decompress(used.value(QString::fromUtf8(SizeTablePath)).toStdString());
         const std::string tile = "Angin_Tile_A_Alb";
-        const std::string copy = "Angin_Tile_M_Alb";
-        for (const std::string model : { "Npc_Kokiri_MC_Mido", "Item_OcarinaHolder_Fairy" }) {
+        const std::string silver = "Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb";
+        for (const auto& [model, texture, copy] :
+             { std::tuple{ "Npc_Kokiri_MC_Mido", tile, std::string("Angin_Tile_M_Alb") },
+               std::tuple{ "Item_OcarinaHolder_Fairy", tile, std::string("Angin_Tile_M_Alb") },
+               std::tuple{ "Armor_Adult_Gauntlet_Gold", silver,
+                           std::string("Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb") } }) {
             const QString path = QString::fromStdString(std::format("Model/{0}.{0}.bfres.zs", model));
+            QVERIFY2(used.contains(path), qPrintable(path));
             size_t copies = 0;
             for (const Material& material : ReadMaterials(Decompress(used.value(path).toStdString(), dictionary))) {
-                QVERIFY(std::ranges::count(material.textures, tile) == 0);
+                QVERIFY(std::ranges::count(material.textures, texture) == 0);
                 copies += std::ranges::count(material.textures, copy);
             }
             QVERIFY2(copies > 0, qPrintable(path));
+            const std::string kept =
+                Decompress(used.value(QString::fromStdString("Tex/" + copy + ".bntx.zs")).toStdString());
+            QVERIFY(kept == RenameTexture(Decompress(files.Read("Tex/" + texture + ".bntx.zs")), texture, copy));
+            const uint32_t key = Crc32("Tex/" + copy + ".bntx");
+            bool row = false;
+            for (uint32_t entry = 0; entry < ReadAt<uint32_t>(table, 0x0E); ++entry) {
+                row |= ReadAt<uint32_t>(table, 0x16 + 8 * entry) == key &&
+                       ReadAt<uint32_t>(table, 0x16 + 8 * entry + 4) == AlignUp(kept.size(), 32) + TextureOverhead;
+            }
+            QVERIFY2(row, copy.c_str());
         }
-        const std::string kept =
-            Decompress(used.value(QString::fromStdString("Tex/" + copy + ".bntx.zs")).toStdString());
-        QVERIFY(kept == RenameTexture(Decompress(files.Read("Tex/" + tile + ".bntx.zs")), tile, copy));
-        const std::string table = Decompress(used.value(QString::fromUtf8(SizeTablePath)).toStdString());
-        const uint32_t key = Crc32("Tex/" + copy + ".bntx");
-        bool row = false;
-        for (uint32_t entry = 0; entry < ReadAt<uint32_t>(table, 0x0E); ++entry) {
-            row |= ReadAt<uint32_t>(table, 0x16 + 8 * entry) == key &&
-                   ReadAt<uint32_t>(table, 0x16 + 8 * entry + 4) == AlignUp(kept.size(), 32) + TextureOverhead;
-        }
-        QVERIFY(row);
 
         for (const auto& [path, data] : seed.asKeyValueRange()) {
             if (path != QString::fromUtf8(SizeTablePath)) {
@@ -2717,12 +2722,8 @@ private slots:
     void theColorsWindowListsTheGroupsAndEntriesOfTheList() {
         QVERIFY(openColors());
         advanced()->setChecked(true);
-        QStringList groups;
-        for (const ColorEntry& entry : ColorEntries()) {
-            if (!groups.contains(QString::fromStdString(entry.group))) {
-                groups << QString::fromStdString(entry.group);
-            }
-        }
+        // The order in which SoH's groups first appear in its cosmeticOptions.
+        const QStringList groups{ "Link", "Mirror Shield", "Swords", "Gloves", "Equipment" };
         QCOMPARE(shownGroups(), groups);
         for (const QString& group : groups) {
             showGroup(group);

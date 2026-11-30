@@ -178,7 +178,15 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 
 ## Colors
 
-**Colors…** chooses a color for Link's three tunics, his linen, his boots and his hair, as Ship of Harkinian's cosmetics editor colors them. Mido keeps his own green. Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
+**Colors…** chooses a color for these parts, as Ship of Harkinian's cosmetics editor colors them, in its groups:
+
+- **Link:** his three tunics, his linen, his boots and his hair, the Iron Boots and the Hover Boots. Mido keeps his own green.
+- **Mirror Shield:** its red body and its mirror.
+- **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword and the Biggoron Sword.
+- **Gloves:** the Goron's Bracelet and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
+- **Equipment:** the Boomerang, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Fairy Ocarina and the Ocarina of Time.
+
+Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
 
 **Random** and **Reset** set every part of a group to **Random** or **Vanilla**, and **Randomize all** and **Reset all** every part there is. Each passes over a part whose **Lock** is ticked. **Advanced** shows the parts that Ship of Harkinian's editor shows only in its advanced mode, such as the hair. While it is unticked, **Random** and **Randomize all** pass over those parts too.
 

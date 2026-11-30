@@ -1474,7 +1474,10 @@ the game that holds part of an entry's color. An entry's rows come together, and
 before `texture`.
 
 - `group`, `entry`, `name` and `advanced`: SoH's group, SoH's id of the entry, its name, SoH's or the remake's own
-  for an item, and whether SoH's editor counts it among its advanced entries.
+  for an item, and whether SoH's editor counts it among its advanced entries. A part of the remake's that SoH lacks has
+  an id that starts `Remake.` and comes at the end of the group SoH would file it in: the Deku Shield and the
+  ocarinas in Equipment, the Iron Boots and the Hover Boots in Link. The sword hilts' entries are in SoH's list and
+  switched off in its editor (`CosmeticsEditor.cpp`, lines 205 to 209, at `051e497`); their ids and names are SoH's.
 - `texture`: the texture file, `Tex/<texture>.bntx.zs`, by the name the game's alias table `System/Gfx/UnifyTex`
   gives a material's texture.
 - `hue`, `saturation` and `value`: the band of the texture's texels that take the color, as HSV gives a texel's
@@ -1541,6 +1544,62 @@ adult's vest 108 of 41,783, the Goron Tunic's cloth 2,093 of 416,569 at its gold
 1,679,427 in its braided rope, where red and gold threads lie in the same blocks, the Zora Tunic's parts 102 of
 128,755 and its BC1 feathers 431 of 68,559 at their white strokes, the Goron linen 41 of 35,273, the adult's boots 274
 of 107,338 and the child's leather 453 of 779,012.
+
+The gear. Every texture below has one layer and is ASTC. The bands were chosen from each texture's texels, and each
+entry was seen in the game by an agent at two colors far from the game's, in mods whose textures this writing wrote,
+on Link in play (the boots worn and the hood put on with the D-pad, the swords drawn) and on the Equipment page.
+
+| Entry | Texture | What the band holds, and what keeps the game's color | Seen |
+| --- | --- | --- | --- |
+| Iron Boots | `Mt_Boots_Armor_Adult_HeavyBoot_Alb` (8x6) | the gray metal; the maroon cloth and the fur keep theirs | worn |
+| Hover Boots | `Mt_Boots_Armor_Adult_HoverBoot_Alb` (8x6) | the yellow fur, the soles and the eye emblem; the leather, the purple strap and the white wing keep theirs | worn |
+| Body | `Mt_Weapon_Shield_Mirror_Alb` (8x6) | the red frame | yes |
+| Mirror | the same, and `Mt_Weapon_Shield_Mirror_Sphere_Emc` (12x12) | the pastel plate with its relief, which is the emblem, and the plate's glow, whole; the frame, the studs and the back keep theirs | yes |
+| Kokiri Sword Blade | `Mt_Weapon_Sword_Kokiri_Alb` (8x6) | the gray steel of the blade and the guard | drawn |
+| Master Sword Blade | `Mt_Weapon_Sword_Master_Alb` (8x8) | the blade | in hand |
+| Biggoron Sword Blade | `Mt_Weapon_Sword_Biggoron_Alb.00` (8x6) and `.01` (8x8), `Mt_Weapon_Sword_BrokenBiggoron_Alb.00` (8x6) and `.01` (8x8) | the steel; on the Giant's Knife also its steel pommel and medallion | the Biggoron Sword, the Giant's Knife and the Broken Giant's Knife; the broken Goron's Sword not |
+| Kokiri Sword Hilt | `Mt_Weapon_Sword_Kokiri_Alb` | the wood; the red eye keeps its color | yes |
+| Biggoron Sword Hilt | `Mt_Weapon_Sword_Biggoron_Alb.00` and `Mt_Weapon_Sword_BrokenBiggoron_Alb.00` | the blue guard; the `.01` textures have no blue | yes |
+| Goron Bracelet | `Mt_Item_Gauntlet_Goron_Alb` (8x6) | the gold; the gem keeps its color | on the child's wrist |
+| Silver Gauntlets | `Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb` (8x8) | the gray | yes |
+| Golden Gauntlets | `Mt_Gold_Armor_Adult_Gauntlet_Gold_Alb` (10x8) | the gold | yes |
+| Boomerang Body | `Mt_Item_Boomerang_Alb` (8x6) | the reddish wood; the gold trim, the green bands and the gem keep theirs | yes |
+| Slingshot String | `Mt_Weapon_Range_SlingShot_Alb` (8x6) | the beige cord and the wraps at its tips; the fork's wood and its red bands keep theirs | yes |
+| Hammer Head | `Mt_Item_Hammer_Alb` (8x6) | the gray | yes |
+| Hammer Handle | the same | the light wood under its dark wrap. Rust texels on the head's trim lie in the band and take the handle's color, in thin lines | yes, the lines too |
+| Hookshot Chain | `Mt_Chain_Transparent_Alb` (8x5) | the whole chain; the hook keeps its color | fired |
+| Bow Tips, String, Body and Handle | `Mt_Weapon_Range_Bow_Alb` (8x6) | the red painted ends; the rope strip and the grip's wrap; the wood; the blue pads at the grip | yes |
+| Bombchu Face and Body | `Mt_Item_Bombchu_Alb` (8x8) | the blue top, the head and the ears; the yellow shell and the eyes | yes |
+| Bunny Hood | `Mt_Body_Armor_Child_Mask_Bunny_Alb` (8x6) | the yellow fur; the inner ears and the black keep theirs | worn |
+| Deku Shield | `Mt_Body_Weapon_Shield_Deku_Alb` (6x6) | the red spiral; the bark keeps its color | yes |
+| Fairy Ocarina | `Mt_Item_Ocarina_Fairy_Alb.00` (8x8) | the clay; the holes and the green gem keep theirs. Saria's ocarina is `.01` and keeps its color | yes |
+| Ocarina of Time | `Mt_Item_Ocarina_Time_Alb` (8x8) | the blue; the Triforce and the silver keep theirs | yes |
+
+Read about the gear's files (every model's materials, through the alias table):
+
+- The Golden Gauntlets' model draws `Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb` too, in its wrist band, and keeps it
+  as `Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb`. Seen: the band stayed silver while the Silver Gauntlets were orange
+  and then green.
+- The Biggoron Sword's model shows its `.00` or its `.01` textures by a material animation: `.00` has Biggoron's blue
+  and gold hilt and draws the Biggoron Sword, `.01` a plain steel hilt and draws the Giant's Knife. The broken models
+  do the same, and the Broken Giant's Knife was seen drawing `.01`.
+- The shops' display copies, the Bunny Hood's among them, the running man's hood, the Bombchus in the desert
+  merchant's baggage, the Longshot, the Master Sword in its pedestal, the bow's four models with an arrow nocked
+  (normal, fire, ice and light) and the Biggoron Sword's and the Deku Shield's `_fracture` models draw the item's own
+  textures, and take its color. Dark Link's shield and sword have textures of their own, which
+  no row names.
+- Several entries share a texture (the bow's four, the Bombchu's two, the hammer's two, the Kokiri Sword's and the
+  Biggoron Sword's blade and hilt, the Mirror Shield's two), and no texel of their largest level lies in two bands
+  (measured).
+
+Left out of the gear: the Hylian Shield, whose one texture `Mt_Weapon_Shield_Hylian_Alb` is BC1, which the first row
+of an entry cannot be; the Mirror Shield's Emblem, which has no texels of its own and is part of the Mirror; and the
+Master Sword's hilt, the gems of the gauntlets, the bracelet and the boomerang, and the Hover Boots' glow, each a
+material's value, not a texture.
+
+What moves outside the gear's bands with seed 7, as above (measured): under 1% of the texels outside them on every
+texture but four, the bow's 1,653 of 45,732, the hammer's 3,381 of 178,568, the Kokiri Sword's 165 of 5,813 and the
+Silver Gauntlets' 103 of 9,213.
 
 ## Dodongo's Cavern's Lizalfos
 

@@ -17,3 +17,35 @@ Link	Link.Linen	Linen	true	Mt_Inner_Player_Adult_Alb	0-360	0-1	0-1
 				Mt_Inner_Armor_Adult_Zora_Alb	0-360	0-1	0-1		
 Link	Link.Boots	Boots	true	Mt_Boots_Player_Adult_Alb	7-32	0.25-1	0-1		
 				Mt_Leather_Player_Child_Alb	7-32	0.25-1	0-1		
+Link	Remake.IronBoots	Iron Boots	false	Mt_Boots_Armor_Adult_HeavyBoot_Alb	15-80	0-0.2	0-1		
+Link	Remake.HoverBoots	Hover Boots	false	Mt_Boots_Armor_Adult_HoverBoot_Alb	38-65	0.25-1	0.15-1		
+Mirror Shield	MirrorShield.Body	Body	false	Mt_Weapon_Shield_Mirror_Alb	340-16	0.5-1	0-1		
+Mirror Shield	MirrorShield.Mirror	Mirror	true	Mt_Weapon_Shield_Mirror_Alb	170-310	0-1	0.55-1		
+				Mt_Weapon_Shield_Mirror_Sphere_Emc	0-360	0-1	0-1		
+Swords	Swords.KokiriBlade	Kokiri Sword Blade	false	Mt_Weapon_Sword_Kokiri_Alb	0-360	0-0.14	0-1		
+Swords	Swords.MasterBlade	Master Sword Blade	false	Mt_Weapon_Sword_Master_Alb	180-222	0.03-0.3	0.5-1		
+Swords	Swords.BiggoronBlade	Biggoron Sword Blade	false	Mt_Weapon_Sword_Biggoron_Alb.00	0-360	0-0.13	0.55-1		
+				Mt_Weapon_Sword_BrokenBiggoron_Alb.00	0-360	0-0.13	0.55-1		
+				Mt_Weapon_Sword_Biggoron_Alb.01	0-360	0-0.13	0.55-1		
+				Mt_Weapon_Sword_BrokenBiggoron_Alb.01	0-360	0-0.13	0.55-1		
+Swords	Swords.KokiriHilt	Kokiri Sword Hilt	true	Mt_Weapon_Sword_Kokiri_Alb	12-45	0.2-1	0-1		
+Swords	Swords.BiggoronHilt	Biggoron Sword Hilt	true	Mt_Weapon_Sword_Biggoron_Alb.00	205-245	0.3-1	0-1		
+				Mt_Weapon_Sword_BrokenBiggoron_Alb.00	205-245	0.3-1	0-1		
+Gloves	Gloves.GoronBracelet	Goron Bracelet	false	Mt_Item_Gauntlet_Goron_Alb	25-60	0.25-1	0.35-1		
+Gloves	Gloves.SilverGauntlets	Silver Gauntlets	false	Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb	0-360	0-0.15	0-1	Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb	Armor_Adult_Gauntlet_Gold
+Gloves	Gloves.GoldenGauntlets	Golden Gauntlets	false	Mt_Gold_Armor_Adult_Gauntlet_Gold_Alb	20-60	0.2-1	0-1		
+Equipment	Equipment.BoomerangBody	Boomerang Body	false	Mt_Item_Boomerang_Alb	5-28	0.3-1	0-1		
+Equipment	Equipment.SlingshotString	Slingshot String	true	Mt_Weapon_Range_SlingShot_Alb	33-50	0.3-0.5	0.4-1		
+Equipment	Equipment.HammerHead	Hammer Head	false	Mt_Item_Hammer_Alb	0-360	0-0.17	0-1		
+Equipment	Equipment.HammerHandle	Hammer Handle	true	Mt_Item_Hammer_Alb	24-40	0.2-0.45	0.55-1		
+Equipment	Equipment.HookshotChain	Hookshot Chain	true	Mt_Chain_Transparent_Alb	0-360	0-1	0-1		
+Equipment	Equipment.BowTips	Bow Tips	true	Mt_Weapon_Range_Bow_Alb	345-18	0.6-1	0.4-1		
+Equipment	Equipment.BowString	Bow String	true	Mt_Weapon_Range_Bow_Alb	29-42	0.15-0.5	0.3-1		
+Equipment	Equipment.BowBody	Bow Body	false	Mt_Weapon_Range_Bow_Alb	20-35	0.6-1	0.3-1		
+Equipment	Equipment.BowHandle	Bow Handle	true	Mt_Weapon_Range_Bow_Alb	200-260	0.2-1	0-1		
+Equipment	Equipment.ChuFace	Bombchu Face	true	Mt_Item_Bombchu_Alb	215-270	0.3-1	0-1		
+Equipment	Equipment.ChuBody	Bombchu Body	true	Mt_Item_Bombchu_Alb	38-70	0.3-1	0-1		
+Equipment	Equipment.BunnyHood	Bunny Hood	true	Mt_Body_Armor_Child_Mask_Bunny_Alb	38-75	0.3-1	0.2-1		
+Equipment	Remake.DekuShield	Deku Shield	false	Mt_Body_Weapon_Shield_Deku_Alb	345-22	0.4-1	0-1		
+Equipment	Remake.FairyOcarina	Fairy Ocarina	false	Mt_Item_Ocarina_Fairy_Alb.00	20-50	0.2-1	0-1		
+Equipment	Remake.OcarinaOfTime	Ocarina of Time	false	Mt_Item_Ocarina_Time_Alb	185-235	0.2-1	0-1		
