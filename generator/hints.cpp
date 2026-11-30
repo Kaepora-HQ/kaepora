@@ -25,7 +25,7 @@ enum class Break { Space, Line, Box };
 
 struct Piece {
     std::string text;
-    bool coloured;
+    bool colored;
 };
 
 struct Word {
@@ -57,12 +57,12 @@ constexpr std::array<Draw, 8> BalancedDistribution = { {
     { Junk, 6 },
 } };
 
-// The most the game's own English rumours put in a stone's text box.
+// The most the game's own English rumors put in a stone's text box.
 constexpr Fit StoneFit{ .lineLength = 65, .boxLines = 2 };
 
-// Key words are orange, as the game's own text colours them, and then the box's colour again.
-constexpr std::string_view KeyColour = "{color:0}";
-constexpr std::string_view BoxColour = "{color:65535}";
+// Key words are orange, as the game's own text colors them, and then the box's color again.
+constexpr std::string_view KeyColor = "{color:0}";
+constexpr std::string_view BoxColor = "{color:65535}";
 
 static Draw& WeightedDraw(std::array<Draw, BalancedDistribution.size()>& draws) {
     uint32_t total = 0;
@@ -123,15 +123,15 @@ static std::string StoneSentence(Kind kind, RandomizerCheck loc, const RemakeHin
                                  : "They say that #" + item + "# can be found at #" + place + "#.";
 }
 
-// SoH's markup: # starts and ends a coloured run, & starts a new line, ^ a new box, and @ is the player's name.
+// SoH's markup: # starts and ends a colored run, & starts a new line, ^ a new box, and @ is the player's name.
 static std::vector<Word> Words(std::string_view markup) {
     std::vector<Word> words;
-    bool coloured = false;
+    bool colored = false;
     bool inWord = false;
     Break next = Break::Space;
     for (const char c : markup) {
         if (c == '#') {
-            coloured = !coloured;
+            colored = !colored;
             continue;
         }
         if (c == ' ' || c == '&' || c == '^') {
@@ -145,8 +145,8 @@ static std::vector<Word> Words(std::string_view markup) {
             inWord = true;
         }
         std::vector<Piece>& pieces = words.back().pieces;
-        if (pieces.empty() || pieces.back().coloured != coloured) {
-            pieces.push_back({ "", coloured });
+        if (pieces.empty() || pieces.back().colored != colored) {
+            pieces.push_back({ "", colored });
         }
         // The remake asks for no name and calls the player Link.
         pieces.back().text += c == '@' ? "Link" : std::string(1, c);
@@ -169,7 +169,7 @@ static std::string Layout(const std::vector<Word>& words, const Fit& fit) {
     std::string text;
     size_t length = 0;
     size_t lines = 1;
-    bool coloured = false;
+    bool colored = false;
     for (const Word& word : words) {
         if (!text.empty()) {
             Break before = word.before;
@@ -179,9 +179,9 @@ static std::string Layout(const std::vector<Word>& words, const Fit& fit) {
             if (before == Break::Line && lines == fit.boxLines) {
                 before = Break::Box;
             }
-            if (coloured && !word.pieces.front().coloured) {
-                text += BoxColour;
-                coloured = false;
+            if (colored && !word.pieces.front().colored) {
+                text += BoxColor;
+                colored = false;
             }
             if (before == Break::Space) {
                 text += ' ';
@@ -191,24 +191,24 @@ static std::string Layout(const std::vector<Word>& words, const Fit& fit) {
                 ++lines;
                 length = 0;
             } else {
-                // A new box starts in the box's colour. The patcher sets a stone's own colour again after a new box.
+                // A new box starts in the box's color. The patcher sets a stone's own color again after a new box.
                 text += "{page}";
                 lines = 1;
                 length = 0;
-                coloured = false;
+                colored = false;
             }
         }
         for (const Piece& piece : word.pieces) {
-            if (piece.coloured != coloured) {
-                text += piece.coloured ? KeyColour : BoxColour;
-                coloured = piece.coloured;
+            if (piece.colored != colored) {
+                text += piece.colored ? KeyColor : BoxColor;
+                colored = piece.colored;
             }
             text += piece.text;
         }
         length += word.Length();
     }
-    if (coloured) {
-        text += BoxColour;
+    if (colored) {
+        text += BoxColor;
     }
     return text;
 }

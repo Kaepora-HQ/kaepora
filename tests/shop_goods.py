@@ -3,7 +3,7 @@ remake/shop_goods.tsv.
 
 Usage: python3 -I -B tests/shop_goods.py <game.nup> <item>...
 Prints the table's row for each item. A shop plays the pose `Pose_Shop` from the model's animations, or `Pose_Common`
-where they have none. In that pose, in millimetres: the model's lowest and highest points over its origin, its width
+where they have none. In that pose, in millimeters: the model's lowest and highest points over its origin, its width
 along X, and how far it reaches from the upright through its origin. Only the shapes the item's own bone visibility
 set shows count.
 

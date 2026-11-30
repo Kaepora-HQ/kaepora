@@ -38,7 +38,7 @@ The logic under `shipwright/` is Ship of Harkinian's, changed where the remake d
 ## Send a pull request
 
 - One change per pull request, at the size of the problem.
-- Write the test first where the behaviour is known, and watch it fail. One test per behaviour a player or a caller depends on.
+- Write the test first where the behavior is known, and watch it fail. One test per behavior a player or a caller depends on.
 - Every commit builds with GCC and with Clang, with no warnings from Kaepora's files, and passes its tests.
 - The stored seed in `tests/fixtures/` is regenerated only by that commit's own `kaepora-seedgen`, never by hand.
 - Use [conventional commit](https://www.conventionalcommits.org) subjects, such as `fix: the hookshot hits the eye switches that take it`. The message says what was seen in the game, what was measured, and what was only read from the game's files.
@@ -46,6 +46,6 @@ The logic under `shipwright/` is Ship of Harkinian's, changed where the remake d
 - Ask before you add a dependency. Say what it is, who maintains it, and why.
 - A change to the window comes with a screenshot.
 
-## Licence
+## License
 
-Kaepora's own code is under the MIT licence. By sending a pull request you agree that your change is too.
+Kaepora's own code is under the MIT license. By sending a pull request you agree that your change is too.

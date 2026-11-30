@@ -426,7 +426,7 @@ static void OpenList(QWidget* settingsDialog, std::string_view setting, const QS
 
 // A list in a dialog: a box for each entry of a row of one choice, and for a row of several choices, a choice among
 // them that starts at the words for none. With about, each entry that has words explains itself. With allowed, the box
-// of an entry it refuses is unticked and greyed.
+// of an entry it refuses is unticked and grayed.
 template <typename Entry>
 static void ChooseInList(QWidget* settingsDialog, std::string_view setting, const QString& title,
                          std::span<const Entry> entries, std::string_view Entry::* row, const QString& none,
@@ -765,7 +765,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
            Explained(GossipStonesChoices,
                      { { GossipStones::GiveHints,
                          "stones speak without the Mask of Truth and tell you true things about your seed." },
-                       { GossipStones::Vanilla, "stones say the game's rumours and ask for the mask." } }));
+                       { GossipStones::Vanilla, "stones say the game's rumors and ask for the mask." } }));
     AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
            Explained(HintsFromCharactersChoices,
                      { { HintsFromCharacters::GiveHints, "Mido tells you where the Kokiri Sword went when he stops "
@@ -793,7 +793,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QObject::connect(shopPrices, &QComboBox::currentIndexChanged, dialog, showPrices);
 
     // A child starts unless the door and the forest let an adult start, and an adult start has no opening and no
-    // greeting from Saria. A greyed choice shows what the seed takes, and its tooltip says why. A "Closed" forest
+    // greeting from Saria. A grayed choice shows what the seed takes, and its tooltip says why. A "Closed" forest
     // starts no warp song that lands outside it, so closing the forest drops one.
     const auto showStart = [=] {
         SeedSettings shown;

@@ -1,4 +1,4 @@
-"""Write THIRD_PARTY_NOTICES at the top of a package folder, with the licence texts it names, from what the folder
+"""Write THIRD_PARTY_NOTICES at the top of a package folder, with the license texts it names, from what the folder
 holds.
 
 Usage: python3 -I tools/third_party_notices.py <package folder> <Qt> <AppImage runtime>
@@ -8,17 +8,17 @@ On macOS: python3 -I tools/third_party_notices.py --macos <Kaepora.app> <Qt>
 On Linux it runs on Ubuntu, after linuxdeploy has filled the folder. Each Qt file in the folder is looked up in Qt's
 SBOMs, which also name the code from other projects built into it; each other library is looked up with dpkg; the
 runtime's parts come from the notice the runtime carries. A library or a runtime part that none of these accounts for
-stops the script. The code from other projects built into usr/bin/kaepora has its licence in usr/share/licenses/, where
+stops the script. The code from other projects built into usr/bin/kaepora has its license in usr/share/licenses/, where
 the install rules put it.
 
 On Windows it runs in the Visual Studio environment the build used, after the install rules and windeployqt have filled
 the folder. Qt is looked up as on Linux, and every other library must be a Visual C++ runtime library of that
-environment. The code from other projects built into kaepora.exe has its licence in licenses/, where the install rules
+environment. The code from other projects built into kaepora.exe has its license in licenses/, where the install rules
 put it.
 
 On macOS it runs after the install rules and macdeployqt have filled the app, and writes into the app's Resources
 folder, as the app may hold nothing else at its top. Qt is looked up as on Linux, and every framework must be Qt's. The
-code from other projects built into the window has its licence in Resources/licenses/, as on Windows.
+code from other projects built into the window has its license in Resources/licenses/, as on Windows.
 """
 
 import hashlib
@@ -32,14 +32,14 @@ import subprocess
 import sys
 import urllib.request
 
-# The SPDX License List 3.29.0, for the texts of the licences that Qt's SBOMs and the runtime's notice name.
+# The SPDX License List 3.29.0, for the texts of the licenses that Qt's SBOMs and the runtime's notice name.
 SPDX_TEXT = "https://raw.githubusercontent.com/spdx/license-list-data/31ba1a50e5397e00a304dbadc76531740e89ee48/text/{}.txt"
 ICU_LICENSE = "https://raw.githubusercontent.com/unicode-org/icu/release-{}/icu4c/LICENSE"
-# The sum of ICU's licence for each ICU version that Qt's binaries carry.
+# The sum of ICU's license for each ICU version that Qt's binaries carry.
 ICU_LICENSE_SHA256 = {"73.2": "f3005e195ff74d8812cc1f182a1c446fab678d70a10e3dada497585befee5416"}
 # Built into the window from its headers, so no library in the folder names it.
 HEADER_PACKAGES = ["nlohmann-json3-dev"]
-# The licence of each part that the runtime's notice names, by the licence link the notice gives for it.
+# The license of each part that the runtime's notice names, by the license link the notice gives for it.
 RUNTIME_LICENSES = {
     "https://github.com/AppImage/type2-runtime/blob/main/LICENSE": "MIT",
     "https://git.musl-libc.org/cgit/musl/tree/COPYRIGHT": "MIT",
@@ -118,7 +118,7 @@ def qt(folder, qt_root, texts, shipped, licenses, where):
         f"Kaepora uses Qt under the GNU Lesser General Public License version 3 ({QT_LICENSE}), which adds to",
         "the GNU General Public License version 3 (GPL-3.0-only). Qt is linked as shared libraries, which you can",
         f"replace with your own build of Qt {version}: {where}.",
-        f"Qt's SBOMs, in {licenses}/qt, list each Qt file here with its licence.",
+        f"Qt's SBOMs, in {licenses}/qt, list each Qt file here with its license.",
         "",
         "Source:",
     ]
@@ -154,13 +154,13 @@ def icu(folder, qt_root):
     license.parent.mkdir(parents=True)
     text = fetch(ICU_LICENSE.format(version.replace(".", "-")))
     if hashlib.sha256(text).hexdigest() != ICU_LICENSE_SHA256[version]:
-        sys.exit(f"ICU {version}'s licence does not match its sum")
+        sys.exit(f"ICU {version}'s license does not match its sum")
     license.write_bytes(text)
     return [
         f"ICU {version}",
         "",
         f"Qt's libraries use ICU: {', '.join(libraries)}.",
-        "Its licence is in usr/share/licenses/icu/LICENSE.",
+        "Its license is in usr/share/licenses/icu/LICENSE.",
         f"Source: https://github.com/unicode-org/icu/releases/tag/release-{version.replace('.', '-')}",
     ]
 
@@ -183,7 +183,7 @@ def ubuntu(folder, qt_root):
     lines = [
         f"{release['NAME']} {release['VERSION_ID']} packages",
         "",
-        "These come from Ubuntu's packages. Each package's copyright file states its copyright and licences. The texts",
+        "These come from Ubuntu's packages. Each package's copyright file states its copyright and licenses. The texts",
         "those files refer to in /usr/share/common-licenses are in usr/share/common-licenses.",
     ]
     common = set()
@@ -201,7 +201,7 @@ def ubuntu(folder, qt_root):
         lines += [
             "",
             f"{package} {version}: {', '.join(files)}",
-            f"  Licences: {'; '.join(names) or 'as the copyright file states'} (usr/share/doc/{package}/copyright)",
+            f"  Licenses: {'; '.join(names) or 'as the copyright file states'} (usr/share/doc/{package}/copyright)",
             f"  Source: https://launchpad.net/ubuntu/+source/{source}/{source_version}",
         ]
     (usr / "share/common-licenses").mkdir()
@@ -217,7 +217,7 @@ def runtime(path, texts):
     parts = re.findall(r"\* (.+), licensed under the terms of\s+(\S+)", notice)
     unknown = [url for _, url in parts if url not in RUNTIME_LICENSES]
     if not parts or unknown:
-        sys.exit(f"The runtime's notice names licences without an SPDX identifier here: {unknown}")
+        sys.exit(f"The runtime's notice names licenses without an SPDX identifier here: {unknown}")
     commit = re.search(rb"https://github\.com/AppImage/type2-runtime/commit/\w+", data).group().decode()
     texts.update(RUNTIME_LICENSES[url] for _, url in parts)
     return [
@@ -240,14 +240,14 @@ def visual_cpp(folder, qt_files):
     return [
         f"Microsoft Visual C++ runtime {redist.name}",
         "",
-        "These libraries are Microsoft's Visual C++ runtime, which the Visual Studio licence terms let a Visual Studio",
+        "These libraries are Microsoft's Visual C++ runtime, which the Visual Studio license terms let a Visual Studio",
         "user redistribute with a program (https://visualstudio.microsoft.com/license-terms/):",
         f"  {', '.join(others)}",
     ]
 
 
 def built_in(folder, licenses, program):
-    lines = [f"Built into {program}", "", f"Code from these projects is built into {program}. Each one's licence:"]
+    lines = [f"Built into {program}", "", f"Code from these projects is built into {program}. Each one's license:"]
     for project in sorted((folder / licenses).iterdir()):
         if project.name not in ("kaepora", "qt", "icu", "spdx"):
             lines += [f"  {project.name}: {licenses}/{project.name}/{file.name}" for file in sorted(project.iterdir())]
@@ -265,7 +265,7 @@ def write(folder, licenses, sections, texts, extracted, notices):
         "Third-party notices for Kaepora",
         "",
         f"Kaepora is under the MIT License, in {licenses}/kaepora/LICENSE. This package also holds the software",
-        "below, each under its own licence. Paths are relative to the folder that holds this file. A licence named by",
+        "below, each under its own license. Paths are relative to the folder that holds this file. A license named by",
         f"its SPDX identifier, such as MIT, has its text in {licenses}/spdx/<identifier>.txt.",
     ]
     text = "\n\n\n".join("\n".join(section) for section in [header, *sections]) + "\n"

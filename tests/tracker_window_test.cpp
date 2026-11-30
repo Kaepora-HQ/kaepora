@@ -32,9 +32,9 @@ static const QColor Blue(40, 60, 210);
 static const QColor Green(0, 177, 64);
 static const TrackerLook FirstLook{ .cell = 48, .background = QColor(0x1c, 0x1f, 0x27), .hidden = {} };
 
-static QImage Flat(const QColor& colour) {
+static QImage Flat(const QColor& color) {
     QImage image(8, 8, QImage::Format_ARGB32_Premultiplied);
-    image.fill(colour);
+    image.fill(color);
     return image;
 }
 
@@ -42,7 +42,7 @@ static CellView Cell(const std::string& block, const std::string& picture, bool 
     return { .block = block, .row = 0, .column = 0, .name = picture, .picture = picture, .lit = lit };
 }
 
-// The grid drawn over an opaque colour no cell uses, so a pixel the painter leaves alone shows.
+// The grid drawn over an opaque color no cell uses, so a pixel the painter leaves alone shows.
 static QImage Painted(const TrackerLook& look, const std::vector<CellView>& cells,
                       const QHash<QString, QImage>& pictures) {
     QImage image(TrackerSize(look, cells), QImage::Format_ARGB32_Premultiplied);
@@ -52,12 +52,12 @@ static QImage Painted(const TrackerLook& look, const std::vector<CellView>& cell
     return image;
 }
 
-static QPoint Centre(const TrackerLook& look, const std::vector<CellView>& cells) {
+static QPoint Center(const TrackerLook& look, const std::vector<CellView>& cells) {
     return TrackerBoxes(look, cells).front().center();
 }
 
-static bool IsGrey(const QColor& colour) {
-    return colour.red() == colour.green() && colour.green() == colour.blue();
+static bool IsGray(const QColor& color) {
+    return color.red() == color.green() && color.green() == color.blue();
 }
 
 static int Count(const QImage& image, const std::function<bool(const QColor&)>& counted) {
@@ -70,7 +70,7 @@ static int Count(const QImage& image, const std::function<bool(const QColor&)>& 
     return count;
 }
 
-static QColor ColourOf(const std::string& picture) {
+static QColor ColorOf(const std::string& picture) {
     const quint32 hash = Murmur3(picture);
     return QColor(hash & 0xFF, hash >> 8 & 0xFF, hash >> 16 & 0xFF);
 }
@@ -78,19 +78,19 @@ static QColor ColourOf(const std::string& picture) {
 static QHash<QString, QImage> Pictures(const Tracker& tracker) {
     QHash<QString, QImage> pictures;
     for (const std::string& name : tracker.pictures()) {
-        pictures.insert(QString::fromStdString(name), Flat(ColourOf(name)));
+        pictures.insert(QString::fromStdString(name), Flat(ColorOf(name)));
     }
     return pictures;
 }
 
-static QPoint CentreOf(const std::string& name) {
+static QPoint CenterOf(const std::string& name) {
     const std::vector<CellView> cells = Tracker().cells();
     const auto cell = std::ranges::find(cells, name, &CellView::name);
     return TrackerBoxes(FirstLook, cells).at(cell - cells.begin()).center();
 }
 
-static QColor ColourAt(const QImage& shot, const std::string& name) {
-    return shot.pixelColor(CentreOf(name) * shot.devicePixelRatio());
+static QColor ColorAt(const QImage& shot, const std::string& name) {
+    return shot.pixelColor(CenterOf(name) * shot.devicePixelRatio());
 }
 
 static quint16 ClosedPort() {
@@ -163,15 +163,15 @@ static bool Shows(const QDialog& dialog, const QString& text) {
                                [&](const QLabel* label) { return label->isVisible() && label->text() == text; });
 }
 
-static bool ChooseBackground(QWidget& window, const QColor& colour) {
-    if (!Choose(window, { "Background colour…" })) {
+static bool ChooseBackground(QWidget& window, const QColor& color) {
+    if (!Choose(window, { "Background color…" })) {
         return false;
     }
     auto* dialog = window.findChild<QColorDialog*>();
     if (dialog == nullptr || !dialog->isVisible()) {
         return false;
     }
-    dialog->setCurrentColor(colour);
+    dialog->setCurrentColor(color);
     dialog->accept();
     return true;
 }
@@ -186,20 +186,20 @@ private slots:
 
     void aLitCellShowsItsPicture() {
         const std::vector cells = { Cell("items", "red", true) };
-        QCOMPARE(Painted(FirstLook, cells, { { "red", Flat(Red) } }).pixelColor(Centre(FirstLook, cells)), Red);
+        QCOMPARE(Painted(FirstLook, cells, { { "red", Flat(Red) } }).pixelColor(Center(FirstLook, cells)), Red);
     }
 
-    void anUnlitCellShowsItsPictureInAFaintGrey() {
+    void anUnlitCellShowsItsPictureInAFaintGray() {
         const TrackerLook black{ .cell = 48, .background = Qt::black, .hidden = {} };
         const std::vector cells = { Cell("items", "red", false) };
-        const QColor shown = Painted(black, cells, { { "red", Flat(Red) } }).pixelColor(Centre(black, cells));
-        QVERIFY2(IsGrey(shown) && shown.red() > 0 && shown.red() < qGray(Red.rgb()), qPrintable(shown.name()));
+        const QColor shown = Painted(black, cells, { { "red", Flat(Red) } }).pixelColor(Center(black, cells));
+        QVERIFY2(IsGray(shown) && shown.red() > 0 && shown.red() < qGray(Red.rgb()), qPrintable(shown.name()));
     }
 
     void aTintedCellShowsItsTint() {
         std::vector cells = { Cell("songs", "white", true) };
         cells.front().tint = "#6fd65c";
-        QCOMPARE(Painted(FirstLook, cells, { { "white", Flat(Qt::white) } }).pixelColor(Centre(FirstLook, cells)),
+        QCOMPARE(Painted(FirstLook, cells, { { "white", Flat(Qt::white) } }).pixelColor(Center(FirstLook, cells)),
                  QColor("#6fd65c"));
     }
 
@@ -208,30 +208,30 @@ private slots:
         const QImage plain = Painted(FirstLook, cells, { { "red", Flat(Red) } });
         cells.front().count = 7;
         const QImage counted = Painted(FirstLook, cells, { { "red", Flat(Red) } });
-        const QPoint centre = Centre(FirstLook, cells);
+        const QPoint center = Center(FirstLook, cells);
         int drawn = 0;
         for (int y = 0; y < plain.height(); ++y) {
             for (int x = 0; x < plain.width(); ++x) {
                 if (plain.pixel(x, y) != counted.pixel(x, y)) {
                     ++drawn;
-                    QVERIFY2(x > centre.x() && y > centre.y(), qPrintable(QString("%1, %2").arg(x).arg(y)));
+                    QVERIFY2(x > center.x() && y > center.y(), qPrintable(QString("%1, %2").arg(x).arg(y)));
                 }
             }
         }
         QVERIFY(drawn > 0);
     }
 
-    void aCountOfAllIsDrawnInAColourOfItsOwn() {
+    void aCountOfAllIsDrawnInAColorOfItsOwn() {
         const TrackerLook black{ .cell = 128, .background = Qt::black, .hidden = {} };
         std::vector cells = { Cell("dungeons", "clear", true) };
         cells.front().total = 5;
-        const auto coloured = [&](int count) {
+        const auto colored = [&](int count) {
             cells.front().count = count;
             return Count(Painted(black, cells, { { "clear", Flat(Qt::transparent) } }),
-                         [](const QColor& colour) { return !IsGrey(colour); });
+                         [](const QColor& color) { return !IsGray(color); });
         };
-        QCOMPARE(coloured(2), 0);
-        QVERIFY(coloured(5) > 0);
+        QCOMPARE(colored(2), 0);
+        QVERIFY(colored(5) > 0);
     }
 
     void aLabelStandsAboveItsOwnRow() {
@@ -244,8 +244,8 @@ private slots:
         int drawn = 0;
         for (int y = 0; y < image.height(); ++y) {
             for (int x = 0; x < image.width(); ++x) {
-                const QColor colour = image.pixelColor(x, y);
-                if (colour != QColor(Qt::black) && colour != Red) {
+                const QColor color = image.pixelColor(x, y);
+                if (color != QColor(Qt::black) && color != Red) {
                     ++drawn;
                     QVERIFY2(y > boxes[0].bottom() && y < boxes[1].top(), qPrintable(QString("%1, %2").arg(x).arg(y)));
                 }
@@ -259,7 +259,7 @@ private slots:
         const std::vector<CellView> cells = Tracker().cells();
         const std::vector<QRect> boxes = TrackerBoxes(black, cells);
         const QImage image = Painted(black, cells, {});
-        const std::set<std::string> labelled = { "Gohma",  "King Dodongo", "Barinade",    "Phantom Ganon", "Volvagia",
+        const std::set<std::string> labeled = { "Gohma",  "King Dodongo", "Barinade",    "Phantom Ganon", "Volvagia",
                                                  "Morpha", "Twinrova",     "Bongo Bongo", "Ganon" };
         for (const std::string name :
              { "Gold Skulltula Tokens", "Hearts", "Pieces of Heart", "Gohma", "King Dodongo", "Barinade",
@@ -268,8 +268,8 @@ private slots:
             QVERIFY2(cell != cells.end(), name.c_str());
             const QRect box = boxes[size_t(cell - cells.begin())];
             const QRect above(box.left(), box.top() - black.cell * 3 / 10, box.width(), black.cell * 3 / 10);
-            const int drawn = Count(image.copy(above), [](const QColor& colour) { return colour != Qt::black; });
-            QVERIFY2((drawn > 0) == labelled.contains(name), name.c_str());
+            const int drawn = Count(image.copy(above), [](const QColor& color) { return color != Qt::black; });
+            QVERIFY2((drawn > 0) == labeled.contains(name), name.c_str());
         }
     }
 
@@ -281,7 +281,7 @@ private slots:
         QCOMPARE(TrackerSize(hiding, both), TrackerSize(FirstLook, items));
         QVERIFY(TrackerSize(FirstLook, both).height() > TrackerSize(FirstLook, items).height());
         QCOMPARE(Count(Painted(hiding, both, { { "red", Flat(Red) }, { "blue", Flat(Blue) } }),
-                       [](const QColor& colour) { return colour == Blue; }),
+                       [](const QColor& color) { return color == Blue; }),
                  0);
     }
 
@@ -290,7 +290,7 @@ private slots:
             TrackerLook look = FirstLook;
             look.cell = side;
             const QImage image = Painted(look, { Cell("items", "red", true) }, { { "red", Flat(Red) } });
-            QCOMPARE(Count(image, [](const QColor& colour) { return colour == Red; }), side * side);
+            QCOMPARE(Count(image, [](const QColor& color) { return color == Red; }), side * side);
         }
     }
 
@@ -317,13 +317,13 @@ private slots:
         QTRY_COMPARE(statuses, QStringList{ "The tracker is waiting for a game to start." });
         const QImage waiting = window.grab().toImage();
         for (const CellView& cell : tracker.cells()) {
-            QVERIFY2(ColourAt(waiting, cell.name) != ColourOf(cell.picture), cell.name.c_str());
+            QVERIFY2(ColorAt(waiting, cell.name) != ColorOf(cell.picture), cell.name.c_str());
         }
         lichii.set(MenuState.name, Murmur3("None"));
-        QTRY_COMPARE(ColourAt(window.grab().toImage(), "Hookshot"), ColourOf("Item_Hookshot"));
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Hookshot"), ColorOf("Item_Hookshot"));
         QCOMPARE(statuses.back(), "The tracker follows the game.");
         lichii.set("PouchData.Item_Longshot.StockNum", 1);
-        QTRY_COMPARE(ColourAt(window.grab().toImage(), "Hookshot"), ColourOf("Item_Longshot"));
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Hookshot"), ColorOf("Item_Longshot"));
     }
 
     void theBossesBeatenLightInTheWindowAndOnThePage() {
@@ -334,15 +334,15 @@ private slots:
         const quint16 port = ClosedPort();
         TrackerWindow window(lichii.port, port, Pictures(tracker));
         window.show();
-        const QColor mark = ColourOf("MapIconBoss_01");
-        QTRY_COMPARE(ColourAt(window.grab().toImage(), "King Dodongo"), mark);
+        const QColor mark = ColorOf("MapIconBoss_01");
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "King Dodongo"), mark);
         const QImage grid = window.grab().toImage();
         const QImage page = Served(port);
         for (const std::string boss : { "Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha",
                                         "Twinrova", "Bongo Bongo" }) {
             const bool beaten = boss == "King Dodongo" || boss == "Morpha";
-            QVERIFY2((ColourAt(grid, boss) == mark) == beaten, boss.c_str());
-            QVERIFY2((page.pixelColor(CentreOf(boss)) == mark) == beaten, boss.c_str());
+            QVERIFY2((ColorAt(grid, boss) == mark) == beaten, boss.c_str());
+            QVERIFY2((page.pixelColor(CenterOf(boss)) == mark) == beaten, boss.c_str());
         }
     }
 
@@ -353,14 +353,14 @@ private slots:
         const quint16 port = ClosedPort();
         TrackerWindow window(lichii.port, port, Pictures(tracker));
         window.show();
-        const QColor mark = ColourOf("MapIconBoss_01");
-        QTRY_COMPARE(ColourAt(window.grab().toImage(), "Ganon"), mark);
+        const QColor mark = ColorOf("MapIconBoss_01");
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Ganon"), mark);
         const QImage grid = window.grab().toImage();
         const QImage page = Served(port);
         for (const std::string boss : { "Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha",
                                         "Twinrova", "Bongo Bongo", "Ganon" }) {
-            QVERIFY2((ColourAt(grid, boss) == mark) == (boss == "Ganon"), boss.c_str());
-            QVERIFY2((page.pixelColor(CentreOf(boss)) == mark) == (boss == "Ganon"), boss.c_str());
+            QVERIFY2((ColorAt(grid, boss) == mark) == (boss == "Ganon"), boss.c_str());
+            QVERIFY2((page.pixelColor(CenterOf(boss)) == mark) == (boss == "Ganon"), boss.c_str());
         }
     }
 
@@ -409,7 +409,7 @@ private slots:
         QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
     }
 
-    void backgroundColourSetsTheColour() {
+    void backgroundColorSetsTheColor() {
         TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
         window.show();
         QVERIFY(ChooseBackground(window, Green));
@@ -441,7 +441,7 @@ private slots:
     void pointingAtACellShowsItsName() {
         TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
         window.show();
-        const QPoint hammer = CentreOf("Megaton Hammer");
+        const QPoint hammer = CenterOf("Megaton Hammer");
         QHelpEvent help(QEvent::ToolTip, hammer, window.mapToGlobal(hammer));
         QApplication::sendEvent(&window, &help);
         QTRY_COMPARE(QToolTip::text(), "Megaton Hammer");
@@ -454,11 +454,11 @@ private slots:
         const quint16 port = ClosedPort();
         TrackerWindow window(lichii.port, port, Pictures(tracker));
         window.show();
-        QTRY_COMPARE(window.grab().toImage().pixelColor(CentreOf("Hookshot")), ColourOf("Item_Hookshot"));
+        QTRY_COMPARE(window.grab().toImage().pixelColor(CenterOf("Hookshot")), ColorOf("Item_Hookshot"));
         const QImage grid = window.grab().toImage();
         const QImage page = Served(port);
         QCOMPARE(page.size(), grid.size());
-        QCOMPARE(page.pixelColor(CentreOf("Hookshot")), ColourOf("Item_Hookshot"));
+        QCOMPARE(page.pixelColor(CenterOf("Hookshot")), ColorOf("Item_Hookshot"));
         QCOMPARE(page.pixelColor(0, 0).alpha(), Alpha(70));
 
         QDialog* dialog = BrowserSource(window);

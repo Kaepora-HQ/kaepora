@@ -349,7 +349,7 @@ private:
     // The control of the row with the label, of the type asked: "Songs" labels a choice under "Shuffle" and a list
     // under "Start".
     template <typename Control>
-    Control* labelled(const QString& label) const {
+    Control* labeled(const QString& label) const {
         for (QLabel* text : dialog()->findChildren<QLabel*>()) {
             if (auto* control = qobject_cast<Control*>(text->buddy()); text->text() == label && control != nullptr) {
                 return control;
@@ -359,7 +359,7 @@ private:
     }
 
     QComboBox* choice(const QString& label) const {
-        return labelled<QComboBox>(label);
+        return labeled<QComboBox>(label);
     }
 
     QLabel* rowLabel(const QString& text) const {
@@ -372,7 +372,7 @@ private:
     }
 
     QPushButton* listButton(const QString& label) const {
-        return labelled<QPushButton>(label);
+        return labeled<QPushButton>(label);
     }
 
     QPushButton* itemsToStartWith() const {
@@ -836,16 +836,16 @@ private slots:
                             "An adult start needs the Door of Time open and Kokiri Forest not Closed.";
         QCOMPARE(TipText(choice("Age")->toolTip()), tip);
         QCOMPARE(TipText(rowLabel("Age")->toolTip()), tip);
-        const auto greyed = [&] { return !choice("Age")->isEnabled() && choice("Age")->currentText() == "Child"; };
+        const auto grayed = [&] { return !choice("Age")->isEnabled() && choice("Age")->currentText() == "Child"; };
         const auto open = [&] { return choice("Age")->isEnabled(); };
-        QVERIFY(greyed());
+        QVERIFY(grayed());
         choice("Door of Time")->setCurrentText("Open");
-        QVERIFY(greyed());
+        QVERIFY(grayed());
         choice("Kokiri Forest")->setCurrentText("Closed Deku");
         QVERIFY(open());
         choice("Age")->setCurrentText("Random");
         choice("Kokiri Forest")->setCurrentText("Closed");
-        QVERIFY(greyed());
+        QVERIFY(grayed());
         dialogButton("OK")->click();
         QVERIFY(shows("Door of Time open"));
     }
@@ -1393,8 +1393,8 @@ private slots:
         button("Settings…")->click();
         const QStringList outside = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
                                       "Prelude of Light" };
-        // The greyed boxes of the "Songs" list, each named with its tick.
-        const auto greyed = [&] {
+        // The grayed boxes of the "Songs" list, each named with its tick.
+        const auto grayed = [&] {
             songsToStartWith()->click();
             QStringList names;
             for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
@@ -1406,14 +1406,14 @@ private slots:
             return names;
         };
         QCOMPARE(choice("Kokiri Forest")->currentText(), QString("Closed"));
-        QCOMPARE(greyed(), outside);
+        QCOMPARE(grayed(), outside);
         choice("Kokiri Forest")->setCurrentText("Closed Deku");
-        QCOMPARE(greyed(), QStringList{});
+        QCOMPARE(grayed(), QStringList{});
         startWithSongs({ "Prelude of Light", "Minuet of the Forest" });
         QCOMPARE(songsToStartWith()->text(), QString("2 songs"));
         choice("Kokiri Forest")->setCurrentText("Closed");
         QCOMPARE(songsToStartWith()->text(), QString("1 song"));
-        QCOMPARE(greyed(), outside);
+        QCOMPARE(grayed(), outside);
         dialogButton("OK")->click();
         QVERIFY(shows("Starts with 1 song"));
         QVERIFY(label("Starts with 1 song")->toolTip().split('\n').contains("Start with: Minuet of the Forest"));

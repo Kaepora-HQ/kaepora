@@ -110,7 +110,7 @@ The stones and medallions open nothing by themselves: the doors and scenes the s
 
 With **Gossip stones** at **Give hints**, a stone speaks without the Mask of Truth, and most stones say something true about your seed.
 
-A stone may name the place an item went, say that a place is on the way to finishing the game, or tell you an area holds nothing you need. A few only joke. The hints are in English. With the game in another language, the stones keep the game's own rumours.
+A stone may name the place an item went, say that a place is on the way to finishing the game, or tell you an area holds nothing you need. A few only joke. The hints are in English. With the game in another language, the stones keep the game's own rumors.
 
 With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
@@ -153,7 +153,7 @@ Ten items are boxes: the Kokiri Sword, the three shields, the Iron and Hover Boo
 
 Nine more come in steps, and each has a row where you choose how far up it starts: the Fairy Slingshot, the Fairy Bow and the Bomb Bag by how much they hold; the Hookshot or the Longshot; the Goron Bracelet or the Silver or Golden Gauntlets; the Silver or Golden Scale; the Adult's or Giant's Wallet; Deku Sticks and Deku Nuts by how many you can carry. A step includes the ones before it, and a bag starts full. The last row is the Fairy Ocarina.
 
-A place that is not shuffled and always gives one of these, such as Saria on the bridge, still gives it, though you hold it already. An item for adult Link shows grey in the menu until you are an adult.
+A place that is not shuffled and always gives one of these, such as Saria on the bridge, still gives it, though you hold it already. An item for adult Link shows gray in the menu until you are an adult.
 
 **Songs** opens a list of the twelve songs. Tick one and every new game of that seed begins knowing it. You still need an ocarina to play it. With **Songs** at **Shuffled among themselves**, one lesson is left without a song for each song you start with: it teaches a song you already know and hands you one of the seed's items instead. A started **Requiem of Spirit** or **Bolero of Fire** can strand Link. Young Link cannot walk out of the Colossus or the middle of the crater. Adult Link leaves the Colossus only once the desert's gate is open, and the middle of the crater only with the Hookshot, the Hover Boots or a grown bean. Play either only once you know another warp song. The five warp songs that land outside Kokiri Forest (the Bolero of Fire, the Serenade of Water, the Requiem of Spirit, the Nocturne of Shadow and the Prelude of Light) can start only with **Kokiri Forest** at **Open** or **Closed Deku**. In a **Closed** forest young Link could warp out before the Great Deku Tree lets him leave, and he cannot walk back in over the bridge.
 

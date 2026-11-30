@@ -9,7 +9,7 @@ set -euo pipefail
 
 zip=$1
 # The window keeps its settings in the preferences of the user who runs it, whatever its home is, under the name Qt
-# makes from its organisation and application names. The check runs only where they do not exist, and removes them
+# makes from its organization and application names. The check runs only where they do not exist, and removes them
 # after. defaults delete empties them and leaves their file, so the file goes too.
 preferences=com.kaepora.kaepora
 if defaults read "$preferences" > /dev/null 2>&1; then

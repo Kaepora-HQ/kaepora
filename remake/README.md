@@ -113,7 +113,7 @@ codes the game puts before a noun.
   item by its actor's `ActorNameRef`, which for some items is another actor. `article` is `a`, `an`, `the` or empty.
 
 `chest_hints.tsv` has the sentence a hint about one chest says, for each shuffled chest, in SoH's markup: `#` around the
-words in colour, and `[[1]]` where the item goes. Where SoH has the chest and its sentence is true of the remake, it is
+words in color, and `[[1]]` where the item goes. Where SoH has the chest and its sentence is true of the remake, it is
 SoH's English sentence with the remake's place names. Every other sentence is written in the same style. Each shop slot
 that "Shop goods" can shuffle has a row too, with SoH's one sentence for its shop: items 1 and 3 to 8. So does each
 gift, with SoH's sentence for it where that is true of the remake, each Gold Skulltula, each item of
@@ -124,7 +124,7 @@ place foolish whose kept slot sells goods the seed cannot be finished without.
 `skulltulas.tsv` has a row for each of SoH's 100 Gold Skulltula locations of the vanilla dungeon layouts, each one
 remake skulltula. Each scene of the remake holds as many skulltulas as SoH has in the places the scene shows. Each row
 was matched by what only that skulltula of its scene has (soft soil, a box, a tree, a grotto, night, the age that sees
-it, the only one in a room), then by named neighbours, then by rooms, and by position last.
+it, the only one in a room), then by named neighbors, then by rooms, and by position last.
 
 - `location`: the SoH location, by SoH's English name for it.
 - `hash` and `files`: the skulltula's actor hash, and the romfs scene files that place it, comma separated.
@@ -299,9 +299,9 @@ size, by at most the 1.4 the game grows its masks.
 - `goods`: the game's goods actor that sells the item, or empty for goods of its own.
 - `pose`: the pose of the item's model that a shop plays: `Pose_Shop` where its animations have one, else
   `Pose_Common`.
-- `bottom` and `top`: the model's lowest and highest points in that pose, over the goods' origin, in millimetres.
-- `width`: the model's width along its X axis, across the shelf, in that pose, in millimetres.
-- `reach`: how far the model reaches from the upright through that origin, in millimetres.
+- `bottom` and `top`: the model's lowest and highest points in that pose, over the goods' origin, in millimeters.
+- `width`: the model's width along its X axis, across the shelf, in that pose, in millimeters.
+- `reach`: how far the model reaches from the upright through that origin, in millimeters.
 
 `python3 -I -B tests/shop_goods.py <game.nup> <item>...` prints the row of each item, and the tables test checks every
 row the same way. It reads the model and animation files the item's `ActorInfo` row names, poses the model's bones
@@ -1148,7 +1148,7 @@ order of its stages, and only its first row fills the columns before `picture` a
 - `count`, `count_type` and `per`: the number the cell shows, where it has one: the saved value, an `Int`, divided by
   `per`, or by 1 where `per` is empty. `PlayerStatus.MaxLife` counts quarter hearts, so the hearts' `per` is 4.
 - `total`: where the cell shows its count out of a number, that number, as the `5` of `2/5`.
-- `tint`: the colour a song's white symbol is drawn in, as `#rrggbb`, for the six warp songs.
+- `tint`: the color a song's white symbol is drawn in, as `#rrggbb`, for the six warp songs.
 - `label`: a dungeon's short name, drawn above its small keys and above its boss's mark.
 
 A cell shows the picture of its last stage that holds, lit, and its first picture unlit when none holds. While no game
@@ -1733,7 +1733,7 @@ A mod also rests on a step in these places, where no write changes:
     on the tower's top: a menu save holding the Longshot stands 0.43 units from `LH Freestanding PoH`'s
     `Obj_Heart_Piece`, at its height. On the pillar's top, ZL locked on to him, the Hookshot struck him and pulled Link
     to him (seen by an agent). From the laboratory's call area only the top of his hat shows above the lower roof, and
-    the Hookshot and the Longshot each hit the roof's edge (seen by an agent). A start at the centre of the fishing
+    the Hookshot and the Longshot each hit the roof's edge (seen by an agent). A start at the center of the fishing
     pond's call area was moved by the game down to the lake's bed, 42 units below him; the start lay below the edge of
     the drained floor that runs round the island at 120.7 to 128.1 (read from the navmesh), which is where a player
     stands to hookshot him.

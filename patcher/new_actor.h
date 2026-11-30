@@ -56,7 +56,7 @@ NewActor TokenCopy(GameFile& game, const std::string& packDictionary, ActorTable
 // what the item's own actor gives.
 NewActor PickupCopy(GameFile& game, const std::string& packDictionary, ActorTables& tables, const std::string& item);
 
-// How far an actor's model reaches under its origin, in metres, from its ActorInfo row's bounds, and 0 for a model
+// How far an actor's model reaches under its origin, in meters, from its ActorInfo row's bounds, and 0 for a model
 // whose bounds start above it. The bounds are trusted only that way: seen in the game, they put a copy of the token,
 // the map and the Megaton Hammer on the floor, and one of the Lens of Truth, whose bounds start 0.92 m above its
 // origin, out of sight under it.

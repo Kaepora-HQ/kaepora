@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packages the kaepora window for macOS as the app Kaepora.app in one zip. The install rules lay the app out, Qt's
-# macdeployqt adds Qt's frameworks and plugins, and THIRD_PARTY_NOTICES.txt and the licences go in its Resources folder.
+# macdeployqt adds Qt's frameworks and plugins, and THIRD_PARTY_NOTICES.txt and the licenses go in its Resources folder.
 # The app is signed ad hoc, as a Mac with Apple silicon runs no code without a signature, and macdeployqt's changes
 # break the signature the linker gave it.
 #

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packages the kaepora window for Windows as one zip and an installer of the same folder: the window at the top, beside
-# the Qt and Visual C++ runtime libraries it loads and Qt's plugin folders, with THIRD_PARTY_NOTICES.txt and the licences
+# the Qt and Visual C++ runtime libraries it loads and Qt's plugin folders, with THIRD_PARTY_NOTICES.txt and the licenses
 # under licenses/. The install rules lay the folder out, and Qt's windeployqt adds Qt.
 #
 # Usage: tools/package-windows.sh <build folder> <zip> <installer>

@@ -25,7 +25,7 @@ struct CharacterHintText {
 // names no place a character names.
 std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings);
 
-// The sentence in SoH's markup, laid out to fit, in the patcher's tags: # starts and ends a coloured run, & starts a
+// The sentence in SoH's markup, laid out to fit, in the patcher's tags: # starts and ends a colored run, & starts a
 // new line, ^ a new box, and @ is the player's name.
 std::string Layout(std::string_view markup, const Fit& fit);
 

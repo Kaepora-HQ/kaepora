@@ -192,7 +192,7 @@ if(Qt6_FOUND)
     target_compile_options(kaepora PRIVATE ${WARNINGS})
     set_target_properties(kaepora PROPERTIES WIN32_EXECUTABLE ON)
 
-    # The window is the one program that installs, with the licences of the code built into it. On Windows it sits at
+    # The window is the one program that installs, with the licenses of the code built into it. On Windows it sits at
     # the top of the folder, beside the Visual C++ runtime, as Windows looks for a program's libraries in its own folder
     # first. tools/package-windows.sh adds Qt there. On macOS it is the app Kaepora.app, and tools/package-macos.sh
     # adds Qt to it.
@@ -450,15 +450,15 @@ if(Qt6Test_FOUND)
     set_target_properties(kaepora-tracker-window-test PROPERTIES AUTOMOC ON)
     target_link_libraries(kaepora-tracker-window-test PRIVATE kaepora-tracker-window kaepora-patch-files Qt6::Test)
     target_compile_options(kaepora-tracker-window-test PRIVATE ${WARNINGS})
-    foreach(TEST IN ITEMS aLitCellShowsItsPicture anUnlitCellShowsItsPictureInAFaintGrey aTintedCellShowsItsTint
-                          aCountIsDrawnAtTheCellsLowerRight aCountOfAllIsDrawnInAColourOfItsOwn
+    foreach(TEST IN ITEMS aLitCellShowsItsPicture anUnlitCellShowsItsPictureInAFaintGray aTintedCellShowsItsTint
+                          aCountIsDrawnAtTheCellsLowerRight aCountOfAllIsDrawnInAColorOfItsOwn
                           aLabelStandsAboveItsOwnRow eachLabelStandsAboveItsOwnCell aHiddenBlockTakesNoRoom
                           aPictureFillsACellOfTheLooksSide theBackgroundFillsTheGrid
                           aSeeThroughBackgroundLeavesSeeThroughPixels aWindowLightsWhatTheGameHolds
                           theBossesBeatenLightInTheWindowAndOnThePage ganonAloneLightsInTheWindowAndOnThePage
                           aWindowSaysWhatItDoesUntilItCloses
                           iconSizeChangesTheCells showHidesABlock
-                          backgroundColourSetsTheColour aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName
+                          backgroundColorSetsTheColor aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName
                           thePageShowsTheGridOverTheBackgroundAtItsStrength
                           aListenerIsToldWhenACellLightsOrTheLookChangesWithTheWindowHidden
                           browserSourceGivesTheLinkAndThePagesSize theBoxLetsOtherComputersShowTheTracker

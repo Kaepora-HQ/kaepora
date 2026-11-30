@@ -54,11 +54,11 @@ constexpr uint32_t Bc4 = 0x1D01;
 enum Selector : uint8_t { Zero, One, Red, Green, Blue, Alpha };
 constexpr std::array<uint8_t, 4> Plain = { Red, Green, Blue, Alpha };
 
-static std::array<uint8_t, 4> BlockColour(size_t column, size_t row) {
+static std::array<uint8_t, 4> BlockColor(size_t column, size_t row) {
     return { uint8_t(column * 6), uint8_t(row * 13), 77, 200 };
 }
 
-// An ASTC block of one colour is the void-extent block: a fixed header, then the colour as four 16-bit values.
+// An ASTC block of one color is the void-extent block: a fixed header, then the color as four 16-bit values.
 static std::string Container(const std::vector<Texture>& textures) {
     std::string file(0x40 + 8 * textures.size(), '\0');
     file.replace(0, 4, "BNTX");
@@ -74,7 +74,7 @@ static std::string Container(const std::vector<Texture>& textures) {
         for (size_t row = 0; row < rows; ++row) {
             for (size_t column = 0; column < columns; ++column) {
                 std::string block = "\xFC\xFD\xFF\xFF\xFF\xFF\xFF\xFF";
-                for (const uint8_t value : BlockColour(column, row)) {
+                for (const uint8_t value : BlockColor(column, row)) {
                     block += std::string(2, char(value));
                 }
                 for (size_t byte = 0; byte < 16; ++byte) {
@@ -139,16 +139,16 @@ static void ContainerTest() {
         size_t wrong = 0;
         for (size_t y = 0; y < read.height; ++y) {
             for (size_t x = 0; x < read.width; ++x) {
-                const std::array<uint8_t, 4> colour = BlockColour(x / 4, y / 4);
+                const std::array<uint8_t, 4> color = BlockColor(x / 4, y / 4);
                 const std::array<uint8_t, 4> expected =
-                    selected ? std::array<uint8_t, 4>{ colour[3], 0, 255, colour[0] } : colour;
+                    selected ? std::array<uint8_t, 4>{ color[3], 0, 255, color[0] } : color;
                 for (size_t channel = 0; channel < 4; ++channel) {
                     wrong += uint8_t(read.rgba[(y * read.width + x) * 4 + channel]) != expected[channel];
                 }
             }
         }
         Check(wrong == 0,
-              name + " has each block's colour where the block belongs, " + std::to_string(wrong) + " channels differ");
+              name + " has each block's color where the block belongs, " + std::to_string(wrong) + " channels differ");
     }
 
     // A width too large for the container's data, which a width near 2^32 must not wrap past.

@@ -5,7 +5,7 @@
 # and its plugins. Both run on systems with glibc 2.39 or later.
 #
 # Usage: tools/package-linux.sh <build folder> <name> <version>
-# Runs on Ubuntu, whose packages supply the bundled libraries and their licences. Needs QT_ROOT_DIR, the Qt the build
+# Runs on Ubuntu, whose packages supply the bundled libraries and their licenses. Needs QT_ROOT_DIR, the Qt the build
 # used. Writes <name>.AppImage and <name>.tar.gz to the current folder.
 set -euo pipefail
 

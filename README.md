@@ -43,9 +43,9 @@ The tracker is a window of the game's item pictures. A picture lights up when yo
 
 1. Start the game with **Play**. The tracker reads the game through Lichii, and Lichii lets it only when **Play** started the game.
 2. Click **Tracker**. Under the list of seeds, Kaepora says what the tracker is doing.
-3. Right-click the tracker to change the size of its pictures, its background colour, or the groups it shows.
+3. Right-click the tracker to change the size of its pictures, its background color, or the groups it shows.
 
-To show the tracker on stream with OBS, use a Browser source. It shows the game through the tracker's background, and it follows the game while the tracker is minimised or covered.
+To show the tracker on stream with OBS, use a Browser source. It shows the game through the tracker's background, and it follows the game while the tracker is minimized or covered.
 
 1. Right-click the tracker and choose **Browser source…**.
 2. In OBS, add a **Browser** source. Paste the link that Kaepora gives, and set the width and height that Kaepora names.
@@ -62,8 +62,8 @@ If OBS runs on a second computer, start the game and Kaepora on the first:
 To capture the window itself instead:
 
 1. Add a source that captures a window, and choose the window **Kaepora Tracker**. On Windows the source is **Window Capture**. On macOS it is **macOS Screen Capture**, with its method set to **Window Capture**. On Linux it is **Window Capture (PipeWire)** under Wayland, or **Window Capture (Xcomposite)** under X11.
-2. Key the background colour out with a **Color Key** filter, or choose a background colour that suits your layout.
-3. Do not minimise the tracker. OBS cannot capture a minimised window.
+2. Key the background color out with a **Color Key** filter, or choose a background color that suits your layout.
+3. Do not minimize the tracker. OBS cannot capture a minimized window.
 
 ## What a seed changes
 
@@ -100,8 +100,8 @@ The build makes four programs:
 
 Kaepora's logic is the randomizer of [Ship of Harkinian](https://github.com/HarbourMasters/Shipwright), changed where the remake differs from the original game. The files under `shipwright/` come from Ship of Harkinian and libultraship and keep their own notices. `tools/upstream.py` follows their changes.
 
-## Licence
+## License
 
-Kaepora's own code is under the MIT licence. See `LICENSE`.
+Kaepora's own code is under the MIT license. See `LICENSE`.
 
 Kaepora is a fan project. It is not affiliated with Nintendo.

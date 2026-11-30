@@ -325,7 +325,7 @@ constexpr std::string_view BaseTablePack = "Obj_Dungeon_SmallKey";
 constexpr std::string_view BaseTable =
     "GameParameter/GameParameterTable/Obj_Item_Base.engine__actor__GameParameterTable.bgyml";
 
-// The points of a shape: a sphere's centre, a cylinder's two ends, and the bounds of the shape.
+// The points of a shape: a sphere's center, a cylinder's two ends, and the bounds of the shape.
 constexpr std::array<std::string_view, 5> ShapePoints = { "Center", "CenterA", "CenterB", "Min", "Max" };
 
 static void MoveShapeUp(byml::Node& node, float height) {

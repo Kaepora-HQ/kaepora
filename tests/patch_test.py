@@ -145,8 +145,8 @@ OTHER_VERSION = "This game file is another version of the game. Kaepora works on
 STONE_MESSAGES = "EventFlowMsg/GossipStone.msbt"
 ENGLISH_PACKS = ["Mals/EUen.Product.110.sarc.zs", "Mals/USen.Product.110.sarc.zs"]
 KOKIRI_STONE = "GOSSIP_KOKIRI_FOREST_01"
-# The stone whose English rumour is the shortest, so a long text grows the English pack past its size table entry.
-SHORT_RUMOUR_STONE = "GOSSIP_SACRED_FOREST_MEADOW_03"
+# The stone whose English rumor is the shortest, so a long text grows the English pack past its size table entry.
+SHORT_RUMOR_STONE = "GOSSIP_SACRED_FOREST_MEADOW_03"
 # A label no stone of the game has.
 NO_STONE = "GOSSIP_NOWHERE"
 STONE_FLOW = "Event/EventFlow/GossipStone.bfevfl.zs"
@@ -369,19 +369,19 @@ def color(index):
 
 SIZE_80 = control_code(0, 2, struct.pack("<H", 80))
 PAGE = control_code(0, 4)
-RUMOUR_OPENING = color(1) + SIZE_80 + control_code(3, 0, bytes.fromhex("0f0000"))
-RUMOUR_PAGE = PAGE + SIZE_80 + color(1)
+RUMOR_OPENING = color(1) + SIZE_80 + control_code(3, 0, bytes.fromhex("0f0000"))
+RUMOR_PAGE = PAGE + SIZE_80 + color(1)
 TESTED_STONE_TEXT = ("They say this rumor was written by {color:0}Kaepora{color:65535}.\n"
                      "If you can read this, the mod loaded.")
-TESTED_STONE_MESSAGE = (RUMOUR_OPENING + b"They say this rumor was written by " + color(0) + b"Kaepora" + color(65535)
+TESTED_STONE_MESSAGE = (RUMOR_OPENING + b"They say this rumor was written by " + color(0) + b"Kaepora" + color(65535)
                         + b".\nIf you can read this, the mod loaded.")
-# The game's own rumours use it, and the game draws it.
+# The game's own rumors use it, and the game draws it.
 LONG_DASH = "\u2014"
 LONG_STONE_TEXT = ("They say that {color:0}Saria's Song{color:65535} is a friend's tune,\n"
                    "heard best in the Sacred Forest Meadow.{page}"
                    "They also say a stone speaks to anyone\nwho talks to it" + LONG_DASH + "with or without a mask.")
-LONG_STONE_MESSAGE = (RUMOUR_OPENING + b"They say that " + color(0) + b"Saria's Song" + color(65535)
-                      + b" is a friend's tune,\nheard best in the Sacred Forest Meadow." + RUMOUR_PAGE
+LONG_STONE_MESSAGE = (RUMOR_OPENING + b"They say that " + color(0) + b"Saria's Song" + color(65535)
+                      + b" is a friend's tune,\nheard best in the Sacred Forest Meadow." + RUMOR_PAGE
                       + b"They also say a stone speaks to anyone\nwho talks to it" + LONG_DASH.encode()
                       + b"with or without a mask.")
 
@@ -932,7 +932,7 @@ def tested_first_gifts_mod(patch, game, romfs):
 
 def tested_stone_text_mod(patch, game, romfs):
     """The stone text the game showed: with it in the English pack, the Kokiri Forest stone said "They say this rumor
-    was written by Kaepora." with the name in colour and the rest of the text white, then the second line."""
+    was written by Kaepora." with the name in color and the rest of the text white, then the second line."""
     path = "Mals/USen.Product.110.sarc.zs"
     tested = (pathlib.Path(romfs) / path).read_bytes()
     mod = patched(patch, game, plan([], stone_texts=[(KOKIRI_STONE, TESTED_STONE_TEXT)]))
@@ -1271,7 +1271,7 @@ def together(patch, game):
     parts = [plan(rotated(game) + [(LONGSHOT_CHEST, [WATER_STATIC], "Item_DekuStickBundle_Small")]),
              plan([], event_texts=[(*BOTTLE_GIFT, "Item_Boomerang"), (*DINS_FIRE_GIFT, "Item_HeavyBoot")]),
              plan([], values),
-             plan([], stone_texts=[(SHORT_RUMOUR_STONE, LONG_STONE_TEXT)])]
+             plan([], stone_texts=[(SHORT_RUMOR_STONE, LONG_STONE_TEXT)])]
     whole = {key: [entry for part in parts for entry in part[key]]
              for key in ("chests", "presences", "event_texts", "event_numbers", "event_nexts", "event_entries", "module_texts",
                          "stone_texts",
@@ -2028,8 +2028,8 @@ def work_member(path):
 
 
 def heights(shape):
-    """Each height a shape gives over its body's origin, in metres: its spheres' and cylinders' lowest and highest
-    points, and the centre and bounds it lists."""
+    """Each height a shape gives over its body's origin, in meters: its spheres' and cylinders' lowest and highest
+    points, and the center and bounds it lists."""
     def y(point):
         return as_float(point["Y"])
     spheres = [y(s["Center"]) + side * as_float(s["Radius"]) for s in shape.get("Sphere", []) for side in (-1, 1)]
@@ -3656,7 +3656,7 @@ def stone_texts(patch, game):
     size."""
     header, entries, names = raised_pouch_entry(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
     packs = ENGLISH_PACKS
-    planned = [(KOKIRI_STONE, TESTED_STONE_TEXT), (SHORT_RUMOUR_STONE, LONG_STONE_TEXT)]
+    planned = [(KOKIRI_STONE, TESTED_STONE_TEXT), (SHORT_RUMOR_STONE, LONG_STONE_TEXT)]
     mod = patched(patch, game, plan([], stone_texts=planned))
     assert sorted(mod) == sorted(packs + [STONE_FLOW, SIZE_TABLE]), sorted(mod)
     expected_flow = without_mask(game.event_flow(game.read(STONE_FLOW)))
@@ -3669,7 +3669,7 @@ def stone_texts(patch, game):
         assert {name for name in ours if ours[name] != theirs[name]} == {STONE_MESSAGES}, path
         labels, texts = msbt(ours[STONE_MESSAGES])
         game_labels, expected = msbt(theirs[STONE_MESSAGES])
-        expected |= {KOKIRI_STONE: TESTED_STONE_MESSAGE, SHORT_RUMOUR_STONE: LONG_STONE_MESSAGE}
+        expected |= {KOKIRI_STONE: TESTED_STONE_MESSAGE, SHORT_RUMOR_STONE: LONG_STONE_MESSAGE}
         assert (labels, list(texts.items())) == (game_labels, list(expected.items())), path
         sizes[size_key(path)] = len(zstd.decompress(mod[path], zstd_dict=game.zs_dictionary))
     assert all(load_size(size, TEXT_PACK_OVERHEAD) > dict(entries)[key] for key, size in sizes.items()), sizes
@@ -3780,7 +3780,7 @@ def message_copies(patch, game):
         assert sizes[size_key(path)] >= load_size(size, TEXT_PACK_OVERHEAD), path
 
 
-def message_bytes(text, page=RUMOUR_PAGE):
+def message_bytes(text, page=RUMOR_PAGE):
     data = b""
     for part in re.split(r"(\{color:\d+\}|\{page\})", text):
         if part == "{page}":
@@ -3854,7 +3854,7 @@ def seed_plan(patch, game, plan_file):
         assert game.event_flow(mod[path]) == flow, path
     needed = {key: load_size(size) for key, size in placement_sizes(game, mod, changed).items()}
     needed |= {size_key(path): len(mod[path]) for path in schedules}
-    stones = {entry["label"]: RUMOUR_OPENING + message_bytes(entry["text"]) for entry in seed["stone_texts"]}
+    stones = {entry["label"]: RUMOR_OPENING + message_bytes(entry["text"]) for entry in seed["stone_texts"]}
     for path in ENGLISH_PACKS:
         ours, theirs = game.text_pack(mod[path]), game.text_pack(game.read(path))
         assert {name for name in ours if ours[name] != theirs[name]} == planned_files, path
@@ -3968,7 +3968,7 @@ def bad_input(patch, game):
     for name, (entry, named) in presences.items():
         plans[name] = (good | {"presences": [valid_presence, entry]}, named)
     valid_stone = {"label": KOKIRI_STONE, "text": "They say."}
-    other = SHORT_RUMOUR_STONE
+    other = SHORT_RUMOR_STONE
     stones = {
         "stone text not this shape": ({"label": other}, ["plan.json", "stone_texts[1]"]),
         "stone text without a label": ({"label": "", "text": "They say."}, ["plan.json", "stone_texts[1]"]),
@@ -3976,7 +3976,7 @@ def bad_input(patch, game):
         "stone text listed twice": (dict(valid_stone, text="Again."), ["stone_texts[1]", KOKIRI_STONE, "twice"]),
         "unknown tag": ({"label": other, "text": "{colour:0}Saria"}, ["stone_texts[1]", "{colour:0}"]),
         "tag not closed": ({"label": other, "text": "{color:0 Saria"}, ["stone_texts[1]", "{color:0 Saria"]),
-        "colour out of range": ({"label": other, "text": "{color:65536}"}, ["stone_texts[1]", "{color:65536}"]),
+        "color out of range": ({"label": other, "text": "{color:65536}"}, ["stone_texts[1]", "{color:65536}"]),
         "code byte outside a tag": ({"label": other, "text": "Sa\u000eria"}, ["stone_texts[1]", "code"]),
         "stone not in the table": (
             {"label": NO_STONE, "text": "They say."},

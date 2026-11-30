@@ -147,10 +147,10 @@ static std::string Name(std::string_view flow, std::string_view event, std::stri
     return std::format("{} {} in {}", event, param, flow);
 }
 
-// A rumour opens with the stones' colour, their smaller text and code 3:0, and sets the size and colour again after a
-// page break, as the game's own rumours do in every language.
-constexpr std::string_view RumourOpening = "{color:1}{size:80}{3:0:0f0000}";
-constexpr std::string_view RumourPageReset = "{size:80}{color:1}";
+// A rumor opens with the stones' color, their smaller text and code 3:0, and sets the size and color again after a
+// page break, as the game's own rumors do in every language.
+constexpr std::string_view RumorOpening = "{color:1}{size:80}{3:0:0f0000}";
+constexpr std::string_view RumorPageReset = "{size:80}{color:1}";
 
 static constexpr char stoneTable[] = {
 #embed "../remake/stones.tsv"
@@ -174,9 +174,9 @@ static PlannedStoneText ParseStoneText(const nlohmann::json& stone) {
     if (!paired.contains(label)) {
         throw std::runtime_error(std::format("{} is not a stone of remake/stones.tsv", label));
     }
-    std::string text = std::string(RumourOpening) + words;
+    std::string text = std::string(RumorOpening) + words;
     for (size_t page = text.find(msbt::PageTag); page != std::string::npos; page = text.find(msbt::PageTag, page + 1)) {
-        text.insert(page + msbt::PageTag.size(), RumourPageReset);
+        text.insert(page + msbt::PageTag.size(), RumorPageReset);
     }
     return { .label = label, .text = msbt::Encode(text) };
 }
@@ -465,7 +465,7 @@ static constexpr char shopGoodsTable[] = {
 #embed "../remake/shop_goods.tsv"
 };
 
-// How the model of an item sold from goods of its own stands in the pose a shop plays for it, in millimetres.
+// How the model of an item sold from goods of its own stands in the pose a shop plays for it, in millimeters.
 struct GoodsModel {
     int32_t bottom;
     int32_t top;
@@ -485,15 +485,15 @@ static const ShopGoods& Goods(std::string_view item) {
                 rows.emplace(row[0], std::string(row[1]));
                 continue;
             }
-            std::array<int32_t, 4> millimetres{};
-            for (size_t i = 0; i < millimetres.size(); ++i) {
+            std::array<int32_t, 4> millimeters{};
+            for (size_t i = 0; i < millimeters.size(); ++i) {
                 const std::string_view cell = row[3 + i];
-                const auto [end, error] = std::from_chars(cell.data(), cell.data() + cell.size(), millimetres[i]);
+                const auto [end, error] = std::from_chars(cell.data(), cell.data() + cell.size(), millimeters[i]);
                 if (error != std::errc() || end != cell.data() + cell.size()) {
                     throw std::runtime_error(std::format("remake/shop_goods.tsv: {} has no model", row[0]));
                 }
             }
-            const auto [bottom, top, width, reach] = millimetres;
+            const auto [bottom, top, width, reach] = millimeters;
             rows.emplace(row[0], GoodsModel{ bottom, top, width, reach });
         }
         return rows;
@@ -506,15 +506,15 @@ static const ShopGoods& Goods(std::string_view item) {
 }
 
 // The tallest of the game's own goods on a shop's shelf, the potions, and the farthest any reaches from the upright
-// through its origin, the bombchus, in millimetres, as their shop poses stand them.
+// through its origin, the bombchus, in millimeters, as their shop poses stand them.
 constexpr double TallestGoods = 561;
 constexpr double LongestReach = 395;
-// The smallest of those goods, the heart, by the larger of its height and its width, in millimetres, and the most the
+// The smallest of those goods, the heart, by the larger of its height and its width, in millimeters, and the most the
 // game raises any of its goods for a shelf, the masks.
 constexpr double SmallestGoods = 318;
 constexpr double MostRaised = 1.4;
 
-// Moves a placed actor up by the height, in metres, or down where the height is negative.
+// Moves a placed actor up by the height, in meters, or down where the height is negative.
 static void MoveUp(byml::Node& placed, double height) {
     byml::Node* translate = Find(placed, "Translate");
     if (translate == nullptr || translate->array.size() != 3) {

@@ -114,7 +114,7 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
             lookChanged();
         });
     }
-    menu->addAction("Background colour…", this, &TrackerWindow::chooseBackground);
+    menu->addAction("Background color…", this, &TrackerWindow::chooseBackground);
     QMenu* show = menu->addMenu("Show");
     for (const auto& [block, name] : Blocks) {
         QAction* shown = show->addAction(name);
@@ -208,8 +208,8 @@ void TrackerWindow::showOnPage() {
 void TrackerWindow::chooseBackground() {
     auto* dialog = new QColorDialog(look.background, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    connect(dialog, &QColorDialog::colorSelected, this, [this](const QColor& colour) {
-        look.background = colour;
+    connect(dialog, &QColorDialog::colorSelected, this, [this](const QColor& color) {
+        look.background = color;
         lookChanged();
     });
     dialog->open();

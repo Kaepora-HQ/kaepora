@@ -17,9 +17,9 @@ constexpr int Across = 6;
 
 constexpr qreal Faint = 0.3;
 constexpr QColor Outline(0, 0, 0, 230);
-constexpr QColor CountColour(255, 255, 255);
-constexpr QColor FullColour(122, 227, 95);
-constexpr QColor LabelColour(226, 230, 245);
+constexpr QColor CountColor(255, 255, 255);
+constexpr QColor FullColor(122, 227, 95);
+constexpr QColor LabelColor(226, 230, 245);
 
 struct Layout {
     QSize size;
@@ -31,7 +31,7 @@ struct Block {
     std::string name;
     int rows = 0;
     int columns = 0;
-    std::set<int> labelledRows;
+    std::set<int> labeledRows;
 };
 
 Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
@@ -53,7 +53,7 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
         block->rows = std::max(block->rows, cell.row + 1);
         block->columns = std::max(block->columns, cell.column + 1);
         if (!cell.label.empty()) {
-            block->labelledRows.insert(cell.row);
+            block->labeledRows.insert(cell.row);
         }
     }
 
@@ -64,7 +64,7 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
         const int left = edge + (width - block.columns * side - (block.columns - 1) * gap) / 2;
         std::vector<int> rowTops;
         for (int row = 0; row < block.rows; ++row) {
-            if (block.labelledRows.contains(row)) {
+            if (block.labeledRows.contains(row)) {
                 top += labelHeight;
             }
             rowTops.push_back(top);
@@ -88,7 +88,7 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
     return layout;
 }
 
-void Grey(QImage& image) {
+void Gray(QImage& image) {
     for (int y = 0; y < image.height(); ++y) {
         auto* line = reinterpret_cast<QRgb*>(image.scanLine(y));
         for (int x = 0; x < image.width(); ++x) {
@@ -122,7 +122,7 @@ void PaintPicture(QPainter& painter, const QRect& box, const CellView& cell, con
         Multiply(shown, QColor::fromString(cell.tint));
     }
     if (!cell.lit) {
-        Grey(shown);
+        Gray(shown);
     }
     shown.setDevicePixelRatio(ratio);
     const QSizeF size = shown.deviceIndependentSize();
@@ -142,7 +142,7 @@ void PaintCount(QPainter& painter, const QRect& box, int cell, int count, std::o
     QPainterPath path;
     path.addText(box.x() + box.width() + cell / 24.0 - metrics.horizontalAdvance(text),
                  box.y() + box.height() + cell / 12.0 - metrics.descent(), font, text);
-    DrawText(painter, path, total && count >= *total ? FullColour : CountColour, cell * 0.075);
+    DrawText(painter, path, total && count >= *total ? FullColor : CountColor, cell * 0.075);
 }
 
 void PaintLabel(QPainter& painter, const QRect& box, const QString& label) {
@@ -153,7 +153,7 @@ void PaintLabel(QPainter& painter, const QRect& box, const QString& label) {
     QPainterPath path;
     path.addText(box.x() + (box.width() - metrics.horizontalAdvance(label)) / 2, box.y() + metrics.ascent(), font,
                  label);
-    DrawText(painter, path, LabelColour, box.height() * 0.15);
+    DrawText(painter, path, LabelColor, box.height() * 0.15);
 }
 
 } // namespace
