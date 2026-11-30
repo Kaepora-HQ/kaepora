@@ -67,9 +67,10 @@ SETTINGS = {
                   "Biggoron Quest", "Deku Scrubs (One Time Rewards)"]},
 }
 
-# Groups of settings that move few places, written for the fixed seed alone.
+# Groups of settings written for the fixed seed alone.
 FIXED_SEED_ONLY = {"maps-and-compasses-anywhere": {"Maps and compasses": "Anywhere"},
-                   "boss-keys-anywhere": {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"}}
+                   "boss-keys-anywhere": {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"},
+                   "all-checks-reachable": {"All checks reachable": "On"}}
 
 
 def main():

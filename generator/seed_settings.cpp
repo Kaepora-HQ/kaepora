@@ -329,6 +329,7 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
     json[std::string(RewardsSetting)] = Words(RewardsChoices, settings.rewards);
     json[std::string(KokiriSwordSetting)] = Words(KokiriSwordChoices, settings.kokiriSword);
     json[std::string(LensSetting)] = Words(LensChoices, settings.lens);
+    json[std::string(AllChecksReachableSetting)] = Words(AllChecksReachableChoices, settings.allChecksReachable);
     json[std::string(GossipStonesSetting)] = Words(GossipStonesChoices, settings.gossipStones);
     json[std::string(HintsFromCharactersSetting)] = Words(HintsFromCharactersChoices, settings.hintsFromCharacters);
     return json;
@@ -402,6 +403,8 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
             settings.kokiriSword = Parse(KokiriSwordChoices, setting, value);
         } else if (setting == LensSetting) {
             settings.lens = Parse(LensChoices, setting, value);
+        } else if (setting == AllChecksReachableSetting) {
+            settings.allChecksReachable = Parse(AllChecksReachableChoices, setting, value);
         } else if (setting == GossipStonesSetting) {
             settings.gossipStones = Parse(GossipStonesChoices, setting, value);
         } else if (setting == HintsFromCharactersSetting) {

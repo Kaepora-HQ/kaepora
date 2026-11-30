@@ -57,7 +57,8 @@ DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small keys": "Own dungeon", 
                               "Biggoron Quest", "Deku Scrubs (One Time Rewards)"],
                     "Songs": "Shuffled among themselves", "Loose items": "Shuffled",
                     "Dungeon rewards": "Shuffled among themselves", "Kokiri Sword": "Vanilla",
-                    "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}
+                    "Lens of Truth": "Needed", "All checks reachable": "Off", "Gossip stones": "Give hints",
+                    "Hints from characters": "Give hints"}
 # The settings that shuffle the chests alone, every chest among them.
 CHESTS_ALONE = {"Ganon's boss key": "Anywhere in the castle", "Gifts": [], "Songs": "Vanilla", "Loose items": "Vanilla",
                 "Kokiri Sword": "Shuffled", "Dungeon rewards": "Vanilla"}
@@ -441,6 +442,12 @@ ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
 GANONS_KEY_HINTED_SEEDS = ["1", "5", "11"]
+GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
+                               "Ganon's trials": "None", "Door of Time": "Open", "Kokiri Forest": "Open",
+                               "Start with": ["Light Arrow", "Fairy Bow (30 arrows)", "Gift of Improved Spin",
+                                              "Longshot", "Golden Gauntlets", "Megaton Hammer", "Bomb Bag (20 bombs)",
+                                              "Hover Boots"]}
+ALL_CHECKS_REACHABLE = {"All checks reachable": "On"}
 
 STONES = {row["label"]: row["location"] for row in read_tsv("stones.tsv")}
 PLACE_BY_AREA_PREFIX = {row["area"]: row["says"] for row in read_tsv("places.tsv")}
@@ -854,6 +861,17 @@ class SeedgenTest(unittest.TestCase):
         return [f"sphere {number:02}: {step}" for number, steps in enumerate(log["playthrough"].values())
                 for step in steps if not reach.reachable(step, *held_before(log, number), settings=log["settings"])]
 
+    def placed_out_of_reach(self, log):
+        placed = list(log["locations"].items())
+        return [(location, spoiler_item(item)) for location, item in placed
+                if not reach.reachable(location, *placed, settings=log["settings"])]
+
+    def test_all_checks_reachable_leaves_no_placed_item_out_of_reach(self):
+        off, _ = self.generate("1", GANON_IN_REACH_AT_THE_START)
+        self.assertIn(("Water Temple Morpha Heart Container", "Water Temple Boss Key"), self.placed_out_of_reach(off))
+        on, _ = self.generate("1", GANON_IN_REACH_AT_THE_START | ALL_CHECKS_REACHABLE)
+        self.assertEqual(self.placed_out_of_reach(on), [])
+
     def test_route_steps_are_in_reach_in_their_sphere(self):
         # Paring a route keeps what each later step counts on.
         log, _ = self.generate("1")
@@ -1028,7 +1046,7 @@ class SeedgenTest(unittest.TestCase):
     def test_spoiler_log_records_the_settings(self):
         settings = {"Shuffled dungeons": ["Fire Temple", "Great Deku Tree"], **KEYS_IN_THEIR_OWN_CHESTS,
                     "Ganon's boss key": "Not needed", "Maps and compasses": "Vanilla",
-                    "Kokiri Sword": "Shuffled", "Lens of Truth": "Never needed", **NO_HINTS}
+                    "Kokiri Sword": "Shuffled", "Lens of Truth": "Never needed", **ALL_CHECKS_REACHABLE, **NO_HINTS}
         spoiler, _ = self.generate("9", settings)
         self.assertEqual(spoiler["settings"],
                          DEFAULT_SETTINGS | settings | {"Shuffled dungeons": ["Great Deku Tree", "Fire Temple"]})

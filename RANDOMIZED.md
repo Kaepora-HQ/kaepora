@@ -6,7 +6,7 @@ With the default settings, a seed shuffles the chests, the gifts of every group 
 
 A seed moves the items that chests hold, in the overworld and in every dungeon, including the chests only the remake has and the first chest of Dampé's race, which holds the Hookshot in the game. Every seed can be finished.
 
-Kaepora checks that each item you need can be reached with what you find before it.
+Kaepora checks that each item you need can be reached with what you find before it. **All checks reachable** decides whether the same holds for the items you do not need. At **Off**, its default, such an item may lie where you cannot get it, as a dungeon's boss key behind its own boss door. At **On**, you can get every item the seed places.
 
 In **Settings…**, **Shuffled dungeons** lists the twelve dungeons. A dungeon you untick keeps the items the game has in its chests. The overworld has no such choice.
 

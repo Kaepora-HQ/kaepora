@@ -988,6 +988,7 @@ private slots:
                                 "Dungeon rewards: Shuffled among themselves\n"
                                 "Kokiri Sword: Vanilla\n"
                                 "Lens of Truth: Never needed\n"
+                                "All checks reachable: Off\n"
                                 "Gossip stones: Give hints\n"
                                 "Hints from characters: Give hints";
         QVERIFY(shows(summary));
@@ -1164,6 +1165,7 @@ private slots:
         choice("Maps and compasses")->setCurrentText("Vanilla");
         choice("Gossip stones")->setCurrentText("Vanilla");
         choice("Hints from characters")->setCurrentText("Vanilla");
+        choice("All checks reachable")->setCurrentText("On");
         choice("Shop goods")->setCurrentText("Four per shop shuffled");
         choice("Gold Skulltulas")->setCurrentText("All");
         shuffleGifts({ "Characters" });
@@ -1189,6 +1191,7 @@ private slots:
         QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("Vanilla"));
         expectSohsDefaultShuffles();
         QCOMPARE(choice("Lens of Truth")->currentText(), QString("Needed"));
+        QCOMPARE(choice("All checks reachable")->currentText(), QString("Off"));
         QCOMPARE(choice("Gossip stones")->currentText(), QString("Give hints"));
         QCOMPARE(choice("Hints from characters")->currentText(), QString("Give hints"));
         dialogButton("OK")->click();
@@ -1923,6 +1926,17 @@ private slots:
         QCOMPARE(choices, (QStringList{ "Give hints", "Vanilla" }));
     }
 
+    void theLogicChoicesShareAGroup() {
+        button("Settings…")->click();
+        QCOMPARE(rows("Logic"), (QStringList{ "Lens of Truth", "All checks reachable" }));
+        QCOMPARE(choice("All checks reachable")->currentText(), QString("Off"));
+        QStringList choices;
+        for (int index = 0; index < choice("All checks reachable")->count(); ++index) {
+            choices << choice("All checks reachable")->itemText(index);
+        }
+        QCOMPARE(choices, (QStringList{ "Off", "On" }));
+    }
+
     void ganonsBossKeyAnywhereInACastleLeftOutIsNotInTheSummary() {
         // A castle left out of the shuffle keeps the key in its chest, so the choice moves nothing. "Not needed" still
         // starts the game with the key.
@@ -1994,6 +2008,7 @@ private slots:
         QTest::newRow("maps anywhere") << "Maps and compasses" << "Anywhere" << "Maps and compasses anywhere";
         QTest::newRow("stones") << "Gossip stones" << "Vanilla" << "No gossip stone hints";
         QTest::newRow("characters") << "Hints from characters" << "Vanilla" << "No hints from characters";
+        QTest::newRow("all checks") << "All checks reachable" << "On" << "All checks reachable";
     }
 
     void aChoiceShowsInTheSummary() {
@@ -2041,9 +2056,9 @@ private slots:
                                          "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
                                          "shuffled, no hints from characters" });
         const QStringList details = entry("OWL")->toolTip(1).split('\n');
-        for (const QString line :
-             { "Rainbow Bridge: Vanilla", "Gifts: Vanilla", "Songs: Vanilla", "Loose items: Vanilla",
-               "Kokiri Sword: Shuffled", "Dungeon rewards: Vanilla", "Hints from characters: Vanilla" }) {
+        for (const QString line : { "Rainbow Bridge: Vanilla", "Gifts: Vanilla", "Songs: Vanilla",
+                                    "Loose items: Vanilla", "Kokiri Sword: Shuffled", "Dungeon rewards: Vanilla",
+                                    "All checks reachable: Off", "Hints from characters: Vanilla" }) {
             QVERIFY2(details.contains(line), qPrintable(line));
         }
         QVERIFY(shows("Default settings"));

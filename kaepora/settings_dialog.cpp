@@ -230,6 +230,9 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     if (settings.lens == Lens::NeverNeeded) {
         changed << "Lens never needed";
     }
+    if (settings.allChecksReachable == AllChecksReachable::On) {
+        changed << "all checks reachable";
+    }
     if (settings.gossipStones == GossipStones::Vanilla) {
         changed << "no gossip stone hints";
     }
@@ -319,6 +322,8 @@ QString Details(const SeedSettings& settings, LoggedGifts gifts) {
           << Line(RewardsSetting, QString::fromUtf8(Words(RewardsChoices, settings.rewards)))
           << Line(KokiriSwordSetting, QString::fromUtf8(Words(KokiriSwordChoices, settings.kokiriSword)))
           << Line(LensSetting, QString::fromUtf8(Words(LensChoices, settings.lens)))
+          << Line(AllChecksReachableSetting,
+                  QString::fromUtf8(Words(AllChecksReachableChoices, settings.allChecksReachable)))
           << Line(GossipStonesSetting, QString::fromUtf8(Words(GossipStonesChoices, settings.gossipStones)))
           << Line(HintsFromCharactersSetting,
                   QString::fromUtf8(Words(HintsFromCharactersChoices, settings.hintsFromCharacters)));
@@ -840,6 +845,12 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                      { { Lens::Needed, "a seed may ask you to find the Lens before you cross what you cannot see." },
                        { Lens::NeverNeeded,
                          "no seed waits for the Lens. You may have to cross hidden paths without it." } }));
+    QComboBox* allChecksReachable = Choice(AllChecksReachableChoices);
+    AddRow(logicForm, AllChecksReachableSetting, allChecksReachable,
+           Explained(AllChecksReachableChoices,
+                     { { AllChecksReachable::Off, "a seed promises only that it can be finished. An item you do not "
+                                                  "need may lie where you cannot get it." },
+                       { AllChecksReachable::On, "every item of the seed can be had." } }));
     auto* logicGroup = new QGroupBox("Logic");
     logicGroup->setLayout(logicForm);
 
@@ -992,6 +1003,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         Select(kokiriSword, shown.kokiriSword);
         Select(rewards, shown.rewards);
         Select(lens, shown.lens);
+        Select(allChecksReachable, shown.allChecksReachable);
         Select(gossipStones, shown.gossipStones);
         Select(hintsFromCharacters, shown.hintsFromCharacters);
         showStart();
@@ -1045,6 +1057,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         shown.kokiriSword = Selected<KokiriSword>(kokiriSword);
         shown.rewards = Selected<Rewards>(rewards);
         shown.lens = Selected<Lens>(lens);
+        shown.allChecksReachable = Selected<AllChecksReachable>(allChecksReachable);
         shown.gossipStones = Selected<GossipStones>(gossipStones);
         shown.hintsFromCharacters = Selected<HintsFromCharacters>(hintsFromCharacters);
         chosen(shown);

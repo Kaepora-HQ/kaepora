@@ -283,6 +283,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      ganons_boss_key_stays_in_its_own_chest ganons_boss_key_is_needed_unless_its_own_setting_says_not
                      maps_and_compasses_stay_in_their_own_chests maps_and_compasses_given_at_the_start
                      lens_never_needed_leaves_the_lens_off_the_route
+                     all_checks_reachable_leaves_no_placed_item_out_of_reach
                      each_count_shuffles_the_first_goods_of_every_shop_in_its_order
                      a_random_number_per_shop_shuffles_one_to_seven_of_its_first_goods
                      seven_per_shop_sells_a_deku_shield_a_child_in_a_closed_forest_reaches
@@ -404,7 +405,8 @@ if(Qt6Test_FOUND)
     target_compile_options(kaepora-window-test PRIVATE ${WARNINGS})
     # The window's tests that make no seed need no game file.
     set(WINDOW_TESTS lichiisModsFolderIsTheDefault theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
-                     theHintsChoicesShareAGroup aChoiceShowsInTheSummary defaultsSetsEveryControlBack
+                     theHintsChoicesShareAGroup theLogicChoicesShareAGroup aChoiceShowsInTheSummary
+                     defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
                      theRainbowBridgeRowSaysWhatTheBridgeNeeds aGiftGroupSaysWhatItShuffles
                      theSummaryNamesUpToThreeDungeonsLeftOut dungeonRewardsOffersThreeChoices

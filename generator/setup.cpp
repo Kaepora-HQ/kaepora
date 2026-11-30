@@ -215,7 +215,6 @@ static constexpr std::pair<RandomizerSettingKey, uint8_t> unmodifiedGame[] = {
     { RSK_STARTING_NOCTURNE_OF_SHADOW, RO_GENERIC_OFF },
     { RSK_STARTING_PRELUDE_OF_LIGHT, RO_GENERIC_OFF },
     { RSK_NO_LOGIC, RO_GENERIC_OFF },
-    { RSK_ALL_CHECKS_REACHABLE, RO_GENERIC_OFF },
     { RSK_SKULLS_SUNS_SONG, RO_GENERIC_OFF },
     { RSK_DAMAGE_MULTIPLIER, RO_DAMAGE_MULTIPLIER_DEFAULT },
 };
@@ -446,4 +445,6 @@ void SetOptions(const SeedSettings& settings) {
     ctx->GetOption(RSK_STARTING_HEARTS).Set(uint8_t(settings.hearts - 1));
     ctx->GetOption(RSK_STARTING_SKULLTULA_TOKEN).Set(uint8_t(settings.tokens));
     ctx->GetLogic()->LensNeeded = settings.lens == Lens::Needed;
+    ctx->GetOption(RSK_ALL_CHECKS_REACHABLE)
+        .Set(settings.allChecksReachable == AllChecksReachable::On ? RO_GENERIC_ON : RO_GENERIC_OFF);
 }

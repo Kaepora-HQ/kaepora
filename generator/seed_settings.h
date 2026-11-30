@@ -39,6 +39,7 @@ inline constexpr std::string_view SongsSetting = "Songs";
 inline constexpr std::string_view LooseItemsSetting = "Loose items";
 inline constexpr std::string_view KokiriSwordSetting = "Kokiri Sword";
 inline constexpr std::string_view LensSetting = "Lens of Truth";
+inline constexpr std::string_view AllChecksReachableSetting = "All checks reachable";
 inline constexpr std::string_view GossipStonesSetting = "Gossip stones";
 inline constexpr std::string_view HintsFromCharactersSetting = "Hints from characters";
 
@@ -477,6 +478,13 @@ inline constexpr std::pair<Lens, std::string_view> LensChoices[] = {
     { Lens::NeverNeeded, "Never needed" },
 };
 
+// SoH's "All Checks Reachable".
+enum class AllChecksReachable { Off, On };
+inline constexpr std::pair<AllChecksReachable, std::string_view> AllChecksReachableChoices[] = {
+    { AllChecksReachable::Off, "Off" },
+    { AllChecksReachable::On, "On" },
+};
+
 enum class GossipStones { GiveHints, Vanilla };
 inline constexpr std::pair<GossipStones, std::string_view> GossipStonesChoices[] = {
     { GossipStones::GiveHints, "Give hints" },
@@ -512,6 +520,7 @@ struct SeedSettings {
     LooseItems looseItems = LooseItems::Shuffled;
     KokiriSword kokiriSword = KokiriSword::Vanilla;
     Lens lens = Lens::Needed;
+    AllChecksReachable allChecksReachable = AllChecksReachable::Off;
     GossipStones gossipStones = GossipStones::GiveHints;
     HintsFromCharacters hintsFromCharacters = HintsFromCharacters::GiveHints;
 
