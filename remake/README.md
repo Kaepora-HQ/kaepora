@@ -1988,6 +1988,24 @@ that is not its own. The three parts end at `0x3C4670D`, 243 bytes short of the 
 name that starts with any of the four. A mod with no copy carries none of it, so its program patch is the one the game ran
 before.
 
+A mod whose small keys fit any lock carries, in place of the part for small keys, which it never needs, a routine that
+keeps one shared count at `0x3C46660`: `DungeonInfo.FinalBattleField`'s `SmallKeyNum` and `SmallKeyTotalNum`, a saved
+place of Ganon's last battlefield that no lock or key of the game counts (read in the game's files). Six words of the
+game go to it. The pouch add's credit of a small key to the dungeon Link stands in (its call of `0x33AC500` at
+`0x1110758`) and the large chest's key node's search for that dungeon (`0x28CB3B0`, and the branch after it) call its
+key found, which adds 1 to the count and its total by their hashes (`0xFC42D0`), sets `IsGetSmallKeyOnce` of the eight
+dungeons with locks and of the Gerudo Fortress, the mark the map page asks before it shows a place's keys, and sets
+`UI_RequestSmallKeyCountUpDemo` as the game's credit does. The key counter (`0x3283160`), which a lock calls to spend a
+key, takes one from the shared count while it holds one, as the game's counter does for a dungeon. The getters of a
+place's count (`0xB2B260`) and total (`0x3282D00`), which a lock and the map page read, answer the shared ones, read by
+hash (`0x837070`). The counter and the getters are reached only by calls, never through a pointer in the program's data
+(measured). The routine is 224 bytes of code and 44 of hashes, and ends at `0x3C4676C`, 148 bytes short of the room's
+end, so it fits beside the map routine and the boss key part. `llvm-mc` and `ld.lld` make the same bytes from its
+source, linked at `0x3C46660` against the program, and each word the six replace is the program's own (measured). The
+Treasure Chest Game keeps its keys in `MiniGame_SmallKeyNum`, a count of its own that its doors read and spend by name,
+and the routine leaves it alone (read; seen by an agent with the routine at `0x3C46500`: the keeper's key and a door
+moved only that count).
+
 With "Maps and compasses" at "Any dungeon", "Overworld" or "Anywhere", every map and compass of a shuffled dungeon is
 such a copy wherever it lands, in its own dungeon too, as SoH names each for its dungeon once they may leave it. Its
 name puts the dungeon first, by the game's name for it in `remake/places.tsv`: "Lord Jabu-Jabu's Belly Map". Its get

@@ -369,6 +369,13 @@ Plan ParsePlan(const nlohmann::json& json) {
             }
         }
     }
+    plan.smallKeysFitAnyLock = json.value("small_keys_fit_any_lock", false);
+    if (const auto named = std::ranges::find(plan.dungeonItemCopies, "Item_Dungeon_SmallKey", &PlannedDungeonItemCopy::item);
+        plan.smallKeysFitAnyLock && named != plan.dungeonItemCopies.end()) {
+        throw std::runtime_error(std::format(
+            "small_keys_fit_any_lock: a plan whose small keys fit any lock names none for its dungeon, as {} does",
+            named->name));
+    }
     const auto gates = json.at("gates").get<std::vector<nlohmann::json>>();
     std::map<std::pair<std::string, std::string>, std::set<GateAge>> gated;
     for (size_t i = 0; i < gates.size(); ++i) {
@@ -2309,7 +2316,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     std::vector<std::string> copyNames;
     std::ranges::transform(plan.dungeonItemCopies, std::back_inserter(copyNames), &PlannedDungeonItemCopy::name);
     std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),
-                                              ProgramPatch(plan.cutscenesSkipped, copyNames) } };
+                                              ProgramPatch(plan.cutscenesSkipped, copyNames,
+                                                           plan.smallKeysFitAnyLock) } };
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };

@@ -231,6 +231,8 @@ struct Plan {
     std::vector<PlannedCowCopy> cowCopies;
     std::vector<PlannedGate> gates;
     std::vector<PlannedDungeonItemCopy> dungeonItemCopies;
+    // Every small key counts in one shared count that every lock reads and spends.
+    bool smallKeysFitAnyLock = false;
     // The ocarinas the seed hands over at a place other than the game's own: Saria's gift gives the Fairy Ocarina and
     // the moat the Ocarina of Time. A start is no place.
     std::vector<std::string> movedOcarinas;

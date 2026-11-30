@@ -16,6 +16,10 @@
 // the patch the same function sets the values of the dungeon the item's name gives. Only a mod with such an item
 // carries this part, and only a mod with such a boss key or small key the part for its kind.
 //
+// With small keys that fit any lock, every small key counts in one shared count, wherever it is found, and every lock
+// reads and spends that count, a cell of the Gerudo Fortress too. The game counts a key for the dungeon Link stands in,
+// outside every dungeon for none, and a lock spends only its own dungeon's.
+//
 // With cutscenes skipped, the game presses Skip by itself on each scene a player could skip, the moment the scene
 // allows it.
 #pragma once
@@ -29,5 +33,7 @@
 constexpr std::string_view PatchedBuildId = "E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348";
 
 // The patch as the IPS32 file the emulator reads from a mod's exefs folder.
-// dungeonItemCopies are the names of the seed's dungeon items named for their dungeon, as Map_ForestTemple.
-std::string ProgramPatch(bool cutscenesSkipped, const std::vector<std::string>& dungeonItemCopies);
+// dungeonItemCopies are the names of the seed's dungeon items named for their dungeon, as Map_ForestTemple, and name no
+// small key when smallKeysFitAnyLock.
+std::string ProgramPatch(bool cutscenesSkipped, const std::vector<std::string>& dungeonItemCopies,
+                         bool smallKeysFitAnyLock);

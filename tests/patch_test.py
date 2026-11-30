@@ -29,7 +29,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
            weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|song-copies|gift-songs| \
-           presence|lichii-built-ins| \
+           presence|lichii-built-ins|small-keys-fit-any-lock| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
@@ -3535,6 +3535,62 @@ def small_key_copies(patch, game):
     assert cbz_target(BOSS_KEY_MISS, boss_key_miss) == part and records[part] == part_code, hex(boss_key_miss)
 
 
+# The places a seed with one kind of small key sends to its shared count: the pouch add's credit of a small key to the
+# dungeon Link stands in, the large chest's key node's search for that dungeon and the branch after it, the key
+# counter, and the getters of a dungeon's key count and total.
+POUCH_ADD_KEY_CREDIT, KEY_CREDIT = 0x1110758, 0x33AC500
+LARGE_CHEST_KEY_SEARCH, LARGE_CHEST_KEY_END = 0x28CB3B0, 0x28CB3C8
+KEY_COUNTER, KEY_COUNT, KEY_TOTAL = 0x3283160, 0xB2B260, 0x3282D00
+GET_INT_BY_HASH = 0x837070
+# The places with locks, whose first-key mark the map page asks before it shows their keys.
+PLACES_WITH_LOCKS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "BottomOfTheWell",
+                     "GerudoTrainingGround", "InsideGanonCastle", "GerudoFortress"]
+
+
+def small_keys_fit_any_lock(patch, game):
+    """A plan whose small keys fit any lock carries a routine that keeps one shared count, DungeonInfo.FinalBattleField's
+    SmallKeyNum and SmallKeyTotalNum. The pouch add's key credit and the large chest's key node call it in place of the
+    credit to the dungeon Link stands in, and the key counter and the two getters go to it, so a key counts and a lock
+    reads and spends the same count wherever Link stands. A key found marks every place with locks as having had one.
+    The routine takes the room the small key part of the routine for named copies would, every other record is the
+    plain plan's, and beside the map routine and the boss key part each part keeps its own records."""
+    planned = plan([])
+    planned["small_keys_fit_any_lock"] = True
+    (ips,) = patched(patch, game, planned, part="exefs").values()
+    records = ips_records(ips)
+    (credit,) = struct.unpack("<I", records.pop(POUCH_ADD_KEY_CREDIT))
+    routine = branch_target(POUCH_ADD_KEY_CREDIT, credit)
+    assert credit >> 26 == 0b100101 and routine in COPIES_ROOM, hex(credit)
+    search, after = struct.unpack("<II", records.pop(LARGE_CHEST_KEY_SEARCH))
+    assert search >> 26 == 0b100101 and branch_target(LARGE_CHEST_KEY_SEARCH, search) == routine, hex(search)
+    assert after >> 26 == 0b000101 and branch_target(LARGE_CHEST_KEY_SEARCH + 4, after) == LARGE_CHEST_KEY_END
+    code = records.pop(routine)
+    assert routine + len(code) - 1 in COPIES_ROOM, len(code)
+    entries = {}
+    for at in (KEY_COUNTER, KEY_COUNT, KEY_TOTAL):
+        (word,) = struct.unpack("<I", records.pop(at))
+        entries[at] = branch_target(at, word)
+        assert word >> 26 == 0b000101 and entries[at] in range(routine, routine + len(code)), (hex(at), hex(word))
+    assert len(set(entries.values())) == 3, entries
+    words = [word for (word,) in struct.iter_unpack("<I", code)]
+    targets = {branch_target(routine + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
+    assert {t for t in targets if t not in range(routine, routine + len(code))} == {
+        ADD_INT_BY_HASH, SET_BOOL_BY_HASH, GET_INT_BY_HASH}, sorted(map(hex, targets))
+    hashes = {murmur3(f"DungeonInfo.FinalBattleField.{member}") for member in ("SmallKeyNum", "SmallKeyTotalNum")}
+    hashes |= {murmur3(f"DungeonInfo.{place}.IsGetSmallKeyOnce") for place in PLACES_WITH_LOCKS}
+    assert hashes <= set(words), sorted(map(hex, hashes - set(words)))
+    assert KEY_CREDIT not in targets
+    (plain,) = patched(patch, game, plan([]), part="exefs").values()
+    assert records == ips_records(plain)
+
+    copies = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], "Map_ForestTemple")], event_texts=[(*BOTTLE_GIFT, "BossKey_FireTemple")])
+    copies["dungeon_item_copies"] = ["Map_ForestTemple", "BossKey_FireTemple"]
+    (alone,) = patched(patch, game, copies, part="exefs").values()
+    (both,) = patched(patch, game, copies | {"small_keys_fit_any_lock": True}, part="exefs").values()
+    shared = {at: data for at, data in ips_records(ips).items() if at not in ips_records(plain)}
+    assert ips_records(both) == ips_records(alone) | shared
+
+
 # A seed whose maps and compasses lie anywhere, with a map in a chest, a compass at a loose spot and one at a gift.
 MAPS_ANYWHERE_SEED = "1"
 
@@ -5005,6 +5061,10 @@ def bad_input(patch, game):
     for copy, named in (("Map_KokiriForest", ["DungeonInfo.KokiriForest.IsGetMap", "game data list"]),
                         ("Item_Dungeon_SmallKey_ForestTemple", ["plan.json", "dungeon_item_copies[0]"])):
         plans[f"copy {copy}"] = (good | {"dungeon_item_copies": [copy]}, named)
+    # The shared count takes the room a small key copy's part takes.
+    plans["shared count beside a small key copy"] = (
+        good | {"small_keys_fit_any_lock": True, "dungeon_item_copies": ["SmallKey_ForestTemple"]},
+        ["plan.json", "small_keys_fit_any_lock", "SmallKey_ForestTemple"])
     valid_presence = plan([], presences=colossus_gates()[:1])["presences"][0]
     stone_area = {"file": COLOSSUS_ADULT_STATIC, "hash": str(COLOSSUS_STONE_AREA), "flag": PAST_SPIRIT_STEP02}
     unknown_flag = "SageOfSpirit_IsAfter_Step99_Exp"
@@ -5385,6 +5445,7 @@ def main():
         "dungeon-item-copies": dungeon_item_copies,
         "boss-key-copies": boss_key_copies,
         "small-key-copies": small_key_copies,
+        "small-keys-fit-any-lock": small_keys_fit_any_lock,
         "tested-pickup-mod": tested_pickup_mod,
         "loose-items": loose_items,
         "copies-play-every-get": copies_play_every_get,
