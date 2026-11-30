@@ -12,5 +12,8 @@ Link	Link.ZoraTunic	Zora Tunic	false	Mt_Angin_Armor_Adult_Zora_Alb	180-259	0.12-
 				Mt_Parts_Armor_Adult_Zora_Alb	180-259	0.12-1	0-1		
 				Mt_Feather_Armor_Adult_Zora_Alb	180-259	0.12-1	0-1		
 Link	Link.Hair	Hair	true	Mt_Hairs_Player_Adult_Alb	7-72	0.2-1	0-1		
+Link	Link.Linen	Linen	true	Mt_Inner_Player_Adult_Alb	0-360	0-1	0-1		
+				Mt_Inner_Armor_Adult_Goron_Alb	300-29	0.12-1	0-1		
+				Mt_Inner_Armor_Adult_Zora_Alb	0-360	0-1	0-1		
 Link	Link.Boots	Boots	true	Mt_Boots_Player_Adult_Alb	7-32	0.25-1	0-1		
 				Mt_Leather_Player_Child_Alb	7-32	0.25-1	0-1		

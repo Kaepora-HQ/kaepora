@@ -1405,11 +1405,17 @@ held the row, with the part in a color far from the game's: on Link in play and 
 
 - The Kokiri Tunic: the child's `Mt_Vest_Player_Child_Alb` (ASTC 10x8), `Mt_Cloth_Parts_Player_Child_Alb` (ASTC 8x5),
   `Angin_Tile_A_Alb` (BC3, his cap and sleeves, and the adult's sleeves) and `Angin_Tile_A_Dark_Alb` (ASTC 5x4, his
-  trousers), and the adult's `Mt_Vest_Player_Adult_Alb` (ASTC 8x8). The green band holds 99% of each vest and leaves its
-  brown patch. Seen on both ages. Mido and the Fairy Ocarina's holder draw `Angin_Tile_A_Alb` too, and keep it as
-  `Angin_Tile_M_Alb`. Saria names a texture of her own. Read and left out: the child's trouser parts
-  `Mt_PantsParts_Player_Child_Alb` and the adult cap's `Mt_Angin_Acs_Player_Adult_Alb` (both BC1) showed no change when
-  recolored.
+  trousers), and the adult's `Mt_Vest_Player_Adult_Alb` (ASTC 8x8). Seen on both ages. Each vest has a brown patch whose
+  olive-brown lies at 44 to 64 degrees, so the vests' band starts at 64 degrees and holds 98.5% and 98.2% of them. With
+  the band from 54 degrees, seed 7 moved 9,747 of the child's patch's 19,972 texels and 15,709 of the adult's 38,807 by
+  more than 16 in a channel; from 64 degrees, 76 and 25. The child's patch is the lacing marks above his belt: seen by
+  an agent, magenta in a mod that painted the patch alone, and in the game's olive-brown beside a blue tunic with the
+  band from 64 degrees. Mido and the Fairy Ocarina's holder draw `Angin_Tile_A_Alb` too, and keep it as
+  `Angin_Tile_M_Alb`: seen, Mido in the game's green beside a recolored Link. His model, 5.9 MB, is past zstd's 4 MiB
+  window at level 9, so a mod writes it in a frame that is not single-segment, as the game's own files hold 746 of
+  102,405 (measured), and the game loads it. Saria names a texture of her own. Read and left out: the child's trouser
+  parts `Mt_PantsParts_Player_Child_Alb` and the adult cap's `Mt_Angin_Acs_Player_Adult_Alb` (both BC1) showed no change
+  when recolored.
 - The Goron Tunic: `Mt_Angin_Armor_Adult_Goron_Alb` and `Mt_Vest_Armor_Adult_Goron_Alb` (ASTC 8x6). The band takes the
   red cloth at a saturation of 0.3 and above, so the gold trim and the gray armor plates keep the game's colors. Seen.
   The tunic as an item draws the same textures.
@@ -1418,9 +1424,25 @@ held the row, with the part in a color far from the game's: on Link in play and 
   `Mt_Leater_Upper_Armor_Adult_Zora_Alb`, is the game's own and is not listed.
 - The hair: `Mt_Hairs_Player_Adult_Alb` (BC7, written back as ASTC 4x4), which the alias table gives the child's hair
   too. Seen on both ages.
+- The linen: the undershirt and tights under each tunic, as SoH colors Link's linen whichever tunic he wears:
+  `Mt_Inner_Player_Adult_Alb` (ASTC 8x8) under the Kokiri Tunic, whole, `Mt_Inner_Armor_Adult_Goron_Alb` (ASTC 10x10),
+  maroon, under the Goron Tunic, and `Mt_Inner_Armor_Adult_Zora_Alb` (ASTC), gray, whole, under the Zora Tunic. Under
+  the Goron Tunic the linen keeps its maroon's darkness against the Kokiri undershirt's. Seen under all three.
 - The boots: the adult's `Mt_Boots_Player_Adult_Alb` and the child's `Mt_Leather_Player_Child_Alb` (ASTC 8x5). The brown
   band leaves the fur and the metal. The child's leather is his belt and chest straps too, so they take the boots'
   color. Seen on both ages.
+
+Other models draw these textures too (read, through the alias table, over all 6,464 models), and take the colors
+unseen: Dark Link the cloth of the cap and sleeves, the adult's vest, the hair, the linen under the Kokiri Tunic and the
+boots; the opening's child the child's six; the Kokiri, Goron and Zora Tunics as items their own; and two props of
+the child's cap and shoes the child's vest, cloth parts, trousers and leather.
+
+What moves outside a band with seed 7, in texels moved by more than 16 in a channel on the largest level (measured):
+none on eight textures, and on the others the child's vest 889 of 36,187, which 691 dark texels at seams make, the
+adult's vest 108 of 41,783, the Goron Tunic's cloth 2,093 of 416,569 at its gold trim's edge and its vest 18,444 of
+1,679,427 in its braided rope, where red and gold threads lie in the same blocks, the Zora Tunic's parts 102 of
+128,755 and its BC1 feathers 431 of 68,559 at their white strokes, the Goron linen 41 of 35,273, the adult's boots 274
+of 107,338 and the child's leather 453 of 779,012.
 
 ## Dodongo's Cavern's Lizalfos
 
