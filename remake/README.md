@@ -1765,9 +1765,10 @@ With "Maps and compasses" at "Any dungeon", "Overworld" or "Anywhere", every map
 such a copy wherever it lands, in its own dungeon too, as SoH names each for its dungeon once they may leave it. Its
 name puts the dungeon first, by the game's name for it in `remake/places.tsv`: "Lord Jabu-Jabu's Belly Map". Its get
 line is the game's with the dungeon after the item, as a sentence in the game names it: "You found the dungeon map for
-Lord Jabu-Jabu's belly!", "You found the compass for Dodongo Cavern!". Its caption names the dungeon where the game's
-says "the area" or "this dungeon". A dungeon unticked under "Shuffled dungeons" keeps the game's own map and compass,
-under the game's names, in its chests.
+Lord Jabu-Jabu's belly!", "You found the compass for Dodongo Cavern!". A hint names it as its get line does, with no "a"
+before it: "the compass for the bottom of the well". Its caption names the dungeon where the game's says "the area" or
+"this dungeon". A dungeon unticked under "Shuffled dungeons" keeps the game's own map and compass, under the game's
+names, in its chests.
 
 The fill places them as SoH does. Once the songs and the rewards hold their places, "Any dungeon" and "Overworld" place
 each dungeon's map and compass in turn with the logic, among the dungeons' places or the others. "Anywhere" leaves them
@@ -1790,6 +1791,55 @@ hold it; Zelda's gift in the castle courtyard held up the Water Temple's map und
 Water Temple!" and counted it, while her scene still drew her own letter in her hand as she handed it over; and the
 Great Deku Tree's page of the map, with a copy of its compass counted, shows the compass in its slot and two chest
 marks.
+
+With "Boss keys" at "Any dungeon", "Overworld" or "Anywhere", each of the five temples' boss keys is such a copy
+wherever it lands, as `BossKey_ForestTemple`, and so is Ganon's with "Ganon's boss key" at one of the three, as
+`BossKey_InsideGanonCastle`. Its words are made as a map's: the name puts the dungeon's name before the item's word,
+"Forest Temple Boss Key", and the get line, the caption and a hint name the dungeon as the game's sentences do, "You
+found the boss key for the Forest Temple!" and "...where the boss of the Forest Temple lurks!". Ganondorf's Castle's
+items take the castle's name as its sentences give it, as its own name, "Inside Ganondorf's Castle", names where its
+banner shows: "Ganondorf's Castle Boss Key", "You found the boss key for Ganondorf's Castle!", and a hint names "the
+boss key for Ganondorf's Castle".
+
+The generator sets SoH's `RSK_BOSS_KEYSANITY` and `RSK_GANONS_BOSS_KEY` from the two rows. Of SoH's code in Kaepora, the
+fill, the starting items (at "Not needed") and the test of a major item read them, and the lines of the fill and of
+`settings.cpp` for SoH's trigger choices of Ganon's key read `RSK_GANONS_BOSS_KEY`, at choices no row sets. A boss key
+that may leave its dungeon is a major item, so a hint may name it, as SoH's do, each key by its own row. SoH's test
+tells Ganon's key by get-item number `0xAD`, which is the Bottom of the Well's map, while Ganon's key is `0x9A`: there
+Ganon's key follows the temples' row, and the well's map follows Ganon's. Upstream SoH has the same two lines at
+`051e497`. Kaepora's copy tells Ganon's key by its own item.
+
+The fill places the boss keys as SoH's `RandomizeDungeonItems` does, after the songs and the rewards and before the maps
+and compasses: the boss keys of "Any dungeon" at once with the logic among the dungeons' places, and those of
+"Overworld" among the others. Those of "Anywhere" stay in the pool, so that every step before counts them held, and go
+first among the advancement items, among the same holders as a map: a chest, a loose spot or a gift that takes a map, a
+cow's among them. A boss door opens on its dungeon's `IsGetBossKey`, which the copy sets wherever it is found: seen for
+the Forest Temple's door and the one at the top of Ganon's tower, inferred for the other four, whose doors run the same
+AI, `BossDoorChainLock`, which reads the value of the dungeon Link stands in.
+
+Seen in the game by a player, with a mod of this generator and patcher (2026-11-30): in a new game, Mido's top right
+chest gave the Forest Temple's copy, held up over Link's hands with "You found the boss key for the Forest Temple!", and
+his top left chest gave Ganon's, and that new game's autosave holds both dungeons' `IsGetBossKey`, counted by the game.
+The player then loaded two saves made from an agent's autosave, written after Mido's chest gave the Forest Temple's copy
+in the agent's run. In the first, Link stands before the Forest Temple's boss door with that count the game's own, and
+the door showed "Open" and opened, the temple never visited. In the second, Link stands in Ganon's tower with Ganon's
+count set by hand to the value the copy wrote in another run of the agent's, and the boss door at the top of the tower
+opened. Seen by an agent: Mido's top right chest counted the Forest Temple's copy for that temple alone, and the House
+of Skulltula's first reward held Ganon's copy up at once and counted it. A large chest, a loose spot, a cow and a gift
+named by `ActorName` hand over a boss key copy by the path they hand over a map's or compass's, by its name, which the
+map and compass copies above were seen to take.
+
+Read in the game's files: only the large chest's own scene writes a boss key's value, for the dungeon Link stands in,
+and nothing writes or clears a dungeon's `DungeonInfo` values when Link enters it. A first visit writes only
+`IsVisitLocation`. Seen in the game by a player: the Great Deku Tree's compass copy, found in Mido's house before the
+tree was ever entered, stayed in that same record after the player's first walk into the tree, and the tree's map page
+showed it.
+
+Not seen: a boss key copy found inside another dungeon, as most are at "Any dungeon". Read in the program: found in the
+Forest Temple, the Fire Temple's copy sets the Fire Temple's `IsGetBossKey` alone, which is saved, so the Forest
+Temple's boss door stays chained. The unsaved request the copy sets after it is read by the HUD's key panel alone, no
+boss door or map page: the panel plays its appear once, as for the game's own boss key, and clears the request at once.
+Whether that appear shows the boss key's picture is not read.
 
 ## What a new game starts with
 

@@ -382,7 +382,11 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      any_dungeon_puts_maps_and_compasses_in_dungeons_not_always_their_own
                      overworld_puts_no_map_or_compass_in_a_dungeon
                      maps_and_compasses_anywhere_end_at_ganon
-                     no_map_or_compass_on_a_holder_not_seen_to_count_it)
+                     no_dungeon_item_on_a_holder_not_seen_to_count_it
+                     boss_keys_in_any_dungeon_and_ganons_in_the_overworld
+                     boss_keys_in_the_overworld_and_ganons_in_any_dungeon
+                     boss_keys_anywhere_end_at_ganon
+                     ganons_boss_key_away_from_the_castle_is_a_major_item)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})
@@ -602,6 +606,9 @@ if(KAEPORA_GAME_NUP)
                                      $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-maps-and-compasses-anywhere
              COMMAND ${PATCH_TEST} maps-and-compasses-anywhere $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-boss-keys-anywhere
+             COMMAND ${PATCH_TEST} boss-keys-anywhere $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)

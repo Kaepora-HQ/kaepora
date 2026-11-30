@@ -19,7 +19,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            <a plan kaepora-seedgen wrote> <tested mod's folder>
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
-       python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|mido-hint-every-talk|darunias-dance| \
+       python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|boss-keys-anywhere| \
+           mido-hint-every-talk|darunias-dance| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
            started-songs \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
@@ -3077,6 +3078,49 @@ def maps_and_compasses_anywhere(patch, game, seedgen):
     assert "dungeon_item_copies" not in generated_plan(seedgen, MAPS_ANYWHERE_SEED, {})
 
 
+# A seed whose boss keys lie anywhere, Ganon's among them.
+BOSS_KEYS_ANYWHERE_SEED = "1"
+
+
+def boss_keys_anywhere(patch, game, seedgen):
+    """A seed whose boss keys lie anywhere names each for its dungeon, wherever it lands: its pack, and its name, get
+    line and caption in each English text pack with the dungeon named as the game's sentences name it, and the game's
+    own message whole in every other language. The mod carries the routine's part for boss keys."""
+    planned = generated_plan(seedgen, BOSS_KEYS_ANYWHERE_SEED,
+                             {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"})
+    copies = planned["dungeon_item_copies"]
+    # A gift or a cow raises its item by at most 31 characters of the item's name (the game's main at 0x26AA854), and
+    # a name cut short names no actor.
+    assert max(map(len, copies)) <= 31, copies
+    folders = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle"]
+    assert sorted(copies) == sorted(f"BossKey_{folder}" for folder in folders), copies
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        result = run(patch, game, planned, tmp)
+        assert result.returncode == 0, result.stderr
+        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    assert all(f"Pack/Actor/{copy}.pack.zs" in mod for copy in copies), sorted(mod)
+    words = {"BossKey_ForestTemple": ("Forest Temple Boss Key", "You found the boss key for the Forest Temple!",
+                                      "With this, you'll be able to enter the chamber\n"
+                                      "where the boss of the Forest Temple lurks!"),
+             "BossKey_InsideGanonCastle": ("Ganondorf's Castle Boss Key",
+                                           "You found the boss key for Ganondorf's Castle!",
+                                           "With this, you'll be able to enter the chamber\n"
+                                           "where the boss of Ganondorf's Castle lurks!")}
+    languages = sorted(path for path in game.files if re.fullmatch(r"Mals/\w+\.Product\.110\.sarc\.zs", path))
+    for path in languages:
+        texts = msbt(game.text_pack(mod[path])["ActorMsg/PouchContent.msbt"])[1]
+        game_texts = msbt(game.text_pack(game.read(path))["ActorMsg/PouchContent.msbt"])[1]
+        assert all(f"{copy}_{end}" in texts for copy in copies for end in ("Name", "GetMessage", "GetCaption")), path
+        for copy, lines in words.items():
+            for end, line in zip(("Name", "GetMessage", "GetCaption"), lines):
+                copied = game_texts[f"Item_Dungeon_BossKey_{end}"]
+                expected = opening(copied) + line.encode() if path in ENGLISH_PACKS else copied
+                assert texts[f"{copy}_{end}"] == expected, (path, copy, end)
+    (ips,) = exefs.values()
+    assert COMPASS_MISS in ips_records(ips)
+
+
 def goods_and_copies(patch, game):
     mod = patched(patch, game, plan([], shops=[(GORON_TUNIC_SLOT, "Item_Boomerang", 10)],
                                     skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")],
@@ -4699,6 +4743,7 @@ def main():
         "cow-copies": cow_copies,
         "cows": cows,
         "maps-and-compasses-anywhere": maps_and_compasses_anywhere,
+        "boss-keys-anywhere": boss_keys_anywhere,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

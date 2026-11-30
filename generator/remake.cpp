@@ -356,22 +356,40 @@ static bool HasMapAndCompass(const Dungeon& dungeon) {
     return dungeon.folder != "GerudoTrainingGround" && dungeon.folder != "InsideGanonCastle";
 }
 
-// The words of a map or a compass named for its dungeon: the game's name, get line and caption of the item, with the
-// dungeon named where the game's own words are true only inside it, by its name ({0}) or as a sentence names it ({1}).
-// The game picks each by the item's name and a suffix of its own.
+// The five temples and Ganondorf's Castle have a boss key.
+static bool HasBossKey(const Dungeon& dungeon) {
+    return dungeon.folder.ends_with("Temple") || dungeon.folder == "InsideGanonCastle";
+}
+
+// The words of a dungeon item named for its dungeon, for each dungeon that has the item: what its get line and a hint
+// call it ({2}), and the game's name, get line and caption of the item, with the dungeon named where the game's own
+// words are true only inside it, by the name its items take ({0}) or as a sentence names it ({1}). The game picks each
+// message by the item's name and a suffix of its own.
 struct NamedItemWords {
     std::string_view item;
+    bool (*has)(const Dungeon&);
+    std::string_view phrase;
     std::array<std::pair<std::string_view, std::string_view>, 3> words; // the suffix of a message's label, and its text
 };
 constexpr NamedItemWords NamedItems[] = {
     { "Item_Dungeon_Map",
+      HasMapAndCompass,
+      "the dungeon map for {1}",
       { { { "_Name", "{0} Map" },
-          { "_GetMessage", "You found the dungeon map for {1}!" },
+          { "_GetMessage", "You found {2}!" },
           { "_GetCaption", "Now you have a detailed map of {1}.\nYour location is marked with an arrow." } } } },
     { "Item_Dungeon_Compass",
+      HasMapAndCompass,
+      "the compass for {1}",
       { { { "_Name", "{0} Compass" },
-          { "_GetMessage", "You found the compass for {1}!" },
+          { "_GetMessage", "You found {2}!" },
           { "_GetCaption", "You can use this to find the treasure chests\nand hidden secrets in {1}!" } } } },
+    { "Item_Dungeon_BossKey",
+      HasBossKey,
+      "the boss key for {1}",
+      { { { "_Name", "{0} Boss Key" },
+          { "_GetMessage", "You found {2}!" },
+          { "_GetCaption", "With this, you'll be able to enter the chamber\nwhere the boss of {1} lurks!" } } } },
 };
 
 static_assert(std::ranges::all_of(NamedItems, [](const NamedItemWords& named) {
@@ -380,30 +398,44 @@ static_assert(std::ranges::all_of(NamedItems, [](const NamedItemWords& named) {
     });
 }));
 
+// The name a dungeon's items take: the dungeon's own, but for Ganondorf's Castle the name its sentences give it, as
+// its own, Inside Ganondorf's Castle, names where its banner shows.
+static std::string_view ItemsName(const Dungeon& dungeon) {
+    return dungeon.folder == "InsideGanonCastle" ? Says(dungeon) : Name(dungeon);
+}
+
 struct NamedItemMessage {
     std::string label;
     std::string copyOf;
     std::string text;
 };
 
-static const std::map<std::string, std::vector<NamedItemMessage>>& NamedItemMessages() {
-    static const std::map<std::string, std::vector<NamedItemMessage>> messages = [] {
-        std::map<std::string, std::vector<NamedItemMessage>> named;
-        for (const auto& [item, words] : NamedItems) {
-            for (const Dungeon& dungeon : Dungeons | std::views::filter(HasMapAndCompass)) {
-                std::vector<NamedItemMessage>& copy = named[NamedForItsDungeon(item, dungeon.folder)];
-                const std::string_view name = Name(dungeon);
+// A dungeon item named for its dungeon: what a hint calls it, and its messages.
+struct NamedCopy {
+    std::string phrase;
+    std::vector<NamedItemMessage> messages;
+};
+
+static const std::map<std::string, NamedCopy>& NamedCopies() {
+    static const std::map<std::string, NamedCopy> copies = [] {
+        std::map<std::string, NamedCopy> named;
+        for (const auto& [item, has, phrase, words] : NamedItems) {
+            for (const Dungeon& dungeon : Dungeons | std::views::filter(has)) {
+                NamedCopy& copy = named[NamedForItsDungeon(item, dungeon.folder)];
+                const std::string_view name = ItemsName(dungeon);
                 const std::string_view says = Says(dungeon);
+                copy.phrase = std::vformat(phrase, std::make_format_args(name, says));
                 for (const auto& [suffix, text] : words) {
-                    copy.push_back({ .label = NamedForItsDungeon(item, dungeon.folder) + std::string(suffix),
-                                     .copyOf = std::string(item) + std::string(suffix),
-                                     .text = std::vformat(text, std::make_format_args(name, says)) });
+                    copy.messages.push_back(
+                        { .label = NamedForItsDungeon(item, dungeon.folder) + std::string(suffix),
+                          .copyOf = std::string(item) + std::string(suffix),
+                          .text = std::vformat(text, std::make_format_args(name, says, copy.phrase)) });
                 }
             }
         }
         return named;
     }();
-    return messages;
+    return copies;
 }
 
 constexpr std::string_view ItemMessages = "ActorMsg/PouchContent.msbt";
@@ -474,10 +506,9 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
             Fail(where + "\"" + row[0] + "\" is not an item of remake/items.tsv, or repeats one");
         }
     }
-    // A hint names a map or compass named for its dungeon by its name, with the article the game's map and compass
-    // take.
-    for (const auto& [copy, messages] : NamedItemMessages()) {
-        tables.itemsByRemakeName.emplace(copy, "a " + messages.front().text);
+    // A hint names a dungeon item named for its dungeon as its get line does.
+    for (const auto& [copy, named] : NamedCopies()) {
+        tables.itemsByRemakeName.emplace(copy, named.phrase);
     }
 
     line = 1;
@@ -1756,12 +1787,12 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         planned["text"] = message.tagged;
     }
     std::vector<std::string> copies;
-    for (const auto& [copy, copyMessages] : NamedItemMessages()) {
+    for (const auto& [copy, named] : NamedCopies()) {
         if (std::ranges::find(std::views::values(items), copy) == std::views::values(items).end()) {
             continue;
         }
         copies.push_back(copy);
-        for (const NamedItemMessage& message : copyMessages) {
+        for (const NamedItemMessage& message : named.messages) {
             plan["message_texts"].push_back({ { "file", ItemMessages },
                                               { "label", message.label },
                                               { "copy_of", message.copyOf },

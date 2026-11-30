@@ -426,6 +426,7 @@ MAPS_AND_COMPASSES = {"Item_Dungeon_Map", "Item_Dungeon_Compass"}
 MAPS_IN_ANY_DUNGEON = {"Maps and compasses": "Any dungeon"}
 MAPS_IN_THE_OVERWORLD = {"Maps and compasses": "Overworld"}
 MAPS_ANYWHERE = {"Maps and compasses": "Anywhere"}
+BOSS_KEYS_ANYWHERE = {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"}
 # Every kind of holder in the shuffle: Gold Skulltulas, cows, the ocarinas, the rewards' places and song places among
 # them.
 EVERY_HOLDER = {"Gold Skulltulas": "All", "Gifts": DEFAULT_SETTINGS["Gifts"] + ["Cows", "Ocarinas"],
@@ -437,6 +438,9 @@ SONGS_STARTED = {"Start with": ["Sun's Song", "Song of Time", "Song of Storms"]}
 SEEN_GIFT_PARAMS = {"ActorName", "TakenRewardActor"}
 # Seeds that show each choice's case.
 ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
+BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
+# Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
+GANONS_KEY_HINTED_SEEDS = ["1", "5", "11"]
 
 STONES = {row["label"]: row["location"] for row in read_tsv("stones.tsv")}
 PLACE_BY_AREA_PREFIX = {row["area"]: row["says"] for row in read_tsv("places.tsv")}
@@ -453,11 +457,15 @@ MAP_AND_COMPASS_HOMES = {
                if re.sub("[^a-z]", "", item.rsplit(" ", 1)[0].lower()).endswith(re.sub("[^a-z]", "", area.lower())))
     for remake, item in ITEM_PAIRS if remake in MAPS_AND_COMPASSES}
 ITEM_NAMES = {row["remake_item"]: f"{row['article']} {row['name']}".strip() for row in read_tsv("item_names.tsv")}
-# The game's name of each dungeon with a map and a compass. A map or a compass named for its dungeon puts it first, and a
-# hint names it as it names the game's own.
-MAP_DUNGEON_NAMES = {row["label"]: row["name"] for row in read_tsv("places.tsv") if row["label"] in MAP_DUNGEONS}
-ITEM_NAMES |= {f"{word}_{folder}": f"a {name} {word}" for word in ("Map", "Compass")
-               for folder, name in MAP_DUNGEON_NAMES.items()}
+# A hint names a map, a compass or a boss key named for its dungeon as its get line does, with the dungeon as the game's
+# sentences name it.
+ITEM_NAMES |= {f"{kind}_{row['label']}": f"the {word} for {row['says']}" for row in read_tsv("places.tsv")
+               for kind, word, dungeons in (("Map", "dungeon map", MAP_DUNGEONS), ("Compass", "compass", MAP_DUNGEONS),
+                                            ("BossKey", "boss key", BOSS_KEY_DUNGEONS))
+               if row["label"] in dungeons}
+# The boss keys by the spoiler log's name, with the area of their own dungeon.
+BOSS_KEY_HOMES = {item: item.removesuffix(" Boss Key") for remake, item in ITEM_PAIRS
+                  if remake == "Item_Dungeon_BossKey"}
 CHEST_SENTENCES = {row["location"]: row["sentence"] for row in read_tsv("chest_hints.tsv")}
 JUNK = [row["hint"] for row in read_tsv("junk_hints.tsv")]
 PRIZE_LINES = read_tsv("prize_lines.tsv")
@@ -1407,18 +1415,64 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"})
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
-    def test_no_map_or_compass_on_a_holder_not_seen_to_count_it(self):
+    def assert_boss_keys(self, seed, settings, where):
+        """The seed's six boss keys by the place that holds each, each where its row puts it; for each its own
+        dungeon's area."""
+        spoiler, _ = self.generate(seed, settings)
+        held = {location: item for location, placed in spoiler["locations"].items()
+                if (item := spoiler_item(placed)) in BOSS_KEY_HOMES}
+        self.assertEqual(sorted(held.values()), sorted(BOSS_KEY_HOMES), seed)
+        self.assertEqual([location for location, item in held.items() if not where(location, item)], [], seed)
+        return {location: BOSS_KEY_HOMES[item] for location, item in held.items()}
+
+    def assert_ends_at_ganon_with_true_hints(self, seed, settings):
+        spoiler, _ = self.assert_hints_are_true(seed, settings)
+        self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"})
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
+
+    def test_boss_keys_in_any_dungeon_and_ganons_in_the_overworld(self):
+        settings = {"Boss keys": "Any dungeon", "Ganon's boss key": "Overworld"}
+        homes = self.assert_boss_keys(BOSS_KEYS_IN_ANY_DUNGEON_SEED, settings, lambda location, item: in_a_dungeon(
+            location) == (item != "Ganon's Castle Boss Key"))
+        self.assertTrue([location for location, home in homes.items() if in_a_dungeon(location) and
+                         soh_area(location) != home])
+        self.assert_ends_at_ganon_with_true_hints(BOSS_KEYS_IN_ANY_DUNGEON_SEED, settings)
+
+    def test_boss_keys_in_the_overworld_and_ganons_in_any_dungeon(self):
+        settings = {"Boss keys": "Overworld", "Ganon's boss key": "Any dungeon"}
+        homes = self.assert_boss_keys(BOSS_KEYS_IN_THE_OVERWORLD_SEED, settings, lambda location, item: in_a_dungeon(
+            location) == (item == "Ganon's Castle Boss Key"))
+        self.assertNotEqual([soh_area(location) for location, home in homes.items() if home == "Ganon's Castle"],
+                            ["Ganon's Castle"])
+        self.assert_ends_at_ganon_with_true_hints(BOSS_KEYS_IN_THE_OVERWORLD_SEED, settings)
+
+    def test_ganons_boss_key_away_from_the_castle_is_a_major_item(self):
+        # A stone's hint that names an item draws only major items, and Ganon's boss key is one once its own row lets
+        # it leave the castle. These seeds each draw such a hint for it with "Boss keys" at its default.
+        for seed in GANONS_KEY_HINTED_SEEDS:
+            spoiler, _ = self.generate(seed, {"Ganon's boss key": "Anywhere"})
+            self.assertTrue([hint for hint in spoiler["hints"].values()
+                             if ITEM_NAMES["BossKey_InsideGanonCastle"] in hint], seed)
+
+    def test_boss_keys_anywhere_end_at_ganon(self):
+        homes = self.assert_boss_keys(BOSS_KEYS_ANYWHERE_SEED, BOSS_KEYS_ANYWHERE, lambda location, item: True)
+        self.assertEqual({in_a_dungeon(location) for location in homes}, {True, False})
+        self.assert_ends_at_ganon_with_true_hints(BOSS_KEYS_ANYWHERE_SEED, BOSS_KEYS_ANYWHERE)
+
+    def test_no_dungeon_item_on_a_holder_not_seen_to_count_it(self):
         # A Gold Skulltula's token, a song place, a reward's scene and a gift that names its item by a parameter no copy
-        # was seen given by do not take a map or a compass, while each holds other items. Three started songs leave
-        # their places to the pool.
+        # was seen given by do not take a map, a compass or a boss key, while each holds other items. Three started
+        # songs leave their places to the pool.
         unseen_gifts = {row["location"] for row in GIFT_SITES if row["param"] not in SEEN_GIFT_PARAMS}
         unseen = ({row["location"] for row in SKULLTULAS} | {row["location"] for row in SONG_PLACES} |
                   {row["location"] for row in REWARD_SITES} | unseen_gifts)
         held = collections.Counter()
         free_song_places = 0
-        for settings in (MAPS_ANYWHERE | EVERY_HOLDER, MAPS_ANYWHERE | EVERY_HOLDER | SONGS_STARTED):
+        anywhere = MAPS_ANYWHERE | BOSS_KEYS_ANYWHERE | EVERY_HOLDER
+        for settings in (anywhere, anywhere | SONGS_STARTED):
             for seed in map(str, range(1, 11)):
                 homes = self.assert_maps_and_compasses(seed, settings, lambda location: True)
+                homes |= self.assert_boss_keys(seed, settings, lambda location, item: True)
                 self.assertFalse(homes.keys() & unseen, (seed, settings))
                 spoiler, _ = self.generate(seed, settings)
                 held.update(spoiler_item(spoiler["locations"][location]) for location in unseen)

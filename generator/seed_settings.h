@@ -81,14 +81,20 @@ inline constexpr std::pair<DungeonItems, std::string_view> SmallKeysChoices[] = 
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
 inline constexpr std::pair<DungeonItems, std::string_view> BossKeysChoices[] = {
-    { DungeonItems::OwnDungeon, "Own dungeon" },
     { DungeonItems::Vanilla, "Vanilla" },
+    { DungeonItems::OwnDungeon, "Own dungeon" },
+    { DungeonItems::AnyDungeon, "Any dungeon" },
+    { DungeonItems::Overworld, "Overworld" },
+    { DungeonItems::Anywhere, "Anywhere" },
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
-// SoH's "Ganon's Boss Key", apart from the other boss keys: its Vanilla, its Own Dungeon, and its Start With.
+// SoH's "Ganon's Boss Key", apart from the other boss keys, with its places and its Start With.
 inline constexpr std::pair<DungeonItems, std::string_view> GanonsBossKeyChoices[] = {
     { DungeonItems::Vanilla, "Vanilla" },
     { DungeonItems::OwnDungeon, "Anywhere in the castle" },
+    { DungeonItems::AnyDungeon, "Any dungeon" },
+    { DungeonItems::Overworld, "Overworld" },
+    { DungeonItems::Anywhere, "Anywhere" },
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
 inline constexpr std::pair<DungeonItems, std::string_view> MapsAndCompassesChoices[] = {

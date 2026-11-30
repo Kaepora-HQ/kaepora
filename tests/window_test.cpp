@@ -1958,6 +1958,14 @@ private slots:
         QTest::addColumn<QString>("summary");
         QTest::newRow("small keys") << "Small keys" << "Not needed" << "Small keys not needed";
         QTest::newRow("boss keys") << "Boss keys" << "Not needed" << "Boss keys not needed";
+        QTest::newRow("boss keys in any dungeon") << "Boss keys" << "Any dungeon" << "Boss keys in any dungeon";
+        QTest::newRow("boss keys in the overworld") << "Boss keys" << "Overworld" << "Boss keys in the overworld";
+        QTest::newRow("boss keys anywhere") << "Boss keys" << "Anywhere" << "Boss keys anywhere";
+        QTest::newRow("ganon's key in any dungeon")
+            << "Ganon's boss key" << "Any dungeon" << "Ganon's boss key in any dungeon";
+        QTest::newRow("ganon's key in the overworld")
+            << "Ganon's boss key" << "Overworld" << "Ganon's boss key in the overworld";
+        QTest::newRow("ganon's key anywhere") << "Ganon's boss key" << "Anywhere" << "Ganon's boss key anywhere";
         QTest::newRow("ganon's key in the castle") << "Ganon's boss key" << "Anywhere in the castle"
                                                     << "Ganon's boss key anywhere in the castle";
         QTest::newRow("ganon's key") << "Ganon's boss key" << "Not needed" << "Ganon's boss key not needed";

@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <ranges>
 #include <set>
@@ -99,6 +100,13 @@ static QString SkipBox(Skip skip) {
     return skip == Skip::SariasGreeting ? SkipName(skip) + " 😢" : SkipName(skip);
 }
 
+// What the summary says of a dungeon item that may leave its dungeon.
+static const std::map<DungeonItems, QString> PlacesAway = {
+    { DungeonItems::AnyDungeon, "in any dungeon" },
+    { DungeonItems::Overworld, "in the overworld" },
+    { DungeonItems::Anywhere, "anywhere" },
+};
+
 QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     if (settings == SeedSettings{}) {
         return "Default settings";
@@ -116,24 +124,25 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     }
     if (settings.bossKeys == DungeonItems::Vanilla) {
         changed << "boss keys in their own chests";
+    } else if (const auto away = PlacesAway.find(settings.bossKeys); away != PlacesAway.end()) {
+        changed << "boss keys " + away->second;
     } else if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
         changed << "boss keys not needed";
     }
     // Ganon's Castle left out of the shuffle keeps its chests, the key's among them.
-    if (settings.ganonsBossKey == DungeonItems::OwnDungeon &&
-        settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, "InsideGanonCastle", &Dungeon::folder))) {
+    const bool castleShuffled =
+        settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, "InsideGanonCastle", &Dungeon::folder));
+    if (settings.ganonsBossKey == DungeonItems::OwnDungeon && castleShuffled) {
         changed << "Ganon's boss key anywhere in the castle";
+    } else if (const auto away = PlacesAway.find(settings.ganonsBossKey); away != PlacesAway.end() && castleShuffled) {
+        changed << "Ganon's boss key " + away->second;
     } else if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {
         changed << "Ganon's boss key not needed";
     }
     if (settings.mapsAndCompasses == DungeonItems::Vanilla) {
         changed << "maps and compasses in their own chests";
-    } else if (settings.mapsAndCompasses == DungeonItems::AnyDungeon) {
-        changed << "maps and compasses in any dungeon";
-    } else if (settings.mapsAndCompasses == DungeonItems::Overworld) {
-        changed << "maps and compasses in the overworld";
-    } else if (settings.mapsAndCompasses == DungeonItems::Anywhere) {
-        changed << "maps and compasses anywhere";
+    } else if (const auto away = PlacesAway.find(settings.mapsAndCompasses); away != PlacesAway.end()) {
+        changed << "maps and compasses " + away->second;
     } else if (settings.mapsAndCompasses == DungeonItems::GivenAtTheStart) {
         changed << "maps and compasses given at the start";
     }
@@ -565,15 +574,24 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                          { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked." } }));
     AddRow(dungeonForm, BossKeysSetting, bossKeys,
            Explained(BossKeysChoices,
-                     { { DungeonItems::OwnDungeon, "each boss key is somewhere in its own dungeon." },
-                       { DungeonItems::Vanilla, "each boss key is where the game has it." },
+                     { { DungeonItems::Vanilla, "each boss key is where the game has it." },
+                       { DungeonItems::OwnDungeon, "each boss key is somewhere in its own dungeon." },
+                       { DungeonItems::AnyDungeon, "each is in a dungeon, not always its own." },
+                       { DungeonItems::Overworld, "each is outside every dungeon." },
+                       { DungeonItems::Anywhere, "each is in a dungeon or outside one." },
                        { DungeonItems::GivenAtTheStart, "you start with every boss key but Ganon's in hand." } })
-               << Paragraph{ .text = "Ganon's boss key has a row of its own." });
+               << Paragraph{ .text = "A boss key that can be outside its dungeon is named for it, as the Forest Temple "
+                                     "Boss Key. Ganon's boss key has a row of its own." });
     AddRow(dungeonForm, GanonsBossKeySetting, ganonsBossKey,
            Explained(GanonsBossKeyChoices,
                      { { DungeonItems::Vanilla, "the key is where the game has it." },
                        { DungeonItems::OwnDungeon, "the key is somewhere in Ganondorf's Castle." },
-                       { DungeonItems::GivenAtTheStart, "you start with the key in hand." } }));
+                       { DungeonItems::AnyDungeon, "the key is in a dungeon, not always the castle." },
+                       { DungeonItems::Overworld, "the key is outside every dungeon." },
+                       { DungeonItems::Anywhere, "the key is in a dungeon or outside one." },
+                       { DungeonItems::GivenAtTheStart, "you start with the key in hand." } })
+               << Paragraph{ .text = "A key that can be outside the castle is named for it, as Ganondorf's Castle Boss "
+                                     "Key." });
     AddRow(dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
            Explained(MapsAndCompassesChoices,
                      { { DungeonItems::Vanilla, "each is in the chest the game keeps it in." },
