@@ -1,15 +1,12 @@
 #include "compression.h"
 
+#include "parallel.h"
+
 #include <zstd.h>
 
-#include <algorithm>
-#include <atomic>
 #include <format>
-#include <future>
 #include <memory>
-#include <optional>
 #include <stdexcept>
-#include <thread>
 #include <vector>
 
 // Level 19 is zstd's highest level whose window is 8 MiB, the game's own: a frame of up to 8 MiB of content is a single
@@ -54,27 +51,15 @@ std::map<std::string, std::string> Compress(const std::map<std::string, Uncompre
         queue.push_back(&file);
     }
     std::vector<std::string> frames(queue.size());
-    std::vector<std::optional<std::string>> errors(queue.size());
-    std::atomic<size_t> next = 0;
-    const auto work = [&] {
-        for (size_t i = next++; i < queue.size(); i = next++) {
-            try {
-                frames[i] = Compress(queue[i]->second.data, queue[i]->second.dictionary);
-            } catch (const std::exception& e) { errors[i] = e.what(); }
+    ForEachInParallel(queue.size(), [&](size_t i) {
+        try {
+            frames[i] = Compress(queue[i]->second.data, queue[i]->second.dictionary);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("{}: {}", queue[i]->first, e.what()));
         }
-    };
-    std::vector<std::future<void>> threads;
-    for (size_t n = std::min<size_t>(std::max(std::thread::hardware_concurrency(), 1u), queue.size()); n > 0; --n) {
-        threads.push_back(std::async(std::launch::async, work));
-    }
-    for (std::future<void>& thread : threads) {
-        thread.get();
-    }
+    });
     std::map<std::string, std::string> compressed;
     for (size_t i = 0; i < queue.size(); ++i) {
-        if (errors[i]) {
-            throw std::runtime_error(std::format("{}: {}", queue[i]->first, *errors[i]));
-        }
         compressed.emplace(queue[i]->first, std::move(frames[i]));
     }
     return compressed;

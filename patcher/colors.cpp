@@ -5,6 +5,7 @@
 #include "game_file.h"
 #include "materials.h"
 #include "mod.h"
+#include "parallel.h"
 #include "size_table.h"
 #include "table.h"
 
@@ -13,7 +14,6 @@
 #include <array>
 #include <format>
 #include <fstream>
-#include <future>
 #include <iterator>
 #include <ranges>
 #include <stdexcept>
@@ -284,19 +284,25 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         }
     }
 
-    // The encoder takes one thread a texture, so the textures are recolored side by side.
-    std::vector<std::pair<std::string, std::future<std::string>>> recolored;
-    for (const auto& [texture, list] : tints) {
-        const std::string path = TexturePath(texture);
-        recolored.emplace_back(path, std::async(std::launch::async, [path, texture, &list,
-                                                                    bntx = Decompress(game.Read(path))] {
-                                   return Named(path, [&] {
-                                       return RecolorTexture(bntx, texture,
-                                                             [&](Rgb texel) { return Tinted(list, texel); });
-                                   });
-                               }));
+    // The encoder takes one thread a texture, so the textures are recolored side by side, from their files read here
+    // first: the game file reads on one thread.
+    std::vector<const std::pair<const std::string, std::vector<Tint>>*> queue;
+    std::vector<std::string> stored;
+    for (const auto& texture : tints) {
+        queue.push_back(&texture);
+        stored.push_back(game.Read(TexturePath(texture.first)));
     }
+    std::vector<std::string> recolored(queue.size());
+    ForEachInParallel(queue.size(), [&](size_t i) {
+        const auto& [texture, list] = *queue[i];
+        recolored[i] = Named(TexturePath(texture), [&] {
+            return RecolorTexture(Decompress(stored[i]), texture, [&](Rgb texel) { return Tinted(list, texel); });
+        });
+    });
     std::map<std::string, Uncompressed> files;
+    for (size_t i = 0; i < queue.size(); ++i) {
+        files[TexturePath(queue[i]->first)].data = std::move(recolored[i]);
+    }
     const std::filesystem::path tablePath = romfs / SizeTablePath;
     std::string table = std::filesystem::exists(tablePath) ? Decompress(ReadWhole(tablePath)) : ReadSizeTable(game);
     const std::string dictionary = Dictionary(game, "zs.zsdic");
@@ -317,9 +323,6 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     }
     if (!kept.empty()) {
         files[std::string(SizeTablePath)].data = std::move(table);
-    }
-    for (auto& [path, data] : recolored) {
-        files[path].data = data.get();
     }
     for (const auto& [path, frame] : Compress(files)) {
         WriteFile(romfs / path, frame);
