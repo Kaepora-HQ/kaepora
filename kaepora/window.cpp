@@ -183,7 +183,7 @@ static LoggedSettings SettingsOf(const QString& folder) {
     SeedSettings settings = ParseSeedSettings(logged);
     if (beforeTheSwordSetting) {
         settings.kokiriSword = KokiriSword::Shuffled;
-        settings.ganonsBossKey = settings.keys;
+        settings.ganonsBossKey = settings.bossKeys;
         if (std::ranges::find(settings.gifts, StoryGiftsGroup, &GiftGroup::name) != settings.gifts.end()) {
             settings.gifts.insert(*std::ranges::find(GiftGroups, GerudoPassGroup, &GiftGroup::name));
         }

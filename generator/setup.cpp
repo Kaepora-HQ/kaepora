@@ -351,8 +351,10 @@ void SetOptions(const SeedSettings& settings) {
     ctx->GetOption(RSK_SHUFFLE_MAPANDCOMPASS)
         .Set(std::ranges::find(DungeonItemPlaces, settings.mapsAndCompasses, &std::pair<DungeonItems, uint8_t>::first)
                  ->second);
-    if (settings.keys == DungeonItems::GivenAtTheStart) {
+    if (settings.smallKeys == DungeonItems::GivenAtTheStart) {
         ctx->GetOption(RSK_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);
+    }
+    if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
         ctx->GetOption(RSK_BOSS_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);
     }
     if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {

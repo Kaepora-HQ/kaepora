@@ -27,8 +27,8 @@ first row's item is what the location adds to the pool.
   anything.
 
 A shuffled chest or loose spot whose item the start makes useless adds a Red Rupee to the pool in its stead, as SoH's
-pool leaves such items out: a key with "Small and boss keys" at "Not needed", Ganon's boss key with "Ganon's boss key"
-at "Not needed", and a map or a compass with "Maps and compasses" at "Given at the start".
+pool leaves such items out: a key whose row, "Small keys" or "Boss keys", is at "Not needed", Ganon's boss key with
+"Ganon's boss key" at "Not needed", and a map or a compass with "Maps and compasses" at "Given at the start".
 
 A start of more hearts than the game's three leaves heart items out the same way, as SoH's balanced pool holds the
 hearts a start lacks of 20: a heart of four pieces, then half the rest as Heart Containers and half as four pieces each
@@ -237,7 +237,7 @@ is found.
 - `item`: what the pickup gives, by the remake's name, and so what it adds to the pool when shuffled.
 
 With "Loose items" at "Shuffled", each row joins the shuffle as a chest does, and its item joins the pool. The two keys
-follow "Small and boss keys" as their dungeon's chests do, and a dungeon left out of the shuffle keeps its loose items.
+follow "Small keys" as their dungeon's chests do, and a dungeon left out of the shuffle keeps its loose items.
 A boss's heart container is a place in its dungeon, as in SoH, so it may hold that dungeon's key, map or compass. A spot
 that a seed gives its own item keeps the game's pickup. Any other spot holds the game's own pickup for a heart piece or
 a heart container, and for any other item a copy of the game's Hylian Shield pickup that gives it, which Link takes by

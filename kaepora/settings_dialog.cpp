@@ -109,10 +109,15 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (!leftOut.isEmpty()) {
         changed << Listed(leftOut) + " not shuffled";
     }
-    if (settings.keys == DungeonItems::Vanilla) {
-        changed << "keys in their own chests";
-    } else if (settings.keys == DungeonItems::GivenAtTheStart) {
-        changed << "keys not needed";
+    if (settings.smallKeys == DungeonItems::Vanilla) {
+        changed << "small keys in their own chests";
+    } else if (settings.smallKeys == DungeonItems::GivenAtTheStart) {
+        changed << "small keys not needed";
+    }
+    if (settings.bossKeys == DungeonItems::Vanilla) {
+        changed << "boss keys in their own chests";
+    } else if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
+        changed << "boss keys not needed";
     }
     // Ganon's Castle left out of the shuffle keeps its chests, the key's among them.
     if (settings.ganonsBossKey == DungeonItems::OwnDungeon &&
@@ -279,7 +284,8 @@ static QString GiftsDetail(const SeedSettings& settings, LoggedGifts gifts) {
 
 QString Details(const SeedSettings& settings, LoggedGifts gifts) {
     QStringList lines{ Line(ShuffledDungeonsSetting, Chosen(ShuffledAndLeftOut(settings))),
-                        Line(KeysSetting, QString::fromUtf8(Words(KeysChoices, settings.keys))),
+                        Line(SmallKeysSetting, QString::fromUtf8(Words(SmallKeysChoices, settings.smallKeys))),
+                        Line(BossKeysSetting, QString::fromUtf8(Words(BossKeysChoices, settings.bossKeys))),
                         Line(GanonsBossKeySetting,
                              QString::fromUtf8(Words(GanonsBossKeyChoices, settings.ganonsBossKey))),
                         Line(MapsAndCompassesSetting,
@@ -546,19 +552,23 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         checklist->addWidget(box, index % rows, index / rows);
         dungeons.emplace_back(dungeon, box);
     }
-    QComboBox* keys = Choice(KeysChoices);
+    QComboBox* smallKeys = Choice(SmallKeysChoices);
+    QComboBox* bossKeys = Choice(BossKeysChoices);
     QComboBox* ganonsBossKey = Choice(GanonsBossKeyChoices);
     QComboBox* mapsAndCompasses = Choice(MapsAndCompassesChoices);
     auto* dungeonForm = new QFormLayout;
     dungeonForm->addRow(QString::fromUtf8(ShuffledDungeonsSetting), checklist);
     dungeonForm->labelForField(checklist)->setToolTip(shuffledDungeons);
-    AddRow(
-        dungeonForm, KeysSetting, keys,
-        Explained(KeysChoices, { { DungeonItems::OwnDungeon, "each key is somewhere in its own dungeon." },
-                                 { DungeonItems::Vanilla, "each key is where the game has it." },
-                                 { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked, and every "
-                                                                  "boss key but Ganon's is in hand." } })
-            << Paragraph{ .text = "Ganon's boss key has a row of its own." });
+    AddRow(dungeonForm, SmallKeysSetting, smallKeys,
+           Explained(SmallKeysChoices, { { DungeonItems::OwnDungeon, "each key is somewhere in its own dungeon." },
+                                         { DungeonItems::Vanilla, "each key is where the game has it." },
+                                         { DungeonItems::GivenAtTheStart, "every small-key door starts unlocked." } }));
+    AddRow(dungeonForm, BossKeysSetting, bossKeys,
+           Explained(BossKeysChoices,
+                     { { DungeonItems::OwnDungeon, "each boss key is somewhere in its own dungeon." },
+                       { DungeonItems::Vanilla, "each boss key is where the game has it." },
+                       { DungeonItems::GivenAtTheStart, "you start with every boss key but Ganon's in hand." } })
+               << Paragraph{ .text = "Ganon's boss key has a row of its own." });
     AddRow(dungeonForm, GanonsBossKeySetting, ganonsBossKey,
            Explained(GanonsBossKeyChoices,
                      { { DungeonItems::Vanilla, "the key is where the game has it." },
@@ -932,7 +942,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         for (const auto& [dungeon, box] : dungeons) {
             box->setChecked(shown.shuffledDungeons.contains(dungeon));
         }
-        Select(keys, shown.keys);
+        Select(smallKeys, shown.smallKeys);
+        Select(bossKeys, shown.bossKeys);
         Select(ganonsBossKey, shown.ganonsBossKey);
         Select(mapsAndCompasses, shown.mapsAndCompasses);
         Select(forest, shown.forest);
@@ -975,7 +986,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     QObject::connect(buttons, &QDialogButtonBox::accepted, dialog, [=] {
         SeedSettings shown;
         shown.shuffledDungeons = ticked();
-        shown.keys = Selected<DungeonItems>(keys);
+        shown.smallKeys = Selected<DungeonItems>(smallKeys);
+        shown.bossKeys = Selected<DungeonItems>(bossKeys);
         shown.ganonsBossKey = Selected<DungeonItems>(ganonsBossKey);
         shown.mapsAndCompasses = Selected<DungeonItems>(mapsAndCompasses);
         shown.forest = Selected<Forest>(forest);

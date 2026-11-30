@@ -16,7 +16,8 @@
             "Gerudo Proving Grounds",
             "Inside Ganondorf's Castle"
         ],
-        "Small and boss keys": "Own dungeon",
+        "Small keys": "Own dungeon",
+        "Boss keys": "Own dungeon",
         "Ganon's boss key": "Anywhere in the castle",
         "Maps and compasses": "Own dungeon",
         "Kokiri Forest": "Closed",

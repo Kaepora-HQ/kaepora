@@ -140,7 +140,10 @@ static Dungeon DungeonNamed(const std::string& setting, const nlohmann::json& va
     return *dungeon;
 }
 
-// The words the settings of released seeds have for two choices of "Small and boss keys" and "Maps and compasses".
+// Released seeds have one row for both kinds of key, which loads into each.
+static constexpr std::string_view ReleasedKeysSetting = "Small and boss keys";
+
+// The words the settings of released seeds have for two choices of the keys and of "Maps and compasses".
 static constexpr std::pair<DungeonItems, std::string_view> ReleasedDungeonItemsChoices[] = {
     { DungeonItems::OwnDungeon, "Anywhere in their dungeon" },
     { DungeonItems::Vanilla, "In their own chests" },
@@ -283,7 +286,8 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
         }
     }
     nlohmann::ordered_json json = { { ShuffledDungeonsSetting, dungeons },
-             { KeysSetting, Words(KeysChoices, settings.keys) },
+             { SmallKeysSetting, Words(SmallKeysChoices, settings.smallKeys) },
+             { BossKeysSetting, Words(BossKeysChoices, settings.bossKeys) },
              { GanonsBossKeySetting, Words(GanonsBossKeyChoices, settings.ganonsBossKey) },
              { MapsAndCompassesSetting, Words(MapsAndCompassesChoices, settings.mapsAndCompasses) },
              { ForestSetting, Words(ForestChoices, settings.forest) },
@@ -341,8 +345,12 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
             for (const nlohmann::json& name : value) {
                 settings.shuffledDungeons.insert(DungeonNamed(setting, name));
             }
-        } else if (setting == KeysSetting) {
-            settings.keys = ParseDungeonItems(KeysChoices, setting, value);
+        } else if (setting == SmallKeysSetting) {
+            settings.smallKeys = ParseDungeonItems(SmallKeysChoices, setting, value);
+        } else if (setting == BossKeysSetting) {
+            settings.bossKeys = ParseDungeonItems(BossKeysChoices, setting, value);
+        } else if (setting == ReleasedKeysSetting) {
+            settings.smallKeys = settings.bossKeys = ParseDungeonItems(SmallKeysChoices, setting, value);
         } else if (setting == GanonsBossKeySetting) {
             settings.ganonsBossKey = Parse(GanonsBossKeyChoices, setting, value);
         } else if (setting == MapsAndCompassesSetting) {

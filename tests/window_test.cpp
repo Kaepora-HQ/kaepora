@@ -552,7 +552,7 @@ private:
         button("Settings…")->click();
         QVERIFY(dialog() != nullptr);
         dungeon("Forest Temple")->click();
-        choice("Small and boss keys")->setCurrentText("Vanilla");
+        choice("Small keys")->setCurrentText("Vanilla");
         choice("Lens of Truth")->setCurrentText("Never needed");
     }
 
@@ -963,9 +963,10 @@ private slots:
         chooseForestOutKeysInChestsLensNeverNeeded();
         dialogButton("OK")->click();
         QVERIFY(dialog() == nullptr);
-        const QString summary = "Forest Temple not shuffled, keys in their own chests, Lens never needed";
+        const QString summary = "Forest Temple not shuffled, small keys in their own chests, Lens never needed";
         const QString details = "Shuffled dungeons: All but Forest Temple\n"
-                                "Small and boss keys: Vanilla\n"
+                                "Small keys: Vanilla\n"
+                                "Boss keys: Own dungeon\n"
                                 "Ganon's boss key: Vanilla\n"
                                 "Maps and compasses: Own dungeon\n"
                                 "Kokiri Forest: Closed\n"
@@ -994,7 +995,7 @@ private slots:
 
         QVERIFY(create("7"));
         const QJsonObject settings = ReadJson(library + "/7/spoiler.json")["settings"].toObject();
-        QCOMPARE(settings["Small and boss keys"].toString(), QString("Vanilla"));
+        QCOMPARE(settings["Small keys"].toString(), QString("Vanilla"));
         QCOMPARE(settings["Maps and compasses"].toString(), QString("Own dungeon"));
         QCOMPARE(settings["Lens of Truth"].toString(), QString("Never needed"));
         QCOMPARE(settings["Shuffled dungeons"].toArray().size(), 11);
@@ -1151,7 +1152,7 @@ private slots:
 
         button("Settings…")->click();
         QVERIFY(dungeon("Forest Temple")->isChecked());
-        QCOMPARE(choice("Small and boss keys")->currentText(), QString("Own dungeon"));
+        QCOMPARE(choice("Small keys")->currentText(), QString("Own dungeon"));
         QCOMPARE(choice("Lens of Truth")->currentText(), QString("Needed"));
         dialogButton("Cancel")->click();
         QVERIFY(create("7"));
@@ -1176,7 +1177,7 @@ private slots:
         for (QCheckBox* box : dialog()->findChildren<QCheckBox*>()) {
             QVERIFY(box->isChecked());
         }
-        for (const QString label : { "Small and boss keys", "Maps and compasses" }) {
+        for (const QString label : { "Small keys", "Boss keys", "Maps and compasses" }) {
             QCOMPARE(choice(label)->currentText(), QString("Own dungeon"));
         }
         QCOMPARE(choice("Kokiri Forest")->currentText(), QString("Closed"));
@@ -1392,7 +1393,8 @@ private slots:
         }
         QCOMPARE(titles, (QStringList{ "Dungeons", "Shuffle", "World", "Start", "Logic", "Hints" }));
         QCOMPARE(rows("Dungeons"),
-                 (QStringList{ "Shuffled dungeons", "Small and boss keys", "Ganon's boss key", "Maps and compasses" }));
+                 (QStringList{ "Shuffled dungeons", "Small keys", "Boss keys", "Ganon's boss key",
+                              "Maps and compasses" }));
         QCOMPARE(rows("Shuffle"), (QStringList{ "Shop goods", "Shop prices", "Gold Skulltulas", "Gifts", "Songs",
                                                 "Loose items", "Dungeon rewards", "Kokiri Sword" }));
         QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
@@ -1954,7 +1956,8 @@ private slots:
         QTest::addColumn<QString>("setting");
         QTest::addColumn<QString>("value");
         QTest::addColumn<QString>("summary");
-        QTest::newRow("keys") << "Small and boss keys" << "Not needed" << "Keys not needed";
+        QTest::newRow("small keys") << "Small keys" << "Not needed" << "Small keys not needed";
+        QTest::newRow("boss keys") << "Boss keys" << "Not needed" << "Boss keys not needed";
         QTest::newRow("ganon's key in the castle") << "Ganon's boss key" << "Anywhere in the castle"
                                                     << "Ganon's boss key anywhere in the castle";
         QTest::newRow("ganon's key") << "Ganon's boss key" << "Not needed" << "Ganon's boss key not needed";
@@ -2003,8 +2006,8 @@ private slots:
         chooseForestOutKeysInChestsLensNeverNeeded();
         choice("Maps and compasses")->setCurrentText("Vanilla");
         dialogButton("OK")->click();
-        QVERIFY(shows("Forest Temple not shuffled, keys in their own chests, maps and compasses in their own chests, "
-                      "Lens never needed"));
+        QVERIFY(shows("Forest Temple not shuffled, small keys in their own chests, maps and compasses in their own "
+                      "chests, Lens never needed"));
         // The layout takes the new text into account once the window's events run.
         QCoreApplication::processEvents();
         QCOMPARE(window->minimumSizeHint().width(), least);
@@ -2170,10 +2173,10 @@ private slots:
         dialogButton("OK")->click();
         window = std::make_unique<Window>();
         window->show();
-        QVERIFY(shows("Forest Temple not shuffled, keys in their own chests, Lens never needed"));
+        QVERIFY(shows("Forest Temple not shuffled, small keys in their own chests, Lens never needed"));
         button("Settings…")->click();
         QVERIFY(!dungeon("Forest Temple")->isChecked());
-        QCOMPARE(choice("Small and boss keys")->currentText(), QString("Vanilla"));
+        QCOMPARE(choice("Small keys")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Maps and compasses")->currentText(), QString("Own dungeon"));
         QCOMPARE(choice("Lens of Truth")->currentText(), QString("Never needed"));
     }

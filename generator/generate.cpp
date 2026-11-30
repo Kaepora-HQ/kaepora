@@ -95,9 +95,9 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
 static std::optional<DungeonItems> DungeonItemsChoice(const RemakeChest& place, const SeedSettings& settings) {
     switch (Rando::StaticData::RetrieveItem(place.sohItem).GetItemType()) {
         case ITEMTYPE_SMALLKEY:
-            return settings.keys;
+            return settings.smallKeys;
         case ITEMTYPE_BOSSKEY:
-            return place.sohItem == RG_GANONS_CASTLE_BOSS_KEY ? settings.ganonsBossKey : settings.keys;
+            return place.sohItem == RG_GANONS_CASTLE_BOSS_KEY ? settings.ganonsBossKey : settings.bossKeys;
         case ITEMTYPE_MAP:
         case ITEMTYPE_COMPASS:
             return settings.mapsAndCompasses;

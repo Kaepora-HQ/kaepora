@@ -15,7 +15,8 @@
 #include <vector>
 
 inline constexpr std::string_view ShuffledDungeonsSetting = "Shuffled dungeons";
-inline constexpr std::string_view KeysSetting = "Small and boss keys";
+inline constexpr std::string_view SmallKeysSetting = "Small keys";
+inline constexpr std::string_view BossKeysSetting = "Boss keys";
 inline constexpr std::string_view GanonsBossKeySetting = "Ganon's boss key";
 inline constexpr std::string_view MapsAndCompassesSetting = "Maps and compasses";
 inline constexpr std::string_view ForestSetting = "Kokiri Forest";
@@ -74,7 +75,12 @@ std::string_view Words(const std::pair<Value, std::string_view> (&choices)[Size]
 
 // SoH's places for a dungeon's items: Vanilla, Own Dungeon, Any Dungeon, Overworld, Anywhere and Start With.
 enum class DungeonItems { Vanilla, OwnDungeon, AnyDungeon, Overworld, Anywhere, GivenAtTheStart };
-inline constexpr std::pair<DungeonItems, std::string_view> KeysChoices[] = {
+inline constexpr std::pair<DungeonItems, std::string_view> SmallKeysChoices[] = {
+    { DungeonItems::OwnDungeon, "Own dungeon" },
+    { DungeonItems::Vanilla, "Vanilla" },
+    { DungeonItems::GivenAtTheStart, "Not needed" },
+};
+inline constexpr std::pair<DungeonItems, std::string_view> BossKeysChoices[] = {
     { DungeonItems::OwnDungeon, "Own dungeon" },
     { DungeonItems::Vanilla, "Vanilla" },
     { DungeonItems::GivenAtTheStart, "Not needed" },
@@ -479,7 +485,8 @@ inline constexpr std::pair<HintsFromCharacters, std::string_view> HintsFromChara
 
 struct SeedSettings {
     std::set<Dungeon> shuffledDungeons{ std::begin(Dungeons), std::end(Dungeons) };
-    DungeonItems keys = DungeonItems::OwnDungeon;
+    DungeonItems smallKeys = DungeonItems::OwnDungeon;
+    DungeonItems bossKeys = DungeonItems::OwnDungeon;
     DungeonItems ganonsBossKey = DungeonItems::Vanilla;
     DungeonItems mapsAndCompasses = DungeonItems::OwnDungeon;
     Forest forest = Forest::Closed;

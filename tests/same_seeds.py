@@ -43,12 +43,12 @@ SEEDS = ([FIXED_SEED, "0", "7", "OWL", "Z9"]
 EVERY_DUNGEON = ["Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple", "Fire Temple",
                  "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern",
                  "Gerudo Proving Grounds", "Inside Ganondorf's Castle"]
-IN_OWN_CHESTS = "Vanilla"
+KEYS_IN_THEIR_OWN_CHESTS = {"Small keys": "Vanilla", "Boss keys": "Vanilla"}
 SETTINGS = {
     "default": {},
     "chests-alone": {"Gifts": [], "Songs": "Vanilla", "Loose items": "Vanilla", "Dungeon rewards": "Vanilla"},
-    "keys-in-their-own-chests": {"Small and boss keys": IN_OWN_CHESTS},
-    "maps-and-compasses-in-their-own-chests": {"Maps and compasses": IN_OWN_CHESTS},
+    "keys-in-their-own-chests": KEYS_IN_THEIR_OWN_CHESTS,
+    "maps-and-compasses-in-their-own-chests": {"Maps and compasses": "Vanilla"},
     "lens-never-needed": {"Lens of Truth": "Never needed"},
     "songs-on-dungeon-rewards": {"Songs": "Dungeon rewards", "Kokiri Forest": "Open"},
     "songs-anywhere": {"Songs": "Anywhere", "Kokiri Forest": "Open", "Shop goods": "Four per shop shuffled",
@@ -57,10 +57,10 @@ SETTINGS = {
     "three-dungeons": {"Shuffled dungeons": ["Great Deku Tree", "Fire Temple", "Spirit Temple"]},
     "child-dungeons-keys-in-their-own-chests": {
         "Shuffled dungeons": EVERY_DUNGEON[:3] + ["Bottom of the Well", "Ice Cavern"],
-        "Small and boss keys": IN_OWN_CHESTS},
+        **KEYS_IN_THEIR_OWN_CHESTS},
     "every-setting-changed": {
         "Shuffled dungeons": [name for name in EVERY_DUNGEON if name not in ("Water Temple", "Ice Cavern")],
-        "Small and boss keys": IN_OWN_CHESTS, "Maps and compasses": IN_OWN_CHESTS, "Lens of Truth": "Never needed",
+        **KEYS_IN_THEIR_OWN_CHESTS, "Maps and compasses": "Vanilla", "Lens of Truth": "Never needed",
         "Shop goods": "A random number per shop", "Kokiri Sword": "Shuffled",
         "Ganon's boss key": "Anywhere in the castle",
         "Gifts": ["Minigames", "Characters", "House of Skulltula", "Great Fairies", "Story gifts", "Gerudo Pass",

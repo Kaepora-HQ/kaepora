@@ -16,11 +16,11 @@ Some chests stay as the game has them. [The chest table](https://github.com/Kaep
 
 ## Keys, maps and compasses
 
-At **Own dungeon**, the default of **Small and boss keys** and of **Maps and compasses**, a dungeon's small keys, boss key, map and compass stay inside that dungeon, in any of its chests, or at one of its loose spots when **Loose items** is **Shuffled**.
+At **Own dungeon**, the default of **Small keys**, **Boss keys** and **Maps and compasses**, a dungeon's small keys, boss key, map and compass stay inside that dungeon, in any of its chests, or at one of its loose spots when **Loose items** is **Shuffled**.
 
-**Small and boss keys** has two other choices. **Vanilla** leaves each key where the game has it. **Not needed** starts the game with every small-key door unlocked and every boss key but Ganon's in hand. With **Not needed** no shuffled place holds one of those keys, and the chests that held them hold other items.
+**Small keys** and **Boss keys** each have two other choices. **Vanilla** leaves each key where the game has it. **Not needed** starts the game with every small-key door unlocked, or with every boss key but Ganon's in hand. With **Not needed** no shuffled place holds one of those keys, and the chests that held them hold other items.
 
-**Ganon's boss key** decides that one key apart from the others, whatever **Small and boss keys** says. At **Vanilla**, its default, it is where the game has it. **Anywhere in the castle** puts it in any chest of Ganondorf's Castle. **Not needed** starts the game with it in hand, and its chest holds another item. With **Inside Ganondorf's Castle** unticked under **Shuffled dungeons**, the castle keeps its own chests, so the key stays in its chest at every choice, and **Not needed** still starts the game with it too.
+**Ganon's boss key** decides that one key apart from the others, whatever **Boss keys** says. At **Vanilla**, its default, it is where the game has it. **Anywhere in the castle** puts it in any chest of Ganondorf's Castle. **Not needed** starts the game with it in hand, and its chest holds another item. With **Inside Ganondorf's Castle** unticked under **Shuffled dungeons**, the castle keeps its own chests, so the key stays in its chest at every choice, and **Not needed** still starts the game with it too.
 
 **Maps and compasses** has six choices. **Vanilla** leaves each map and compass in the chest the game keeps it in, and **Own dungeon** keeps each somewhere in its own dungeon. **Any dungeon** puts each in a dungeon, not always its own. **Overworld** puts each outside every dungeon. **Anywhere** puts each in a dungeon or outside one. **Given at the start** hands you every map and compass at once. No shuffled place then holds a map or a compass, and the chests that held them hold other items.
 
@@ -102,7 +102,7 @@ With **Vanilla**, every song is where the game has it.
 
 ## Loose items
 
-With **Loose items** at **Shuffled**, its default, the items that lie in the open join the shuffle: 14 heart pieces, the eight heart containers the bosses leave, the Fire Arrow at Lake Hylia, the bottle at the bottom of Lake Hylia, and the loose small keys in the bottom of the well and the Shadow Temple. The two keys stay where they are while **Small and boss keys** is **In their own chests**. Ruto's Letter itself is always in a chest, and a hint calls it a Bottle, as the game does.
+With **Loose items** at **Shuffled**, its default, the items that lie in the open join the shuffle: 14 heart pieces, the eight heart containers the bosses leave, the Fire Arrow at Lake Hylia, the bottle at the bottom of Lake Hylia, and the loose small keys in the bottom of the well and the Shadow Temple. The two keys stay where they are while **Small keys** is **Vanilla**. Ruto's Letter itself is always in a chest, and a hint calls it a Bottle, as the game does.
 
 The seed's item lies where the game's did, and you take it by walking into it. A heart piece, a heart container and an item the seed left in its own spot are the game's own, and you take them as the game has you. A boss still shows a heart container as it falls, and what lies there afterwards is the seed's item. A dungeon you untick under **Shuffled dungeons** keeps its own. With **Vanilla**, each spot holds what the game has.
 

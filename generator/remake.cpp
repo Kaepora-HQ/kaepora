@@ -1472,10 +1472,12 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
             values[std::format("HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_{}", trial)] = true;
         }
     }
-    if (settings.keys == DungeonItems::GivenAtTheStart) {
+    if (settings.smallKeys == DungeonItems::GivenAtTheStart) {
         for (std::string_view door : smallKeyDoors) {
             values[std::format("IsChainLockDoorOpen.{}", door)] = true;
         }
+    }
+    if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
         for (std::string_view dungeon : bossKeyDungeons) {
             values[std::format("DungeonInfo.{}.IsGetBossKey", dungeon)] = true;
         }
