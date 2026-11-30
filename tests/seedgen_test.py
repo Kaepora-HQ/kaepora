@@ -421,6 +421,20 @@ SMALL_KEY_DOORS = [
 BOSS_KEY_DUNGEONS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle"]
 KEYS = {"Item_Dungeon_SmallKey", "Item_Dungeon_BossKey"}
 MAPS_AND_COMPASSES = {"Item_Dungeon_Map", "Item_Dungeon_Compass"}
+MAPS_IN_ANY_DUNGEON = {"Maps and compasses": "Any dungeon"}
+MAPS_IN_THE_OVERWORLD = {"Maps and compasses": "Overworld"}
+MAPS_ANYWHERE = {"Maps and compasses": "Anywhere"}
+# Every kind of holder in the shuffle: Gold Skulltulas, cows, the ocarinas, the rewards' places and song places among
+# them.
+EVERY_HOLDER = {"Gold Skulltulas": "All", "Gifts": DEFAULT_SETTINGS["Gifts"] + ["Cows", "Ocarinas"],
+                "Dungeon rewards": "Shuffled"}
+# Three songs started, which leave their places to the pool.
+SONGS_STARTED = {"Start with": ["Sun's Song", "Song of Time", "Song of Storms"]}
+# The parameters by which a gift names its item that a map or compass named for its dungeon was seen given by, counted
+# and shown in Link's hands.
+SEEN_GIFT_PARAMS = {"ActorName", "TakenRewardActor"}
+# Seeds that show each choice's case.
+ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 
 STONES = {row["label"]: row["location"] for row in read_tsv("stones.tsv")}
 PLACE_BY_AREA_PREFIX = {row["area"]: row["says"] for row in read_tsv("places.tsv")}
@@ -430,7 +444,18 @@ EVERY_PLACE = {row["location"] for table in (read_tsv("chests.tsv"), SHOP_SLOTS,
 DUNGEON_PLACES = {"Deku Tree", "Dodongos Cavern", "Jabu Jabus Belly", "Forest Temple", "Fire Temple", "Water Temple",
                   "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern", "Gerudo Training Ground",
                   "Ganon's Castle"}
+# Each map and compass by the spoiler log's name, with the area of its own dungeon: the area whose name its name ends in
+# but for its last word, as "Great Deku Tree Map" is the Deku Tree's.
+MAP_AND_COMPASS_HOMES = {
+    item: next(area for area in DUNGEON_PLACES
+               if re.sub("[^a-z]", "", item.rsplit(" ", 1)[0].lower()).endswith(re.sub("[^a-z]", "", area.lower())))
+    for remake, item in ITEM_PAIRS if remake in MAPS_AND_COMPASSES}
 ITEM_NAMES = {row["remake_item"]: f"{row['article']} {row['name']}".strip() for row in read_tsv("item_names.tsv")}
+# The game's name of each dungeon with a map and a compass. A map or a compass named for its dungeon puts it first, and a
+# hint names it as it names the game's own.
+MAP_DUNGEON_NAMES = {row["label"]: row["name"] for row in read_tsv("places.tsv") if row["label"] in MAP_DUNGEONS}
+ITEM_NAMES |= {f"{word}_{folder}": f"a {name} {word}" for word in ("Map", "Compass")
+               for folder, name in MAP_DUNGEON_NAMES.items()}
 CHEST_SENTENCES = {row["location"]: row["sentence"] for row in read_tsv("chest_hints.tsv")}
 JUNK = [row["hint"] for row in read_tsv("junk_hints.tsv")]
 PRIZE_LINES = read_tsv("prize_lines.tsv")
@@ -1340,6 +1365,51 @@ class SeedgenTest(unittest.TestCase):
                  for value in ("IsGetMap", "IsGetCompass")}
         self.assertEqual(plan["start_values"], DEFAULT_START_VALUES | given)
         self.assertEqual({entry["hash"] for entry in plan["chests"]}, {row["hash"] for row in SHUFFLED})
+
+    def assert_maps_and_compasses(self, seed, settings, where):
+        """The seed's maps and compasses, by the place that holds each, all twenty placed, each where the choice puts
+        it; for each its own dungeon's area."""
+        spoiler, _ = self.generate(seed, settings)
+        held = {location: item for location, placed in spoiler["locations"].items()
+                if (item := spoiler_item(placed)) in MAP_AND_COMPASS_HOMES}
+        self.assertEqual(sorted(held.values()), sorted(MAP_AND_COMPASS_HOMES), seed)
+        self.assertEqual([location for location in held if not where(location)], [], seed)
+        return {location: MAP_AND_COMPASS_HOMES[item] for location, item in held.items()}
+
+    def test_any_dungeon_puts_maps_and_compasses_in_dungeons_not_always_their_own(self):
+        homes = self.assert_maps_and_compasses(ANY_DUNGEON_SEED, MAPS_IN_ANY_DUNGEON, in_a_dungeon)
+        self.assertTrue([location for location, home in homes.items() if soh_area(location) != home])
+
+    def test_overworld_puts_no_map_or_compass_in_a_dungeon(self):
+        self.assert_maps_and_compasses(OVERWORLD_SEED, MAPS_IN_THE_OVERWORLD,
+                                       lambda location: not in_a_dungeon(location))
+
+    def test_maps_and_compasses_anywhere_end_at_ganon(self):
+        homes = self.assert_maps_and_compasses(ANYWHERE_SEED, MAPS_ANYWHERE, lambda location: True)
+        self.assertEqual({in_a_dungeon(location) for location in homes}, {True, False})
+        spoiler, _ = self.assert_hints_are_true(ANYWHERE_SEED, MAPS_ANYWHERE)
+        self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"})
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
+
+    def test_no_map_or_compass_on_a_holder_not_seen_to_count_it(self):
+        # A Gold Skulltula's token, a song place, a reward's scene and a gift that names its item by a parameter no copy
+        # was seen given by do not take a map or a compass, while each holds other items. Three started songs leave
+        # their places to the pool.
+        unseen_gifts = {row["location"] for row in GIFT_SITES if row["param"] not in SEEN_GIFT_PARAMS}
+        unseen = ({row["location"] for row in SKULLTULAS} | {row["location"] for row in SONG_PLACES} |
+                  {row["location"] for row in REWARD_SITES} | unseen_gifts)
+        held = collections.Counter()
+        free_song_places = 0
+        for settings in (MAPS_ANYWHERE | EVERY_HOLDER, MAPS_ANYWHERE | EVERY_HOLDER | SONGS_STARTED):
+            for seed in map(str, range(1, 11)):
+                homes = self.assert_maps_and_compasses(seed, settings, lambda location: True)
+                self.assertFalse(homes.keys() & unseen, (seed, settings))
+                spoiler, _ = self.generate(seed, settings)
+                held.update(spoiler_item(spoiler["locations"][location]) for location in unseen)
+                free_song_places += sum(spoiler_item(spoiler["locations"][row["location"]]) not in START_SONGS
+                                        for row in SONG_PLACES)
+        self.assertGreater(len(held), 20)
+        self.assertGreater(free_song_places, 0)
 
     def test_no_place_holds_a_key_map_or_compass_the_start_makes_useless(self):
         # SoH's pool leaves out the keys of "Not needed" and the maps and compasses given at the start. No shuffled

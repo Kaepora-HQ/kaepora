@@ -126,8 +126,7 @@ static constexpr std::pair<RandomizerSettingKey, uint8_t> unmodifiedGame[] = {
     { RSK_SHUFFLE_BEAN_FAIRIES, RO_GENERIC_OFF },
     { RSK_SHUFFLE_SONG_FAIRIES, RO_GENERIC_OFF },
     { RSK_SHUFFLE_BUTTERFLY_FAIRIES, RO_GENERIC_OFF },
-    // The game credits a key, map or compass to the scene Link stands in. The fill keeps each in its chest's scene.
-    { RSK_SHUFFLE_MAPANDCOMPASS, RO_DUNGEON_ITEM_LOC_OWN_DUNGEON },
+    // The game credits a key to the scene Link stands in. The fill keeps each in its chest's scene.
     { RSK_KEYSANITY, RO_DUNGEON_ITEM_LOC_OWN_DUNGEON },
     { RSK_GERUDO_KEYS, RO_GERUDO_KEYS_VANILLA },
     { RSK_BOSS_KEYSANITY, RO_DUNGEON_ITEM_LOC_OWN_DUNGEON },
@@ -333,12 +332,25 @@ struct Overloaded : Calls... {
     using Calls::operator()...;
 };
 
+// SoH's option of each place for a dungeon's items.
+static constexpr std::pair<DungeonItems, uint8_t> DungeonItemPlaces[] = {
+    { DungeonItems::Vanilla, RO_DUNGEON_ITEM_LOC_VANILLA },
+    { DungeonItems::OwnDungeon, RO_DUNGEON_ITEM_LOC_OWN_DUNGEON },
+    { DungeonItems::AnyDungeon, RO_DUNGEON_ITEM_LOC_ANY_DUNGEON },
+    { DungeonItems::Overworld, RO_DUNGEON_ITEM_LOC_OVERWORLD },
+    { DungeonItems::Anywhere, RO_DUNGEON_ITEM_LOC_ANYWHERE },
+    { DungeonItems::GivenAtTheStart, RO_DUNGEON_ITEM_LOC_STARTWITH },
+};
+
 void SetOptions(const SeedSettings& settings) {
     Rando::Settings::GetInstance()->SetAllToContext();
     auto ctx = Rando::Context::GetInstance();
     for (auto [key, value] : unmodifiedGame) {
         ctx->GetOption(key).Set(value);
     }
+    ctx->GetOption(RSK_SHUFFLE_MAPANDCOMPASS)
+        .Set(std::ranges::find(DungeonItemPlaces, settings.mapsAndCompasses, &std::pair<DungeonItems, uint8_t>::first)
+                 ->second);
     if (settings.keys == DungeonItems::GivenAtTheStart) {
         ctx->GetOption(RSK_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);
         ctx->GetOption(RSK_BOSS_KEYSANITY).Set(RO_DUNGEON_ITEM_LOC_STARTWITH);

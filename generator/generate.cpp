@@ -188,6 +188,18 @@ static std::vector<RemakeChest> Pooled(std::vector<RemakeChest> places, const Se
     return places;
 }
 
+// A dungeon item that its row lets leave its dungeon is named for the dungeon it counts for, wherever it lands, as SoH
+// names every one of them for its dungeon.
+static std::vector<RemakeChest> NamedForTheirDungeon(std::vector<RemakeChest> places, const SeedSettings& settings) {
+    for (RemakeChest& place : places) {
+        if (const auto choice = DungeonItemsChoice(place, settings);
+            place.shuffled && choice && LeaveTheirDungeon(*choice)) {
+            place.item = NamedForItsDungeon(place.item, place.Folder());
+        }
+    }
+    return places;
+}
+
 static std::vector<std::string_view> StartedCopies(const SeedSettings& settings) {
     std::vector<std::string_view> copies;
     for (const StartStep& started : StartWithInOrder(settings)) {
@@ -285,7 +297,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     for (RemakeChest& chest : chests) {
         chest.shuffled = chest.shuffled && !KeptInPlace(chest, settings);
     }
-    chests = Pooled(std::move(chests), settings);
+    chests = NamedForTheirDungeon(Pooled(std::move(chests), settings), settings);
     // The places that hand over a stone or a medallion give through an event flow's call, which the patcher writes as
     // it writes a gift's.
     std::vector<RemakeGift> gifts = GiftsIn(giftTable, settings.gifts);

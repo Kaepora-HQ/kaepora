@@ -1957,6 +1957,11 @@ private slots:
         QTest::newRow("dungeon rewards vanilla") << "Dungeon rewards" << "Vanilla" << "Dungeon rewards not shuffled";
         QTest::newRow("maps") << "Maps and compasses" << "Given at the start"
                               << "Maps and compasses given at the start";
+        QTest::newRow("maps in any dungeon")
+            << "Maps and compasses" << "Any dungeon" << "Maps and compasses in any dungeon";
+        QTest::newRow("maps in the overworld")
+            << "Maps and compasses" << "Overworld" << "Maps and compasses in the overworld";
+        QTest::newRow("maps anywhere") << "Maps and compasses" << "Anywhere" << "Maps and compasses anywhere";
         QTest::newRow("stones") << "Gossip stones" << "Vanilla" << "No gossip stone hints";
         QTest::newRow("characters") << "Hints from characters" << "Vanilla" << "No hints from characters";
     }

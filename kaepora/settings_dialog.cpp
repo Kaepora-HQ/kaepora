@@ -123,6 +123,12 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     }
     if (settings.mapsAndCompasses == DungeonItems::Vanilla) {
         changed << "maps and compasses in their own chests";
+    } else if (settings.mapsAndCompasses == DungeonItems::AnyDungeon) {
+        changed << "maps and compasses in any dungeon";
+    } else if (settings.mapsAndCompasses == DungeonItems::Overworld) {
+        changed << "maps and compasses in the overworld";
+    } else if (settings.mapsAndCompasses == DungeonItems::Anywhere) {
+        changed << "maps and compasses anywhere";
     } else if (settings.mapsAndCompasses == DungeonItems::GivenAtTheStart) {
         changed << "maps and compasses given at the start";
     }
@@ -556,12 +562,16 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                      { { DungeonItems::Vanilla, "the key is where the game has it." },
                        { DungeonItems::OwnDungeon, "the key is somewhere in Ganondorf's Castle." },
                        { DungeonItems::GivenAtTheStart, "you start with the key in hand." } }));
-    AddRow(
-        dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
-        Explained(MapsAndCompassesChoices,
-                  { { DungeonItems::OwnDungeon, "each map and compass is somewhere in its own dungeon." },
-                    { DungeonItems::Vanilla, "each is where the game has it." },
-                    { DungeonItems::GivenAtTheStart, "you start with every map and compass." } }));
+    AddRow(dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
+           Explained(MapsAndCompassesChoices,
+                     { { DungeonItems::Vanilla, "each is in the chest the game keeps it in." },
+                       { DungeonItems::OwnDungeon, "each map and compass is somewhere in its own dungeon." },
+                       { DungeonItems::AnyDungeon, "each is in a dungeon, not always its own." },
+                       { DungeonItems::Overworld, "each is outside every dungeon." },
+                       { DungeonItems::Anywhere, "each is in a dungeon or outside one." },
+                       { DungeonItems::GivenAtTheStart, "you start with every map and compass." } })
+               << Paragraph{ .text = "A map or compass that can be outside its dungeon is named for it, as the Forest "
+                                     "Temple Map." });
     auto* dungeonGroup = new QGroupBox("Dungeons");
     dungeonGroup->setLayout(dungeonForm);
 

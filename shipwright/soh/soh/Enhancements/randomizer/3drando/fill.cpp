@@ -11,6 +11,7 @@
 #include "soh/util.h"
 
 #include <algorithm>
+#include <array>
 #include <bitset>
 #include <vector>
 #include <list>
@@ -19,6 +20,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <spdlog/spdlog.h>
 
 using namespace Rando;
@@ -835,6 +837,19 @@ static bool IsRewardPlace(RandomizerCheck location) {
     return Rando::StaticData::GetLocation(location)->GetRCType() == RCTYPE_DUNGEON_REWARD && location != RC_GANON;
 }
 
+// The parameters by which a gift's event flow names its item that a map or compass named for its dungeon was seen
+// given by, counted for its dungeon and shown in Link's hands. A minigame's ReveiveItem, a business scrub's Value and a
+// reward's scene were not seen, and Saria's scene, named by Actor, shows its own ocarina in Link's hands.
+constexpr std::array<std::string_view, 2> SeenGiftParams = { "ActorName", "TakenRewardActor" };
+
+// Whether a map or a compass may leave its dungeon for the gift: a cow, or a gift that names its item only by seen
+// parameters.
+static bool TakesDungeonItems(const RemakeGift& gift) {
+    return !IsRewardPlace(gift.location) && std::ranges::all_of(gift.sites, [](const RemakeGift::Site& site) {
+               return std::ranges::find(SeenGiftParams, site.param) != SeenGiftParams.end();
+           });
+}
+
 static void CalculateBarren(const std::vector<RemakeShopSlot>& kept) {
     auto ctx = Rando::Context::GetInstance();
     std::array<bool, RCAREA_INVALID + 1> NotBarren = {};
@@ -1104,10 +1119,18 @@ static bool IsSongRewardPlace(RandomizerCheck location) {
            location == RC_SHEIK_IN_ICE_CAVERN || location == RC_SONG_FROM_IMPA;
 }
 
+static bool IsMapOrCompass(RandomizerGet item) {
+    const ItemType type = Rando::StaticData::RetrieveItem(item).GetItemType();
+    return type == ITEMTYPE_MAP || type == ITEMTYPE_COMPASS;
+}
+
 // A remake key, map or compass names no dungeon: the chest gives the one of the scene it stands in. Keys go first, as
-// maps and compasses open nothing. As SoH's own dungeon step, none goes to a place the songs take later.
+// maps and compasses open nothing. As SoH's own dungeon step, none goes to a place the songs take later. Maps and
+// compasses that may leave their dungeon are named for it, and wait for PlaceMapsAndCompasses.
 static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
     const bool songsOnRewards = SongsOnDungeonRewards();
+    const bool mapsAtHome =
+        Rando::Context::GetInstance()->GetOption(RSK_SHUFFLE_MAPANDCOMPASS).Is(RO_DUNGEON_ITEM_LOC_OWN_DUNGEON);
     std::map<std::string, std::vector<const RemakeChest*>> byFolder;
     for (const RemakeChest* chest : shuffled) {
         byFolder[chest->Folder()].push_back(chest);
@@ -1123,7 +1146,7 @@ static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
             ItemType type = Rando::StaticData::RetrieveItem(chest->sohItem).GetItemType();
             if (type == ITEMTYPE_SMALLKEY || type == ITEMTYPE_BOSSKEY) {
                 keys.push_back(chest->sohItem);
-            } else if (type == ITEMTYPE_MAP || type == ITEMTYPE_COMPASS) {
+            } else if (IsMapOrCompass(chest->sohItem) && mapsAtHome) {
                 mapsAndCompasses.push_back(chest->sohItem);
             } else {
                 continue;
@@ -1132,6 +1155,27 @@ static void PlaceDungeonItems(const std::vector<const RemakeChest*>& shuffled) {
         }
         AssumedFill(keys, locations);
         AssumedFill(mapsAndCompasses, locations);
+    }
+}
+
+// As SoH places the maps and compasses its settings put in any dungeon or in the overworld: each dungeon's in turn with
+// the logic, only among the places given.
+static void PlaceMapsAndCompasses(const std::vector<RandomizerCheck>& places) {
+    auto ctx = Rando::Context::GetInstance();
+    const auto& option = ctx->GetOption(RSK_SHUFFLE_MAPANDCOMPASS);
+    if (!option.Is(RO_DUNGEON_ITEM_LOC_ANY_DUNGEON) && !option.Is(RO_DUNGEON_ITEM_LOC_OVERWORLD)) {
+        return;
+    }
+    const bool inDungeons = option.Is(RO_DUNGEON_ITEM_LOC_ANY_DUNGEON);
+    std::vector<RandomizerCheck> allowed;
+    std::ranges::copy_if(places, std::back_inserter(allowed), [&](RandomizerCheck location) {
+        return Rando::StaticData::GetLocation(location)->IsDungeon() == inDungeons;
+    });
+    for (const Rando::DungeonInfo* dungeon : ctx->GetDungeons()->GetDungeonList()) {
+        AssumedFill(FilterAndEraseFromPool(
+                        itemPool,
+                        [&](RandomizerGet item) { return item == dungeon->GetMap() || item == dungeon->GetCompass(); }),
+                    allowed, true);
     }
 }
 
@@ -1339,6 +1383,25 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                         rewardPlaces);
         }
 
+        // The places a map or a compass may leave its dungeon for: a chest, a loose spot, a cow and the gifts that take
+        // one. A Gold Skulltula's token and a song place were not seen to count one, and the shops keep every dungeon
+        // item off their shelves.
+        std::vector<RandomizerCheck> dungeonItemPlaces;
+        std::ranges::transform(shuffled, std::back_inserter(dungeonItemPlaces),
+                               [](const RemakeChest* place) { return place->location; });
+        for (const RemakeGift& gift : gifts) {
+            if (TakesDungeonItems(gift)) {
+                dungeonItemPlaces.push_back(gift.location);
+            }
+        }
+        PlaceMapsAndCompasses(dungeonItemPlaces);
+        // SoH leaves the maps and compasses it puts anywhere to its last fill. Till then they wait out of the pool, as a
+        // step before would put them on any holder.
+        std::vector<RandomizerGet> lastMapsAndCompasses;
+        if (ctx->GetOption(RSK_SHUFFLE_MAPANDCOMPASS).Is(RO_DUNGEON_ITEM_LOC_ANYWHERE)) {
+            lastMapsAndCompasses = FilterAndEraseFromPool(itemPool, IsMapOrCompass);
+        }
+
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChests), shuffledLocations, true);
 
         // The gifts give through an event flow's call, and so does a song place the songs leave over, as SoH fills the
@@ -1370,8 +1433,9 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
             itemPool, [](const auto i) { return Rando::StaticData::RetrieveItem(i).IsAdvancement(); });
         AssumedFill(advancementItems, shuffledLocations, true);
 
-        // Fast fill for the rest of the pool
+        // Fast fill for the rest of the pool, the maps and compasses left to it first, among their places.
         SPDLOG_INFO("Shuffling Remaining Items");
+        FastFill(std::move(lastMapsAndCompasses), GetEmptyLocations(dungeonItemPlaces));
         FastFill(std::move(itemPool), GetEmptyLocations(shuffledLocations));
 
         routeTakesScenes = true;

@@ -64,13 +64,16 @@ inline constexpr Dungeon BossDungeons[] = { { "InsideTheDekuTree" }, { "DodongoC
 // LocationMsg/Location.msbt.
 std::string_view Name(const Dungeon& dungeon);
 
+// How the game's English text names the dungeon inside a sentence, as remake/places.tsv records it.
+std::string_view Says(const Dungeon& dungeon);
+
 template <typename Value, size_t Size>
 std::string_view Words(const std::pair<Value, std::string_view> (&choices)[Size], Value value) {
     return std::ranges::find(choices, value, &std::pair<Value, std::string_view>::first)->second;
 }
 
-// SoH's places for a dungeon's items: Vanilla, Own Dungeon and Start With.
-enum class DungeonItems { Vanilla, OwnDungeon, GivenAtTheStart };
+// SoH's places for a dungeon's items: Vanilla, Own Dungeon, Any Dungeon, Overworld, Anywhere and Start With.
+enum class DungeonItems { Vanilla, OwnDungeon, AnyDungeon, Overworld, Anywhere, GivenAtTheStart };
 inline constexpr std::pair<DungeonItems, std::string_view> KeysChoices[] = {
     { DungeonItems::OwnDungeon, "Own dungeon" },
     { DungeonItems::Vanilla, "Vanilla" },
@@ -83,10 +86,18 @@ inline constexpr std::pair<DungeonItems, std::string_view> GanonsBossKeyChoices[
     { DungeonItems::GivenAtTheStart, "Not needed" },
 };
 inline constexpr std::pair<DungeonItems, std::string_view> MapsAndCompassesChoices[] = {
-    { DungeonItems::OwnDungeon, "Own dungeon" },
     { DungeonItems::Vanilla, "Vanilla" },
+    { DungeonItems::OwnDungeon, "Own dungeon" },
+    { DungeonItems::AnyDungeon, "Any dungeon" },
+    { DungeonItems::Overworld, "Overworld" },
+    { DungeonItems::Anywhere, "Anywhere" },
     { DungeonItems::GivenAtTheStart, "Given at the start" },
 };
+
+// Whether the choice lets a dungeon's items leave the dungeon, so that each is named for the dungeon it counts for.
+inline bool LeaveTheirDungeon(DungeonItems choice) {
+    return choice == DungeonItems::AnyDungeon || choice == DungeonItems::Overworld || choice == DungeonItems::Anywhere;
+}
 
 enum class Forest { Closed, ClosedDeku, Open };
 inline constexpr std::pair<Forest, std::string_view> ForestChoices[] = {

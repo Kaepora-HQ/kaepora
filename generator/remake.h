@@ -280,6 +280,11 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
                                       const std::vector<RemakeSkulltula>& skulltulas,
                                       const std::vector<RemakeSongPlace>& songs);
 
+// A dungeon item named for the dungeon it counts for: its kind, the game's item after Item_Dungeon_, then the dungeon's
+// folder, as Map_ForestTemple. A gift or a cow raises its item by at most 31 characters of the item's name, and each
+// such name is shorter.
+std::string NamedForItsDungeon(std::string_view item, std::string_view folder);
+
 // The remake name of the item each shuffled chest, shop slot, gift, skulltula and song place gives. Where several
 // remake names stand for one SoH item, the chests in table order, then the slots, the gifts and the skulltulas give the
 // names the shuffled chests held, the slots' fillers, the gifts held and the skulltulas' tokens, each as often as it

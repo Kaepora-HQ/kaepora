@@ -375,7 +375,11 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool
                      songs_on_dungeon_rewards_need_the_forest_open_loose_items_and_the_dungeons_of_their_places
                      a_started_warp_song_starts_the_courtyard_scene_played
-                     a_started_requiem_keeps_the_colossus_shut_until_its_ways_open)
+                     a_started_requiem_keeps_the_colossus_shut_until_its_ways_open
+                     any_dungeon_puts_maps_and_compasses_in_dungeons_not_always_their_own
+                     overworld_puts_no_map_or_compass_in_a_dungeon
+                     maps_and_compasses_anywhere_end_at_ganon
+                     no_map_or_compass_on_a_holder_not_seen_to_count_it)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})
@@ -592,6 +596,9 @@ if(KAEPORA_GAME_NUP)
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-cows COMMAND ${PATCH_TEST} cows $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                                      $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-maps-and-compasses-anywhere
+             COMMAND ${PATCH_TEST} maps-and-compasses-anywhere $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>

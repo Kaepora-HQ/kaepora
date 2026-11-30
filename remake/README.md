@@ -143,7 +143,8 @@ breaking it lets the light in (read). Seen by an agent, for an adult: a bomb set
 left it standing. SoH's way on, the Fairy Bow with the Mirror Shield, stays as it is.
 
 `items.tsv` maps each remake item name to the SoH item it stands for, by SoH's English name. A remake key, map or
-compass names no dungeon, so it has one row per dungeon, and a chest takes the one of its own dungeon.
+compass names no dungeon, so it has one row per dungeon, and a chest takes the one of its own dungeon. A map or a
+compass that a seed lets leave its dungeon is named for it (below).
 
 `stones.tsv` has a row for each gossip stone with a location in the logic. Only these get a hint, and the patcher gives
 a text only to these.
@@ -1575,9 +1576,10 @@ its kind and then the dungeon's place in the saved struct `DungeonInfo`, as `Map
 its item by at most 31 characters of the item's name: the player's `ExecuteEventCreateShowItem` node copies the name
 into a string of 32 bytes (read in the program at `0x26AA800`). Seen by an agent at the House of Skulltula's first
 reward, with one save: a name of 31 characters showed the item in Link's hands at once, and names of 32 and 36
-characters showed empty hands, with the item's window some seconds late. The longest name,
-`Compass_InsideJabuJabuBelly`, has 27. A chest's raise showed a name of 38 characters. The plan lists each copy under
-`dungeon_item_copies`, and a chest, a loose spot or a gift names it as it names any item.
+characters showed empty hands, with the item's window some seconds late. The generator keeps the limit as
+`HeldUpNameLength` beside the code that names the copies, and checks every name against it as it builds. The longest
+name, `Compass_InsideJabuJabuBelly`, has 27. A chest's raise showed a name of 38 characters. The plan lists each copy
+under `dungeon_item_copies`, and a chest, a loose spot or a gift names it as it names any item.
 
 A copy is its item's pack with the copy's name in the two places the game takes an item's name from: the pack's
 `ActorNameRef` and its `RSDB/ActorInfo` row's `ActorName`. Every other member of the pack, its animation's references
@@ -1596,6 +1598,36 @@ writes (`src/core/file_sys/patch_manager.cpp` at the fork's `nx2` `b1510716d3`, 
 (`0x682B20`), as the game's own flow action that sets a value by its name does (read in the program). It is 204 bytes of
 code and 49 of strings. No item of the game has a name that starts with either kind. A mod with no copy carries none of
 it, so its program patch is the one the game ran before.
+
+With "Maps and compasses" at "Any dungeon", "Overworld" or "Anywhere", every map and compass of a shuffled dungeon is
+such a copy wherever it lands, in its own dungeon too, as SoH names each for its dungeon once they may leave it. Its
+name puts the dungeon first, by the game's name for it in `remake/places.tsv`: "Lord Jabu-Jabu's Belly Map". Its get
+line is the game's with the dungeon after the item, as a sentence in the game names it: "You found the dungeon map for
+Lord Jabu-Jabu's belly!", "You found the compass for Dodongo Cavern!". Its caption names the dungeon where the game's
+says "the area" or "this dungeon". A dungeon unticked under "Shuffled dungeons" keeps the game's own map and compass,
+under the game's names, in its chests.
+
+The fill places them as SoH does. Once the songs and the rewards hold their places, "Any dungeon" and "Overworld" place
+each dungeon's map and compass in turn with the logic, among the dungeons' places or the others. "Anywhere" leaves them
+to the last fill, with no logic; till then they wait out of the pool, as a step before it would put them on any holder.
+One filter in `fill.cpp` keeps them to the holders a copy was seen given by, counted for its dungeon and held up in
+Link's hands from: a chest, a loose spot, a cow, and a gift whose event flow names its item by `ActorName` or
+`TakenRewardActor`. A Gold Skulltula's token, a song place, a reward's scene, and a gift named by a minigame's
+`ReveiveItem` or a business scrub's `Value` were not seen, and Saria's scene, which names its item by `Actor`, shows its
+own ocarina in Link's hands; they take none. The shops keep every dungeon item off their shelves.
+
+Seen in the game by an agent, with this patcher's mods, each copy counted for its own dungeon: from a small chest
+(Mido's top right) and from the House of Skulltula's first reward, a map held up in Link's hands; from a large chest
+(the Kokiri Sword's), a compass held up from the chest; from the Gerudo Valley cow, a compass held up in Link's hands.
+From the Gerudo Fortress cow a map counted with nothing seen above Link, and the game's own map showed nothing there
+either, while a Purple Rupee did. From a loose spot (the crater's wall) a compass counted with its words and nothing
+held up, as the game's own compass there. From Saria's gift a compass counted while Link held the scene's own ocarina.
+Seen by a player, with this patcher's mods: the House of Skulltula's first reward held up Lord Jabu-Jabu's Belly's map
+under "You found the dungeon map for Lord Jabu-Jabu's belly!", and the game's autosave and a save made through its menu
+hold it; Zelda's gift in the castle courtyard held up the Water Temple's map under "You found the dungeon map for the
+Water Temple!" and counted it, while her scene still drew her own letter in her hand as she handed it over; and the
+Great Deku Tree's page of the map, with a copy of its compass counted, shows the compass in its slot and two chest
+marks.
 
 ## What a new game starts with
 

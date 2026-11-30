@@ -19,7 +19,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            <a plan kaepora-seedgen wrote> <tested mod's folder>
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
-       python3 -I tests/patch_test.py fountain-claims|biggoron-place|mido-hint-every-talk|darunias-dance| \
+       python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|mido-hint-every-talk|darunias-dance| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
            started-songs \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
@@ -2988,6 +2988,44 @@ def dungeon_item_copies(patch, game):
     assert records == ips_records(plain)
 
 
+# A seed whose maps and compasses lie anywhere, with a map in a chest, a compass at a loose spot and one at a gift.
+MAPS_ANYWHERE_SEED = "1"
+
+
+def maps_and_compasses_anywhere(patch, game, seedgen):
+    """A seed whose maps and compasses lie anywhere names each for its dungeon, wherever it lands: its pack, its name,
+    get line and caption in each English text pack with the dungeon named as the game's own lines name a map or a
+    compass, and the game's own message whole in every other language. A seed at the defaults names none."""
+    planned = generated_plan(seedgen, MAPS_ANYWHERE_SEED, {"Maps and compasses": "Anywhere"})
+    copies = planned["dungeon_item_copies"]
+    # A gift or a cow holds up its item by at most 31 characters of the item's name, the generator's HeldUpNameLength,
+    # and a name cut short names no actor.
+    assert max(map(len, copies)) <= 31, copies
+    assert len(copies) == 20 and all(copy.startswith(("Map_", "Compass_")) for copy in copies)
+    assert any(chest["drop_actor"].startswith("Map_") for chest in planned["chests"])
+    assert any(spot["item"].startswith("Compass_") for spot in planned["loose_items"])
+    assert any(text["text"] in copies for text in planned["event_texts"])
+    mod = patched(patch, game, planned)
+    assert all(f"Pack/Actor/{copy}.pack.zs" in mod for copy in copies), sorted(mod)
+    words = {"Map_ForestTemple": (
+                 "Item_Dungeon_Map", "Forest Temple Map", "You found the dungeon map for the Forest Temple!",
+                 "Now you have a detailed map of the Forest Temple.\nYour location is marked with an arrow."),
+             "Compass_DodongoCavern": (
+                 "Item_Dungeon_Compass", "Dodongo Cavern Compass", "You found the compass for Dodongo Cavern!",
+                 "You can use this to find the treasure chests\nand hidden secrets in Dodongo Cavern!")}
+    languages = sorted(path for path in game.files if re.fullmatch(r"Mals/\w+\.Product\.110\.sarc\.zs", path))
+    for path in languages:
+        texts = msbt(game.text_pack(mod[path])["ActorMsg/PouchContent.msbt"])[1]
+        game_texts = msbt(game.text_pack(game.read(path))["ActorMsg/PouchContent.msbt"])[1]
+        assert all(f"{copy}_{end}" in texts for copy in copies for end in ("Name", "GetMessage", "GetCaption")), path
+        for copy, (item, *lines) in words.items():
+            for end, line in zip(("Name", "GetMessage", "GetCaption"), lines):
+                copied = game_texts[f"{item}_{end}"]
+                expected = opening(copied) + line.encode() if path in ENGLISH_PACKS else copied
+                assert texts[f"{copy}_{end}"] == expected, (path, copy, end)
+    assert "dungeon_item_copies" not in generated_plan(seedgen, MAPS_ANYWHERE_SEED, {})
+
+
 def goods_and_copies(patch, game):
     mod = patched(patch, game, plan([], shops=[(GORON_TUNIC_SLOT, "Item_Boomerang", 10)],
                                     skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")],
@@ -4592,6 +4630,7 @@ def main():
         "gates": gates,
         "cow-copies": cow_copies,
         "cows": cows,
+        "maps-and-compasses-anywhere": maps_and_compasses_anywhere,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

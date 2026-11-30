@@ -65,6 +65,9 @@ SETTINGS = {
                   "Biggoron Quest", "Deku Scrubs (One Time Rewards)"]},
 }
 
+# Groups of settings that move few places, written for the fixed seed alone.
+FIXED_SEED_ONLY = {"maps-and-compasses-anywhere": {"Maps and compasses": "Anywhere"}}
+
 
 def main():
     seedgen, folder = sys.argv[1], pathlib.Path(sys.argv[2])
@@ -76,10 +79,16 @@ def main():
         for n in places:
             out = folder / name / f"{n:03}"
             runs.append([seedgen, SEEDS[n], f"{out}.spoiler.json", f"{out}.plan.json", json.dumps(settings)])
+    for name, settings in FIXED_SEED_ONLY.items():
+        if 0 in places:
+            (folder / name).mkdir(parents=True)
+            out = folder / name / "000"
+            runs.append([seedgen, FIXED_SEED, f"{out}.spoiler.json", f"{out}.plan.json", json.dumps(settings)])
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
         for _ in pool.map(lambda args: subprocess.run(args, check=True, stdout=subprocess.DEVNULL), runs):
             pass
-    print(f"{len(places)} seeds under {len(SETTINGS)} groups of settings written to {folder}")
+    print(f"{len(places)} seeds under {len(SETTINGS)} groups of settings and the fixed seed under "
+          f"{len(FIXED_SEED_ONLY)} more written to {folder}")
 
 
 if __name__ == "__main__":
