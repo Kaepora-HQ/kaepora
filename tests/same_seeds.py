@@ -71,7 +71,8 @@ SETTINGS = {
 FIXED_SEED_ONLY = {"maps-and-compasses-anywhere": {"Maps and compasses": "Anywhere"},
                    "boss-keys-anywhere": {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"},
                    "all-checks-reachable": {"All checks reachable": "On"},
-                   "small-keys-anywhere": {"Small keys": "Anywhere"}}
+                   "small-keys-anywhere": {"Small keys": "Anywhere"},
+                   "any-key-fits-any-lock": {"Small keys": "Any key fits any lock (experimental)"}}
 
 
 def main():

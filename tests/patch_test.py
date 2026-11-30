@@ -20,7 +20,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|boss-keys-anywhere| \
-           small-keys-anywhere| \
+           small-keys-anywhere|any-key-fits-any-lock| \
            mido-hint-every-talk|darunias-dance| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
            started-songs \
@@ -3719,6 +3719,46 @@ def small_keys_anywhere(patch, game, seedgen):
     assert COMPASS_MISS in ips_records(ips)
 
 
+# A seed whose small keys fit any lock.
+ANY_KEY_FITS_ANY_LOCK_SEED = "1"
+
+
+def any_key_fits_any_lock(patch, game, seedgen):
+    """A seed whose small keys fit any lock gives the game's own small key wherever one lies, so its mod holds no copy
+    of one. It carries the routine of the shared count, and a new game starts with two keys in that count and every
+    place with locks marked as having had one, so each map page shows the count. The key's own words in each English
+    text pack say it fits a lock anywhere, each pack within its size table entry, and every other language keeps the
+    game's words."""
+    planned = generated_plan(seedgen, ANY_KEY_FITS_ANY_LOCK_SEED, {"Small keys": "Any key fits any lock (experimental)"})
+    assert "dungeon_item_copies" not in planned
+    assert any(chest["drop_actor"] == SMALL_KEY for chest in planned["chests"])
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        result = run(patch, game, planned, tmp)
+        assert result.returncode == 0, result.stderr
+        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    assert not [path for path in mod if "SmallKey_" in path], sorted(mod)
+    (ips,) = exefs.values()
+    records = ips_records(ips)
+    assert POUCH_ADD_KEY_CREDIT in records and NONE_OF_THE_THREE not in records, sorted(map(hex, records))
+    data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
+    defaults = {entry["Hash"][1]: entry["DefaultValue"] for kind in ("Int", "Bool") for entry in data[kind]}
+    started = {f"DungeonInfo.FinalBattleField.{member}": (INT, 2) for member in ("SmallKeyNum", "SmallKeyTotalNum")}
+    started |= {f"DungeonInfo.{place}.IsGetSmallKeyOnce": (BOOL, 1) for place in PLACES_WITH_LOCKS}
+    assert {name: defaults[murmur3(name)] for name in started} == started
+    caption = f"{SMALL_KEY}_GetCaption"
+    entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+    for path in sorted(path for path in game.files if re.fullmatch(r"Mals/\w+\.Product\.110\.sarc\.zs", path)):
+        game_text = msbt(game.text_pack(game.read(path))["ActorMsg/PouchContent.msbt"])[1][caption]
+        text = msbt(game.text_pack(mod.get(path, game.read(path)))["ActorMsg/PouchContent.msbt"])[1][caption]
+        if path not in ENGLISH_PACKS:
+            assert text == game_text, path
+            continue
+        assert text == opening(game_text) + b"You can use it to unlock a door in any dungeon\nor a cell in Gerudo Fortress."
+        size = len(zstd.decompress(mod[path], zstd_dict=game.zs_dictionary))
+        assert entries[size_key(path)] >= load_size(size, TEXT_PACK_OVERHEAD), path
+
+
 def goods_and_copies(patch, game):
     mod = patched(patch, game, plan([], shops=[(GORON_TUNIC_SLOT, "Item_Boomerang", 10)],
                                     skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")],
@@ -5471,6 +5511,7 @@ def main():
         "small-keys-anywhere": small_keys_anywhere,
         "held-copies": held_copies,
         "held-copy-items": held_copy_items,
+        "any-key-fits-any-lock": any_key_fits_any_lock,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

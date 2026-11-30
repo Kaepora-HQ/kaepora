@@ -334,6 +334,7 @@ static constexpr std::pair<DungeonItems, uint8_t> DungeonItemPlaces[] = {
     { DungeonItems::AnyDungeon, RO_DUNGEON_ITEM_LOC_ANY_DUNGEON },
     { DungeonItems::Overworld, RO_DUNGEON_ITEM_LOC_OVERWORLD },
     { DungeonItems::Anywhere, RO_DUNGEON_ITEM_LOC_ANYWHERE },
+    { DungeonItems::AnyKeyFitsAnyLock, RO_DUNGEON_ITEM_LOC_ANYWHERE },
     { DungeonItems::GivenAtTheStart, RO_DUNGEON_ITEM_LOC_STARTWITH },
 };
 static constexpr std::pair<DungeonItems, uint8_t> GanonsBossKeyPlaces[] = {

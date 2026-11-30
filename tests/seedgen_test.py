@@ -432,6 +432,10 @@ BOSS_KEYS_ANYWHERE = {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"}
 SMALL_KEYS_IN_ANY_DUNGEON = {"Small keys": "Any dungeon"}
 SMALL_KEYS_IN_THE_OVERWORLD = {"Small keys": "Overworld"}
 SMALL_KEYS_ANYWHERE = {"Small keys": "Anywhere"}
+ANY_KEY_FITS_ANY_LOCK = {"Small keys": "Any key fits any lock (experimental)"}
+SMALL_KEY = "Item_Dungeon_SmallKey"
+# The thieves' keys of the Gerudo Fortress, each where the game has it, by the cell it opens.
+THIEVES_KEYS = ["GF 1 Torch Carpenter", "GF Double Cell Carpenter", "GF Dead End Carpenter", "GF Steep Slope Carpenter"]
 # Every kind of holder in the shuffle: Gold Skulltulas, cows, the ocarinas, the rewards' places and song places among
 # them.
 EVERY_HOLDER = {"Gold Skulltulas": "All", "Gifts": DEFAULT_SETTINGS["Gifts"] + ["Cows", "Ocarinas"],
@@ -1541,6 +1545,34 @@ class SeedgenTest(unittest.TestCase):
                           if given[location] != f"SmallKey_{DUNGEON_FOLDERS[home]}"}, {})
         self.assertEqual(sorted(name for name in plan["dungeon_item_copies"] if name.startswith("SmallKey_")),
                          sorted(f"SmallKey_{folder}" for folder in SMALL_KEY_DUNGEONS))
+
+    def test_any_key_fits_any_lock_draws_as_anywhere_and_names_no_dungeon(self):
+        # One kind of small key changes only the game: the fill and the logic are Anywhere's, whose draw of this seed
+        # ends at Ganon with every route step in reach and only true hints (test_small_keys_anywhere_end_at_ganon). The
+        # log names every small key, a thief's in the Gerudo Fortress too, as the game's own Small Key, a hint names it
+        # as the game does, and the plan gives the game's own key wherever one lies.
+        anywhere, _ = self.generate(SMALL_KEYS_ANYWHERE_SEED, SMALL_KEYS_ANYWHERE)
+        spoiler, plan = self.generate(SMALL_KEYS_ANYWHERE_SEED, ANY_KEY_FITS_ANY_LOCK)
+
+        def one_kind(placed):
+            if isinstance(placed, dict):
+                return {key: one_kind(value) for key, value in placed.items()}
+            return "Small Key" if placed in SMALL_KEY_HOMES or placed == "Gerudo Fortress Small Key" else placed
+
+        for part in ("locations", "playthrough"):
+            self.assertEqual(spoiler[part], one_kind(anywhere[part]), part)
+        phrases = {phrase: ITEM_NAMES[SMALL_KEY] for copy, phrase in ITEM_NAMES.items() if copy.startswith("SmallKey_")}
+        self.assertEqual(spoiler["hints from characters"], anywhere["hints from characters"])
+        self.assertEqual(spoiler["hints"], {stone: re.sub("|".join(map(re.escape, phrases)),
+                                                          lambda found: phrases[found[0]], hint)
+                                            for stone, hint in anywhere["hints"].items()})
+        self.assertTrue([hint for hint in spoiler["hints"].values() if ITEM_NAMES[SMALL_KEY] in hint])
+        keys = [location for location, placed in spoiler["locations"].items() if spoiler_item(placed) == "Small Key"]
+        given = placed_remake_items(spoiler, plan)
+        self.assertEqual(collections.Counter(given[location] for location in keys), {SMALL_KEY: SMALL_KEYS.total()})
+        self.assertNotIn("dungeon_item_copies", plan)
+        steps = playthrough_steps(spoiler)
+        self.assertEqual([steps[location] for location in THIEVES_KEYS], ["Small Key"] * len(THIEVES_KEYS))
 
     def test_no_dungeon_item_on_a_holder_not_seen_to_count_it(self):
         # A Gold Skulltula's token, a song place, a reward's scene and a gift that names its item by a parameter no copy

@@ -1464,6 +1464,14 @@ static constexpr std::string_view bossKeyDungeons[] = {
     "ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple",
 };
 
+// With one kind of small key the program patch keeps every key in one shared count, that of Ganon's last battlefield,
+// a saved place no lock or key of the game counts. A new game holds two spare keys there, which the logic does not
+// count, and marks each place with locks as having had a key, as the patch does at a key found, so its map page shows
+// the count from the start: the dungeons with small keys and the Gerudo Fortress, whose cells are locks too.
+constexpr std::string_view SharedSmallKeys = "FinalBattleField";
+constexpr int32_t SpareSmallKeys = 2;
+constexpr std::string_view GerudoFortress = "GerudoFortress";
+
 static bool StartsWith(const SeedSettings& settings, std::string_view actor) {
     return std::ranges::find(settings.startWith, actor, &StartStep::actor) != settings.startWith.end();
 }
@@ -1550,6 +1558,14 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         for (std::string_view door : smallKeyDoors) {
             values[std::format("IsChainLockDoorOpen.{}", door)] = true;
         }
+    }
+    if (settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock) {
+        values[std::format("DungeonInfo.{}.SmallKeyNum", SharedSmallKeys)] = SpareSmallKeys;
+        values[std::format("DungeonInfo.{}.SmallKeyTotalNum", SharedSmallKeys)] = SpareSmallKeys;
+        for (const Dungeon& dungeon : Dungeons | std::views::filter(HasSmallKey)) {
+            values[std::format("DungeonInfo.{}.IsGetSmallKeyOnce", dungeon.folder)] = true;
+        }
+        values[std::format("DungeonInfo.{}.IsGetSmallKeyOnce", GerudoFortress)] = true;
     }
     if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
         for (std::string_view dungeon : bossKeyDungeons) {
@@ -1871,6 +1887,13 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                                               { "text", message.text } });
         }
     }
+    if (settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock) {
+        // The game's own words for its key say it fits only the locks of the place it was found in.
+        plan["message_texts"].push_back({ { "file", ItemMessages },
+                                          { "label", "Item_Dungeon_SmallKey_GetCaption" },
+                                          { "text", "You can use it to unlock a door in any dungeon\n"
+                                                    "or a cell in Gerudo Fortress." } });
+    }
     if (settings.skips.contains(Skip::NewAreaScenes)) {
         // Each scene still runs as an event, so the game writes its played flag as it ends, and its banner marks the
         // area visited.
@@ -2008,6 +2031,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     plan["start_hearts"] = settings.hearts;
     if (!copies.empty()) {
         plan["dungeon_item_copies"] = copies;
+    }
+    if (settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock) {
+        plan["small_keys_fit_any_lock"] = true;
     }
     // The ocarinas the seed hands over at a place other than the game's own gift of each, which the patcher builds so
     // that a raise shows them. A start is no place.

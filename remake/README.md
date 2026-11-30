@@ -2160,6 +2160,75 @@ Not seen: a gift's scene that shows a small key copy. The Light Arrows scene's s
 looks reached control, did not reach it in three runs by an agent, two with a mod whose scene gives a copy and one with
 a mod that leaves the scene alone, and Darunia's dance did not start in two.
 
+With "Small keys" at "Any key fits any lock (experimental)" there is one kind of small key: the game's own, found
+anywhere and good at any locked door. The fill and the logic are those of "Anywhere": the fill deals each key to its
+dungeon as SoH's Anywhere places "Forest Temple Small Key", and a lock of a dungeon opens in the logic once the keys
+dealt to that dungeon are found, so a seed draws as it would at "Anywhere": the same places, route and hints but for the
+keys' names (measured over seeds 1 to 50 at the defaults and 1 to 30 with every shuffle, each twin ending at Ganon with
+its route in reach and only true hints, and each seed patching; none needed another attempt). Only the game differs. The
+plan gives the game's own small key wherever one lies, so the mod holds no copy of one, and the program patch keeps the
+shared count above. So the seed promises keys enough for the locks it needs: spending each key in the dungeon it was
+dealt to always works. It promises nothing about a key spent on a lock the seed does not need yet.
+
+The Gerudo Fortress is counted in. Its four cells are a dungeon's own locks, `Obj_DoorChainLock_A_01` in
+`DungeonSwitchShutterWithChainLockSet` modules, reading the count by `QueryDungeonGetSmallKeyNum` and spending it by
+`OneShotDungeonUseSmallKey`, and its thieves' keys, `Obj_Dungeon_SmallKey_GerudoFortress_01` to `_04`, are pouch items
+of the kind `SmallKey` (read). So under the shared count a thief's key raises it, and a cell spends from it (seen by an
+agent, below). The logic needs nothing more for it. The four keys stay where the game has them, one by each cell, and
+SoH's rules for the hideout ask all four at the rescue, after each cell's thief is beaten, so spending each thief's key
+on its own cell is the dealt order there too. The spoiler log and a hint name every small key "Small Key", a thief's
+too, as the game does: the dungeon the fill dealt a key to means nothing in the game. A new game starts the shared count
+at 2, two spare keys the logic does not count, and marks every place with locks as having had a key, so the map page of
+each of the eight dungeons with locks shows the count from the start (the four without keep their mark at 0, and their
+pages were not looked at).
+
+The small key's caption, `Item_Dungeon_SmallKey_GetCaption`, said "You can use it to unlock doors in this area, / but
+it won't fit locks you find elsewhere.", which the choice makes false. A thief's key shows the same caption, after "You
+found a small key!" (seen; the English packs hold no other line that says a key won't fit). The choice writes "You can
+use it to unlock a door in any dungeon / or a cell in Gerudo Fortress." in both English packs; the other languages keep
+the game's line. The tracker's dungeon block has one more cell, under the Bottom of the Well's small keys, for
+`DungeonInfo.FinalBattleField.SmallKeyTotalNum` out of 45: the 39 keys of the dungeons, the fortress's 4 and the 2 a
+new game starts with. The tracker reads no settings, so the cell is in every seed and stays dark outside this choice,
+and the eight dungeons' small key cells stay dark in it. The Treasure Chest Game's keys keep their own count.
+
+How often some order of spending strands a player was measured on a model of the worst player, from the design of this
+choice, with the fortress added (scripts kept outside the repository). A player's state is the keys spent at each of the
+nine places with locks. What he reaches is the generator's own search with a place's rule passing when its count, less
+the Fire Temple's open door, fits within the keys spent there; SoH's counts are the worst case over every order inside a
+dungeon (measured with keys outside, above), so that is what any player who spent that many keys there reaches. He can
+spend one more key at a place whose count the search asked for and did not meet, while he holds one: keys found, and the
+spare keys, less keys spent. Every state the spends reach is searched; a state strands when he holds no key and Ganon is
+out of reach. Seeds 1 to 50 at the defaults with the choice, and 1 to 100 with the two spare keys (draws equal to
+"Anywhere"'s):
+
+| Spare keys | Seeds some order strands | Locks open at the earliest strand, smallest and median |
+| --- | --- | --- |
+| 2, as the choice starts | 9 of 50, 15 of 100 | 26 and 32 of 41 over 50 seeds, 26 and 33 over 100 |
+| None | 21 of 50 | 23 and 31 |
+| None, each key only for its own dungeon's locks (the control) | 0 of 50 | - |
+
+No search reached its limit of 300,000 states. The control finds no strand, as SoH's sound rules require, so the model's
+own shortcuts invent none. The risk is late in a seed: no strand comes before 26 of the 41 locks are open with the two
+spare keys. How many keys short each strand is was searched exactly, as every order of spending from that state with one
+key more in hand, then two, and so on, over seeds 1 to 50: of the 589 strand states of the nine seeds, 385 are one key
+short, 165 two, 24 three, 11 four and 4 five, and each seed's earliest strand is one key short. No strand leaves a cell
+of the fortress shut, and none stands at one: in every strand the four cells are open, and the player stands at a lock
+of the Forest Temple (563 of 589), the Spirit Temple (335), the Fire Temple (281), the Gerudo Proving Grounds (248) or
+the Shadow Temple (243), among others. A thief's key spent in a temple is one more key spent where it was not dealt,
+which these searches hold. Seen in the game by an agent, with this generator's and patcher's mods: Mido's top right
+chest, a small chest, and the Kokiri Sword chest, a large chest, each gave the game's key with "You found a small key!"
+and the new caption and raised the count from the 2 a new game starts with to 3, and the first chest's autosave holds 3
+and 3; with the count set to 0, the Forest Temple's first room chest raised it to 1, the temple's own count staying 0,
+and a thief's key raised it to 1 with the same two lines, the fortress's own staying 0. From saves set to what those
+runs left, the Forest Temple's map page showed a key and 3, its first locked door took one and the page showed 2; the
+Fire Temple's showed 1 and its first locked door took the key the Forest Temple's chest gave; the Forest Temple's door
+took the thief's key alone; and with the two spare keys and no thief's key, the first carpenter's cell opened, 2 to 1.
+No number showed over Link after a key was found, outside every dungeon or inside one. A new game started from the
+title's menu, with the count set to 0 in the running game before, held the count and its total at 2 and every place's
+mark, and the game's own autosave of the new game holds them so; from a save with those two keys, the Forest Temple's
+first locked door took one, 2 to 1. A save made from the menu with the count at 3, the count then set to 7 in the
+running game, and the save loaded back from the menu gave 3 again.
+
 ## What a new game starts with
 
 A plan's start items name items as a chest or a gift names them. For each, the patcher writes what a find of it writes

@@ -1974,6 +1974,8 @@ private slots:
         QTest::newRow("small keys in any dungeon") << "Small keys" << "Any dungeon" << "Small keys in any dungeon";
         QTest::newRow("small keys in the overworld") << "Small keys" << "Overworld" << "Small keys in the overworld";
         QTest::newRow("small keys anywhere") << "Small keys" << "Anywhere" << "Small keys anywhere";
+        QTest::newRow("any small key fits any lock")
+            << "Small keys" << "Any key fits any lock (experimental)" << "Any small key fits any lock";
         QTest::newRow("boss keys") << "Boss keys" << "Not needed" << "Boss keys not needed";
         QTest::newRow("boss keys in any dungeon") << "Boss keys" << "Any dungeon" << "Boss keys in any dungeon";
         QTest::newRow("boss keys in the overworld") << "Boss keys" << "Overworld" << "Boss keys in the overworld";

@@ -18,14 +18,18 @@
 #include <span>
 #include <stdexcept>
 
-static std::string PlacedName(RandomizerCheck location) {
+// With one kind of small key, the log names every small key, a thief's in the Gerudo Fortress too, as the game does.
+constexpr std::string_view OneKindOfSmallKey = "Small Key";
+
+static std::string PlacedName(RandomizerCheck location, const SeedSettings& settings) {
     const RandomizerGet item = Rando::Context::GetInstance()->GetItemLocation(location)->GetPlacedRandomizerGet();
+    const ItemType type = Rando::StaticData::RetrieveItem(item).GetItemType();
+    if (settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock &&
+        (type == ITEMTYPE_SMALLKEY || type == ITEMTYPE_FORTRESS_SMALLKEY)) {
+        return std::string(OneKindOfSmallKey);
+    }
     const auto own = SpoilerNames().find(item);
     return own != SpoilerNames().end() ? own->second : Rando::StaticData::RetrieveItem(item).GetName().GetEnglish();
-}
-
-static void AddPlacement(nlohmann::ordered_json& placements, RandomizerCheck location) {
-    placements[Rando::StaticData::GetLocation(location)->GetName()] = PlacedName(location);
 }
 
 static std::string SpoilerLog(const std::string& seed, const SeedSettings& settings, bool adultStart,
@@ -42,9 +46,12 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
     for (const char* list : { "locations", "playthrough", "hints", "hints from characters" }) {
         log[list] = nlohmann::ordered_json::object();
     }
+    const auto addPlacement = [&](nlohmann::ordered_json& placements, RandomizerCheck location) {
+        placements[Rando::StaticData::GetLocation(location)->GetName()] = PlacedName(location, settings);
+    };
     for (const RemakeChest& chest : chests) {
         if (chest.shuffled) {
-            AddPlacement(log["locations"], chest.location);
+            addPlacement(log["locations"], chest.location);
         }
     }
     auto ctx = Rando::Context::GetInstance();
@@ -55,19 +62,19 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
         };
     };
     for (const RemakeShopSlot& slot : shops.shuffled) {
-        sale(slot, PlacedName(slot.location));
+        sale(slot, PlacedName(slot.location, settings));
     }
     for (const RemakeShopSlot& slot : shops.kept) {
         sale(slot, KeptGoodsName(ctx->GetItemLocation(slot.location)->GetPlacedRandomizerGet()));
     }
     for (const RemakeGift& gift : gifts) {
-        AddPlacement(log["locations"], gift.location);
+        addPlacement(log["locations"], gift.location);
     }
     for (const RemakeSkulltula& skulltula : skulltulas) {
-        AddPlacement(log["locations"], skulltula.location);
+        addPlacement(log["locations"], skulltula.location);
     }
     for (const RemakeSongPlace& place : songs) {
-        AddPlacement(log["locations"], place.location);
+        addPlacement(log["locations"], place.location);
     }
     for (const std::vector<RandomizerCheck>& sphere : ctx->playthroughLocations) {
         nlohmann::ordered_json steps = nlohmann::ordered_json::object();
@@ -76,7 +83,7 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
             // nothing.
             if (ctx->GetItemLocation(location)->GetPlacedRandomizerGet() != RG_GOLD_SKULLTULA_TOKEN ||
                 log["locations"].contains(Rando::StaticData::GetLocation(location)->GetName())) {
-                AddPlacement(steps, location);
+                addPlacement(steps, location);
             }
         }
         if (!steps.empty()) {

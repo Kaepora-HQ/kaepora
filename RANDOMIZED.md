@@ -28,6 +28,10 @@ At **Any dungeon**, **Overworld** and **Anywhere**, each small key, boss key, ma
 
 A dungeon left unticked under **Shuffled dungeons** keeps its own chests, and **Loose items** at **Vanilla** keeps the two loose small keys where they lie, so those places still hand you a key, map or compass.
 
+**Small keys** has one more choice, **Any key fits any lock (experimental)**. The keys lie where **Anywhere** puts them, but there is only one kind of small key. Any key you find opens a locked door in any dungeon, or a carpenter's cell in Gerudo Fortress, and a thieves' key from the fortress opens a dungeon's door too. You start with two spare keys, and the map page of every dungeon with locked doors shows how many keys you hold. Hints and the spoiler log call each one a Small Key.
+
+This choice is at your own risk. The seed promises keys enough for the doors it needs, not for every door you open, and the game never gives a key back. A key spent on a door you do not need yet can leave you, late in the seed, a key short at a door you need, with none left to find. In about one seed in six some order of opening doors does that, most often leaving you one key short. It comes late: no order does it before 26 of the 41 locked doors and cells are open.
+
 ## Shops
 
 **Shop goods** puts the shelves of the eight shops into the shuffle. **One per shop shuffled** to **Seven per shop shuffled** shuffles that many shelves in every shop with the other items, and **A random number per shop** picks from one to seven for each shop. A shop can then sell the Longshot, and a red rupee joins the shuffled items for each shuffled shelf. **Goods shuffled among the shops** shuffles no shelf with the other items and only deals shop goods out over the shelves again, so a shop can sell what another one sold. With **Vanilla**, shops sell what they always sold.

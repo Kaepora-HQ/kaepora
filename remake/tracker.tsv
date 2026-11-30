@@ -169,4 +169,5 @@ dungeons	1	1	Fire Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.FireTemple.Is
 dungeons	1	2	Water Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.WaterTemple.IsGetBossKey	Bool	true						
 dungeons	1	3	Spirit Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.SpiritTemple.IsGetBossKey	Bool	true						
 dungeons	1	4	Shadow Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ShadowTemple.IsGetBossKey	Bool	true						
+dungeons	1	5	Small Keys	Item_Dungeon_SmallKey	DungeonInfo.FinalBattleField.SmallKeyTotalNum	Int	1	DungeonInfo.FinalBattleField.SmallKeyTotalNum	Int		45		
 dungeons	1	7	Ganondorf's Castle Boss Key	Item_Dungeon_BossKey	DungeonInfo.InsideGanonCastle.IsGetBossKey	Bool	true						

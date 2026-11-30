@@ -74,10 +74,19 @@ std::string_view Words(const std::pair<Value, std::string_view> (&choices)[Size]
     return std::ranges::find(choices, value, &std::pair<Value, std::string_view>::first)->second;
 }
 
-// SoH's places for a dungeon's items: Vanilla, Own Dungeon, Any Dungeon, Overworld, Anywhere and Start With.
-enum class DungeonItems { Vanilla, OwnDungeon, AnyDungeon, Overworld, Anywhere, GivenAtTheStart };
-// The choices of "Small keys" and of "Boss keys".
-inline constexpr std::pair<DungeonItems, std::string_view> KeysChoices[] = {
+// SoH's places for a dungeon's items: Vanilla, Own Dungeon, Any Dungeon, Overworld, Anywhere and Start With. Small keys
+// have one more, Kaepora's own: placed as Anywhere places them, and one kind of key that fits every lock.
+enum class DungeonItems { Vanilla, OwnDungeon, AnyDungeon, Overworld, Anywhere, AnyKeyFitsAnyLock, GivenAtTheStart };
+inline constexpr std::pair<DungeonItems, std::string_view> SmallKeysChoices[] = {
+    { DungeonItems::Vanilla, "Vanilla" },
+    { DungeonItems::OwnDungeon, "Own dungeon" },
+    { DungeonItems::AnyDungeon, "Any dungeon" },
+    { DungeonItems::Overworld, "Overworld" },
+    { DungeonItems::Anywhere, "Anywhere" },
+    { DungeonItems::AnyKeyFitsAnyLock, "Any key fits any lock (experimental)" },
+    { DungeonItems::GivenAtTheStart, "Not needed" },
+};
+inline constexpr std::pair<DungeonItems, std::string_view> BossKeysChoices[] = {
     { DungeonItems::Vanilla, "Vanilla" },
     { DungeonItems::OwnDungeon, "Own dungeon" },
     { DungeonItems::AnyDungeon, "Any dungeon" },

@@ -393,7 +393,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      small_keys_in_any_dungeon_not_always_their_own
                      small_keys_in_the_overworld
                      small_keys_anywhere_end_at_ganon
-                     a_small_key_that_may_leave_is_named_for_its_dungeon_wherever_it_lands)
+                     a_small_key_that_may_leave_is_named_for_its_dungeon_wherever_it_lands
+                     any_key_fits_any_lock_draws_as_anywhere_and_names_no_dungeon)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})
@@ -629,6 +630,9 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-prop-copies COMMAND ${PATCH_TEST} prop-copies $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")
     add_test(NAME patch-small-keys-anywhere
              COMMAND ${PATCH_TEST} small-keys-anywhere $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-any-key-fits-any-lock
+             COMMAND ${PATCH_TEST} any-key-fits-any-lock $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
