@@ -445,6 +445,20 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("event_entries[{}]: {}", i, e.what()));
         }
     }
+    const auto casts = json.at("cast_names").get<std::vector<nlohmann::json>>();
+    std::set<std::pair<std::string, std::string>> renamed;
+    for (size_t i = 0; i < casts.size(); ++i) {
+        try {
+            const PlannedCastName& cast = plan.castNames.emplace_back(casts[i].at("flow").get<std::string>(),
+                                                                      casts[i].at("actor").get<std::string>(),
+                                                                      casts[i].at("name").get<std::string>());
+            if (!renamed.emplace(cast.flow, cast.actor).second) {
+                throw std::runtime_error(std::format("{} in {} is listed twice", cast.actor, cast.flow));
+            }
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("cast_names[{}]: {}", i, e.what()));
+        }
+    }
     plan.midoCastleEntryRemoved = json.at("mido_castle_entry_removed").get<bool>();
     const auto scheduleEntries = json.at("schedule_entries").get<std::vector<nlohmann::json>>();
     for (size_t i = 0; i < scheduleEntries.size(); ++i) {
@@ -1342,6 +1356,40 @@ static void CheckFlagName(const bfevfl::Flowchart& flow, const PlannedEventText&
     }
 }
 
+constexpr std::string_view BindAction = "EventTriggerModelBind";
+constexpr std::string_view PlayAction = "EventPlayAS";
+
+// Holds up the flow's actor at the index as the game holds up an item it binds to a locator: after each bind, the actor
+// plays its Rotate_GetDemo, which turns it in its hold-up pose, with the parameters of Zelda's scene in the Temple of
+// Time that does so for the Light Arrows. A flow that plays an animation of its own on the actor keeps it as it is.
+static void HoldUp(bfevfl::Flowchart& flow, uint16_t index) {
+    std::vector<std::string>& actions = flow.actors[index].actions;
+    const auto bind = std::ranges::find(actions, BindAction);
+    if (bind == actions.end() || std::ranges::find(actions, PlayAction) != actions.end()) {
+        return;
+    }
+    const auto binds = uint16_t(bind - actions.begin());
+    const auto plays = uint16_t(actions.size());
+    actions.emplace_back(PlayAction);
+    for (uint16_t i = 0, count = uint16_t(flow.events.size()); i < count; ++i) {
+        const bfevfl::Event& event = flow.events[i];
+        if (event.type != bfevfl::EventType::Action || event.actor != index || event.verb != binds) {
+            continue;
+        }
+        flow.events[i].next =
+            bfevfl::Append(flow, { .type = bfevfl::EventType::Action,
+                                   .next = event.next,
+                                   .actor = index,
+                                   .verb = plays,
+                                   .params = { { .key = "Partial", .value = std::string() },
+                                               { .key = "IsAllSlot", .value = false },
+                                               { .key = "ForceFadeInFrame", .value = -1.0f },
+                                               { .key = "IsAnimeDriven", .value = false },
+                                               { .key = "IsWaitEnd", .value = false },
+                                               { .key = "ASName", .value = std::string("Rotate_GetDemo") } } });
+    }
+}
+
 constexpr std::string_view EventSettingPath = "RSDB/EventSetting.Product.111.rstbl.byml.zs";
 // Each event's row there names the flows it may call, in SubFlowList.
 constexpr std::string_view AnalyzedEventPath = "RSDB/GameAnalyzedEventInfo.Product.111.rstbl.byml.zs";
@@ -2112,6 +2160,18 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             }
         } catch (const std::exception& e) {
             throw std::runtime_error(std::format("event entry {} in {}: {}", entry.entry, entry.flow, e.what()));
+        }
+    }
+    for (const PlannedCastName& cast : plan.castNames) {
+        try {
+            const uint16_t renamed = bfevfl::RenameActor(flowAt(cast.flow), cast.actor, cast.name);
+            // An item with no hold-up pose lists no animation in its row: a stone, a medallion, a song or an ocarina.
+            if (byml::Find(Row(tables.find(ActorInfoPath)->second.root, cast.name), "AnimationResources") != nullptr) {
+                HoldUp(flowAt(cast.flow), renamed);
+            }
+            changedFlows.insert(cast.flow);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("cast {} in {}: {}", cast.actor, cast.flow, e.what()));
         }
     }
     const std::string arrival(ArrivalFlow);

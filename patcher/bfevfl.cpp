@@ -879,6 +879,21 @@ bool SetEntry(Flowchart& flowchart, std::string_view entry, std::string_view eve
     return changed;
 }
 
+uint16_t RenameActor(Flowchart& flowchart, std::string_view actor, std::string_view name) {
+    const auto made = [](std::string_view wanted) {
+        return [wanted](const Actor& cast) { return cast.name == wanted && cast.subName.empty(); };
+    };
+    if (std::ranges::count_if(flowchart.actors, made(actor)) != 1) {
+        throw std::runtime_error(std::format("the flowchart has no actor {}, or more than one", actor));
+    }
+    if (std::ranges::any_of(flowchart.actors, made(name))) {
+        throw std::runtime_error(std::format("the flowchart already has an actor {}", name));
+    }
+    const auto renamed = std::ranges::find_if(flowchart.actors, made(actor));
+    renamed->name = name;
+    return uint16_t(renamed - flowchart.actors.begin());
+}
+
 uint16_t Append(Flowchart& flowchart, Event event) {
     constexpr std::string_view Prefix = "Event";
     int highest = -1;

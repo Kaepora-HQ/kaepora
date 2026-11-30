@@ -896,7 +896,14 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
 
 std::vector<RemakeGift> LoadRemakeRewards(const std::vector<RemakeChest>& chests) {
     const std::string file = "remake/rewards.tsv";
-    return LoadGives(file, ReadTable(file, rewardTable, std::string(GivesHeader)), chests);
+    const auto rows = ReadTable(file, rewardTable, std::string(GivesHeader) + "\tcast");
+    std::vector<RemakeGift> rewards = LoadGives(file, rows, chests);
+    for (const auto& row : rows) {
+        if (!row[6].empty()) {
+            std::ranges::find(rewards, LocationNamed(file + ": ", row[0]), &RemakeGift::location)->cast = row[6];
+        }
+    }
+    return rewards;
 }
 
 std::vector<RemakeSkulltula> LoadRemakeSkulltulas() {
@@ -1084,6 +1091,11 @@ static constexpr std::pair<std::string_view, std::string_view> daruniaJrAfterTem
     { "SageOfFire_FromDeathMt", "Kaepora_SageOfFire_FromDeathMt_AND_DoorOpen_Exp" },
     { "SageOfFire_FromDeathMt2", "Kaepora_SageOfFire_FromDeathMt2_AND_DoorOpen_Exp" },
 };
+
+// The Great Deku Tree's farewell opens the Key Items screen (Event52, reached only from Event156 through the wait
+// Event56), which says "Kokiri Emerald added to Key Items" whatever the scene gave: seen over the Fire Medallion. When
+// the scene gives anything else, its branch ends before the screen.
+static const EventNext emeraldScreenLeftOut = { "Event/EventFlow/Dm_Kokiri_0130.bfevfl.zs", "Event156", std::nullopt };
 
 // Dampé's race picks the chest at its goal by the count of its races won (Result, Event275): none gives the first
 // chest, one the heart piece's chest for a finish within a minute, and more a rupee chest. A finish counts only for a
@@ -1732,6 +1744,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     for (const EventNext& next : dampesRaceNexts) {
         addNext(next);
     }
+    if (const auto gohma = std::ranges::find(gifts, RC_QUEEN_GOHMA, &RemakeGift::location);
+        gohma != gifts.end() && items.at(gohma->location) != gohma->item) {
+        addNext(emeraldScreenLeftOut);
+    }
     if (rescue) {
         for (const EventNext& next : gatekeeperNexts) {
             addNext(next);
@@ -1758,6 +1774,15 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         addNext(pastRaurusFilms);
         plan["event_entries"].push_back(
             { { "flow", sheiksFlow }, { "entry", pullsLastScene }, { "event", byThePedestal } });
+    }
+    plan["cast_names"] = nlohmann::ordered_json::array();
+    for (const RemakeGift& gift : gifts) {
+        const std::string& placed = items.at(gift.location);
+        if (gift.cast && placed != gift.item) {
+            for (const RemakeGift::Site& site : gift.sites) {
+                plan["cast_names"].push_back({ { "flow", site.flow }, { "actor", *gift.cast }, { "name", placed } });
+            }
+        }
     }
     plan["start_values"] = StartValues(settings, adultStart.has_value());
     if (biggoron) {

@@ -124,6 +124,11 @@ bool SetNext(Flowchart& flowchart, std::string_view event, std::optional<std::st
 // flowchart has no entry point or event of that name. The entry point's list of calls stays as it is, as for SetNext.
 bool SetEntry(Flowchart& flowchart, std::string_view entry, std::string_view event);
 
+// Renames the actor of that name with no sub-name, which the flowchart makes by its name, so that it makes the actor of
+// the new name in its place, and returns its index. Throws, saying what is wrong, when the flowchart has no such actor
+// or one more than once, or already has an actor of the new name with no sub-name.
+uint16_t RenameActor(Flowchart& flowchart, std::string_view actor, std::string_view name);
+
 // Adds the event under the name EventN, N one past the highest such number the flowchart's events have, and returns
 // its index.
 uint16_t Append(Flowchart& flowchart, Event event);

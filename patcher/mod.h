@@ -59,6 +59,15 @@ struct PlannedEventEntry {
     std::string event;
 };
 
+// An actor of an event flow's cast, which the flow makes by its name, made under another name. A reward's scene shows
+// the item its place gives this way. When the flow binds the actor to a locator and plays nothing on it, an item with a
+// hold-up pose plays it after the bind, as the game's own scenes hold up an item they bind.
+struct PlannedCastName {
+    std::string flow; // RomFS path of the event flow
+    std::string actor;
+    std::string name;
+};
+
 // A string of a logic or sequence module, which the game reads uncompressed, and the string that takes its place. The
 // new string is no longer than the old, and NUL bytes fill the rest, so the module keeps its size. The Door of Time
 // opens on another quest's step this way, and an adult start names its first scene.
@@ -199,6 +208,7 @@ struct Plan {
     std::vector<PlannedEventNext> eventNexts;
     std::vector<PlannedModuleText> moduleTexts;
     std::vector<PlannedEventEntry> eventEntries;
+    std::vector<PlannedCastName> castNames;
     // By name, or for a value the save names only by its hash, by 0x and its eight hex digits.
     std::map<std::string, StartValue> startValues;
     std::vector<PlannedStoneText> stoneTexts;

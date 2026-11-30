@@ -256,6 +256,12 @@ GOHMA_HEART_CONTAINER = (17948245526767051747, [DEKU_STATIC])
 RIVER_HEART_PIECE = (4189391771527808272, [f"Banc/ZoraRiver/ZoraRiver_{age}_Static.bcett.byml.zs"
                                            for age in ("Adult", "Child")])
 FIRE_ARROWS_PICKUP = "Obj_Arrow_Fire"
+# The scenes of two reward places: the Great Deku Tree's farewell after Queen Gohma, and Rauru's in the Chamber of
+# Sages.
+DEKU_FAREWELL = "Event/EventFlow/Dm_Kokiri_0130.bfevfl.zs"
+RAURU_SCENE = "Event/EventFlow/Dm_SageRoom_0005.bfevfl.zs"
+# Zelda's scene in the Temple of Time, which binds the Light Arrows to a locator and turns them in their hold-up pose.
+ZELDAS_ARROWS = ("Event/EventFlow/Dm_TimeTemple_0130.bfevfl.zs", "Event15")
 PICKUP_TEMPLATE = "Obj_Shield_Hylian"
 RUPEE_MODEL = "Model/Obj_Rupee.Obj_Rupee.bfres.zs"
 RUPEE_COLOR = ("Mt_Body", 0x68E131E72BCD91AD)
@@ -612,7 +618,7 @@ def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_text
          mido_castle_entry_removed=False, opening_skipped=False, cutscenes_skipped=False, skulltulas=(),
          loose_items=(), event_numbers=(), presences=(), start_items=(), claims=(), expressions=(), event_nexts=(),
          kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), cow_copies=(), gates=(),
-         start_hearts=3):
+         cast_names=(), start_hearts=3):
     return {"seed": "1", "chests": [{"hash": str(h), "files": files, "drop_actor": d} for h, files, d in chests],
             "presences": [{"file": path, "hash": str(h), "flag": flag} for path, h, flag in presences],
             "event_texts": [{"flow": flow, "event": event, "param": param, "text": text}
@@ -623,6 +629,7 @@ def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_text
                             for flow, event, next_event in event_nexts],
             "module_texts": [{"file": file, "from": old, "to": new} for file, old, new in module_texts],
             "event_entries": [{"flow": flow, "entry": entry, "event": event} for flow, entry, event in event_entries],
+            "cast_names": [{"flow": flow, "actor": actor, "name": name} for flow, actor, name in cast_names],
             "start_values": start_values or {},
             "stone_texts": [{"label": label, "text": text} for label, text in stone_texts],
             "message_texts": [{"file": file, "label": label, "text": text} for file, label, text in message_texts],
@@ -1293,7 +1300,7 @@ def together(patch, game):
                          "stone_texts",
                          "message_texts",
                          "shops", "skulltulas", "loose_items", "start_items", "claims", "expressions",
-                         "schedule_entries", "cow_copies", "gates")}
+                         "schedule_entries", "cow_copies", "gates", "cast_names")}
     whole |= {"seed": "1", "start_values": values, "mido_castle_entry_removed": False, "opening_skipped": False,
               "cutscenes_skipped": False, "start_hearts": 3}
     *alone, combined = (patched(patch, game, part) for part in parts + [whole])
@@ -1892,6 +1899,78 @@ def give_table(patch, game, table):
         assert [event[0] for event in theirs["events"]].count(row["event"]) == 1, row
         assert string_parameter(theirs, row["event"], row["param"])[1] == row["gives"], row
         assert string_parameter(ours, row["event"], row["param"])[1] == "Item_Hammer", row
+
+
+def reward_casts(patch, game, seedgen):
+    """A reward's scene shows the item its place gives: in a seed's mod, the scene's cast actor that remake/rewards.tsv
+    names takes the name of the item placed there, and the Great Deku Tree's farewell ends before the Key Items
+    screen, which names the Kokiri Emerald, when it gives anything else. A place that gives its own reward leaves its
+    scene as the game has it. Seen in the game by an agent: the Boomerang came down out of the Great Deku Tree's light
+    in the Emerald's place."""
+    rows = {row["location"]: row for row in remake_table("rewards.tsv")}
+    planned = generated_plan(seedgen, "1", {})
+    gives = {location: text["text"] for location, row in rows.items() for text in planned["event_texts"]
+             if (text["flow"], text["event"], text["param"]) == (row["flow"], row["event"], row["param"])}
+    others = {location for location, item in gives.items() if item != rows[location]["gives"]}
+    # Seed 1 at the defaults: a stone's scene and a sage's give another reward, and Morpha's its own.
+    assert {"Queen Gohma", "King Dodongo", "Phantom Ganon"} <= others and "Morpha" not in others, gives
+    expected = [{"flow": rows[location]["flow"], "actor": rows[location]["cast"], "name": gives[location]}
+                for location in rows if location in others]
+    assert sorted(planned["cast_names"], key=str) == sorted(expected, key=str), planned["cast_names"]
+    assert {"flow": DEKU_FAREWELL, "event": "Event156", "next": None} in planned["event_nexts"]
+
+    mod = patched(patch, game, planned)
+    for location, row in rows.items():
+        if location not in others:
+            assert row["flow"] not in mod, location
+            continue
+        names = [actor[0] for actor in game.event_flow(game.read(row["flow"]))["actors"]]
+        renamed = [gives[location] if name == row["cast"] else name for name in names]
+        assert [actor[0] for actor in game.event_flow(mod[row["flow"]])["actors"]] == renamed, location
+    screen = next(event for event in game.event_flow(mod[DEKU_FAREWELL])["events"] if event[0] == "Event156")
+    assert struct.unpack_from("<H", screen[1], 2)[0] == 0xFFFF
+
+
+def reward_cast_poses(patch, game):
+    """A scene that binds its cast to a locator and plays nothing on it holds a renamed cast up as the game holds up an
+    item it hands over: after each bind, the item plays its own Rotate_GetDemo, with the parameters of Zelda's scene
+    in the Temple of Time, which binds the Light Arrows and plays theirs (read). The pose brings an item drawn far above
+    its origin, as the Golden Gauntlets and the Lens of Truth are, to the place (seen by an agent: the Lens in Phantom
+    Ganon's scene, the Silver Gauntlets in Rauru's). A stone, a medallion, a song and an ocarina have no such pose, as
+    their ActorInfo rows list no animation, so they stay as the bind shows them. So does a cast that its scene
+    animates: Ruto's scene binds the Zora Sapphire and plays its own animation on it."""
+    rows = {row["location"]: row for row in remake_table("rewards.tsv")}
+    casts = [("Phantom Ganon", "Item_Gauntlet_Gold", True), ("Gift from Rauru", "Item_GlassTruth", True),
+             ("Volvagia", "Item_Medal_Light", False), ("Morpha", "Item_Ocarina_Time", False),
+             ("Twinrova", "Item_Melody_SunSong", False), ("Barinade", "Item_Gauntlet_Silver", False)]
+    mod = patched(patch, game, plan([], cast_names=[(rows[place]["flow"], rows[place]["cast"], item)
+                                                    for place, item, _ in casts]))
+    rotate = next(event for event in game.event_flow(game.read(ZELDAS_ARROWS[0]))["events"]
+                  if event[0] == ZELDAS_ARROWS[1])
+    for place, item, posed in casts:
+        row = rows[place]
+        theirs, ours = game.event_flow(game.read(row["flow"])), game.event_flow(mod[row["flow"]])
+        cast = [actor[0] for actor in theirs["actors"]].index(row["cast"])
+        actions = theirs["actors"][cast][5]
+        assert [actor[0] for actor in ours["actors"]] == [item if i == cast else actor[0]
+                                                          for i, actor in enumerate(theirs["actors"])], place
+        assert ours["actors"][cast][5] == actions + (["EventPlayAS"] if posed else []), place
+        if not posed:
+            assert ours["events"] == theirs["events"], place
+            continue
+        binds = [i for i, event in enumerate(theirs["events"])
+                 if event[1][0] == 0 and struct.unpack_from("<HH", event[1], 4) == (cast, actions.index(
+                     "EventTriggerModelBind"))]
+        count = len(theirs["events"])
+        assert len(binds) == 1 and len(ours["events"]) == count + 1, place
+        bind, played = binds[0], ours["events"][count]
+        assert ours["events"][bind][1] == theirs["events"][bind][1][:2] + struct.pack("<H", count) + \
+            theirs["events"][bind][1][4:], place
+        ended = struct.unpack_from("<H", theirs["events"][bind][1], 2)[0]
+        assert played[1] == rotate[1][:2] + struct.pack("<HHH", ended, cast, len(actions)), place
+        assert played[2] == rotate[2], place
+        assert [event for i, event in enumerate(ours["events"][:count]) if i != bind] == \
+            [event for i, event in enumerate(theirs["events"]) if i != bind], place
 
 
 def skulltula_table(patch, game):
@@ -4711,6 +4790,21 @@ def bad_input(patch, game):
         plans[name] = (good | {"event_entries": [valid_entry, entry]}, named)
     plans["no event_entries"] = (
         {key: value for key, value in good.items() if key != "event_entries"}, ["plan.json", "event_entries"])
+    valid_cast = {"flow": DEKU_FAREWELL, "actor": "Item_Stone_Forest", "name": "Item_Boomerang"}
+    casts = {
+        "cast not this shape": ({"flow": DEKU_FAREWELL, "actor": "Item_Stone_Forest"}, ["plan.json", "cast_names[1]"]),
+        "cast actor not in the flow": (
+            {"flow": RAURU_SCENE, "actor": "Item_Stone_Fire", "name": "Item_Hammer"}, ["Item_Stone_Fire", RAURU_SCENE]),
+        "cast name the flow has": (
+            {"flow": RAURU_SCENE, "actor": "Item_Medal_Light", "name": "Weapon_Sword_Master"},
+            ["Weapon_Sword_Master", RAURU_SCENE]),
+        "cast listed twice": (
+            dict(valid_cast, name="Item_Hammer"), ["plan.json", "cast_names[1]", "Item_Stone_Forest", "twice"]),
+    }
+    for name, (entry, named) in casts.items():
+        plans[name] = (good | {"cast_names": [valid_cast, entry]}, named)
+    plans["no cast_names"] = (
+        {key: value for key, value in good.items() if key != "cast_names"}, ["plan.json", "cast_names"])
     for name, (entry, named) in numbers.items():
         if name == "event number also a text":
             plans[name] = (good | {"event_texts": [valid_gift], "event_numbers": [entry]}, named)
@@ -4842,6 +4936,8 @@ def main():
         "cows": cows,
         "maps-and-compasses-anywhere": maps_and_compasses_anywhere,
         "boss-keys-anywhere": boss_keys_anywhere,
+        "reward-casts": reward_casts,
+        "reward-cast-poses": reward_cast_poses,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
         "darunias-dance": darunias_dance,

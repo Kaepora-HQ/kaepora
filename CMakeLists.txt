@@ -592,7 +592,8 @@ if(KAEPORA_GAME_NUP)
                  boss-key-copies
                  loose-item-table loose-spot-keys claims expressions weapons-bring-containers
                  bigger-containers-bring-the-small-one
-                 weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies module-texts song-table
+                 weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
+                 module-texts song-table
                  river-arrival-writes-no-step market-arrival-writes-no-step fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire kakariko-gate
@@ -612,6 +613,8 @@ if(KAEPORA_GAME_NUP)
                      $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-ocarinas-held-up COMMAND ${PATCH_TEST} ocarinas-held-up $<TARGET_FILE:kaepora-patch>
                                                  "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-reward-casts COMMAND ${PATCH_TEST} reward-casts $<TARGET_FILE:kaepora-patch>
+                                             "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-biggoron-place COMMAND ${PATCH_TEST} biggoron-place $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>

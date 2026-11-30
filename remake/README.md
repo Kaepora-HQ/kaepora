@@ -1277,9 +1277,70 @@ worked, the glassy finish makes the note stand out, and the three close pairs ar
 
 `rewards.tsv` has a row for each place in the game's event flows that hands over a Spiritual Stone or a medallion: the
 scenes after the eight bosses, and Rauru's in the Chamber of Sages, SoH's "Gift from Rauru". Its columns are those of
-`gifts.tsv` but `group`. The five sages' scenes are written in their `.110` copies, as Dampé's tour is. Each scene's
-call gives the item and moves no quest: the blue warp's chain completes the boss's quest by an event of its own, before
-or after the scene, and the scene shows the usual stone or medallion as a model of its own (read from the game's flows).
+`gifts.tsv` but `group`, and `cast`: the actor of the scene's flow that shows the reward, which the flow makes by its
+name. The five sages' scenes are written in their `.110` copies, as Dampé's tour is. Each scene's call gives the item
+and moves no quest: the blue warp's chain completes the boss's quest by an event of its own, before or after the scene,
+and the scene shows the usual stone or medallion as its `cast` actor (read from the game's flows).
+
+When a place gives another item, its scene shows that item: the plan renames the `cast` actor to the item
+(`cast_names`), and the flow makes the item's actor in its place. A row with an empty `cast` keeps its scene's own
+model. No flow casts another item a seed can place, so no rename meets a name its flow already has (read, and checked by
+`tests/remake_tables_test.py`). The Great Deku Tree's farewell also opens the Key Items screen (`Event52`, reached only
+from `Event156`), which says "Kokiri Emerald added to Key Items" whatever the scene gave (seen over the Fire Medallion);
+when it gives anything else, its branch ends at `Event156`, before the screen.
+
+The stones' scenes play an animation of their own on the cast, as on the stone. The sages' scenes and Rauru's bind the
+cast to a locator and play nothing on it, so the item is drawn from its origin there (read). The Golden Gauntlets, whose
+model starts 1.17 m above its origin, came down and were then out of the picture while Link held up his hands (seen,
+before the pose). The game's own scenes hold up an item they bind by playing its `Rotate_GetDemo` after the bind, which
+turns it in its hold-up pose: Zelda's scene in the Temple of Time (`Dm_TimeTemple_0130`, `Event15`) does so for the
+Light Arrows. So when a renamed cast's flow binds it and plays nothing on it, the patcher adds that event after each
+bind, with the same parameters. The 74 items a seed can place whose ActorInfo row lists animations each have that pose
+in their AS; the 23 that list none, the stones, the medallions, the songs and the ocarinas, have none, are drawn near
+their origin, and keep the bind's drawing (measured).
+
+A scene's close-up is framed for its own reward: the stones span about 0.26 m and the medallions 0.37 m (measured, the
+actor table's bounds). A larger item runs past its edges. The Light Arrows span 0.68 m, 0.61 m in their hold-up pose; in
+the Great Deku Tree's farewell they filled the close-up and were cut off at its right and bottom edges (seen by an
+agent), and a player who watched the scene found them not well aligned but passable for now. About 30 items a seed can
+place span more than 1.5 times a medallion (measured).
+
+A renamed cast loses the scene's glitter. The scene emits it on the cast by keys of the reward's own effect link user,
+such as `Dm_Awake_Forest_Get_Glitter_00` of `Item_Medal_Forest` (read), and the given item's actor has no such user;
+most items name no effect link at all (read). Seen by an agent: Phantom Ganon's scene shows the Forest Medallion with
+its glitter, and the Light Medallion in its place with none.
+
+The pose does not reach the stones' scenes. Their clips move only the cast's `Root` and `Skl_Root` bones (read), and the
+bones below keep the model's resting shape, which for most items sits where the stone does. Five rest far from it: the
+Iron Boots and the Hover Boots 0.71 m below, the Lens of Truth 0.40 m above, and the Golden and Silver Gauntlets 0.35 m
+above, spread 1.6 m wide as they are worn (measured). One of them lands at a stone's place in 17 of seeds 1 to 200 with
+rewards "Shuffled" (measured). In Ruto's scene each of the five came down where its rest puts it and was out of the
+close-up at the hold-up, so the hold-up was empty (seen by an agent). With the Golden Gauntlets the picture also stayed
+black through Ruto's last three lines, in two runs; the Silver Gauntlets, which rest in the same place with the same
+span, left her in view, so the shape does not explain the black, and its cause is unknown. The Ocarina of Time showed
+nothing in the reward's place there (seen by an agent). Each of those scenes gave the item and ended.
+
+A Piece of Heart's and a Heart Container's actors are things of the world with a body that hits only Link (read from
+their packs; no other item a seed can place has a body with a hit mask), and a player was stopped by something on the
+stage after a gift scene that showed a Piece of Heart. This change casts the item's own actor; a show-only copy of the
+item, with no body, takes its place in the change that adds the gift scenes.
+
+Seen in the game by an agent, each scene ending, its own reward not given, and the item named in its window:
+- Cutscenes skipped, before the pose: King Dodongo's scene with the Longshot and with the Zora Sapphire, Barinade's with
+  a Blue Rupee and with the Fire Medallion, Phantom Ganon's with the Golden Gauntlets and with the Light Medallion, each
+  item coming down where the scene's own reward does; the Great Deku Tree's farewell with the Light Arrows, ending with
+  no Key Items screen.
+- With the pose: Phantom Ganon's scene with the Lens of Truth and Rauru's with the Silver Gauntlets, cutscenes skipped,
+  and Phantom Ganon's with the Golden Gauntlets, cutscenes played, each held above Link's hands through the hold-up, and
+  the item's own value set after the scene.
+- Ruto's scene with the Ocarina of Time and with the Golden Gauntlets, as above, each item's value set after the scene;
+  after the gauntlets' scene Link could move in Zora's Fountain and open the pause menu.
+- Cutscenes played: King Dodongo's scene with the Longshot, its value set after the scene, and Link then able to move on
+  Death Mountain Trail and open the pause menu.
+
+Seen by a player: the Great Deku Tree's farewell with the Light Arrows, not well aligned in the close-up but passable
+for now, with no Key Items screen; the autosave after it has Link in Kokiri Forest with the Light Arrows and the Forest
+stone's quest Complete.
 
 With "Dungeon rewards" at "Shuffled" the nine join the shuffle, each written as a gift is, and the nine rewards join the
 pool. A dungeon left out of "Shuffled dungeons" keeps its boss's reward. Seen in the game by an agent: a chest gave the

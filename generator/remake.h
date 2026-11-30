@@ -157,6 +157,9 @@ struct RemakeGift {
         std::vector<Placed> placements;
     };
     std::optional<Gate> gate;
+    // A reward's scene shows the reward as an actor of its flow's cast, made by its name, which the plan renames to the
+    // item placed there. None where the scene cannot show another item.
+    std::optional<std::string> cast;
 };
 
 struct GroupedGift {
@@ -174,8 +177,8 @@ struct GroupedGift {
 // and a hash each, or it names no flow, entry or age of any, child or adult.
 std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests);
 
-// The places of remake/rewards.tsv that hand over a Spiritual Stone or a medallion, read and checked as the gifts are.
-// The fill treats them as gifts.
+// The places of remake/rewards.tsv that hand over a Spiritual Stone or a medallion, read and checked as the gifts are,
+// each with the actor of its cast column. The fill treats them as gifts.
 std::vector<RemakeGift> LoadRemakeRewards(const std::vector<RemakeChest>& chests);
 
 // Throws when an item a shop slot can hold has no row in remake/shop_goods.tsv, read from the copy built into the

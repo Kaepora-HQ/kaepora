@@ -110,7 +110,7 @@ The seed's item lies where the game's did, and you take it by walking into it. A
 
 ## Dungeon rewards
 
-Nine places hand over a Spiritual Stone or a medallion: the eight dungeon bosses and Rauru. With **Dungeon rewards** at **Shuffled among themselves**, its default, those nine hand over the nine rewards in a new order, so Queen Gohma may leave you the Fire Medallion. Set it to **Shuffled**, and the nine places join the shuffle with everything else: a boss can then leave you the Hookshot, and a stone or a medallion can turn up somewhere else. A dungeon you untick under **Shuffled dungeons** keeps its boss's own. The scene still shows the dungeon's own stone or medallion.
+Nine places hand over a Spiritual Stone or a medallion: the eight dungeon bosses and Rauru. With **Dungeon rewards** at **Shuffled among themselves**, its default, those nine hand over the nine rewards in a new order, so Queen Gohma may leave you the Fire Medallion. Set it to **Shuffled**, and the nine places join the shuffle with everything else: a boss can then leave you the Hookshot, and a stone or a medallion can turn up somewhere else. A dungeon you untick under **Shuffled dungeons** keeps its boss's own. The scene shows what it hands you, without the glitter it gives a stone or a medallion. Its close-up is framed for a stone or a medallion, so a larger item can run past its edges.
 
 The stones and medallions open nothing by themselves: the doors and scenes the story ties to them wait for their bosses, as the game has it. With **Vanilla**, each boss gives what the game has.
 
