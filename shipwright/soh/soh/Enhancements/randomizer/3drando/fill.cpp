@@ -912,11 +912,14 @@ static void CalculateBarren(const std::vector<RemakeShopSlot>& kept) {
 }
 
 // Will place things completely randomly, no logic checks are performed
-static void FastFill(std::vector<RandomizerGet> items, std::vector<RandomizerCheck> locations) {
+static void FastFill(std::vector<RandomizerGet> items, std::vector<RandomizerCheck> locations,
+                     bool setLocationsAsHintable) {
     auto ctx = Rando::Context::GetInstance();
     while (!locations.empty() && !items.empty()) {
         RandomizerCheck loc = RandomElement(locations, true);
-        ctx->GetItemLocation(loc)->SetAsHintable();
+        if (setLocationsAsHintable) {
+            ctx->GetItemLocation(loc)->SetAsHintable();
+        }
         ctx->PlaceItemInLocation(loc, RandomElement(items, true));
     }
 }
@@ -964,7 +967,7 @@ static void AssumedFill(const std::vector<RandomizerGet>& items, const std::vect
     }
 
     if (ctx->GetOption(RSK_NO_LOGIC).Is(RO_GENERIC_ON)) {
-        FastFill(items, GetEmptyLocations(allowedLocations));
+        FastFill(items, GetEmptyLocations(allowedLocations), setLocationsAsHintable);
         return;
     }
 
@@ -1038,7 +1041,7 @@ static void AssumedFill(const std::vector<RandomizerGet>& items, const std::vect
                 if (CheckBeatable() && HundredTokenRewardInReach()) {
                     SPDLOG_DEBUG("Game beatable, now placing items randomly. {} major items remaining",
                                  itemsToPlace.size());
-                    FastFill(itemsToPlace, GetEmptyLocations(allowedLocations));
+                    FastFill(itemsToPlace, GetEmptyLocations(allowedLocations), setLocationsAsHintable);
                     return;
                 }
             }
@@ -1500,8 +1503,8 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
 
         // Fast fill for the rest of the pool, the maps and compasses left to it first, among their places.
         SPDLOG_INFO("Shuffling Remaining Items");
-        FastFill(std::move(lastMapsAndCompasses), GetEmptyLocations(dungeonItemPlaces));
-        FastFill(std::move(itemPool), GetEmptyLocations(shuffledLocations));
+        FastFill(std::move(lastMapsAndCompasses), GetEmptyLocations(dungeonItemPlaces), true);
+        FastFill(std::move(itemPool), GetEmptyLocations(shuffledLocations), true);
 
         routeTakesScenes = true;
         std::vector<RandomizerCheck> lateLocations = GeneratePlaythrough();

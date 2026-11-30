@@ -2192,8 +2192,9 @@ class SeedgenTest(unittest.TestCase):
     def test_hints_name_no_stone_or_medallion_as_an_item_to_find(self):
         # They open nothing in the remake. A hint about a place may still say what it holds.
         names = {ITEM_NAMES[item] for item in REWARDS}
-        for seed in range(620, 640):
-            spoiler, _ = self.generate(str(seed), REWARDS_SHUFFLED | GIFTS_SHUFFLED)
+        for seed, settings in [*((seed, REWARDS_SHUFFLED | GIFTS_SHUFFLED) for seed in range(620, 640)),
+                               *((seed, GANON_IN_REACH_AT_THE_START) for seed in range(1, 6))]:
+            spoiler, _ = self.generate(str(seed), settings)
             for hint in spoiler["hints"].values():
                 found = (re.fullmatch(r"They say that (.+) can be found at .+\.", hint)
                          or re.fullmatch(r"They say that .+ hoards (.+)\.", hint))
@@ -2998,6 +2999,11 @@ class SeedgenTest(unittest.TestCase):
     def test_hints_name_shop_goods_truly(self):
         # Seed 4 hints at a shuffled shop slot by its sentence.
         self.assert_hints_are_true("4", SHOPS_SHUFFLED)
+
+    def test_hints_are_true_with_ganon_in_reach_and_the_goods_among_the_shops(self):
+        spoiler, _ = self.assert_hints_are_true("1", GANON_IN_REACH_AT_THE_START
+                                                | {"Shop goods": "Goods shuffled among the shops"})
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
 
     def test_hints_name_the_goods_only_five_per_shop_shuffle(self):
         # Seed HINT_SEED_AT_FIVE hints at an item 3 by its slot's sentence.

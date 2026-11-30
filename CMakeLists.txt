@@ -291,6 +291,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      vanilla_prices_are_each_slots_own balanced_prices_go_past_cheap_ones one_price_for_every_slot
                      prices_between_two_prices shops_sell_no_dungeon_item_and_nothing_a_shop_may_refuse
                      a_route_that_buys_from_shops_is_in_reach_in_its_sphere hints_name_shop_goods_truly
+                     hints_are_true_with_ganon_in_reach_and_the_goods_among_the_shops
                      a_place_whose_kept_shelf_the_route_needs_is_not_foolish
                      hints_name_the_goods_only_five_per_shop_shuffle
                      hints_name_the_goods_only_six_and_seven_per_shop_shuffle
