@@ -226,6 +226,20 @@ Rgb MeanColor(const Picture& picture, const Band& band) {
     return { SrgbChannel(mean[0]), SrgbChannel(mean[1]), SrgbChannel(mean[2]) };
 }
 
+std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup) {
+    GameFile game(nup);
+    std::map<std::string, Rgb> colors;
+    for (const ColorEntry& entry : ColorEntries()) {
+        const ColorPart& first = entry.parts.front();
+        const std::string path = TexturePath(first.texture);
+        const std::string names[] = { first.texture };
+        const std::string bntx = Decompress(game.Read(path));
+        colors.emplace(entry.id,
+                       Named(path, [&] { return MeanColor(ReadTextures(bntx, names).at(first.texture), first.band); }));
+    }
+    return colors;
+}
+
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
                  const std::filesystem::path& mod) {
     if (colors.empty()) {

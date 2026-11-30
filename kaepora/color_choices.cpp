@@ -1,8 +1,11 @@
 #include "color_choices.h"
 
+#include <QColor>
 #include <QSettings>
+#include <QStringList>
 
 constexpr char ChoicesKey[] = "colors/";
+constexpr char LocksKey[] = "colorLocks";
 constexpr char VanillaWord[] = "Vanilla";
 constexpr char RandomWord[] = "Random";
 
@@ -12,26 +15,45 @@ static QString Key(const ColorEntry& entry) {
 
 ColorChoices RememberedColors() {
     const QSettings settings;
+    const QStringList locked = settings.value(LocksKey).toStringList();
     ColorChoices choices;
     for (const ColorEntry& entry : ColorEntries()) {
-        choices[entry.id] =
-            settings.value(Key(entry)).toString() == VanillaWord ? ColorChoice::Vanilla : ColorChoice::Random;
+        EntryColor& color = choices[entry.id];
+        const QString kept = settings.value(Key(entry)).toString();
+        if (kept == VanillaWord) {
+            color.choice = ColorChoice::Vanilla;
+        } else if (const QColor picked = QColor::fromString(kept); kept.startsWith('#') && picked.isValid()) {
+            color.choice = ColorChoice::Custom;
+            color.picked = { uint8_t(picked.red()), uint8_t(picked.green()), uint8_t(picked.blue()) };
+        }
+        color.locked = locked.contains(QString::fromStdString(entry.id));
     }
     return choices;
 }
 
 void RememberColors(const ColorChoices& choices) {
     QSettings settings;
+    QStringList locked;
     for (const ColorEntry& entry : ColorEntries()) {
-        settings.setValue(Key(entry), choices.at(entry.id) == ColorChoice::Vanilla ? VanillaWord : RandomWord);
+        const EntryColor& color = choices.at(entry.id);
+        const auto [red, green, blue] = color.picked;
+        settings.setValue(Key(entry), color.choice == ColorChoice::Vanilla  ? VanillaWord
+                                      : color.choice == ColorChoice::Random ? RandomWord
+                                                                            : QColor(red, green, blue).name());
+        if (color.locked) {
+            locked << QString::fromStdString(entry.id);
+        }
     }
+    settings.setValue(LocksKey, locked);
 }
 
 std::map<std::string, Rgb> SeedColors(const ColorChoices& choices, std::string_view seed) {
     std::map<std::string, Rgb> colors;
-    for (const auto& [entry, choice] : choices) {
-        if (choice == ColorChoice::Random) {
+    for (const auto& [entry, color] : choices) {
+        if (color.choice == ColorChoice::Random) {
             colors.emplace(entry, RandomColor(seed, entry));
+        } else if (color.choice == ColorChoice::Custom) {
+            colors.emplace(entry, color.picked);
         }
     }
     return colors;

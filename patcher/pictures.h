@@ -28,6 +28,8 @@ struct Rgb {
     uint8_t red;
     uint8_t green;
     uint8_t blue;
+
+    bool operator==(const Rgb&) const = default;
 };
 
 // What each color of a texture becomes, in sRGB.

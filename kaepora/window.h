@@ -1,13 +1,16 @@
 #pragma once
 
 #include "generator/seed_settings.h"
+#include "pictures.h"
 
 #include <QPointer>
 #include <QWidget>
 
 #include <functional>
+#include <map>
+#include <string>
 
-class QCheckBox;
+class ColorsWindow;
 class QFileInfo;
 class QFormLayout;
 class QLabel;
@@ -33,7 +36,9 @@ private:
     void createSeed();
     void useSeed();
     void putInUse(const QString& seed);
-    void chooseRandomColors(bool on);
+    void chooseColors();
+    void showColors();
+    std::map<std::string, Rgb> heldColors() const;
     void openSpoilerLog();
     void deleteSeed();
     void play();
@@ -46,6 +51,10 @@ private:
     QString inUse;         // the seed in the mods folder, as of the last refresh
     QThread* making = nullptr;
     QThread* putting = nullptr;
+    QThread* readingColors = nullptr;
+    std::map<std::string, Rgb> gameColors;
+    QString gameColorsFile;
+    QPointer<ColorsWindow> colorsWindow;
     QThread* readingPictures = nullptr;
     QPointer<TrackerWindow> tracker;
     SeedSettings newSeedSettings;
@@ -56,7 +65,8 @@ private:
     QLineEdit* seedField;
     QPushButton* createButton;
     QLabel* settingsSummary;
-    QCheckBox* randomColors;
+    QPushButton* colorsButton;
+    QLabel* colorsSummary;
     QTreeWidget* seeds;
     QPushButton* useButton;
     QPushButton* spoilerButton;

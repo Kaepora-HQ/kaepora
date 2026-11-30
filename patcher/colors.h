@@ -59,6 +59,9 @@ bool InBand(const Band& band, Rgb texel);
 // does not show counts for nothing. Throws when no texel in the band shows.
 Rgb MeanColor(const Picture& picture, const Band& band);
 
+// Each entry's color in the game, by the entry's id: the mean color of its first part's band in the game's texture.
+std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup);
+
 // Writes into the mod, the folder of a seed put in use, the game's textures that give each entry its color, by the
 // entry's id, and for a texture that other models keep, its copy, those models and the copy's row in the size table.
 // Writes nothing for no colors. Throws, naming the file, when the seed's mod holds one of them already.

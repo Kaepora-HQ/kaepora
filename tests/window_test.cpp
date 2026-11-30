@@ -15,6 +15,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialog>
@@ -27,6 +28,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMap>
 #include <QMessageBox>
 #include <QNetworkAccessManager>
@@ -118,6 +120,15 @@ static QString Hex(const Rgb& color) {
 static bool Near(const Rgb& color, const Rgb& expected, int off) {
     return std::abs(color.red - expected.red) <= off && std::abs(color.green - expected.green) <= off &&
            std::abs(color.blue - expected.blue) <= off;
+}
+
+// The mean color of the written picture's texels where the game's are in the band, each showing as much as the game's.
+static Rgb WrittenMean(const Picture& game, Picture written, const Band& band) {
+    for (size_t texel = 0; texel < written.rgba.size(); texel += 4) {
+        const Rgb color{ uint8_t(game.rgba[texel]), uint8_t(game.rgba[texel + 1]), uint8_t(game.rgba[texel + 2]) };
+        written.rgba[texel + 3] = InBand(band, color) ? game.rgba[texel + 3] : char(0);
+    }
+    return MeanColor(written, { .hue = { 0, 360 }, .saturation = { 0, 1 }, .value = { 0, 1 } });
 }
 
 static void Write(const QString& path, const QByteArray& data) {
@@ -322,10 +333,6 @@ private:
             }
         }
         return nullptr;
-    }
-
-    QCheckBox* randomColors() const {
-        return checkBox("Random colors");
     }
 
     // The files of the mod in use, under its romfs folder.
@@ -559,6 +566,185 @@ private:
         list()->setCurrentItem(entry(seed));
     }
 
+    static constexpr char TakesTheChoices[] =
+        "Seed 7 is in use and takes these choices when this window closes. Restart the game if it is running.";
+
+    QLineEdit* seedBox() const {
+        for (QLineEdit* field : window->findChildren<QLineEdit*>()) {
+            if (!field->isReadOnly() && field->window() == window.get()) {
+                return field;
+            }
+        }
+        return nullptr;
+    }
+
+    // A seed in the library as far as the list can tell, without making it.
+    void listSeed(const QString& seed) {
+        Write(library + "/" + seed + "/romfs/Pack/Other.pack.zs", "other");
+        Write(library + "/" + seed + "/spoiler.json", "{}");
+    }
+
+    bool showsTheDrawOf(const QString& seed) {
+        return std::ranges::all_of(ColorEntries(), [&](const ColorEntry& entry) {
+            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), entry.id));
+        });
+    }
+
+    QLayoutItem* windowField(const QString& label) const {
+        auto* form = qobject_cast<QFormLayout*>(window->layout()->itemAt(0)->layout());
+        for (int row = 0; row < form->rowCount(); ++row) {
+            QLayoutItem* name = form->itemAt(row, QFormLayout::LabelRole);
+            if (name != nullptr && qobject_cast<QLabel*>(name->widget())->text() == label) {
+                return form->itemAt(row, QFormLayout::FieldRole);
+            }
+        }
+        return nullptr;
+    }
+
+    QString colorsLine() const {
+        QLayoutItem* row = windowField("Colors");
+        return row == nullptr ? QString() : qobject_cast<QLabel*>(row->widget())->text();
+    }
+
+    QDialog* colorsWindow() const {
+        for (QDialog* dialog : window->findChildren<QDialog*>()) {
+            if (dialog->isVisible() && dialog->windowTitle() == "Colors") {
+                return dialog;
+            }
+        }
+        return nullptr;
+    }
+
+    bool openColors() {
+        QPushButton* open = button("Colors…");
+        if (open == nullptr) {
+            return false;
+        }
+        open->click();
+        return QTest::qWaitFor([&] { return colorsWindow() != nullptr; }, MakeTimeout);
+    }
+
+    void closeColors() {
+        colorsButton("Close")->click();
+    }
+
+    bool randomizeAllColors() {
+        if (!openColors()) {
+            return false;
+        }
+        advanced()->setChecked(true);
+        colorsButton("Randomize all")->click();
+        closeColors();
+        return colorsWindow() == nullptr;
+    }
+
+    QPushButton* colorsButton(const QString& text) const {
+        for (QPushButton* button : colorsWindow()->findChildren<QPushButton*>()) {
+            if (button->isVisible() && button->text() == text) {
+                return button;
+            }
+        }
+        return nullptr;
+    }
+
+    QCheckBox* advanced() const {
+        for (QCheckBox* box : colorsWindow()->findChildren<QCheckBox*>()) {
+            if (box->text() == "Advanced") {
+                return box;
+            }
+        }
+        return nullptr;
+    }
+
+    QListWidget* colorGroups() const {
+        return colorsWindow()->findChild<QListWidget*>();
+    }
+
+    QStringList shownGroups() const {
+        QStringList names;
+        for (int row = 0; row < colorGroups()->count(); ++row) {
+            if (!colorGroups()->item(row)->isHidden()) {
+                names << colorGroups()->item(row)->text();
+            }
+        }
+        return names;
+    }
+
+    void showGroup(const QString& name) {
+        colorGroups()->setCurrentItem(colorGroups()->findItems(name, Qt::MatchExactly).front());
+    }
+
+    struct ColorRow {
+        QLabel* swatch = nullptr;
+        QLabel* name = nullptr;
+        QComboBox* choice = nullptr;
+        QPushButton* choose = nullptr;
+        QCheckBox* lock = nullptr;
+    };
+
+    QList<ColorRow> shownRows() const {
+        QList<ColorRow> rows;
+        for (QComboBox* choice : colorsWindow()->findChildren<QComboBox*>()) {
+            if (!choice->isVisible()) {
+                continue;
+            }
+            auto* grid = qobject_cast<QGridLayout*>(choice->parentWidget()->layout());
+            int row = 0;
+            int column = 0;
+            int rowSpan = 0;
+            int columnSpan = 0;
+            grid->getItemPosition(grid->indexOf(choice), &row, &column, &rowSpan, &columnSpan);
+            const auto at = [&](int column) { return grid->itemAtPosition(row, column)->widget(); };
+            rows << ColorRow{ qobject_cast<QLabel*>(at(column - 2)), qobject_cast<QLabel*>(at(column - 1)), choice,
+                              qobject_cast<QPushButton*>(at(column + 1)), qobject_cast<QCheckBox*>(at(column + 2)) };
+        }
+        std::ranges::sort(rows, {}, [](const ColorRow& row) { return row.choice->y(); });
+        return rows;
+    }
+
+    QStringList shownEntries() const {
+        QStringList names;
+        for (const ColorRow& row : shownRows()) {
+            names << row.name->text();
+        }
+        return names;
+    }
+
+    ColorRow colorRow(const ColorEntry& entry) const {
+        for (const ColorRow& row : shownRows()) {
+            if (row.name->text() == QString::fromStdString(entry.name)) {
+                return row;
+            }
+        }
+        return {};
+    }
+
+    ColorRow showEntry(const ColorEntry& entry) {
+        advanced()->setChecked(true);
+        showGroup(QString::fromStdString(entry.group));
+        return colorRow(entry);
+    }
+
+    static QString Shown(QLabel* swatch) {
+        if (!swatch->text().isEmpty()) {
+            return swatch->text();
+        }
+        const QImage picture = swatch->grab().toImage();
+        return picture.pixelColor(picture.rect().center()).name();
+    }
+
+    void openWithDefaultColors() {
+        QSettings().remove("colors");
+        window = std::make_unique<Window>();
+        window->show();
+    }
+
+    void openWithSeedInUse(const QString& seed) {
+        Write(mods + "/Kaepora/seed.txt", seed.toUtf8());
+        window = std::make_unique<Window>();
+        window->show();
+    }
+
     void leaveOut(const QStringList& dungeons) {
         button("Settings…")->click();
         for (const QString& name : dungeons) {
@@ -590,8 +776,8 @@ private slots:
         settings.setValue("checkForNewVersions", false);
         // With every entry at Vanilla, a seed in use is the seed's own mod. The tests of colors choose Random.
         ColorChoices vanilla = RememberedColors();
-        for (ColorChoice& choice : std::views::values(vanilla)) {
-            choice = ColorChoice::Vanilla;
+        for (EntryColor& color : std::views::values(vanilla)) {
+            color.choice = ColorChoice::Vanilla;
         }
         RememberColors(vanilla);
         github.answer = NotFound;
@@ -2249,9 +2435,9 @@ private slots:
         ColorChoices choices = RememberedColors();
         QCOMPARE(choices.size(), ColorEntries().size());
         for (const ColorEntry& entry : ColorEntries()) {
-            QVERIFY2(choices.at(entry.id) == ColorChoice::Random, entry.id.c_str());
+            QVERIFY2(choices.at(entry.id).choice == ColorChoice::Random, entry.id.c_str());
         }
-        choices.at("Link.Hair") = ColorChoice::Vanilla;
+        choices.at("Link.Hair").choice = ColorChoice::Vanilla;
         RememberColors(choices);
         QVERIFY(RememberedColors() == choices);
         const std::map<std::string, Rgb> colors = SeedColors(choices, "7");
@@ -2260,24 +2446,12 @@ private slots:
         QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", "Link.KokiriTunic")));
     }
 
-    void randomColorsIsTickedAtFirstAndKept() {
-        QSettings().remove("colors");
-        window = std::make_unique<Window>();
-        window->show();
-        QVERIFY(randomColors()->isChecked());
-        QVERIFY(!randomColors()->toolTip().isEmpty());
-        randomColors()->setChecked(false);
-        window = std::make_unique<Window>();
-        window->show();
-        QVERIFY(!randomColors()->isChecked());
-    }
-
     // Each entry's first band in the mod in use has the drawn color as its mean where no texel of the band reaches
     // white, and no channel above the drawn color's where lit texels do. A few such texels move the mean less than the
     // encoder does, so a band counts as reaching white from 1% of its texels. Seed 7 draws both kinds.
     void aSeedInUseHoldsItsColorsUpToWhite() {
         const std::string seedText = "7";
-        randomColors()->setChecked(true);
+        QVERIFY(randomizeAllColors());
         QVERIFY(create(QString::fromStdString(seedText)));
         const Files seed = FilesIn(library + "/" + QString::fromStdString(seedText) + "/romfs");
         QVERIFY(use());
@@ -2362,7 +2536,7 @@ private slots:
     }
 
     void eachSeedHasColorsOfItsOwnTheSameEachTime() {
-        randomColors()->setChecked(true);
+        QVERIFY(randomizeAllColors());
         QVERIFY(create("7"));
         QVERIFY(create("8"));
         select("7");
@@ -2377,17 +2551,18 @@ private slots:
         QVERIFY(inUse() == first);
     }
 
-    // The colors of a seed in use follow the box as it changes, with the seed's own mod when it is unticked.
-    void theBoxPutsTheSeedInUseAgain() {
+    void closingColorsWithAChangePutsTheSeedInUseAgain() {
         QVERIFY(create("7"));
         const Files seven = FilesIn(library + "/7/romfs");
         QVERIFY(use());
         QVERIFY(inUse() == seven);
-        randomColors()->setChecked(true);
+        QVERIFY(randomizeAllColors());
         QVERIFY(QTest::qWaitFor([&] { return button("Use this seed")->isEnabled(); }, MakeTimeout));
         QVERIFY(inUse().contains("Tex/Mt_Vest_Player_Child_Alb.bntx.zs"));
         QCOMPARE(listed(), QStringList{ "7 (in use)" });
-        randomColors()->setChecked(false);
+        QVERIFY(openColors());
+        colorsButton("Reset all")->click();
+        closeColors();
         QVERIFY(QTest::qWaitFor([&] { return button("Use this seed")->isEnabled(); }, MakeTimeout));
         QVERIFY(inUse() == seven);
     }
@@ -2398,7 +2573,7 @@ private slots:
         QSettings().setValue("gameFile", gone);
         window = std::make_unique<Window>();
         window->show();
-        randomColors()->setChecked(true);
+        QVERIFY(randomizeAllColors());
         select("7");
         QVERIFY(use());
         QVERIFY(box() != nullptr);
@@ -2408,8 +2583,32 @@ private slots:
         QVERIFY(shows("No seed in use"));
     }
 
+    void aSeedPutInUseHoldsItsCustomColor() {
+        QVERIFY(create("7"));
+        QVERIFY(openColors());
+        const ColorEntry& entry = ColorEntries().front();
+        const ColorRow row = showEntry(entry);
+        row.choice->setCurrentText("Custom");
+        row.choose->click();
+        auto* picker = colorsWindow()->findChild<QColorDialog*>();
+        picker->setCurrentColor(QColor("#904060"));
+        picker->accept();
+        closeColors();
+        QVERIFY(use());
+        QVERIFY(box() == nullptr);
+
+        GameFile files(QFileInfo(game).filesystemFilePath());
+        const ColorPart& first = entry.parts.front();
+        const std::string path = "Tex/" + first.texture + ".bntx.zs";
+        const std::string was = Decompress(files.Read(path));
+        const std::string is = Decompress(inUse().value(QString::fromStdString(path)).toStdString());
+        const Rgb mean =
+            WrittenMean(ReadLevels(was, first.texture).front(), ReadLevels(is, first.texture).front(), first.band);
+        QVERIFY2(Near(mean, { 0x90, 0x40, 0x60 }, 4), qPrintable(Hex(mean)));
+    }
+
     void aColorFileTheSeedHoldsIsRefusedByName() {
-        randomColors()->setChecked(true);
+        QVERIFY(randomizeAllColors());
         QVERIFY(create("7"));
         Write(library + "/7/romfs/Tex/Mt_Vest_Player_Child_Alb.bntx.zs", "the seed's own");
         QVERIFY(use());
@@ -2418,6 +2617,406 @@ private slots:
         box()->close();
         QVERIFY(!QFileInfo::exists(mods + "/Kaepora"));
         QVERIFY(shows("No seed in use"));
+    }
+
+    void colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings() {
+        openWithDefaultColors();
+        QLayout* seedRow = windowField("Seed")->layout();
+        QVERIFY(button("Colors…") != nullptr);
+        QCOMPARE(seedRow->indexOf(button("Colors…")), seedRow->indexOf(button("Settings…")) + 1);
+        auto* form = qobject_cast<QFormLayout*>(window->layout()->itemAt(0)->layout());
+        int settingsRow = 0;
+        int colorsRow = 0;
+        QFormLayout::ItemRole role{};
+        form->getItemPosition(form->indexOf(windowField("Settings")->widget()), &settingsRow, &role);
+        QVERIFY(windowField("Colors") != nullptr);
+        form->getItemPosition(form->indexOf(windowField("Colors")->widget()), &colorsRow, &role);
+        QCOMPARE(colorsRow, settingsRow + 1);
+        QCOMPARE(colorsLine(), QString("All random"));
+
+        QVERIFY(openColors());
+        QCOMPARE(colorsWindow()->windowTitle(), QString("Colors"));
+    }
+
+    void theColorsWindowListsTheGroupsAndEntriesOfTheList() {
+        QVERIFY(openColors());
+        advanced()->setChecked(true);
+        QStringList groups;
+        for (const ColorEntry& entry : ColorEntries()) {
+            if (!groups.contains(QString::fromStdString(entry.group))) {
+                groups << QString::fromStdString(entry.group);
+            }
+        }
+        QCOMPARE(shownGroups(), groups);
+        for (const QString& group : groups) {
+            showGroup(group);
+            QStringList names;
+            for (const ColorEntry& entry : ColorEntries()) {
+                if (QString::fromStdString(entry.group) == group) {
+                    names << QString::fromStdString(entry.name);
+                }
+            }
+            QCOMPARE(shownEntries(), names);
+            for (const ColorRow& row : shownRows()) {
+                QCOMPARE(row.choice->count(), 3);
+                QCOMPARE(row.choice->itemText(0), QString("Vanilla"));
+                QCOMPARE(row.choice->itemText(1), QString("Random"));
+                QCOMPARE(row.choice->itemText(2), QString("Custom"));
+                QCOMPARE(row.choose->text(), QString("Choose…"));
+                QCOMPARE(row.lock->text(), QString("Lock"));
+            }
+        }
+
+        showGroup(groups.front());
+        QList<QWidget*> order{ colorGroups(), colorsButton("Random"), colorsButton("Reset") };
+        for (const ColorRow& row : shownRows()) {
+            order << row.choice << row.lock;
+        }
+        order << advanced() << colorsButton("Randomize all") << colorsButton("Reset all") << colorsButton("Close");
+        QList<QWidget*> tabbed{ colorGroups() };
+        for (QWidget* next = colorGroups()->nextInFocusChain(); next != colorGroups();
+             next = next->nextInFocusChain()) {
+            if (next->isVisible() && next->isEnabled() && (next->focusPolicy() & Qt::TabFocus) != 0) {
+                tabbed << next;
+            }
+        }
+        QCOMPARE(tabbed, order);
+    }
+
+    void everyColorStartsRandomAndUnlocked() {
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        QVERIFY(!advanced()->isChecked());
+        for (const ColorEntry& entry : ColorEntries()) {
+            const ColorRow row = showEntry(entry);
+            QCOMPARE(row.choice->currentText(), QString("Random"));
+            QVERIFY(!row.lock->isChecked());
+            QVERIFY(!row.choose->isEnabled());
+            QCOMPARE(Shown(row.swatch), QString("?"));
+        }
+        QVERIFY(std::ranges::none_of(texts(), [](const QString& text) { return text.startsWith("Random colors of"); }));
+        QVERIFY(!shows(TakesTheChoices));
+    }
+
+    void aNewNumberInTheSeedBoxClearsTheSelectionAndTheWindowShowsIt() {
+        listSeed("8");
+        openWithDefaultColors();
+        select("8");
+        button("Random")->click();
+        const QString number = seedBox()->text();
+        QVERIFY(list()->currentItem() == nullptr);
+        QVERIFY(list()->selectedItems().isEmpty());
+        QVERIFY(openColors());
+        QVERIFY(shows("Random colors of seed " + number + "."));
+        QVERIFY(showsTheDrawOf(number));
+        closeColors();
+
+        select("8");
+        QTest::keyClicks(seedBox(), "9");
+        QVERIFY(list()->currentItem() == nullptr);
+        QVERIFY(list()->selectedItems().isEmpty());
+    }
+
+    void aRowSelectedShowsItsSeedsDraw() {
+        listSeed("8");
+        openWithDefaultColors();
+        button("Random")->click();
+        select("8");
+        QVERIFY(openColors());
+        QVERIFY(shows("Random colors of seed 8."));
+        QVERIFY(showsTheDrawOf("8"));
+    }
+
+    void withNoRowAndNoNumberTheWindowShowsTheSeedInUse() {
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        QVERIFY(shows("Random colors of seed 7."));
+        QVERIFY(showsTheDrawOf("7"));
+    }
+
+    void theLineSaysTheSeedInUseTakesTheChoicesWhileAnotherSeedShows() {
+        listSeed("8");
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        select("8");
+        QVERIFY(openColors());
+        QVERIFY(shows("Random colors of seed 8."));
+        QVERIFY(shows(TakesTheChoices));
+        colorsButton("Reset all")->click();
+        QVERIFY(!shows(TakesTheChoices));
+    }
+
+    void eachChoiceShowsItsColorWithTheRowsKeepingTheirHeight() {
+        QSettings().remove("gameFile");
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        const ColorEntry& entry = ColorEntries().front();
+        const ColorRow row = showEntry(entry);
+        const QList<QRect> places{ row.swatch->geometry(), row.name->geometry(), row.choice->geometry(),
+                                   row.choose->geometry(), row.lock->geometry() };
+        const auto inPlace = [&] {
+            return QList<QRect>{ row.swatch->geometry(), row.name->geometry(), row.choice->geometry(),
+                                 row.choose->geometry(), row.lock->geometry() } == places;
+        };
+        const QString drawn = Hex(RandomColor("7", entry.id));
+        QCOMPARE(Shown(row.swatch), drawn);
+
+        row.choice->setCurrentText("Custom");
+        QVERIFY(row.choose->isEnabled());
+        QCOMPARE(Shown(row.swatch), drawn);
+        QVERIFY(inPlace());
+        QCOMPARE(RememberedColors().at(entry.id),
+                 (EntryColor{ .choice = ColorChoice::Custom, .picked = RandomColor("7", entry.id) }));
+
+        row.choice->setCurrentText("Vanilla");
+        QVERIFY(!row.choose->isEnabled());
+        QCOMPARE(Shown(row.swatch), QString("?"));
+        QVERIFY(inPlace());
+        QCOMPARE(RememberedColors().at(entry.id).choice, ColorChoice::Vanilla);
+
+        row.choice->setCurrentText("Random");
+        QCOMPARE(Shown(row.swatch), drawn);
+        QVERIFY(inPlace());
+        QCOMPARE(RememberedColors().at(entry.id).choice, ColorChoice::Random);
+    }
+
+    // init has every entry at Vanilla. The window opens before the game's colors are read, and they fill it after.
+    void aVanillaSwatchShowsTheGamesColor() {
+        QVERIFY(openColors());
+        const ColorRow first = showEntry(ColorEntries().front());
+        QCOMPARE(Shown(first.swatch), QString("?"));
+        QVERIFY(QTest::qWaitFor([&] { return Shown(first.swatch) != "?"; }, MakeTimeout));
+        GameFile file(QFileInfo(game).filesystemFilePath());
+        for (const ColorEntry& entry : ColorEntries()) {
+            const ColorRow row = showEntry(entry);
+            const ColorPart& part = entry.parts.front();
+            const Picture picture =
+                ReadLevels(Decompress(file.Read("Tex/" + part.texture + ".bntx.zs")), part.texture).front();
+            QCOMPARE(Shown(row.swatch), Hex(MeanColor(picture, part.band)));
+        }
+    }
+
+    void aCustomColorIsPickedWithQtsColorDialog() {
+        QVERIFY(openColors());
+        const ColorEntry& entry = ColorEntries().front();
+        const ColorRow row = showEntry(entry);
+        row.choice->setCurrentText("Custom");
+        row.choose->click();
+        auto* picker = colorsWindow()->findChild<QColorDialog*>();
+        QVERIFY(picker != nullptr && picker->isVisible());
+        picker->setCurrentColor(QColor("#c03080"));
+        picker->accept();
+        QCOMPARE(Shown(row.swatch), QString("#c03080"));
+        QCOMPARE(RememberedColors().at(entry.id),
+                 (EntryColor{ .choice = ColorChoice::Custom, .picked = { 0xc0, 0x30, 0x80 } }));
+        QCOMPARE(SeedColors(RememberedColors(), "7").at(entry.id), (Rgb{ 0xc0, 0x30, 0x80 }));
+    }
+
+    void aLockedEntryIsPassedOverByEachButton() {
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        const ColorEntry& locked = ColorEntries().front();
+        const QString group = QString::fromStdString(locked.group);
+        showEntry(locked).lock->setChecked(true);
+        const auto expect = [&](ColorChoice reached, ColorChoice kept) {
+            for (const ColorEntry& entry : ColorEntries()) {
+                const ColorChoice choice = RememberedColors().at(entry.id).choice;
+                if (&entry == &locked) {
+                    QCOMPARE(choice, kept);
+                    QCOMPARE(showEntry(entry).choice->currentText(),
+                             QString(kept == ColorChoice::Random ? "Random" : "Vanilla"));
+                } else if (entry.group == locked.group) {
+                    QCOMPARE(choice, reached);
+                }
+            }
+        };
+
+        colorsButton("Reset all")->click();
+        expect(ColorChoice::Vanilla, ColorChoice::Random);
+
+        showEntry(locked).choice->setCurrentText("Vanilla");
+        colorsButton("Randomize all")->click();
+        expect(ColorChoice::Random, ColorChoice::Vanilla);
+
+        showEntry(locked).choice->setCurrentText("Random");
+        showGroup(group);
+        colorsButton("Reset")->click();
+        expect(ColorChoice::Vanilla, ColorChoice::Random);
+
+        showEntry(locked).choice->setCurrentText("Vanilla");
+        showGroup(group);
+        colorsButton("Random")->click();
+        expect(ColorChoice::Random, ColorChoice::Vanilla);
+        QVERIFY(RememberedColors().at(locked.id).locked);
+    }
+
+    void advancedShowsSohsAdvancedEntries() {
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        QVERIFY(!advanced()->isChecked());
+        QStringList groups;
+        for (const ColorEntry& entry : ColorEntries()) {
+            if (!groups.contains(QString::fromStdString(entry.group))) {
+                groups << QString::fromStdString(entry.group);
+            }
+        }
+        QCOMPARE(shownGroups(), groups);
+        for (const QString& group : groups) {
+            showGroup(group);
+            QStringList names;
+            for (const ColorEntry& entry : ColorEntries()) {
+                if (QString::fromStdString(entry.group) == group && !entry.advanced) {
+                    names << QString::fromStdString(entry.name);
+                }
+            }
+            QCOMPARE(shownEntries(), names);
+        }
+
+        // As in SoH, "Reset all" reaches an entry it hides and "Randomize all" passes over it.
+        colorsButton("Reset all")->click();
+        for (const ColorEntry& entry : ColorEntries()) {
+            QCOMPARE(RememberedColors().at(entry.id).choice, ColorChoice::Vanilla);
+        }
+        colorsButton("Randomize all")->click();
+        for (const ColorEntry& entry : ColorEntries()) {
+            QCOMPARE(RememberedColors().at(entry.id).choice,
+                     entry.advanced ? ColorChoice::Vanilla : ColorChoice::Random);
+        }
+
+        advanced()->setChecked(true);
+        closeColors();
+        window = std::make_unique<Window>();
+        window->show();
+        QVERIFY(openColors());
+        QVERIFY(advanced()->isChecked());
+        for (const ColorEntry& entry : ColorEntries()) {
+            showGroup(QString::fromStdString(entry.group));
+            QVERIFY(colorRow(entry).choice != nullptr);
+        }
+    }
+
+    void theColorsLineSaysWhatIsChosen() {
+        openWithDefaultColors();
+        QCOMPARE(colorsLine(), QString("All random"));
+        QVERIFY(openColors());
+        colorsButton("Reset all")->click();
+        QCOMPARE(colorsLine(), QString("All vanilla"));
+        showEntry(ColorEntries()[0]).choice->setCurrentText("Custom");
+        QCOMPARE(colorsLine(), QString("1 picked, the rest vanilla"));
+        showEntry(ColorEntries()[1]).choice->setCurrentText("Random");
+        QCOMPARE(colorsLine(), QString(ColorEntries().size() == 2 ? "1 picked, the rest random"
+                                                            : "1 picked, 1 random, the rest vanilla"));
+    }
+
+    void colorChoicesAreRemembered() {
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        const ColorEntry& picked = ColorEntries()[0];
+        const ColorEntry& vanilla = ColorEntries()[1];
+        showEntry(picked).choice->setCurrentText("Custom");
+        showEntry(picked).choose->click();
+        auto* picker = colorsWindow()->findChild<QColorDialog*>();
+        picker->setCurrentColor(QColor("#c03080"));
+        picker->accept();
+        showEntry(picked).lock->setChecked(true);
+        showEntry(vanilla).choice->setCurrentText("Vanilla");
+        closeColors();
+
+        window = std::make_unique<Window>();
+        window->show();
+        QCOMPARE(colorsLine(),
+                 ColorEntries().size() == 2
+                     ? QString("1 picked, the rest vanilla")
+                     : QString("1 picked, %1 random, the rest vanilla").arg(ColorEntries().size() - 2));
+        QVERIFY(openColors());
+        QCOMPARE(showEntry(picked).choice->currentText(), QString("Custom"));
+        QCOMPARE(Shown(showEntry(picked).swatch), QString("#c03080"));
+        QVERIFY(showEntry(picked).lock->isChecked());
+        QCOMPARE(showEntry(vanilla).choice->currentText(), QString("Vanilla"));
+        QVERIFY(!showEntry(vanilla).lock->isChecked());
+    }
+
+    // A seed put in use by a release holds no colors, while every entry reads Random.
+    void aCloseWritesTheColorsShownOnlyWhenTheSeedInUseLacksThem() {
+        QVERIFY(create("7"));
+        QVERIFY(use());
+        QVERIFY(inUse() == FilesIn(library + "/7/romfs"));
+        openWithDefaultColors();
+        QCOMPARE(colorsLine(), QString("All random (seed 7 does not have them yet)"));
+        QVERIFY(openColors());
+        QVERIFY(shows(TakesTheChoices));
+        closeColors();
+        QVERIFY(QTest::qWaitFor([&] { return button("Colors…")->isEnabled(); }, MakeTimeout));
+        QVERIFY(inUse().contains("Tex/Mt_Vest_Player_Child_Alb.bntx.zs"));
+        QCOMPARE(colorsLine(), QString("All random"));
+        const Files colored = inUse();
+
+        QVERIFY(openColors());
+        QVERIFY(!shows(TakesTheChoices));
+        closeColors();
+        QVERIFY(!shows("Putting the seed in use…"));
+        QVERIFY(inUse() == colored);
+    }
+
+    void theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem() {
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        QCOMPARE(colorsLine(), QString("All random (seed 7 does not have them yet)"));
+        QVERIFY(openColors());
+        colorsButton("Reset all")->click();
+        QCOMPARE(colorsLine(), QString("All vanilla"));
+    }
+
+    void theLineShowsWhileTheSeedInUseLacksTheColorsShown() {
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        QVERIFY(!shows(TakesTheChoices));
+        const ColorRow row = showEntry(ColorEntries().front());
+        row.choice->setCurrentText("Random");
+        QVERIFY(shows(TakesTheChoices));
+        row.choice->setCurrentText("Vanilla");
+        QVERIFY(!shows(TakesTheChoices));
+    }
+
+    // A player's press goes through the window it is in, which the Colors window blocks while it is open.
+    void aPressBehindTheColorsWindowStartsNoSecondPut() {
+        QVERIFY(create("7"));
+        openWithDefaultColors();
+        select("7");
+        QVERIFY(use());
+        window = std::make_unique<Window>();
+        window->show();
+        select("7");
+        button("Colors…")->click();
+        QPushButton* use = button("Use this seed");
+        QTest::mouseClick(window->windowHandle(), Qt::LeftButton, {}, use->mapTo(window.get(), use->rect().center()));
+        QVERIFY(!shows("Putting the seed in use…"));
+        QVERIFY(QTest::qWaitFor([&] { return colorsWindow() != nullptr; }, MakeTimeout));
+        colorsButton("Reset all")->click();
+        closeColors();
+        QVERIFY(QTest::qWaitFor([&] { return button("Colors…")->isEnabled(); }, MakeTimeout));
+        QVERIFY(inUse() == FilesIn(library + "/7/romfs"));
+        QCOMPARE(listed(), QStringList{ "7 (in use)" });
+    }
+
+    void theWindowOpensWhenTheGamesColorsCannotBeRead() {
+        const QString notAGame = QFileInfo(mods).path() + "/Not a game.nup";
+        Write(notAGame, "not a game");
+        QSettings().setValue("gameFile", notAGame);
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return std::ranges::any_of(texts(), [](const QString& text) {
+                    return text.startsWith("The game's colors could not be read from the game file.");
+                });
+            },
+            MakeTimeout));
+        const ColorRow row = showEntry(ColorEntries().front());
+        row.choice->setCurrentText("Vanilla");
+        QCOMPARE(Shown(row.swatch), QString("?"));
     }
 };
 

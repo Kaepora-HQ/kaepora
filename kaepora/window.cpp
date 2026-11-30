@@ -2,6 +2,7 @@
 
 #include "color_choices.h"
 #include "colors.h"
+#include "colors_dialog.h"
 #include "game_file.h"
 #include "game_values.h"
 #include "mod.h"
@@ -13,7 +14,7 @@
 #include "tracker_window.h"
 
 #include <QBitmap>
-#include <QCheckBox>
+#include <QColor>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirListing>
@@ -44,9 +45,11 @@
 #include <algorithm>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <map>
 #include <memory>
-#include <ranges>
+#include <optional>
 #include <string>
 #include <system_error>
 
@@ -59,6 +62,9 @@ constexpr char SeedPattern[] = "[A-Za-z0-9]{1,255}";
 constexpr char ModName[] = "Kaepora";
 constexpr char CopyingFile[] = "seed.copying";
 constexpr char SeedFile[] = "seed.txt";
+// The file beside the seed file that lists the colors written into the seed, a line for each entry: its id and its
+// color as #rrggbb. A folder without it holds no colors, as a release wrote them.
+constexpr char ColorsFile[] = "colors.txt";
 
 // Where Lichii looks for mods, under its data folder, and the folder there that holds this game's.
 constexpr char LichiiLoad[] = "lichii/load";
@@ -269,22 +275,21 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     seedField->setValidator(new UpperCaseSeedValidator(QRegularExpression(SeedPattern), seedField));
     auto* random = new QPushButton("Random");
     auto* settingsButton = new QPushButton("Settings…");
+    colorsButton = new QPushButton("Colors…");
     createButton = new QPushButton("Create seed");
     auto* seedRow = new QHBoxLayout;
     seedRow->addWidget(seedField);
     seedRow->addWidget(random);
     seedRow->addWidget(settingsButton);
+    seedRow->addWidget(colorsButton);
     seedRow->addWidget(createButton);
     form->addRow("Seed", seedRow);
     newSeedSettings = RememberedSettings();
     settingsSummary = new ElidedLabel;
     showSettings();
     form->addRow("Settings", settingsSummary);
-    randomColors = new QCheckBox("Random colors");
-    randomColors->setToolTip("Each seed you use gets colors of its own, the same every time you use it.");
-    randomColors->setChecked(std::ranges::all_of(std::views::values(RememberedColors()),
-                                                 [](ColorChoice choice) { return choice == ColorChoice::Random; }));
-    form->addRow({}, randomColors);
+    colorsSummary = new ElidedLabel;
+    form->addRow("Colors", colorsSummary);
 
     seeds = new QTreeWidget;
     seeds->setColumnCount(2);
@@ -314,7 +319,11 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     layout->addWidget(trackerStatus);
     layout->addWidget(NewVersionRow());
 
-    connect(seedField, &QLineEdit::textChanged, this, &Window::updateButtons);
+    // The seed touched last is the current one: a number in the seed box clears the list's selection.
+    connect(seedField, &QLineEdit::textChanged, this, [this] {
+        seeds->selectionModel()->clear();
+        updateButtons();
+    });
     connect(random, &QPushButton::clicked, this, [this] {
         QString seed;
         for (int i = 0; i < 10; ++i) {
@@ -323,7 +332,7 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
         seedField->setText(seed);
     });
     connect(settingsButton, &QPushButton::clicked, this, &Window::chooseSettings);
-    connect(randomColors, &QCheckBox::toggled, this, &Window::chooseRandomColors);
+    connect(colorsButton, &QPushButton::clicked, this, &Window::chooseColors);
     connect(createButton, &QPushButton::clicked, this, &Window::createSeed);
     connect(seeds, &QTreeWidget::currentItemChanged, this, &Window::updateButtons);
     connect(useButton, &QPushButton::clicked, this, &Window::useSeed);
@@ -342,6 +351,9 @@ Window::~Window() {
     }
     if (putting != nullptr) {
         putting->wait();
+    }
+    if (readingColors != nullptr) {
+        readingColors->wait();
     }
     if (readingPictures != nullptr) {
         readingPictures->wait();
@@ -467,6 +479,13 @@ void Window::putInUse(const QString& seed) {
                                       std::filesystem::copy_options::recursive);
             }
             WriteColors(nup, colors, target);
+            if (!colors.empty()) {
+                std::string held;
+                for (const auto& [entry, color] : colors) {
+                    held += std::format("{} #{:02x}{:02x}{:02x}\n", entry, color.red, color.green, color.blue);
+                }
+                WriteFile(target / ColorsFile, held);
+            }
             std::filesystem::rename(target / CopyingFile, target / SeedFile);
         } catch (const std::exception& e) {
             // Part of a seed would change some of its files and not others. The folder is this call's.
@@ -511,17 +530,85 @@ void Window::putInUse(const QString& seed) {
     refresh();
 }
 
-// The box sets every entry's choice. The seed in use takes the colors at once, so that the game shows what the box
-// says.
-void Window::chooseRandomColors(bool on) {
-    ColorChoices choices = RememberedColors();
-    for (ColorChoice& choice : std::views::values(choices)) {
-        choice = on ? ColorChoice::Random : ColorChoice::Vanilla;
+// The window shows the draw of the current seed: the row selected, else the number in the seed box, else the seed in
+// use. It opens at once, so nothing behind it can be pressed while it is open. The game's colors are read on a thread,
+// and the result for the last game file read is kept.
+void Window::chooseColors() {
+    const QString seed = seeds->currentItem() != nullptr ? SeedOf(seeds->currentItem())
+                         : seedField->hasAcceptableInput() ? seedField->text()
+                                                           : inUse;
+    const auto seedInUse = inUse.isEmpty() ? std::nullopt : std::optional(SeedInUse{ inUse, heldColors() });
+    colorsWindow = new ColorsWindow(this, RememberedColors(), seed, seedInUse, [this](const ColorChoices& chosen) {
+        RememberColors(chosen);
+        showColors();
+    });
+    connect(colorsWindow, &QDialog::finished, this, [this] {
+        if (!inUse.isEmpty() && SeedColors(RememberedColors(), inUse.toStdString()) != heldColors()) {
+            putInUse(inUse);
+        }
+    });
+    colorsWindow->open();
+    if (gameFile->text() == gameColorsFile) {
+        colorsWindow->showGameColors(gameColors);
+        return;
     }
-    RememberColors(choices);
-    if (!inUse.isEmpty()) {
-        putInUse(inUse);
+    if (readingColors != nullptr) {
+        return;
     }
+    const QString file = gameFile->text();
+    auto colors = std::make_shared<std::map<std::string, Rgb>>();
+    auto error = std::make_shared<QString>();
+    readingColors = QThread::create([nup = Path(file), colors, error] {
+        try {
+            *colors = GameColors(nup);
+        } catch (const std::exception& e) {
+            *error = QString::fromUtf8(e.what());
+        }
+    });
+    readingColors->setParent(this);
+    connect(readingColors, &QThread::finished, this, [this, file, colors, error] {
+        readingColors->deleteLater();
+        readingColors = nullptr;
+        if (!error->isEmpty()) {
+            if (colorsWindow != nullptr) {
+                colorsWindow->showGameColorsError(*error);
+            }
+            return;
+        }
+        gameColors = std::move(*colors);
+        gameColorsFile = file;
+        if (colorsWindow != nullptr && gameFile->text() == file) {
+            colorsWindow->showGameColors(gameColors);
+        }
+    });
+    readingColors->start();
+}
+
+// The colors the seed in use holds, as the file beside it lists them.
+std::map<std::string, Rgb> Window::heldColors() const {
+    std::map<std::string, Rgb> held;
+    QFile file(QDir(modsFolder->text()).filePath(QString(ModName) + "/" + ColorsFile));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return held;
+    }
+    for (const QByteArray& line : file.readAll().split('\n')) {
+        const QList<QByteArray> fields = line.split(' ');
+        if (const QColor color = QColor::fromString(fields.back()); fields.size() == 2 && color.isValid()) {
+            held[fields.front().toStdString()] = { uint8_t(color.red()), uint8_t(color.green()),
+                                                   uint8_t(color.blue()) };
+        }
+    }
+    return held;
+}
+
+// While the seed in use does not hold what the choices give it, the line says so.
+void Window::showColors() {
+    const ColorChoices choices = RememberedColors();
+    QString line = ColorsSummary(choices);
+    if (!inUse.isEmpty() && SeedColors(choices, inUse.toStdString()) != heldColors()) {
+        line += QString(" (seed %1 does not have them yet)").arg(inUse);
+    }
+    colorsSummary->setText(line);
 }
 
 void Window::openSpoilerLog() {
@@ -619,6 +706,7 @@ void Window::refresh(QString select) {
         std::filesystem::remove_all(Path(QDir(modsFolder->text()).filePath(ModName)), ignored);
     }
     inUse = seedNamedBy(SeedFile);
+    showColors();
     seeds->clear();
     for (const QFileInfo& folder : QDir(library).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
         const QString seed = folder.fileName();
@@ -656,7 +744,7 @@ void Window::updateButtons() {
     deleteButton->setEnabled(selected && putting == nullptr);
     playButton->setEnabled(!emulator->text().isEmpty() && !gameFile->text().isEmpty() && !inUse.isEmpty() &&
                            putting == nullptr);
-    randomColors->setEnabled(putting == nullptr);
+    colorsButton->setEnabled(putting == nullptr);
     trackerButton->setEnabled(readingPictures == nullptr && !gameFile->text().isEmpty());
 }
 

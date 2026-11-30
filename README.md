@@ -33,7 +33,7 @@ On a Mac, macOS blocks Kaepora the first time you open it. The download page has
 
 Kaepora keeps every seed you make. A save you started on an older seed still has its seed: select it and click **Use this seed** again before you load that save.
 
-**Random colors**, ticked at first, gives each seed colors of its own when you use it, as Ship of Harkinian's cosmetics editor does: Link's tunics, linen, boots and hair for now. A seed has the same colors every time you use it. Untick it for the game's own colors.
+**Colors…** chooses a color for each part a seed can color, in the way of Ship of Harkinian's cosmetics editor. Each part is **Vanilla**, the game's own color, **Random**, a color drawn from the seed, or **Custom**, a color you pick. Every part starts at **Random**, so each seed has colors of its own, the same every time you use it.
 
 If you get stuck, **Open spoiler log** shows where every item went and one route that finishes the game.
 
