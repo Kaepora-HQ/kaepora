@@ -1,128 +1,128 @@
-remake_item	soh_item
-Item_AgonyStone	Stone of Agony
-Item_Arrow_Fire	Fire Arrows
-Item_Arrow_Ice	Ice Arrows
-Item_Arrow_Light	Light Arrows
-Item_BombBag_Large	Biggest Bomb Bag
-Item_BombBag_Medium	Big Bomb Bag
-Item_BombBag_Small	Progressive Bomb Bag
-Item_BombBundle_Small	Bombs (5)
-Item_BombchuBundle_Large	Bombchus (20)
-Item_BombchuBundle_Small	Bombchus (5)
-Item_Boomerang	Boomerang
-Item_Bottle	Empty Bottle
-Item_Bottle_Letter	Bottle with Ruto's Letter
-Item_Bottle_Milk	Bottle with Milk
-Item_BulletBag_Large	Biggest Deku Seed Bullet Bag
-Item_BulletBag_Medium	Big Deku Seed Bullet Bag
-Item_ClaimCheck	Claim Check
-Item_DekuStickBundle_Small	Deku Stick (1)
-Item_DinFire	Din's Fire
-Item_Dungeon_BossKey	Fire Temple Boss Key
-Item_Dungeon_BossKey	Forest Temple Boss Key
-Item_Dungeon_BossKey	Ganon's Castle Boss Key
-Item_Dungeon_BossKey	Shadow Temple Boss Key
-Item_Dungeon_BossKey	Spirit Temple Boss Key
-Item_Dungeon_BossKey	Water Temple Boss Key
-Item_Dungeon_Compass	Bottom of the Well Compass
-Item_Dungeon_Compass	Dodongo's Cavern Compass
-Item_Dungeon_Compass	Fire Temple Compass
-Item_Dungeon_Compass	Forest Temple Compass
-Item_Dungeon_Compass	Great Deku Tree Compass
-Item_Dungeon_Compass	Ice Cavern Compass
-Item_Dungeon_Compass	Jabu-Jabu's Belly Compass
-Item_Dungeon_Compass	Shadow Temple Compass
-Item_Dungeon_Compass	Spirit Temple Compass
-Item_Dungeon_Compass	Water Temple Compass
-Item_Dungeon_Map	Bottom of the Well Map
-Item_Dungeon_Map	Dodongo's Cavern Map
-Item_Dungeon_Map	Fire Temple Map
-Item_Dungeon_Map	Forest Temple Map
-Item_Dungeon_Map	Great Deku Tree Map
-Item_Dungeon_Map	Ice Cavern Map
-Item_Dungeon_Map	Jabu-Jabu's Belly Map
-Item_Dungeon_Map	Shadow Temple Map
-Item_Dungeon_Map	Spirit Temple Map
-Item_Dungeon_Map	Water Temple Map
-Item_Dungeon_SmallKey	Bottom of the Well Small Key
-Item_Dungeon_SmallKey	Fire Temple Small Key
-Item_Dungeon_SmallKey	Forest Temple Small Key
-Item_Dungeon_SmallKey	Ganon's Castle Small Key
-Item_Dungeon_SmallKey	Shadow Temple Small Key
-Item_Dungeon_SmallKey	Spirit Temple Small Key
-Item_Dungeon_SmallKey	Training Ground Small Key
-Item_Dungeon_SmallKey	Water Temple Small Key
-Item_FairyBless_DefenseDouble	Double Defense
-Item_FairyBless_MP	Progressive Magic Meter
-Item_FairyBless_MPDouble	Progressive Magic Meter
-Item_FaroreWind	Farore's Wind
-Item_Gauntlet_Gold	Golden Gauntlets
-Item_Gauntlet_Goron	Goron's Bracelet
-Item_Gauntlet_Silver	Silver Gauntlets
-Item_GlassTruth	Lens of Truth
-Item_Hammer	Megaton Hammer
-Item_HeavyBoot	Iron Boots
-Item_Hookshot	Progressive Hookshot
-Item_HoverBoot	Hover Boots
-Item_Longshot	Progressive Hookshot
-Item_Medal_Fire	Fire Medallion
-Item_Medal_Forest	Forest Medallion
-Item_Medal_Light	Light Medallion
-Item_Medal_Shadow	Shadow Medallion
-Item_Medal_Spirit	Spirit Medallion
-Item_Medal_Water	Water Medallion
-Item_Melody_EponaSong	Epona's Song
-Item_Melody_FireBolero	Bolero of Fire
-Item_Melody_ForestMinuet	Minuet of Forest
-Item_Melody_LightPrelude	Prelude of Light
-Item_Melody_SariaSong	Saria's Song
-Item_Melody_ShadowNocturne	Nocturne of Shadow
-Item_Melody_SpiritRequiem	Requiem of Spirit
-Item_Melody_StormSong	Song of Storms
-Item_Melody_SunSong	Sun's Song
-Item_Melody_TimeSong	Song of Time
-Item_Melody_WaterSerenade	Serenade of Water
-Item_Melody_ZeldaLullaby	Zelda's Lullaby
-Item_NayruLove	Nayru's Love
-Item_NutBag_Large	Deku Nut Capacity (40)
-Item_NutBag_Medium	Deku Nut Capacity (30)
-Item_Ocarina_Fairy	Progressive Ocarina
-Item_Ocarina_Time	Progressive Ocarina
-Item_PocketEgg	Pocket Egg
-Item_Quiver_Large	Biggest Quiver
-Item_Quiver_Medium	Big Quiver
-Item_Range_Bow	Progressive Bow
-Item_Range_SlingShot	Progressive Slingshot
-Item_Scale_Gold	Progressive Scale
-Item_Scale_Silver	Progressive Scale
-Item_ScrubBusinessSeed	Business Scrub Seed
-Item_Shield_Mirror	Mirror Shield
-Item_StickBag_Large	Deku Stick Capacity (30)
-Item_StickBag_Medium	Deku Stick Capacity (20)
-Item_Stone_Fire	Goron's Ruby
-Item_Stone_Forest	Kokiri's Emerald
-Item_Stone_Water	Zora's Sapphire
-Item_Sword_Biggoron	Biggoron's Sword
-Item_Sword_Kokiri	Kokiri Sword
-Item_Token_Gerudo	Gerudo Membership Card
-Item_Token_Gold	Gold Skulltula Token
-Item_Wallet_Large	Progressive Wallet
-Item_Wallet_Medium	Progressive Wallet
-Item_WeirdEgg	Weird Egg
-Item_ZeldaLetter	Zelda's Letter
-Obj_Armor_Goron	Goron Tunic
-Obj_Armor_Zora	Zora Tunic
-Obj_Heart_Container	Heart Container
-Obj_Heart_Piece	Piece of Heart
-Obj_MiniGame_SmallKey	Chest Game Small Key
-TBox_ArrowBundle_Large	Arrows (30)
-TBox_ArrowBundle_Medium	Arrows (10)
-TBox_DekuNutBundle	Deku Nuts (5)
-TBox_Rupee_Blue	Blue Rupee
-TBox_Rupee_Gold	Huge Rupee
-TBox_Rupee_Green	Green Rupee
-TBox_Rupee_Purple	Purple Rupee
-TBox_Rupee_Red	Red Rupee
-TBox_Shield_Deku	Deku Shield
-TBox_Shield_Hylian	Hylian Shield
-Tbox_MagicJar_Large	Large Magic Jar
+remake_item	soh_item	spoiler_name
+Item_AgonyStone	Stone of Agony	
+Item_Arrow_Fire	Fire Arrows	
+Item_Arrow_Ice	Ice Arrows	
+Item_Arrow_Light	Light Arrows	
+Item_BombBag_Large	Biggest Bomb Bag	
+Item_BombBag_Medium	Big Bomb Bag	
+Item_BombBag_Small	Progressive Bomb Bag	
+Item_BombBundle_Small	Bombs (5)	
+Item_BombchuBundle_Large	Bombchus (20)	
+Item_BombchuBundle_Small	Bombchus (5)	
+Item_Boomerang	Boomerang	
+Item_Bottle	Empty Bottle	
+Item_Bottle_Letter	Bottle with Ruto's Letter	
+Item_Bottle_Milk	Bottle with Milk	
+Item_BulletBag_Large	Biggest Deku Seed Bullet Bag	
+Item_BulletBag_Medium	Big Deku Seed Bullet Bag	
+Item_ClaimCheck	Claim Check	
+Item_DekuStickBundle_Small	Deku Stick (1)	Deku Sticks (3)
+Item_DinFire	Din's Fire	
+Item_Dungeon_BossKey	Fire Temple Boss Key	
+Item_Dungeon_BossKey	Forest Temple Boss Key	
+Item_Dungeon_BossKey	Ganon's Castle Boss Key	
+Item_Dungeon_BossKey	Shadow Temple Boss Key	
+Item_Dungeon_BossKey	Spirit Temple Boss Key	
+Item_Dungeon_BossKey	Water Temple Boss Key	
+Item_Dungeon_Compass	Bottom of the Well Compass	
+Item_Dungeon_Compass	Dodongo's Cavern Compass	
+Item_Dungeon_Compass	Fire Temple Compass	
+Item_Dungeon_Compass	Forest Temple Compass	
+Item_Dungeon_Compass	Great Deku Tree Compass	
+Item_Dungeon_Compass	Ice Cavern Compass	
+Item_Dungeon_Compass	Jabu-Jabu's Belly Compass	
+Item_Dungeon_Compass	Shadow Temple Compass	
+Item_Dungeon_Compass	Spirit Temple Compass	
+Item_Dungeon_Compass	Water Temple Compass	
+Item_Dungeon_Map	Bottom of the Well Map	
+Item_Dungeon_Map	Dodongo's Cavern Map	
+Item_Dungeon_Map	Fire Temple Map	
+Item_Dungeon_Map	Forest Temple Map	
+Item_Dungeon_Map	Great Deku Tree Map	
+Item_Dungeon_Map	Ice Cavern Map	
+Item_Dungeon_Map	Jabu-Jabu's Belly Map	
+Item_Dungeon_Map	Shadow Temple Map	
+Item_Dungeon_Map	Spirit Temple Map	
+Item_Dungeon_Map	Water Temple Map	
+Item_Dungeon_SmallKey	Bottom of the Well Small Key	
+Item_Dungeon_SmallKey	Fire Temple Small Key	
+Item_Dungeon_SmallKey	Forest Temple Small Key	
+Item_Dungeon_SmallKey	Ganon's Castle Small Key	
+Item_Dungeon_SmallKey	Shadow Temple Small Key	
+Item_Dungeon_SmallKey	Spirit Temple Small Key	
+Item_Dungeon_SmallKey	Training Ground Small Key	
+Item_Dungeon_SmallKey	Water Temple Small Key	
+Item_FairyBless_DefenseDouble	Double Defense	
+Item_FairyBless_MP	Progressive Magic Meter	
+Item_FairyBless_MPDouble	Progressive Magic Meter	
+Item_FaroreWind	Farore's Wind	
+Item_Gauntlet_Gold	Golden Gauntlets	
+Item_Gauntlet_Goron	Goron's Bracelet	
+Item_Gauntlet_Silver	Silver Gauntlets	
+Item_GlassTruth	Lens of Truth	
+Item_Hammer	Megaton Hammer	
+Item_HeavyBoot	Iron Boots	
+Item_Hookshot	Progressive Hookshot	
+Item_HoverBoot	Hover Boots	
+Item_Longshot	Progressive Hookshot	
+Item_Medal_Fire	Fire Medallion	
+Item_Medal_Forest	Forest Medallion	
+Item_Medal_Light	Light Medallion	
+Item_Medal_Shadow	Shadow Medallion	
+Item_Medal_Spirit	Spirit Medallion	
+Item_Medal_Water	Water Medallion	
+Item_Melody_EponaSong	Epona's Song	
+Item_Melody_FireBolero	Bolero of Fire	
+Item_Melody_ForestMinuet	Minuet of Forest	
+Item_Melody_LightPrelude	Prelude of Light	
+Item_Melody_SariaSong	Saria's Song	
+Item_Melody_ShadowNocturne	Nocturne of Shadow	
+Item_Melody_SpiritRequiem	Requiem of Spirit	
+Item_Melody_StormSong	Song of Storms	
+Item_Melody_SunSong	Sun's Song	
+Item_Melody_TimeSong	Song of Time	
+Item_Melody_WaterSerenade	Serenade of Water	
+Item_Melody_ZeldaLullaby	Zelda's Lullaby	
+Item_NayruLove	Nayru's Love	
+Item_NutBag_Large	Deku Nut Capacity (40)	
+Item_NutBag_Medium	Deku Nut Capacity (30)	
+Item_Ocarina_Fairy	Progressive Ocarina	
+Item_Ocarina_Time	Progressive Ocarina	
+Item_PocketEgg	Pocket Egg	
+Item_Quiver_Large	Biggest Quiver	
+Item_Quiver_Medium	Big Quiver	
+Item_Range_Bow	Progressive Bow	
+Item_Range_SlingShot	Progressive Slingshot	
+Item_Scale_Gold	Progressive Scale	
+Item_Scale_Silver	Progressive Scale	
+Item_ScrubBusinessSeed	Business Scrub Seed	
+Item_Shield_Mirror	Mirror Shield	
+Item_StickBag_Large	Deku Stick Capacity (30)	
+Item_StickBag_Medium	Deku Stick Capacity (20)	
+Item_Stone_Fire	Goron's Ruby	
+Item_Stone_Forest	Kokiri's Emerald	
+Item_Stone_Water	Zora's Sapphire	
+Item_Sword_Biggoron	Biggoron's Sword	
+Item_Sword_Kokiri	Kokiri Sword	
+Item_Token_Gerudo	Gerudo Membership Card	
+Item_Token_Gold	Gold Skulltula Token	
+Item_Wallet_Large	Progressive Wallet	
+Item_Wallet_Medium	Progressive Wallet	
+Item_WeirdEgg	Weird Egg	
+Item_ZeldaLetter	Zelda's Letter	
+Obj_Armor_Goron	Goron Tunic	
+Obj_Armor_Zora	Zora Tunic	
+Obj_Heart_Container	Heart Container	
+Obj_Heart_Piece	Piece of Heart	
+Obj_MiniGame_SmallKey	Chest Game Small Key	
+TBox_ArrowBundle_Large	Arrows (30)	Arrows (10)
+TBox_ArrowBundle_Medium	Arrows (10)	Arrows (5)
+TBox_DekuNutBundle	Deku Nuts (5)	Deku Nuts (3)
+TBox_Rupee_Blue	Blue Rupee	
+TBox_Rupee_Gold	Huge Rupee	
+TBox_Rupee_Green	Green Rupee	
+TBox_Rupee_Purple	Purple Rupee	
+TBox_Rupee_Red	Red Rupee	
+TBox_Shield_Deku	Deku Shield	
+TBox_Shield_Hylian	Hylian Shield	
+Tbox_MagicJar_Large	Large Magic Jar	

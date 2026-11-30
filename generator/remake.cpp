@@ -121,10 +121,12 @@ std::string RemakeChest::Folder() const {
     return actors.front().Folder();
 }
 
+static constexpr std::string_view ItemsHeader = "remake_item\tsoh_item\tspoiler_name";
+
 static std::map<std::string, std::vector<RandomizerGet>> LoadItems() {
     std::map<std::string, std::vector<RandomizerGet>> items;
     size_t line = 1;
-    for (const auto& row : ReadTable("remake/items.tsv", itemTable, "remake_item\tsoh_item")) {
+    for (const auto& row : ReadTable("remake/items.tsv", itemTable, std::string(ItemsHeader))) {
         const std::string where = "remake/items.tsv line " + std::to_string(++line) + ": ";
         const std::string& name = row[0];
         const std::string& sohName = row[1];
@@ -142,6 +144,24 @@ static std::map<std::string, std::vector<RandomizerGet>> LoadItems() {
         candidates.push_back(found->second);
     }
     return items;
+}
+
+const std::map<RandomizerGet, std::string>& SpoilerNames() {
+    static const std::map<RandomizerGet, std::string> names = [] {
+        const auto rows = ReadTable("remake/items.tsv", itemTable, std::string(ItemsHeader));
+        std::map<RandomizerGet, std::string> names;
+        for (const auto& row : rows) {
+            if (row[2].empty()) {
+                continue;
+            }
+            if (std::ranges::count(rows, row[1], [](const std::vector<std::string>& other) { return other[1]; }) > 1) {
+                Fail("remake/items.tsv: \"" + row[1] + "\" has a name for the spoiler log and more than one row");
+            }
+            names.emplace(Rando::StaticData::itemNameToEnum.at(row[1]), row[2]);
+        }
+        return names;
+    }();
+    return names;
 }
 
 // A remake key, map or compass names no dungeon: the chest gives the one of the dungeon it stands in.

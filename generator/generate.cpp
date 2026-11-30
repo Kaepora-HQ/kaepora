@@ -18,9 +18,14 @@
 #include <span>
 #include <stdexcept>
 
+static std::string PlacedName(RandomizerCheck location) {
+    const RandomizerGet item = Rando::Context::GetInstance()->GetItemLocation(location)->GetPlacedRandomizerGet();
+    const auto own = SpoilerNames().find(item);
+    return own != SpoilerNames().end() ? own->second : Rando::StaticData::RetrieveItem(item).GetName().GetEnglish();
+}
+
 static void AddPlacement(nlohmann::ordered_json& placements, RandomizerCheck location) {
-    placements[Rando::StaticData::GetLocation(location)->GetName()] =
-        Rando::Context::GetInstance()->GetItemLocation(location)->GetPlacedItemName().GetEnglish();
+    placements[Rando::StaticData::GetLocation(location)->GetName()] = PlacedName(location);
 }
 
 static std::string SpoilerLog(const std::string& seed, const SeedSettings& settings, bool adultStart,
@@ -50,7 +55,7 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
         };
     };
     for (const RemakeShopSlot& slot : shops.shuffled) {
-        sale(slot, ctx->GetItemLocation(slot.location)->GetPlacedItemName().GetEnglish());
+        sale(slot, PlacedName(slot.location));
     }
     for (const RemakeShopSlot& slot : shops.kept) {
         sale(slot, KeptGoodsName(ctx->GetItemLocation(slot.location)->GetPlacedRandomizerGet()));

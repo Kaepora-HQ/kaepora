@@ -7,6 +7,7 @@ import csv
 import functools
 import itertools
 import pathlib
+import re
 import struct
 import sys
 import unittest
@@ -214,6 +215,8 @@ class RemakeTablesTest(unittest.TestCase):
     def setUpClass(cls):
         cls.game = patch_test.Game(GAME)
         cls.packs = {path: cls.game.text_pack(cls.game.read(path)) for path in patch_test.ENGLISH_PACKS}
+        cls.pouch = {row["__RowId"]: row for row in patch_test.byml(patch_test.zstd.decompress(
+            cls.game.read(patch_test.POUCH_ACTOR_INFO)))}
 
     def messages(self, file):
         return {path: patch_test.msbt(pack[file])[1] for path, pack in self.packs.items()}
@@ -255,11 +258,19 @@ class RemakeTablesTest(unittest.TestCase):
                 self.assertEqual(measured, shop_goods.row(self.game, infos, row["item"]), row["item"])
 
     def test_every_kept_good_is_the_game_s_goods_at_its_base_price(self):
-        pouch = {row["__RowId"]: row for row in patch_test.byml(patch_test.zstd.decompress(
-            self.game.read(patch_test.POUCH_ACTOR_INFO)))}
         for row in read_tsv("kept_goods.tsv"):
             self.assertIn(f"Pack/Actor/{row['goods']}.pack.zs", self.game.files, row["item"])
-            self.assertEqual(pouch[row["goods"]]["BuyingPrice"], (patch_test.INT, int(row["price"])), row["item"])
+            self.assertEqual(self.pouch[row["goods"]]["BuyingPrice"], (patch_test.INT, int(row["price"])), row["item"])
+
+    def test_every_name_with_an_amount_is_what_the_game_gives(self):
+        # A bag gives the most Link can carry, and anything else the count it bundles.
+        def gives(item):
+            return self.pouch[item].get("AfterExpansionMaxNum", self.pouch[item]["BundleActorNum"])[1]
+
+        named = [(row["remake_item"], row["spoiler_name"] or row["soh_item"]) for row in read_tsv("items.tsv")]
+        named += [(row["goods"], row["item"]) for row in read_tsv("kept_goods.tsv")]
+        self.assertEqual({(item, name): gives(item) for item, name in named
+                          if (amount := re.search(r"\((\d+)\)", name)) and gives(item) != int(amount[1])}, {})
 
     def test_the_quest_tables_are_the_game_s(self):
         for name, rows in quest_tables(self.game).items():

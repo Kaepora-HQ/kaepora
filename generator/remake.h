@@ -83,6 +83,11 @@ std::vector<RemakeChest> LoadRemakeChests();
 // gives.
 std::vector<RemakeChest> LoadRemakeLooseItems();
 
+// The names remake/items.tsv gives SoH's items where the remake gives another amount than SoH's name says, as
+// "Arrows (5)" for SoH's "Arrows (10)", read from the copy built into the program. The spoiler log names these by
+// these names and every other item by SoH's. Throws when a named item has more than one row.
+const std::map<RandomizerGet, std::string>& SpoilerNames();
+
 // The pool's filler, and its remake name.
 inline constexpr RandomizerGet Filler = RG_RED_RUPEE;
 inline constexpr std::string_view FillerName = "TBox_Rupee_Red";

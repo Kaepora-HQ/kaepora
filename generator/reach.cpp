@@ -26,6 +26,11 @@ static RandomizerCheck Location(const std::string& name) {
 }
 
 static RandomizerGet Item(const std::string& name) {
+    // "Arrows (10)" is SoH's name for one item and the spoiler log's for another, so the log's names come first.
+    const auto own = std::ranges::find(SpoilerNames(), name, &std::pair<const RandomizerGet, std::string>::second);
+    if (own != SpoilerNames().end()) {
+        return own->first;
+    }
     if (auto found = Rando::StaticData::itemNameToEnum.find(name); found != Rando::StaticData::itemNameToEnum.end()) {
         return found->second;
     }

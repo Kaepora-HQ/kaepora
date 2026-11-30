@@ -144,7 +144,16 @@ left it standing. SoH's way on, the Fairy Bow with the Mirror Shield, stays as i
 
 `items.tsv` maps each remake item name to the SoH item it stands for, by SoH's English name. A remake key, map or
 compass names no dungeon, so it has one row per dungeon, and a chest takes the one of its own dungeon. A map or a
-compass that a seed lets leave its dungeon is named for it (below).
+compass that a seed lets leave its dungeon is named for it (below). `spoiler_name` is the spoiler log's name for an item
+of which the remake gives another amount than SoH's name says, and is empty for every other item, which the log names by
+SoH's name. Four have one (read from each item's `BundleActorNum` in `RSDB/PouchActorInfo` and in its pack's pouch
+content, which agree): `TBox_ArrowBundle_Large` gives 10 arrows, not SoH's 30; `TBox_ArrowBundle_Medium` 5, not 10;
+`TBox_DekuNutBundle` three nuts, not five; and `Item_DekuStickBundle_Small` three sticks, not one. Seen in the game by
+an agent, at a chest each: "You got 10 arrows!" took a child's arrows from 1 to 11, "You got three Deku nuts!" his nuts
+from 1 to 4, and "You got three Deku sticks!" his sticks from 1 to 4; a chest that held `TBox_ArrowBundle_Medium` said
+"You got five arrows!". The logic and the fill keep SoH's items, so the names move no placement. With the game file, a
+test checks that each name with an amount in parentheses, in this table and in `kept_goods.tsv`, is what the game gives:
+the count of a bundle, or the most a bag lets Link carry.
 
 `stones.tsv` has a row for each gossip stone with a location in the logic. Only these get a hint, and the patcher gives
 a text only to these.

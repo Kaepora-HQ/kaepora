@@ -37,7 +37,7 @@ POOL = collections.Counter(row["item"] for row in FIRST_ROWS.values())
 # Locations whose chest the files keep twice, under two hashes.
 KEPT_TWICE = {location for location, rows in collections.Counter(row["location"] for row in SHUFFLED).items()
               if rows > 1}
-ITEM_PAIRS = {(row["remake_item"], row["soh_item"]) for row in read_tsv("items.tsv")}
+ITEM_PAIRS = {(row["remake_item"], row["spoiler_name"] or row["soh_item"]) for row in read_tsv("items.tsv")}
 DUNGEONS = ["Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple", "Fire Temple",
             "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern",
             "Gerudo Proving Grounds", "Inside Ganondorf's Castle"]
