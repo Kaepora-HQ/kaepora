@@ -1067,6 +1067,25 @@ Serenade of Water as a note under its line, the room's taken flag was set, and t
 Hylia. The maze's last chest gave an adult the Requiem of Spirit. Saria, holding a Piece of Heart, handed it over once
 with no lesson and taught no song. A song in the Lens of Truth's chest and at the other seven heart spots is not seen.
 
+With "Songs" at "Anywhere", as SoH's "Anywhere", the songs have no places of their own: the song step is skipped and
+every song place is cut by its rows of `lesson_cuts.tsv`, as with "Dungeon rewards". A place that holds a song hands it
+over through its gift. The songs go to the shuffled chests, the loose spots, the shop slots and the song places, and to
+no gift, cow, reward's place or Gold Skulltula, where most ways of giving a song are unseen. SoH's fill takes one list
+of places for every item it places in a pass, so the songs take their places in a pass of their own over that list,
+just before the other items that open the way. A song in a chest is raised as a note, one at a loose spot lies there as
+a note, and one on a shelf stands there as a note (below). The choice needs "Kokiri Forest" at "Open" or "Closed Deku":
+a warp song found inside a "Closed" forest could carry young Link out before the Forest stone's quest lets him back
+over the bridge.
+
+Seen in the game: a song raised from a chest, taken where a boss leaves its Heart Container and bought from a shelf,
+each as its note (above and below). A song handed over with no lesson is seen at five song places: by Impa and by Sheik
+in the Ice Cavern (above), and with this choice, by a player, at Malon ("done no issues and no lesson warp worked"), at
+Saria ("done no issues") and at the royal tomb ("done no issues"). The autosaves after each hold the song it handed over
+known (the Prelude of Light, the Prelude, the Serenade of Water) and the place's own song unknown, Saria's scene played
+and the tomb's clear flag set, and after Malon's and the tomb's the song had warped Link to the Temple of Time and to
+Lake Hylia. The other seven song places hand over through the same path, their cut's rows and their gift's one call;
+their cuts were seen handing over an item (above), not a song: by agents at six of them, and by a player at the moat.
+
 Every seed that shuffles the songs also changes two scenes. The windmill man starts his lesson while it has not played,
 not while Link does not know the Song of Storms. The Bolero's scene marks its own lesson played where it marked the
 Bolero known.

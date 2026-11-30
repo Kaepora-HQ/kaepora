@@ -375,6 +375,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_songs_on_dungeon_rewards_the_songs_are_where_dungeons_end_and_no_lesson_plays
                      with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool
                      songs_on_dungeon_rewards_need_the_forest_open_loose_items_and_the_dungeons_of_their_places
+                     with_the_songs_anywhere_no_lesson_plays_and_no_gift_holds_a_song
+                     songs_anywhere_need_a_forest_that_lets_young_link_back_in
                      a_started_warp_song_starts_the_courtyard_scene_played
                      a_started_requiem_keeps_the_colossus_shut_until_its_ways_open
                      any_dungeon_puts_maps_and_compasses_in_dungeons_not_always_their_own
@@ -427,7 +429,7 @@ if(Qt6Test_FOUND)
                      theSongsListHasTheTwelveSongs oneSongToStartWithIsOneSong
                      theSongsRowAndTheSongsThatStrandAChildExplainThemselves theItemsListShowsNoTooltipWithoutWords
                      anItemStartsOnlyWithItsPlaceShuffled aClosedForestStartsNoWarpSongThatLandsOutside
-                     songsOnDungeonRewardsWaitForWhatTheyNeed
+                     songsOnDungeonRewardsWaitForWhatTheyNeed songsAnywhereWaitForAForestThatLetsYoungLinkBackIn
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
@@ -645,6 +647,7 @@ if(KAEPORA_GAME_NUP)
                           a_seed_with_the_deku_scrubs_shuffled_is_patched
                           a_seed_with_gold_skulltulas_shuffled_is_patched
                           a_seed_with_loose_items_shuffled_is_patched a_seed_with_songs_shuffled_is_patched
+                          a_seed_with_the_songs_anywhere_is_patched
                           a_seed_with_dungeon_rewards_shuffled_is_patched
                           an_adult_seed_with_a_piece_of_heart_at_raurus_place_is_patched two_seeds_in_one_process
                           same_seed_twice_in_one_process existing_folder_is_refused new_folder_in_a_missing_folder)

@@ -1789,6 +1789,24 @@ private slots:
                     .contains("Songs: Dungeon rewards"));
     }
 
+    void songsAnywhereWaitForAForestThatLetsYoungLinkBackIn() {
+        button("Settings…")->click();
+        QCOMPARE(choice("Songs")->findText("Anywhere"), 3);
+        QCOMPARE(songsChoice("Anywhere"),
+                 std::pair(false, QString("Anywhere can put a warp song inside the forest, so it needs \"Kokiri "
+                                          "Forest\" at \"Open\" or \"Closed Deku\".")));
+        choice("Kokiri Forest")->setCurrentText("Closed Deku");
+        QCOMPARE(songsChoice("Anywhere"), std::pair(true, QString()));
+        choice("Songs")->setCurrentText("Anywhere");
+        choice("Kokiri Forest")->setCurrentText("Closed");
+        QCOMPARE(choice("Songs")->currentText(), QString("Shuffled among themselves"));
+        choice("Kokiri Forest")->setCurrentText("Open");
+        choice("Songs")->setCurrentText("Anywhere");
+        dialogButton("OK")->click();
+        QVERIFY(shows("Forest open, songs anywhere"));
+        QVERIFY(label("Forest open, songs anywhere")->toolTip().split('\n').contains("Songs: Anywhere"));
+    }
+
     void theItemsListShowsNoTooltipWithoutWords() {
         button("Settings…")->click();
         itemsToStartWith()->click();

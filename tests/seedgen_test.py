@@ -221,6 +221,7 @@ SONG_PLACES = read_tsv("songs.tsv")
 LESSON_CUTS = read_tsv("lesson_cuts.tsv")
 SONGS_SHUFFLED = {"Songs": "Shuffled among themselves"}
 SONGS_ON_REWARDS = {"Songs": "Dungeon rewards", "Kokiri Forest": "Open"}
+SONGS_ANYWHERE = {"Songs": "Anywhere", "Kokiri Forest": "Open"}
 # SoH's places for the songs at "Dungeon Rewards", and the dungeons that hold the first ten.
 SONG_REWARD_PLACES = ["Deku Tree Queen Gohma Heart Container", "Dodongos Cavern King Dodongo Heart Container",
                       "Jabu Jabus Belly Barinade Heart Container", "Forest Temple Phantom Ganon Heart Container",
@@ -599,6 +600,14 @@ COW_CLAIMS = {f"Kaepora_Once_{min(int(placed.split('#')[1]) for placed in row['p
 
 def cow_gifts(plan):
     return {COW_CLAIMS[gate["claim"]]: gate["item"] for gate in plan["gates"]}
+
+
+# How each shuffled place gives its item.
+HOLDERS = ({row["location"]: "chest" for row in SHUFFLED} | {row["location"]: "loose spot" for row in LOOSE_ITEMS}
+           | {row["location"]: "shelf" for row in SHOP_SLOTS}
+           | {row["location"]: "Gold Skulltula" for row in SKULLTULAS}
+           | {row["location"]: "gift" for row in GIFT_SITES + REWARD_SITES + COWS}
+           | {row["location"]: "song place" for row in SONG_PLACES})
 
 
 def placed_remake_items(spoiler, plan):
@@ -2253,6 +2262,32 @@ class SeedgenTest(unittest.TestCase):
         kept = [name for name in DUNGEONS if name not in ("Ice Cavern", "Inside Ganondorf's Castle")]
         spoiler, _ = self.generate("11", SONGS_ON_REWARDS | CLOSED_DEKU | {"Shuffled dungeons": kept})
         self.assertEqual(sorted(spoiler["locations"][location] for location in SONG_REWARD_PLACES), sorted(SONGS))
+
+    def test_with_the_songs_anywhere_no_lesson_plays_and_no_gift_holds_a_song(self):
+        # As SoH's "Anywhere", the songs are items of the general fill: in seed 4, in chests, at a loose spot, on shelves
+        # and at a place that teaches a song in the game. No gift, cow, scene after a boss or Gold Skulltula holds one.
+        # Every place that teaches a song hands over what it holds with its lesson cut out.
+        settings = SONGS_ANYWHERE | SHOPS_SHUFFLED | SKULLTULAS_SHUFFLED | REWARDS_SHUFFLED | {
+            "Gifts": [*GIFT_GROUPS, "Cows"]}
+        spoiler, plan = self.assert_hints_are_true("4", settings)
+        self.assertEqual(spoiler["settings"]["Songs"], "Anywhere")
+        holders = {HOLDERS[location] for location, item in spoiler["locations"].items() if spoiler_item(item) in SONGS}
+        self.assertEqual(holders, {"chest", "loose spot", "shelf", "song place"})
+        self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
+        self.assertEqual(self.route_out_of_reach(spoiler), [])
+
+    def test_songs_anywhere_need_a_forest_that_lets_young_link_back_in(self):
+        # A warp song found in a "Closed" forest could carry young Link out before the Great Deku Tree lets him walk back
+        # in.
+        out = pathlib.Path(self.tmp.name)
+        result = subprocess.run([SEEDGEN, "11", out / "spoiler.json", out / "plan.json",
+                                 json.dumps({"Songs": "Anywhere"})], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Songs: Anywhere can put a warp song inside the forest, so it needs "Kokiri Forest" at "Open" '
+                      'or "Closed Deku"', result.stderr)
+        self.assertFalse((out / "spoiler.json").exists())
+        spoiler, _ = self.generate("11", SONGS_ANYWHERE | CLOSED_DEKU)
+        self.assertEqual(spoiler["settings"]["Songs"], "Anywhere")
 
     def test_a_route_that_learns_songs_at_other_places_is_in_reach_in_its_sphere(self):
         # Seed 22's route learns songs at places that teach others in the game.

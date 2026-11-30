@@ -224,10 +224,16 @@ static constexpr auto SongRewardDungeons = [] {
 }();
 
 std::optional<std::string> SongsRefusal(const SeedSettings& settings) {
+    const std::string_view choice = Words(SongsChoices, settings.songs);
+    // A child who warps out of a "Closed" forest before the Forest stone's quest is complete finds its bridge shut.
+    if (settings.songs == Songs::Anywhere && settings.forest == Forest::Closed) {
+        return std::format("{} can put a warp song inside the forest, so it needs \"{}\" at \"{}\" or \"{}\"",
+                           choice, ForestSetting, Words(ForestChoices, Forest::Open),
+                           Words(ForestChoices, Forest::ClosedDeku));
+    }
     if (settings.songs != Songs::DungeonRewards) {
         return std::nullopt;
     }
-    const std::string_view choice = Words(SongsChoices, settings.songs);
     // Queen Gohma leaves her Heart Container in her room before the blue warp, and only the escape after it lets young
     // Link back over a "Closed" forest's bridge.
     if (settings.forest == Forest::Closed) {

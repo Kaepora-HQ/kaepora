@@ -1668,7 +1668,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     std::vector<SceneCut> lessonCuts;
     for (const RemakeSongPlace& place : songs) {
         const std::string& item = items.at(place.location);
-        // With the songs on dungeon rewards no place teaches, and a place that holds a song hands it over as an item.
+        // With the songs on dungeon rewards or anywhere no place teaches, and a place that holds a song hands it over
+        // as an item.
         const RemakeSongPlace* taught = settings.songs == Songs::ShuffledAmongThemselves ? LessonOf(item) : nullptr;
         if (taught == nullptr) {
             addText(place.giftFlow, place.giftEvent, "ActorName", item);

@@ -199,6 +199,8 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
         changed << "songs not shuffled";
     } else if (settings.songs == Songs::DungeonRewards) {
         changed << "songs where dungeons end";
+    } else if (settings.songs == Songs::Anywhere) {
+        changed << "songs anywhere";
     }
     if (settings.looseItems == LooseItems::Vanilla) {
         changed << "loose items not shuffled";
@@ -658,7 +660,13 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                        "their Heart Containers, in the Lens of Truth's chest at the bottom of the "
                                        "well, in the last chest of the Gerudo Proving Grounds' maze, from Sheik in "
                                        "the Ice Cavern and from Impa. No lesson plays. A song is handed over like any "
-                                       "item, and the other places that teach a song hand you an item." } }));
+                                       "item, and the other places that teach a song hand you an item." },
+                                     { Songs::Anywhere,
+                                       "the twelve songs are shuffled with the other items, into chests, the open, "
+                                       "shop shelves and the places that teach a song, but not among the Gifts, to "
+                                       "Gold Skulltulas or where a stone or a medallion is handed over. No lesson "
+                                       "plays. A song is handed over like any item, and a place that teaches a song "
+                                       "hands you whatever the seed put there." } }));
     AddRow(shuffleForm, LooseItemsSetting, looseItems,
            Explained(LooseItemsChoices,
                      { { LooseItems::Vanilla, "everything that lies in the open is as the game has it." },
@@ -887,21 +895,23 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     // default.
     const auto showSongs = [=] {
         SeedSettings shown;
-        shown.songs = Songs::DungeonRewards;
         shown.forest = Selected<Forest>(forest);
         shown.looseItems = Selected<LooseItems>(looseItems);
         shown.shuffledDungeons = ticked();
-        const std::optional<std::string> refusal = SongsRefusal(shown);
-        QStandardItem* choice = qobject_cast<QStandardItemModel*>(songs->model())
-                                    ->item(songs->findData(static_cast<int>(Songs::DungeonRewards)));
-        choice->setEnabled(!refusal);
-        if (!refusal) {
-            choice->setToolTip({});
-            return;
-        }
-        choice->setToolTip(Tip({ { .text = QString::fromStdString(*refusal) + "." } }));
-        if (Selected<Songs>(songs) == Songs::DungeonRewards) {
-            Select(songs, SeedSettings{}.songs);
+        for (const Songs songsChoice : std::views::keys(SongsChoices)) {
+            shown.songs = songsChoice;
+            const std::optional<std::string> refusal = SongsRefusal(shown);
+            QStandardItem* choice = qobject_cast<QStandardItemModel*>(songs->model())
+                                        ->item(songs->findData(static_cast<int>(songsChoice)));
+            choice->setEnabled(!refusal);
+            if (!refusal) {
+                choice->setToolTip({});
+                continue;
+            }
+            choice->setToolTip(Tip({ { .text = QString::fromStdString(*refusal) + "." } }));
+            if (Selected<Songs>(songs) == songsChoice) {
+                Select(songs, SeedSettings{}.songs);
+            }
         }
     };
     for (QComboBox* box : { forest, looseItems }) {

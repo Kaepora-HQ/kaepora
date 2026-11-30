@@ -393,6 +393,8 @@ void SetOptions(const SeedSettings& settings) {
     }
     if (settings.songs == Songs::DungeonRewards) {
         ctx->GetOption(RSK_SHUFFLE_SONGS).Set(RO_SONG_SHUFFLE_DUNGEON_REWARDS);
+    } else if (settings.songs == Songs::Anywhere) {
+        ctx->GetOption(RSK_SHUFFLE_SONGS).Set(RO_SONG_SHUFFLE_ANYWHERE);
     }
     if (settings.shops) {
         auto& prices = ctx->GetOption(RSK_SHOPSANITY_PRICES);

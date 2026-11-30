@@ -436,12 +436,14 @@ inline constexpr std::pair<Skulltulas, std::string_view> SkulltulasChoices[] = {
     { Skulltulas::All, "All" },
 };
 
-// SoH's song shuffle: "Shuffled among themselves" is its "Song Locations", and "Dungeon rewards" its "Dungeon Rewards".
-enum class Songs { Vanilla, ShuffledAmongThemselves, DungeonRewards };
+// SoH's song shuffle: "Shuffled among themselves" is its "Song Locations", "Dungeon rewards" its "Dungeon Rewards" and
+// "Anywhere" its "Anywhere".
+enum class Songs { Vanilla, ShuffledAmongThemselves, DungeonRewards, Anywhere };
 inline constexpr std::pair<Songs, std::string_view> SongsChoices[] = {
     { Songs::Vanilla, "Vanilla" },
     { Songs::ShuffledAmongThemselves, "Shuffled among themselves" },
     { Songs::DungeonRewards, "Dungeon rewards" },
+    { Songs::Anywhere, "Anywhere" },
 };
 
 enum class LooseItems { Vanilla, Shuffled };

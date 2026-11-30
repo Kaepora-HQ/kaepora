@@ -1113,6 +1113,14 @@ static bool SongsOnDungeonRewards() {
     return Rando::Context::GetInstance()->GetOption(RSK_SHUFFLE_SONGS).Is(RO_SONG_SHUFFLE_DUNGEON_REWARDS);
 }
 
+static bool SongsAnywhere() {
+    return Rando::Context::GetInstance()->GetOption(RSK_SHUFFLE_SONGS).Is(RO_SONG_SHUFFLE_ANYWHERE);
+}
+
+static bool IsSong(RandomizerGet item) {
+    return Rando::StaticData::RetrieveItem(item).GetItemType() == ITEMTYPE_SONG;
+}
+
 // SoH's places for the songs at "Dungeon Rewards".
 static bool IsSongRewardPlace(RandomizerCheck location) {
     return Rando::StaticData::GetLocation(location)->GetRCType() == RCTYPE_BOSS_HEART_OR_OTHER_REWARD ||
@@ -1328,20 +1336,15 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
         PlaceDungeonItems(shuffled);
 
         // As SoH places songs at song locations or at its dungeon rewards: once the dungeon items are in their own
-        // dungeons, the songs leave the pool for those places.
-        if (!songs.empty()) {
+        // dungeons, the songs leave the pool for those places. With the songs anywhere they stay in it.
+        if (!songs.empty() && !SongsAnywhere()) {
             std::vector<RandomizerCheck> songPlaces;
             if (SongsOnDungeonRewards()) {
                 songPlaces = FilterFromPool(ctx->allLocations, IsSongRewardPlace);
             } else {
                 std::ranges::transform(songs, std::back_inserter(songPlaces), &RemakeSongPlace::location);
             }
-            AssumedFill(FilterAndEraseFromPool(itemPool,
-                                               [](RandomizerGet item) {
-                                                   return Rando::StaticData::RetrieveItem(item).GetItemType() ==
-                                                          ITEMTYPE_SONG;
-                                               }),
-                        songPlaces, true);
+            AssumedFill(FilterAndEraseFromPool(itemPool, IsSong), songPlaces, true);
         }
 
         // The goods take their slots once the songs hold theirs, each at the remake's price for it. A child in a closed
@@ -1438,6 +1441,14 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                 shuffledLocations.push_back(slot.location);
             }
         }
+        // The songs the song step leaves in the pool go where the items that open the way go, but to no gift, cow,
+        // place that hands over a stone or a medallion, or Gold Skulltula.
+        AssumedFill(FilterAndEraseFromPool(itemPool, IsSong),
+                    FilterFromPool(shuffledLocations,
+                                   [&](RandomizerCheck location) {
+                                       return std::ranges::find(gifts, location, &RemakeGift::location) == gifts.end();
+                                   }),
+                    true);
         for (const RemakeSkulltula& skulltula : skulltulas) {
             shuffledLocations.push_back(skulltula.location);
         }

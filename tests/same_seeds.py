@@ -51,6 +51,8 @@ SETTINGS = {
     "maps-and-compasses-in-their-own-chests": {"Maps and compasses": IN_OWN_CHESTS},
     "lens-never-needed": {"Lens of Truth": "Never needed"},
     "songs-on-dungeon-rewards": {"Songs": "Dungeon rewards", "Kokiri Forest": "Open"},
+    "songs-anywhere": {"Songs": "Anywhere", "Kokiri Forest": "Open", "Shop goods": "Four per shop shuffled",
+                       "Gold Skulltulas": "All"},
     "one-dungeon": {"Shuffled dungeons": ["Inside Ganondorf's Castle"]},
     "three-dungeons": {"Shuffled dungeons": ["Great Deku Tree", "Fire Temple", "Spirit Temple"]},
     "child-dungeons-keys-in-their-own-chests": {
