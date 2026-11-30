@@ -159,7 +159,9 @@ codes the game puts before a noun.
 - `places.tsv` names each SoH area that holds a shuffled chest, shop slot, gift, Gold Skulltula or song place. `area`
   is the prefix SoH gives the names of the area's locations, and `label` is the place's label in
   `LocationMsg/Location.msbt`. `says` is what a hint says: the name, with `the` where the game's text writes one before
-  it, or the end of the name, as "Ganondorf's Castle" for "Inside Ganondorf's Castle". A test checks that it is.
+  it, the end of the name, as "Ganondorf's Castle" for "Inside Ganondorf's Castle", or the name as the game writes it
+  inside a sentence, as "Lord Jabu-Jabu's belly". A test checks that it is. A dungeon's `label` is its folder in the
+  game's files. Its `name`, which its banner shows, is what the window and a seed's settings call it.
 - `item_names.tsv` names each remake item of `items.tsv`. `label` is in `ActorMsg/PouchContent.msbt`: the game names an
   item by its actor's `ActorNameRef`, which for some items is another actor. `article` is `a`, `an`, `the` or empty.
 

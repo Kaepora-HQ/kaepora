@@ -12,6 +12,7 @@
 #include <QDialog>
 #include <QDirListing>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -966,7 +967,7 @@ private slots:
         button("Settings…")->click();
         const QString tip = TipText(choice("Kokiri Forest")->toolTip());
         QVERIFY(tip.split('\n').contains("Closed Deku: the way out of the forest is open from the start. Mido still "
-                                         "wants a sword and a shield before you reach the Deku Tree."));
+                                         "wants a sword and a shield before you reach the Great Deku Tree."));
         QCOMPARE(TipText(rowLabel("Kokiri Forest")->toolTip()), tip);
     }
 
@@ -1156,6 +1157,26 @@ private slots:
                                                 "Loose items", "Dungeon rewards", "Kokiri Sword" }));
         QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
         QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items", "Songs", "Hearts", "Tokens" }));
+    }
+
+    void theShuffledDungeonsAreNamedAsTheGameNamesThem() {
+        button("Settings…")->click();
+        QStringList names;
+        for (QGroupBox* group : dialog()->findChildren<QGroupBox*>()) {
+            if (group->title() == "Dungeons") {
+                auto* grid = qobject_cast<QGridLayout*>(
+                    qobject_cast<QFormLayout*>(group->layout())->itemAt(0, QFormLayout::FieldRole)->layout());
+                for (int column = 0; column < grid->columnCount(); ++column) {
+                    for (int row = 0; row < grid->rowCount(); ++row) {
+                        names << qobject_cast<QCheckBox*>(grid->itemAtPosition(row, column)->widget())->text();
+                    }
+                }
+            }
+        }
+        QCOMPARE(names,
+                 (QStringList{ "Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple",
+                               "Fire Temple", "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well",
+                               "Ice Cavern", "Gerudo Proving Grounds", "Inside Ganondorf's Castle" }));
     }
 
     void theSkipRowHasACheckedBoxForEachSkipOneUnderAnother() {
@@ -1594,16 +1615,18 @@ private slots:
         // A castle left out of the shuffle keeps the key in its chest, so the choice moves nothing. "Not needed" still
         // starts the game with the key.
         button("Settings…")->click();
-        dungeon("Ganon's Castle")->setChecked(false);
+        dungeon("Inside Ganondorf's Castle")->setChecked(false);
         choice("Ganon's boss key")->setCurrentText("Anywhere in the castle");
         dialogButton("OK")->click();
-        QVERIFY(shows("Ganon's Castle not shuffled"));
-        QVERIFY(label("Ganon's Castle not shuffled")->toolTip().split('\n').contains(
-            "Ganon's boss key: Anywhere in the castle"));
+        QVERIFY(shows("Inside Ganondorf's Castle not shuffled"));
+        QVERIFY(label("Inside Ganondorf's Castle not shuffled")
+                    ->toolTip()
+                    .split('\n')
+                    .contains("Ganon's boss key: Anywhere in the castle"));
         button("Settings…")->click();
         choice("Ganon's boss key")->setCurrentText("Not needed");
         dialogButton("OK")->click();
-        QVERIFY(shows("Ganon's Castle not shuffled, Ganon's boss key not needed"));
+        QVERIFY(shows("Inside Ganondorf's Castle not shuffled, Ganon's boss key not needed"));
     }
 
     void theSummaryNamesUpToThreeDungeonsLeftOut() {
@@ -1613,7 +1636,7 @@ private slots:
         QVERIFY(shows("Fire Temple and Water Temple not shuffled"));
         leaveOut({ "Shadow Temple" });
         QVERIFY(shows("Fire Temple, Water Temple and Shadow Temple not shuffled"));
-        leaveOut({ "Deku Tree" });
+        leaveOut({ "Great Deku Tree" });
         QVERIFY(shows("8 of 12 dungeons shuffled"));
     }
 

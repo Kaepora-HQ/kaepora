@@ -38,9 +38,13 @@ POOL = collections.Counter(row["item"] for row in FIRST_ROWS.values())
 KEPT_TWICE = {location for location, rows in collections.Counter(row["location"] for row in SHUFFLED).items()
               if rows > 1}
 ITEM_PAIRS = {(row["remake_item"], row["soh_item"]) for row in read_tsv("items.tsv")}
-DUNGEONS = ["Deku Tree", "Dodongo's Cavern", "Jabu-Jabu's Belly", "Forest Temple", "Fire Temple", "Water Temple",
-            "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern", "Gerudo Training Ground",
-            "Ganon's Castle"]
+DUNGEONS = ["Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple", "Fire Temple",
+            "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern",
+            "Gerudo Proving Grounds", "Inside Ganondorf's Castle"]
+RELEASED_DUNGEON_NAMES = {"Deku Tree": "Great Deku Tree", "Dodongo's Cavern": "Dodongo Cavern",
+                          "Jabu-Jabu's Belly": "Lord Jabu-Jabu's Belly",
+                          "Gerudo Training Ground": "Gerudo Proving Grounds",
+                          "Ganon's Castle": "Inside Ganondorf's Castle"}
 SKIPS = ["Opening movie", "Player skippable scenes", "New area scenes", "Tutorial messages", "Saria's greeting"]
 DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small and boss keys": "Anywhere in their dungeon",
                     "Ganon's boss key": "In its own chest", "Maps and compasses": "Anywhere in their dungeon",
@@ -967,14 +971,22 @@ class SeedgenTest(unittest.TestCase):
         self.assertGreater(len(placed), len(colossus))
 
     def test_spoiler_log_records_the_settings(self):
-        settings = {"Shuffled dungeons": ["Fire Temple", "Deku Tree"], "Small and boss keys": "In their own chests",
-                    "Ganon's boss key": "Not needed", "Maps and compasses": "In their own chests",
+        settings = {"Shuffled dungeons": ["Fire Temple", "Great Deku Tree"],
+                    "Small and boss keys": "In their own chests", "Ganon's boss key": "Not needed",
+                    "Maps and compasses": "In their own chests",
                     "Kokiri Sword": "Shuffled", "Lens of Truth": "Never needed", **NO_HINTS}
         spoiler, _ = self.generate("9", settings)
         self.assertEqual(spoiler["settings"],
-                         DEFAULT_SETTINGS | settings | {"Shuffled dungeons": ["Deku Tree", "Fire Temple"]})
+                         DEFAULT_SETTINGS | settings | {"Shuffled dungeons": ["Great Deku Tree", "Fire Temple"]})
         self.assertEqual(list(spoiler), ["kaepora", "seed", "settings", "locations", "playthrough", "hints",
                                          "hints from characters"])
+
+    def test_a_dungeon_s_released_name_loads_as_the_game_s_name(self):
+        released = self.run_seedgen("23", {"Shuffled dungeons": list(RELEASED_DUNGEON_NAMES)})
+        self.assertEqual(released,
+                         self.run_seedgen("23", {"Shuffled dungeons": list(RELEASED_DUNGEON_NAMES.values())}))
+        self.assertEqual(json.loads(released[0])["settings"]["Shuffled dungeons"],
+                         list(RELEASED_DUNGEON_NAMES.values()))
 
     def test_default_settings_are_the_settings_left_out(self):
         self.assertEqual(self.run_seedgen("10", DEFAULT_SETTINGS), self.run_seedgen("10"))
@@ -983,7 +995,7 @@ class SeedgenTest(unittest.TestCase):
     def test_an_unknown_setting_is_refused(self):
         out = pathlib.Path(self.tmp.name)
         for settings, message in (({"Lens of Truth": "Sometimes"}, "Sometimes"),
-                                  ({"Shuffled dungeons": ["Deku Tree", "Hyrule Castle"]}, "Hyrule Castle"),
+                                  ({"Shuffled dungeons": ["Great Deku Tree", "Hyrule Castle"]}, "Hyrule Castle"),
                                   ({"Forest": "Open"}, "Forest"),
                                   ({"Start with": ["Kokiri Sword", "Master Sword"]}, "Master Sword"),
                                   ({"Start with": ["Hookshot", "Longshot"]}, "Hookshot and Longshot"),
@@ -1051,7 +1063,7 @@ class SeedgenTest(unittest.TestCase):
                              prices)
 
     def test_a_dungeon_left_out_keeps_its_chests(self):
-        left_out = {"Forest Temple": "ForestTemple", "Deku Tree": "InsideTheDekuTree"}
+        left_out = {"Forest Temple": "ForestTemple", "Great Deku Tree": "InsideTheDekuTree"}
         kept = [row for row in SHUFFLED if folder(row["files"]) in left_out.values()]
         self.assertTrue(kept)
         settings = {"Shuffled dungeons": [name for name in DUNGEONS if name not in left_out]}
@@ -2039,7 +2051,7 @@ class SeedgenTest(unittest.TestCase):
         self.assertLessEqual(WEAPONS_WITH_CONTAINERS | {"Item_BombBag_Small"}, given.keys(), given)
 
     def test_a_dungeon_left_out_keeps_its_skulltulas(self):
-        left_out = {"Dodongo's Cavern": "DodongoCavern", "Shadow Temple": "ShadowTemple"}
+        left_out = {"Dodongo Cavern": "DodongoCavern", "Shadow Temple": "ShadowTemple"}
         settings = {"Shuffled dungeons": [name for name in DUNGEONS if name not in left_out], **SKULLTULAS_SHUFFLED}
         spoiler, plan = self.generate("1053", settings)
         kept = {row["location"] for row in SKULLTULAS if folder(row["files"]) in left_out.values()}
@@ -2583,7 +2595,7 @@ class SeedgenTest(unittest.TestCase):
         # With the Giant's Wallet started, both rewards would make four wallets, more than the logic's count holds.
         cases = [(seed, {"Start with": started}, again) for seed in ("9", "33", "34", "35", "36")]
         cases.append(("37", {"Start with": [*started, "Bomb Bag (20 bombs)"],
-                             "Shuffled dungeons": [name for name in DUNGEONS if name != "Dodongo's Cavern"]},
+                             "Shuffled dungeons": [name for name in DUNGEONS if name != "Dodongo Cavern"]},
                       again | {"Dodongos Cavern Bomb Bag Chest"}))
         for seed, settings, given_again in cases:
             spoiler, _ = self.generate(seed, CHESTS_ALONE | settings)

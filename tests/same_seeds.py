@@ -40,9 +40,9 @@ SEEDS = ([FIXED_SEED, "0", "7", "OWL", "Z9"]
          + [ten_digits(n) for n in range(150)]
          + [letters_and_digits(n, 1 + n % 40) for n in range(150, 230)]
          + [letters_and_digits(n, LONGEST_SEED) for n in range(230, 235)])
-EVERY_DUNGEON = ["Deku Tree", "Dodongo's Cavern", "Jabu-Jabu's Belly", "Forest Temple", "Fire Temple", "Water Temple",
-                 "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern", "Gerudo Training Ground",
-                 "Ganon's Castle"]
+EVERY_DUNGEON = ["Great Deku Tree", "Dodongo Cavern", "Lord Jabu-Jabu's Belly", "Forest Temple", "Fire Temple",
+                 "Water Temple", "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern",
+                 "Gerudo Proving Grounds", "Inside Ganondorf's Castle"]
 IN_OWN_CHESTS = "In their own chests"
 SETTINGS = {
     "default": {},
@@ -50,8 +50,8 @@ SETTINGS = {
     "keys-in-their-own-chests": {"Small and boss keys": IN_OWN_CHESTS},
     "maps-and-compasses-in-their-own-chests": {"Maps and compasses": IN_OWN_CHESTS},
     "lens-never-needed": {"Lens of Truth": "Never needed"},
-    "one-dungeon": {"Shuffled dungeons": ["Ganon's Castle"]},
-    "three-dungeons": {"Shuffled dungeons": ["Deku Tree", "Fire Temple", "Spirit Temple"]},
+    "one-dungeon": {"Shuffled dungeons": ["Inside Ganondorf's Castle"]},
+    "three-dungeons": {"Shuffled dungeons": ["Great Deku Tree", "Fire Temple", "Spirit Temple"]},
     "child-dungeons-keys-in-their-own-chests": {
         "Shuffled dungeons": EVERY_DUNGEON[:3] + ["Bottom of the Well", "Ice Cavern"],
         "Small and boss keys": IN_OWN_CHESTS},

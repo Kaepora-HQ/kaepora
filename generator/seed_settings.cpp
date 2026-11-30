@@ -118,6 +118,26 @@ static constexpr std::pair<bool, std::string_view> ReleasedSkipChoices[] = { { t
 // The words the settings of released seeds have for the Vanilla bridge.
 static constexpr std::string_view ReleasedVanillaBridge = "After the Light Arrows";
 
+static constexpr std::pair<std::string_view, std::string_view> ReleasedDungeonNames[] = {
+    { "Deku Tree", "InsideTheDekuTree" },           { "Dodongo's Cavern", "DodongoCavern" },
+    { "Jabu-Jabu's Belly", "InsideJabuJabuBelly" }, { "Gerudo Training Ground", "GerudoTrainingGround" },
+    { "Ganon's Castle", "InsideGanonCastle" },
+};
+
+static Dungeon DungeonNamed(const std::string& setting, const nlohmann::json& value) {
+    const std::string name = value.get<std::string>();
+    const auto released =
+        std::ranges::find(ReleasedDungeonNames, name, &std::pair<std::string_view, std::string_view>::first);
+    const auto dungeon =
+        released != std::end(ReleasedDungeonNames)
+            ? std::ranges::find(Dungeons, released->second, &Dungeon::folder)
+            : std::ranges::find_if(Dungeons, [&](const Dungeon& dungeon) { return Name(dungeon) == name; });
+    if (dungeon == std::end(Dungeons)) {
+        throw std::runtime_error(setting + ": unknown dungeon " + value.dump());
+    }
+    return *dungeon;
+}
+
 // The shop settings as read, by name. Only the prices in effect are kept: none while no slot is shuffled, a price only
 // with one price and a range only between two prices. A left-out price takes its default.
 static std::optional<ShuffledShops> ParseShops(const std::map<std::string_view, nlohmann::json>& read) {
@@ -201,7 +221,7 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
     nlohmann::ordered_json dungeons = nlohmann::ordered_json::array();
     for (const Dungeon& dungeon : Dungeons) {
         if (settings.shuffledDungeons.contains(dungeon)) {
-            dungeons.push_back(dungeon.name);
+            dungeons.push_back(Name(dungeon));
         }
     }
     nlohmann::ordered_json json = { { ShuffledDungeonsSetting, dungeons },
@@ -261,11 +281,7 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
         if (setting == ShuffledDungeonsSetting) {
             settings.shuffledDungeons.clear();
             for (const nlohmann::json& name : value) {
-                const auto dungeon = std::ranges::find(Dungeons, name.get<std::string>(), &Dungeon::name);
-                if (dungeon == std::end(Dungeons)) {
-                    throw std::runtime_error(setting + ": unknown dungeon " + name.dump());
-                }
-                settings.shuffledDungeons.insert(*dungeon);
+                settings.shuffledDungeons.insert(DungeonNamed(setting, name));
             }
         } else if (setting == KeysSetting) {
             settings.keys = Parse(KeysChoices, setting, value);

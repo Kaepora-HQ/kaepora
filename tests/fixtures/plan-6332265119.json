@@ -2217,7 +2217,7 @@
     },
     {
       "label": "GOSSIP_LAKE_HYLIA_01",
-      "text": "They say that {color:0}Lord Jabu-Jabu's Belly{color:65535} is on {color:0}the way of the hero{color:65535}."
+      "text": "They say that {color:0}Lord Jabu-Jabu's belly{color:65535} is on {color:0}the way of the hero{color:65535}."
     },
     {
       "label": "GOSSIP_LAKE_HYLIA_02",
@@ -2237,7 +2237,7 @@
     },
     {
       "label": "GOSSIP_HYRULE_MARKET_03",
-      "text": "They say that plundering {color:0}the Bottom of the Well{color:65535} is {color:0}a foolish\nchoice{color:65535}."
+      "text": "They say that plundering {color:0}the bottom of the well{color:65535} is {color:0}a foolish\nchoice{color:65535}."
     },
     {
       "label": "GOSSIP_HYRULE_MARKET_04",
@@ -2253,7 +2253,7 @@
     },
     {
       "label": "GOSSIP_HYRULE_FIELD_01",
-      "text": "They say that {color:0}Lord Jabu-Jabu's Belly{color:65535} is on {color:0}the way of the hero{color:65535}."
+      "text": "They say that {color:0}Lord Jabu-Jabu's belly{color:65535} is on {color:0}the way of the hero{color:65535}."
     },
     {
       "label": "GOSSIP_KAKARIKO_VILLAGE_01",

@@ -68,7 +68,7 @@ static QString CountedGroups(size_t groups) {
 static std::pair<QStringList, QStringList> ShuffledAndLeftOut(const SeedSettings& settings) {
     std::pair<QStringList, QStringList> names;
     for (const Dungeon& dungeon : Dungeons) {
-        (settings.shuffledDungeons.contains(dungeon) ? names.first : names.second) << QString::fromUtf8(dungeon.name);
+        (settings.shuffledDungeons.contains(dungeon) ? names.first : names.second) << QString::fromUtf8(Name(dungeon));
     }
     return names;
 }
@@ -529,7 +529,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     auto* checklist = new QGridLayout;
     const int rows = static_cast<int>(std::size(Dungeons) + 1) / 2;
     for (const Dungeon& dungeon : Dungeons) {
-        auto* box = new QCheckBox(QString::fromUtf8(dungeon.name));
+        auto* box = new QCheckBox(QString::fromUtf8(Name(dungeon)));
         box->setToolTip(shuffledDungeons);
         const int index = static_cast<int>(dungeons.size());
         checklist->addWidget(box, index % rows, index / rows);
@@ -551,7 +551,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     AddRow(dungeonForm, GanonsBossKeySetting, ganonsBossKey,
            Explained(GanonsBossKeyChoices,
                      { { DungeonItems::InTheirOwnChests, "the key is where the game has it." },
-                       { DungeonItems::AnywhereInTheirDungeon, "the key is somewhere in Ganon's Castle." },
+                       { DungeonItems::AnywhereInTheirDungeon, "the key is somewhere in Ganondorf's Castle." },
                        { DungeonItems::GivenAtTheStart, "you start with the key in hand." } }));
     AddRow(
         dungeonForm, MapsAndCompassesSetting, mapsAndCompasses,
@@ -671,10 +671,10 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     auto* worldForm = new QFormLayout;
     AddRow(worldForm, ForestSetting, forest,
            Explained(ForestChoices,
-                     { { Forest::Closed, "as in the game. Mido wants a sword and a shield before you reach the Deku "
-                                         "Tree, and the way out of the forest opens after the Deku Tree." },
+                     { { Forest::Closed, "as in the game. Mido wants a sword and a shield before you reach the Great "
+                                         "Deku Tree, and the way out of the forest opens after the Great Deku Tree." },
                        { Forest::ClosedDeku, "the way out of the forest is open from the start. Mido still wants a "
-                                             "sword and a shield before you reach the Deku Tree." },
+                                             "sword and a shield before you reach the Great Deku Tree." },
                        { Forest::Open, "both are open from the start." } }));
     AddRow(worldForm, DoorOfTimeSetting, doorOfTime,
            Explained(DoorOfTimeChoices,
@@ -689,9 +689,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                           "and the Light Arrows do not count." },
                        { Bridge::AlwaysOpen, "the bridge stands from the start." } }));
     AddRow(worldForm, TrialsSetting, trials,
-           Explained(TrialsChoices,
-                     { { Trials::AllSix, "you clear the six trials to take down the barrier around Ganon's Tower." },
-                       { Trials::None, "there is no barrier." } }));
+           Explained(TrialsChoices, { { Trials::AllSix,
+                                        "you clear the six trials to take down the barrier around Ganondorf's tower." },
+                                      { Trials::None, "there is no barrier." } }));
     auto* worldGroup = new QGroupBox("World");
     worldGroup->setLayout(worldForm);
 
@@ -801,7 +801,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
            Explained(HintsFromCharactersChoices,
                      { { HintsFromCharacters::GiveHints, "Mido tells you where the Kokiri Sword went when he stops "
-                                                         "you on the way to the Deku Tree." },
+                                                         "you on the way to the Great Deku Tree." },
                        { HintsFromCharacters::Vanilla, "Mido keeps his own lines." } }));
     auto* hintsGroup = new QGroupBox("Hints");
     hintsGroup->setLayout(hintsForm);

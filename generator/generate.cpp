@@ -157,17 +157,17 @@ static bool Shuffled(const RemakeSkulltula& skulltula, const SeedSettings& setti
 }
 
 // The dungeon of each boss whose place hands over a stone or a medallion. Rauru's place is in none.
-static constexpr std::pair<RandomizerCheck, std::string_view> BossDungeons[] = {
-    { RC_QUEEN_GOHMA, "Deku Tree" },     { RC_KING_DODONGO, "Dodongo's Cavern" }, { RC_BARINADE, "Jabu-Jabu's Belly" },
-    { RC_PHANTOM_GANON, "Forest Temple" }, { RC_VOLVAGIA, "Fire Temple" },         { RC_MORPHA, "Water Temple" },
-    { RC_BONGO_BONGO, "Shadow Temple" }, { RC_TWINROVA, "Spirit Temple" },
+static constexpr std::pair<RandomizerCheck, Dungeon> BossDungeons[] = {
+    { RC_QUEEN_GOHMA, { "InsideTheDekuTree" } }, { RC_KING_DODONGO, { "DodongoCavern" } },
+    { RC_BARINADE, { "InsideJabuJabuBelly" } },  { RC_PHANTOM_GANON, { "ForestTemple" } },
+    { RC_VOLVAGIA, { "FireTemple" } },           { RC_MORPHA, { "WaterTemple" } },
+    { RC_BONGO_BONGO, { "ShadowTemple" } },      { RC_TWINROVA, { "SpiritTemple" } },
 };
 
 // A dungeon left out of the shuffle keeps what its boss hands over, as it keeps its chests.
 static bool KeptInPlace(const RemakeGift& reward, const SeedSettings& settings) {
-    const auto boss = std::ranges::find(BossDungeons, reward.location, &std::pair<RandomizerCheck, std::string_view>::first);
-    return boss != std::end(BossDungeons) &&
-           !settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, boss->second, &Dungeon::name));
+    const auto boss = std::ranges::find(BossDungeons, reward.location, &std::pair<RandomizerCheck, Dungeon>::first);
+    return boss != std::end(BossDungeons) && !settings.shuffledDungeons.contains(boss->second);
 }
 
 template <typename T> static std::vector<T> Joined(std::vector<T> first, const std::vector<T>& second) {

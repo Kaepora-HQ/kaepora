@@ -41,27 +41,22 @@ inline constexpr std::string_view LensSetting = "Lens of Truth";
 inline constexpr std::string_view GossipStonesSetting = "Gossip stones";
 inline constexpr std::string_view HintsFromCharactersSetting = "Hints from characters";
 
+// A dungeon's folder in the game's files is also its label in LocationMsg/Location.msbt.
 struct Dungeon {
-    std::string_view name;
     std::string_view folder;
 
     auto operator<=>(const Dungeon&) const = default;
 };
 
 inline constexpr Dungeon Dungeons[] = {
-    { "Deku Tree", "InsideTheDekuTree" },
-    { "Dodongo's Cavern", "DodongoCavern" },
-    { "Jabu-Jabu's Belly", "InsideJabuJabuBelly" },
-    { "Forest Temple", "ForestTemple" },
-    { "Fire Temple", "FireTemple" },
-    { "Water Temple", "WaterTemple" },
-    { "Shadow Temple", "ShadowTemple" },
-    { "Spirit Temple", "SpiritTemple" },
-    { "Bottom of the Well", "BottomOfTheWell" },
-    { "Ice Cavern", "IceCavern" },
-    { "Gerudo Training Ground", "GerudoTrainingGround" },
-    { "Ganon's Castle", "InsideGanonCastle" },
+    { "InsideTheDekuTree" }, { "DodongoCavern" }, { "InsideJabuJabuBelly" },  { "ForestTemple" },
+    { "FireTemple" },        { "WaterTemple" },   { "ShadowTemple" },         { "SpiritTemple" },
+    { "BottomOfTheWell" },   { "IceCavern" },     { "GerudoTrainingGround" }, { "InsideGanonCastle" },
 };
+
+// The game's English name for the dungeon, which its banner shows, as remake/places.tsv records it from
+// LocationMsg/Location.msbt.
+std::string_view Name(const Dungeon& dungeon);
 
 template <typename Value, size_t Size>
 std::string_view Words(const std::pair<Value, std::string_view> (&choices)[Size], Value value) {

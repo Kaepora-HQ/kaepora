@@ -256,7 +256,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      loose_items_the_remake_keeps_in_chests_are_shuffled
                      dampes_first_chest_holds_what_the_seed_places_there
                      dins_fire_comes_from_the_summit_great_fairy
-                     spoiler_log_records_the_settings default_settings_are_the_settings_left_out
+                     spoiler_log_records_the_settings a_dungeon_s_released_name_loads_as_the_game_s_name
+                     default_settings_are_the_settings_left_out
                      an_unknown_setting_is_refused a_price_a_box_cannot_hold_or_a_range_upside_down_is_refused
                      a_price_setting_nothing_applies_is_refused the_spoiler_log_holds_only_the_prices_in_effect
                      a_dungeon_left_out_keeps_its_chests keys_stay_in_their_own_chests
@@ -393,6 +394,7 @@ if(Qt6Test_FOUND)
                      aSeedMadeBeforeTheOpeningSettingPlaysIt aSeedMadeBeforeTheCutscenesSettingPlaysThem
                      aSeedMadeBeforeTheSkipListSkipsWhatItsOpeningAndCutscenesSay
                      rememberedSettingsFromBeforeTheSkipListKeepTheirChoices
+                     theShuffledDungeonsAreNamedAsTheGameNamesThem
                      theSkipRowHasACheckedBoxForEachSkipOneUnderAnother anUncheckedSkipShowsInTheSummary
                      aRandomAgeShowsInTheSummary anAdultStartWaitsForAnOpenDoorAndAForestNotClosed
                      theOpeningMovieWaitsForAStartThatCanBeAChild sariasGreetingWaitsForAStartThatCanBeAChild

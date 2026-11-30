@@ -328,6 +328,22 @@ static std::string ItemPhrase(const std::string& where, const std::vector<std::s
     return article.empty() ? name : article + " " + name;
 }
 
+static const std::vector<std::vector<std::string>>& PlaceRows() {
+    static const std::vector<std::vector<std::string>> rows =
+        ReadTable("remake/places.tsv", placeTable, "area\tlabel\tname\tsays");
+    return rows;
+}
+
+std::string_view Name(const Dungeon& dungeon) {
+    const auto& rows = PlaceRows();
+    const auto row =
+        std::ranges::find(rows, dungeon.folder, [](const std::vector<std::string>& row) { return row[1]; });
+    if (row == rows.end()) {
+        Fail("remake/places.tsv has no place labeled " + std::string(dungeon.folder));
+    }
+    return (*row)[2];
+}
+
 RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, const std::vector<RemakeShopSlot>& shops,
                                       const std::vector<RemakeGift>& gifts,
                                       const std::vector<RemakeSkulltula>& skulltulas,
@@ -346,7 +362,7 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
     }
 
     line = 1;
-    for (const auto& row : ReadTable("remake/places.tsv", placeTable, "area\tlabel\tname\tsays")) {
+    for (const auto& row : PlaceRows()) {
         const std::string where = std::format("remake/places.tsv line {}: ", ++line);
         if (row[3].empty() || !tables.places.emplace(AreaNamed(where, row[0]), row[3]).second) {
             Fail(where + "\"" + row[0] + "\" repeats an area, or says nothing");

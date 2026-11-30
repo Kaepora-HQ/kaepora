@@ -232,10 +232,14 @@ class RemakeTablesTest(unittest.TestCase):
     def test_every_place_has_the_game_s_name(self):
         self.assert_names("places.tsv", "area", "LocationMsg/Location.msbt")
 
-    def test_a_hint_names_a_place_in_the_end_of_the_game_s_name(self):
-        for row in read_tsv("places.tsv"):
-            says = row["says"].removeprefix("the ")
-            self.assertTrue(row["name"] == says or row["name"].endswith(" " + says), row["area"])
+    def test_a_hint_names_a_place_by_the_end_of_its_name_or_as_a_sentence_of_the_game_does(self):
+        for path, pack in self.packs.items():
+            texts = [text for file, data in pack.items() if file.endswith(".msbt")
+                     for text in patch_test.msbt(data)[1].values()]
+            for row in read_tsv("places.tsv"):
+                says = row["says"].removeprefix("the ")
+                self.assertTrue(row["name"] == says or row["name"].endswith(" " + says)
+                                or any(row["says"].encode() in text for text in texts), (path, row["area"]))
 
     def test_every_item_has_the_game_s_name(self):
         self.assert_names("item_names.tsv", "remake_item", "ActorMsg/PouchContent.msbt")
