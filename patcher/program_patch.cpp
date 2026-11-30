@@ -2,6 +2,7 @@
 
 #include "bytes.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdint>
@@ -260,6 +261,43 @@ constexpr std::array NamedDungeonItemInstructions{
 // each with its NUL.
 constexpr std::string_view NamedDungeonItemStrings{ "Map_\0Compass_\0DungeonInfo.\0IsGetMap\0IsGetCompass", 49 };
 
+// For a seed with a boss key named for its dungeon, NamedDungeonItem's branch for a name that is neither a map nor a
+// compass goes to NamedBossKey instead of out.
+constexpr uint32_t CompassMiss = 0x3C46530;
+constexpr std::array BranchToNamedBossKey{
+    0xB4000680u, // cbz  x0, 0x3C46600        NamedBossKey, in place of cbz x0, out
+};
+
+// For an item named BossKey_ and a place of DungeonInfo, as BossKey_ForestTemple, sets the place's IsGetBossKey and
+// then the unsaved Bool the game's boss key node sets after it, as the large chest does for the game's boss key. Any
+// other item it leaves. It runs as part of NamedDungeonItem, calls its after_prefix and flat_hash, and goes back to its
+// out.
+constexpr std::array NamedBossKeyInstructions{
+    0xAA1303E0u, // mov  x0, x19                the item's name
+    0x10000221u, // adr  x1, s_boss_key
+    0x97FFFFD6u, // bl   0x3C46560              after_prefix
+    0xB4FFFA40u, // cbz  x0, 0x3C46554          out
+    0xAA0003F4u, // mov  x20, x0                the place
+    0x300001E1u, // adr  x1, s_is_get_boss_key
+    0x97FFFFD9u, // bl   0x3C4657C              flat_hash
+    0x2A0003E2u, // mov  w2, w0
+    0x94000005u, // bl   set_bool_true
+    0x52953702u, // mov  w2, #0xA9B8
+    0x72BF5322u, // movk w2, #0xFA99, lsl #16   the unsaved Bool the boss key node sets too
+    0x94000002u, // bl   set_bool_true
+    0x17FFFFC9u, // b    0x3C46554              out
+    0x900081C8u, // set_bool_true: adrp x8, 0x4C7E000     sets the Bool whose hash is w2
+    0xF940C108u, // ldr  x8, [x8, #0x180]
+    0xF9400100u, // ldr  x0, [x8]               the GameData manager
+    0x52800021u, // mov  w1, #0x1
+    0x1728F137u, // b    0x682B20               set bool, by its hash
+};
+
+// The boss key part's strings, right after its code: s_boss_key and s_is_get_boss_key, each with its NUL.
+constexpr std::string_view NamedBossKeyStrings{ "BossKey_\0IsGetBossKey", 22 };
+// What starts the name of a boss key named for its dungeon, as the part reads it.
+constexpr std::string_view BossKeyPrefix = NamedBossKeyStrings.substr(0, NamedBossKeyStrings.find('\0'));
+
 // The skip controller of an event's runner, in its state for a scene that allows Skip now, tests a flag here to choose
 // between the prompt of a flowchart's skip window and that of a timeline or movie. The branch in its place goes to the
 // code the Plus button's confirm runs, which sets the state of a confirmed skip and clears the prompt's flags, so the
@@ -276,11 +314,13 @@ constexpr std::array ConfirmSkip{
 // routine, and from the text speed routine to Lichii's Epona jump routine (src/core/file_sys/patch_manager.cpp and
 // docs/nx2/ocarina-dynamic-fps.md, for the cheats, at nx2 b1510716d3).
 constexpr uint32_t NamedDungeonItem = 0x3C46500;
+constexpr uint32_t NamedBossKey = 0x3C46600;
 constexpr uint32_t KeepDeeper = 0x3C46C00;
 constexpr uint32_t AwardDungeonItem = 0x3C46DB0;
 constexpr uint32_t KeepHigher = 0x3C46F14;
 static_assert(0x3C464FC <= NamedDungeonItem &&
-              NamedDungeonItem + 4 * NamedDungeonItemInstructions.size() + NamedDungeonItemStrings.size() <= 0x3C46800);
+              NamedDungeonItem + 4 * NamedDungeonItemInstructions.size() + NamedDungeonItemStrings.size() <= NamedBossKey &&
+              NamedBossKey + 4 * NamedBossKeyInstructions.size() + NamedBossKeyStrings.size() <= 0x3C46800);
 static_assert(0x3C46BFC <= KeepDeeper && KeepDeeper + 4 * KeepDeeperInstructions.size() <= 0x3C46CC0);
 static_assert(0x3C46DB0 <= AwardDungeonItem && AwardDungeonItem + 4 * AwardDungeonItemInstructions.size() <= 0x3C46F00);
 static_assert(0x3C46F14 <= KeepHigher && KeepHigher + 4 * KeepHigherInstructions.size() <= 0x3C46FB4);
@@ -300,14 +340,20 @@ constexpr std::array Records{
 
 } // namespace
 
-std::string ProgramPatch(bool cutscenesSkipped, bool dungeonItemsNamed) {
+std::string ProgramPatch(bool cutscenesSkipped, const std::vector<std::string>& dungeonItemCopies) {
     std::vector<Code> records(Records.begin(), Records.end());
     if (cutscenesSkipped) {
         records.push_back({ SkipPromptChoice, ConfirmSkip });
     }
-    if (dungeonItemsNamed) {
+    if (!dungeonItemCopies.empty()) {
         records.push_back({ NoneOfTheThree, BranchToNamedDungeonItem });
         records.push_back({ NamedDungeonItem, NamedDungeonItemInstructions });
+    }
+    const bool bossKeysNamed = std::ranges::any_of(
+        dungeonItemCopies, [](const std::string& copy) { return copy.starts_with(BossKeyPrefix); });
+    if (bossKeysNamed) {
+        records.push_back({ CompassMiss, BranchToNamedBossKey });
+        records.push_back({ NamedBossKey, NamedBossKeyInstructions });
     }
     std::string ips = "IPS32";
     const auto write = [&](uint32_t address, std::string_view data) {
@@ -323,8 +369,11 @@ std::string ProgramPatch(bool cutscenesSkipped, bool dungeonItemsNamed) {
         write(code.address,
               { reinterpret_cast<const char*>(code.instructions.data()), code.instructions.size_bytes() });
     }
-    if (dungeonItemsNamed) {
+    if (!dungeonItemCopies.empty()) {
         write(NamedDungeonItem + 4 * NamedDungeonItemInstructions.size(), NamedDungeonItemStrings);
+    }
+    if (bossKeysNamed) {
+        write(NamedBossKey + 4 * NamedBossKeyInstructions.size(), NamedBossKeyStrings);
     }
     return ips + "EEOF";
 }

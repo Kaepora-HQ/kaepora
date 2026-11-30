@@ -2919,27 +2919,15 @@ MMH3, SET_BOOL_BY_HASH = 0x1739E0, 0x682B20
 COPIES_ROOM = range(0x3C464FC, 0x3C46800)
 
 
-def dungeon_item_copies(patch, game):
-    """A copy of a map or a compass named for its dungeon is an item of its own: its pack under its name, which it
-    gives itself by, its rows, and its two icons with their rows in the size table. A loose spot's pickup gives the
-    copy under the copy's names. The program patch then sends AwardDungeonItem's last branch to a routine in free space,
-    which hashes the saved value's name and sets it, and a plan with no copy carries no routine."""
-    in_chest, at_spot, from_gift = "Map_ForestTemple", "Compass_WaterTemple", "Map_FireTemple"
-    copies = {in_chest: "Item_Dungeon_Map", at_spot: "Item_Dungeon_Compass", from_gift: "Item_Dungeon_Map"}
-    planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, at_spot)],
-                   event_texts=[(*BOTTLE_GIFT, from_gift)])
-    planned["dungeon_item_copies"] = list(copies)
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
-        result = run(patch, game, planned, tmp)
-        assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
-    pickup = f"Obj_PickupShield_{at_spot}"
+def assert_dungeon_item_copies(game, mod, copies, other_actors):
+    """Each copy of a dungeon item named for its dungeon is an item of its own: its item's pack under its name, which
+    it gives itself by, its item's rows, and its item's two icons, each file with its row in the size table. The mod's
+    rows add the copies and the other actors alone, and are returned by table."""
     tables = [ACTOR_INFO, GAME_ACTOR_INFO, POUCH_ACTOR_INFO]
     rows = every_mod_rows(game, tables)
     ours = {path: {row["__RowId"]: row for row in byml(zstd.decompress(mod[path]))} for path in tables}
     for path in tables:
-        assert ours[path].keys() - rows[path].keys() == {*copies, pickup}, path
+        assert ours[path].keys() - rows[path].keys() == {*copies, *other_actors}, path
     entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     game_entries = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
     for copy, item in copies.items():
@@ -2966,6 +2954,26 @@ def dungeon_item_copies(patch, game):
             mine, its = kind.format(copy), kind.format(item)
             overhead = game_entries[size_key(its)] - load_size(size(game.read(its)), 0)
             assert entries[size_key(mine)] == load_size(size(mod[mine]), overhead), (mine, overhead)
+    return ours
+
+
+def dungeon_item_copies(patch, game):
+    """A copy of a map or a compass named for its dungeon is an item of its own: its pack under its name, which it
+    gives itself by, its rows, and its two icons with their rows in the size table. A loose spot's pickup gives the
+    copy under the copy's names. The program patch then sends AwardDungeonItem's last branch to a routine in free space,
+    which hashes the saved value's name and sets it, and a plan with no copy carries no routine."""
+    in_chest, at_spot, from_gift = "Map_ForestTemple", "Compass_WaterTemple", "Map_FireTemple"
+    copies = {in_chest: "Item_Dungeon_Map", at_spot: "Item_Dungeon_Compass", from_gift: "Item_Dungeon_Map"}
+    planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, at_spot)],
+                   event_texts=[(*BOTTLE_GIFT, from_gift)])
+    planned["dungeon_item_copies"] = list(copies)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        result = run(patch, game, planned, tmp)
+        assert result.returncode == 0, result.stderr
+        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    pickup = f"Obj_PickupShield_{at_spot}"
+    ours = assert_dungeon_item_copies(game, mod, copies, {pickup})
     components = resolved(game.pack(mod[f"Pack/Actor/{pickup}.pack.zs"]),
                           f"Actor/{pickup}.engine__actor__ActorParam.bgyml")["Components"]
     assert components["ActorNameRef"] == f"?ActorSystem/ActorName/{at_spot}.engine__actor__ActorName.bgyml"
@@ -2984,6 +2992,49 @@ def dungeon_item_copies(patch, game):
     targets = {branch_target(routine + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
     assert {t for t in targets if t not in range(routine, routine + len(code))} == {MMH3, SET_BOOL_BY_HASH, AWARD_DONE}
     assert {b"Map_", b"Compass_", b"DungeonInfo.", b"IsGetMap", b"IsGetCompass"} <= set(strings.split(b"\0")), strings
+    (plain,) = patched(patch, game, plan([]), part="exefs").values()
+    assert records == ips_records(plain)
+
+
+# The routine's cbz for a name that is neither a map nor a compass, which goes to its end in a mod with no boss key
+# named for its dungeon.
+COMPASS_MISS = 0x3C46530
+
+
+def boss_key_copies(patch, game):
+    """A boss key named for its dungeon is a copy of the game's boss key as a map's copy is, given by a chest or a
+    gift. A plan with one carries the routine's part for boss keys: the routine's branch for a name that is neither a
+    map nor a compass goes to it, and it sets the place's IsGetBossKey and then the unsaved Bool the game's boss key
+    node sets, through the routine's own name search and hash."""
+    in_chest, from_gift = "BossKey_ForestTemple", "BossKey_InsideGanonCastle"
+    planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], event_texts=[(*BOTTLE_GIFT, from_gift)])
+    planned["dungeon_item_copies"] = [in_chest, from_gift]
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = pathlib.Path(tmp)
+        result = run(patch, game, planned, tmp)
+        assert result.returncode == 0, result.stderr
+        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    assert_dungeon_item_copies(game, mod, {in_chest: "Item_Dungeon_BossKey", from_gift: "Item_Dungeon_BossKey"}, set())
+
+    (ips,) = exefs.values()
+    records = ips_records(ips)
+    (word,) = struct.unpack("<I", records.pop(NONE_OF_THE_THREE))
+    routine = NONE_OF_THE_THREE + 4 * (((word >> 5) & 0x7FFFF) - (1 << 19 if word >> 23 & 1 else 0))
+    code = records.pop(routine)
+    records.pop(routine + len(code))
+    (miss,) = struct.unpack("<I", records.pop(COMPASS_MISS))
+    assert miss >> 24 == 0xB4 and COMPASS_MISS in range(routine, routine + len(code)), hex(miss)
+    part = COMPASS_MISS + 4 * (((miss >> 5) & 0x7FFFF) - (1 << 19 if miss >> 23 & 1 else 0))
+    part_code = records.pop(part)
+    strings = records.pop(part + len(part_code))
+    assert part in COPIES_ROOM and part + len(part_code) + len(strings) - 1 in COPIES_ROOM, hex(part)
+    words = [word for (word,) in struct.iter_unpack("<I", part_code)]
+    targets = {branch_target(part + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
+    outside = {t for t in targets if t not in range(part, part + len(part_code))}
+    assert SET_BOOL_BY_HASH in outside and outside - {SET_BOOL_BY_HASH} <= set(range(routine, routine + len(code)))
+    # mov w2, #0xA9B8 and movk w2, #0xFA99, lsl #16: the boss key node's unsaved Bool.
+    assert {0x52953702, 0x72BF5322} <= set(words)
+    assert {b"BossKey_", b"IsGetBossKey"} <= set(strings.split(b"\0")), strings
     (plain,) = patched(patch, game, plan([]), part="exefs").values()
     assert records == ips_records(plain)
 
@@ -4630,6 +4681,7 @@ def main():
         "skulltula-table": skulltula_table,
         "goods-and-copies": goods_and_copies,
         "dungeon-item-copies": dungeon_item_copies,
+        "boss-key-copies": boss_key_copies,
         "tested-pickup-mod": tested_pickup_mod,
         "loose-items": loose_items,
         "copies-play-every-get": copies_play_every_get,

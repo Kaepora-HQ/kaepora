@@ -1754,8 +1754,12 @@ writes (`src/core/file_sys/patch_manager.cpp` at the fork's `nx2` `b1510716d3`, 
 `Map_` or `Compass_` and a place, the routine builds the saved value's name, such as
 `DungeonInfo.ForestTemple.IsGetMap`, hashes it with the game's mmh3 (`0x1739E0`) and sets the Bool by that hash
 (`0x682B20`), as the game's own flow action that sets a value by its name does (read in the program). It is 204 bytes of
-code and 49 of strings. No item of the game has a name that starts with either kind. A mod with no copy carries none of
-it, so its program patch is the one the game ran before.
+code and 49 of strings. A mod with a boss key copy also carries the routine's part for boss keys at `0x3C46600`, 72
+bytes of code and 22 of strings, and the routine's branch for a name that is neither a map nor a compass goes there. For
+an item named `BossKey_` and a place it sets the place's `IsGetBossKey` the same way, then the unsaved Bool
+`0xFA99A9B8` that the large chest's boss key node sets after the boss key (read in the program). Both parts end at
+`0x3C4665E`. No item of the game has a name that starts with any of the three. A mod with no copy carries none of it,
+so its program patch is the one the game ran before.
 
 With "Maps and compasses" at "Any dungeon", "Overworld" or "Anywhere", every map and compass of a shuffled dungeon is
 such a copy wherever it lands, in its own dungeon too, as SoH names each for its dungeon once they may leave it. Its

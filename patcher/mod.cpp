@@ -220,6 +220,7 @@ constexpr int32_t MostHearts = 20;
 constexpr std::pair<std::string_view, std::string_view> NamedDungeonItems[] = {
     { "Map", "Item_Dungeon_Map" },
     { "Compass", "Item_Dungeon_Compass" },
+    { "BossKey", "Item_Dungeon_BossKey" },
 };
 
 static PlannedDungeonItemCopy ParseDungeonItemCopy(const std::string& name) {
@@ -227,7 +228,8 @@ static PlannedDungeonItemCopy ParseDungeonItemCopy(const std::string& name) {
     const auto kind = std::ranges::find(NamedDungeonItems, name.substr(0, end),
                                         &std::pair<std::string_view, std::string_view>::first);
     if (end == std::string::npos || end + 1 == name.size() || kind == std::end(NamedDungeonItems)) {
-        throw std::runtime_error(std::format("{} is no map or compass followed by the place it counts for", name));
+        throw std::runtime_error(
+            std::format("{} is no map, compass or boss key followed by the place it counts for", name));
     }
     return { .name = name,
              .item = std::string(kind->second),
@@ -2191,8 +2193,10 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                          });
     }
 
+    std::vector<std::string> copyNames;
+    std::ranges::transform(plan.dungeonItemCopies, std::back_inserter(copyNames), &PlannedDungeonItemCopy::name);
     std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),
-                                              ProgramPatch(plan.cutscenesSkipped, !plan.dungeonItemCopies.empty()) } };
+                                              ProgramPatch(plan.cutscenesSkipped, copyNames) } };
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };
