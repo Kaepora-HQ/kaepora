@@ -1495,15 +1495,20 @@ constexpr std::array<std::string_view, 5> BombLiftPacks{
     "Pack/Actor/Obj_BombFlower_Fruit_For_Break_Obj_DeathMtTrail_BrokenRock_A_01.pack.zs",
 };
 
-// The grade changes in place, so the pack keeps its size and still fits its size table entry.
-static std::string BombLiftPack(GameFile& game, const std::string& dictionary, std::string_view path) {
+static void LiftAtNone(std::string& lift) {
+    byml::SetRootUInt(lift, "LiftGrade", Murmur3("Low"), Murmur3("None"));
+}
+
+// Each edit keeps its file's size, so the pack keeps the size its size table entry was made for.
+static std::string EditedPack(GameFile& game, const std::string& dictionary, std::string_view path,
+                              std::string_view member, const std::function<void(std::string&)>& edit) {
     try {
         sarc::Files pack = sarc::Parse(Decompress(game.Read(std::string(path)), dictionary));
-        const auto file = pack.find(std::string(BombLiftFile));
+        const auto file = pack.find(std::string(member));
         if (file == pack.end()) {
-            throw std::runtime_error(std::format("the pack has no {}", BombLiftFile));
+            throw std::runtime_error(std::format("the pack has no {}", member));
         }
-        byml::SetRootUInt(file->second, "LiftGrade", Murmur3("Low"), Murmur3("None"));
+        edit(file->second);
         return sarc::Write(pack, sarc::ActorPackAlignment);
     } catch (const std::exception& e) {
         throw std::runtime_error(std::format("{}: {}", path, e.what()));
@@ -1579,23 +1584,27 @@ constexpr int32_t LifePerHeart = 4;
 constexpr int32_t ShippedLife = 3 * LifePerHeart;
 constexpr int32_t ShippedMagic = 0;
 
-// Where the module's SeqOneShotSetGameDataInt nodes keep the number they set each saved value to, by the value's name,
-// read as the layout of AINB version 0x408: the nodes of 0x3C bytes each after the commands of 0x18, each node's
-// parameters naming its inputs of each type, and an input of a whole number or a string 16 bytes long, ending in its
-// number or its string's offset in the string pool.
-static std::map<std::string, size_t> GameDataIntInputs(std::string_view module) {
+// AINB version 0x408 lays out the nodes of 0x3C bytes each after the commands of 0x18, each node's kind first and the
+// offset of its parameters at 0x14.
+static std::vector<size_t> ModuleNodes(std::string_view module) {
     if (!module.starts_with("AIB ") || ReadAt<uint32_t>(module, 4) != 0x408) {
         throw std::runtime_error("it is not a module of AINB version 0x408");
     }
-    const uint32_t pool = ReadAt<uint32_t>(module, 0x24);
-    const auto string = [&](size_t at) {
-        const size_t start = pool + ReadAt<uint32_t>(module, at);
-        const size_t end = module.find('\0', start);
-        if (start > module.size() || end == std::string_view::npos) {
-            throw std::runtime_error("a string past the end of the module");
-        }
-        return module.substr(start, end - start);
-    };
+    const size_t first = 0x74 + 0x18 * size_t(ReadAt<uint32_t>(module, 0x0C));
+    std::vector<size_t> nodes(ReadAt<uint32_t>(module, 0x10));
+    std::ranges::generate(nodes, [node = first]() mutable { return std::exchange(node, node + 0x3C); });
+    return nodes;
+}
+
+static std::string_view ModuleString(std::string_view module, size_t at) {
+    return StringAt(module, size_t(ReadAt<uint32_t>(module, 0x24)) + ReadAt<uint32_t>(module, at));
+}
+
+// Each node's parameters name its inputs of each type, and an input of a whole number or a string is 16 bytes long,
+// ending in its number or its string's offset in the string pool.
+static std::map<std::string, size_t> GameDataIntInputs(std::string_view module) {
+    const auto string = [&](size_t at) { return ModuleString(module, at); };
+    const std::vector<size_t> nodes = ModuleNodes(module);
     const uint32_t inputs = ReadAt<uint32_t>(module, 0x34);
     const auto inputsOfType = [&](uint32_t params, size_t type) {
         const uint32_t first = ReadAt<uint32_t>(module, params + 0x30 + 16 * type);
@@ -1606,8 +1615,7 @@ static std::map<std::string, size_t> GameDataIntInputs(std::string_view module) 
     };
     constexpr size_t Ints = 0, Strings = 3;
     std::map<std::string, size_t> numbers;
-    const size_t nodes = 0x74 + 0x18 * size_t(ReadAt<uint32_t>(module, 0x0C));
-    for (size_t node = nodes; node < nodes + 0x3C * size_t(ReadAt<uint32_t>(module, 0x10)); node += 0x3C) {
+    for (const size_t node : nodes) {
         if (string(node + 8) != "SeqOneShotSetGameDataInt") {
             continue;
         }
@@ -1645,6 +1653,39 @@ static void SetStartLife(std::string& module, StartLife life) {
         }
         WriteAt(module, at->second, value);
     }
+}
+
+// The shared pouch add runs this module beside every add. By the name of what the find bundles, it gives a first find
+// of Deku Seeds, bombs, Deku Sticks or Deku Nuts the small bag of its kind, and any other find takes its last case,
+// which does nothing.
+constexpr std::string_view PouchSystemPack = "Pack/Actor/PouchSystemActor.pack.zs";
+constexpr std::string_view FirstFindBagModule = "AI/OneShotSettingBagOnFirstGet.module.ainb";
+
+// A string selector's cases are its child plugs, each starting with the node it runs and ending with its condition's
+// offset in the string pool. A node's plugs follow its parameters: a count and a first index for each of ten kinds,
+// the children third, then the offset of each plug.
+static void BombsBringNoBag(std::string& module) {
+    constexpr uint16_t StringSelector = 5;
+    constexpr size_t PlugKinds = 0x90, ChildPlugs = PlugKinds + 2 * 2, Plugs = PlugKinds + 2 * 10;
+    std::vector<size_t> selectors;
+    std::ranges::copy_if(ModuleNodes(module), std::back_inserter(selectors),
+                         [&](size_t node) { return ReadAt<uint16_t>(module, node) == StringSelector; });
+    if (selectors.size() != 1) {
+        throw std::runtime_error(std::format("the module has {} string selectors, not one", selectors.size()));
+    }
+    const uint32_t params = ReadAt<uint32_t>(module, selectors.front() + 0x14);
+    const auto count = ReadAt<uint8_t>(module, params + ChildPlugs);
+    const auto first = ReadAt<uint8_t>(module, params + ChildPlugs + 1);
+    std::vector<uint32_t> cases(count);
+    std::ranges::generate(cases, [&, plug = params + Plugs + 4 * size_t(first)]() mutable {
+        return ReadAt<uint32_t>(module, std::exchange(plug, plug + 4));
+    });
+    const auto bombs =
+        std::ranges::find(cases, "Item_Bomb", [&](uint32_t plug) { return ModuleString(module, plug + 12); });
+    if (bombs == cases.end()) {
+        throw std::runtime_error("the selector has no case for Item_Bomb");
+    }
+    WriteAt(module, *bombs, ReadAt<int32_t>(module, cases.back()));
 }
 
 // Before the Forest Temple, Sheik's schedule sends him to his AnchorAction1, 0.77 units in front of the Master Sword on
@@ -2326,8 +2367,11 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         compressed.emplace(std::format("romfs/{}", path), Uncompressed{ std::move(data), dictionary });
     };
     for (const std::string_view path : BombLiftPacks) {
-        compressToRomfs(path, BombLiftPack(game, packDictionary, path), packDictionary);
+        compressToRomfs(path, EditedPack(game, packDictionary, path, BombLiftFile, LiftAtNone), packDictionary);
     }
+    compressToRomfs(PouchSystemPack,
+                    EditedPack(game, packDictionary, PouchSystemPack, FirstFindBagModule, BombsBringNoBag),
+                    packDictionary);
     if (plan.midoCastleEntryRemoved) {
         addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
     }

@@ -41,6 +41,11 @@ END = 0xFFFF
 AINB_VERSION = 0x408
 AINB_TYPES = ("int", "bool", "float", "string", "vec3f", "userdefined")
 AINB_INPUT_SIZES = {"vec3f": 24, "userdefined": 20}
+# A node's plugs follow its parameters: a count and a first index for each of ten kinds, the children third, then the
+# offset of each plug.
+AINB_PLUG_KINDS, AINB_CHILD_PLUGS = 0x90, 2
+AINB_PLUGS = AINB_PLUG_KINDS + 2 * 10
+AINB_STRING_SELECTOR = 5
 # An input with any of these flags takes its value from the actor's blackboard, or from an expression when all three are
 # set, and the string in its slot is only a default.
 NOT_FIXED = 0xC2000000
@@ -72,8 +77,8 @@ class Ainb:
             at = nodes + 0x3C * index
             assert struct.unpack_from("<H", data, at + 2)[0] == index, at
             params = self.u32(at + 0x14)
-            node = {"name": self.string(self.u32(at + 8)), "strings": {}, "defaults": {}, "numbers": {}, "inputs": [],
-                    "outputs": []}
+            node = {"kind": struct.unpack_from("<H", data, at)[0], "name": self.string(self.u32(at + 8)),
+                    "params": params, "strings": {}, "defaults": {}, "numbers": {}, "inputs": [], "outputs": []}
             first, count = struct.unpack_from("<II", data, params + 8 * AINB_TYPES.index("string"))
             for entry in range(strings + 12 * first, strings + 12 * (first + count), 12):
                 node["strings"][self.string(self.u32(entry))] = self.string(self.u32(entry + 8))
@@ -123,6 +128,14 @@ class Ainb:
             for s, o in wired:
                 outputs = [name for k, name in self.nodes[s]["outputs"] if k == kind]
                 yield s, outputs[o & 0x7FFF] if o & 0x7FFF < len(outputs) else ""
+
+    def cases(self, index):
+        """The last case is the default, named その他. A selector's child plug starts with the node it runs and ends
+        with its condition."""
+        params = self.nodes[index]["params"]
+        count, first = self.data[params + AINB_PLUG_KINDS + 2 * AINB_CHILD_PLUGS:][:2]
+        plugs = [self.u32(params + AINB_PLUGS + 4 * k) for k in range(first, first + count)]
+        return {self.string(self.u32(plug + 12)): struct.unpack_from("<i", self.data, plug)[0] for plug in plugs}
 
     def upstream(self, index):
         """Each node that feeds the node, directly or through others, with its outputs that are read."""
