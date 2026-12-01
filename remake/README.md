@@ -1566,7 +1566,7 @@ their seven marks; the prompts that wait only on a quest step, in the Deku Tree 
 Market Potion Shop's bottle lesson, which hands over a bottle; and the fishing pond's lesson, whose guards were not
 traced.
 The quest tables say what the game's files hold about its quests: names and places, with no reading of which way a
-scene goes. They are of the files of the game's update package, version 2.0.0, which is what the patcher reads; a file
+scene goes. They are of the files of the game's update package, version 1.1.1, which is what the patcher reads; a file
 only the base package holds is not in them. `tests/quests.py` writes them, and `tests/remake_tables_test.py` makes them
 again and compares. After a change to that script or to the tests' readers, run
 `python3 -I -B tests/quests.py <game.nup> remake`.

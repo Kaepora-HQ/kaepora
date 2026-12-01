@@ -370,8 +370,8 @@ private slots:
         auto window = std::make_unique<TrackerWindow>(lichii.port, ClosedPort(), Pictures(tracker));
         QStringList statuses;
         connect(window.get(), &TrackerWindow::statusChanged, this, [&](const QString& status) { statuses << status; });
-        const QString another =
-            "Lichii runs another game, or another version of this one. Kaepora works only with version 2.0.0.";
+        const QString another = "Lichii runs another game, or another version of this one. Kaepora works only with "
+                                "version 1.1.1, which Lichii shows as 1.1.1 or 2.0.0.";
         QTRY_COMPARE(statuses, QStringList{ another });
         lichii.quit();
         lichii.start({ ProgramAt });

@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-// main's first 12 bytes in version 2.0.0, and where in Lichii's memory main loads.
+// main's first 12 bytes in version 1.1.1, and where in Lichii's memory main loads.
 constexpr char ProgramStart[] = "010000005c70c4039070c403";
 constexpr quint64 ProgramFrom = 0x80000000;
 constexpr quint64 ProgramTo = 0x82000000;
@@ -88,8 +88,8 @@ GameValues::GameValues(quint16 port) {
         throw GameUnreadable("Lichii was too busy to look for the game.");
     }
     if (hits.isEmpty()) {
-        throw GameUnreadable(
-            "Lichii runs another game, or another version of this one. Kaepora works only with version 2.0.0.");
+        throw GameUnreadable("Lichii runs another game, or another version of this one. Kaepora works only with "
+                             "version 1.1.1, which Lichii shows as 1.1.1 or 2.0.0.");
     }
     program = Address(hits[0]);
 }
@@ -163,7 +163,7 @@ quint64 GameValues::indexOf(const SavedValue& value, const char* head) {
         const quint32 count = qFromLittleEndian<quint32>(head + 0x8);
         const quint32 capacity = qFromLittleEndian<quint32>(head + 0x24);
         if (capacity >= MostPairs) {
-            throw GameUnreadable("The game's values are not where version 2.0.0 keeps them.");
+            throw GameUnreadable("The game's values are not where version 1.1.1 keeps them.");
         }
         const QByteArray pairs = readMemory(qFromLittleEndian<quint64>(head + 0x18), capacity * 8);
         for (quint32 pair = 0; pair < capacity; ++pair) {

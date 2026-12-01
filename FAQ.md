@@ -33,3 +33,9 @@ Lichii can play the game like a Switch 2 in your hands or in its dock. It starts
 Choose the row whose size matches your screen. A higher setting looks sharper and needs a faster graphics card.
 
 Lichii's menu lists the original Switch's sizes, such as "1X (720p/1080p)", and marks some choices as experimental. Go by this chart instead.
+
+## Lichii says my game is version 1.1.1, or 2.0.0. Which one does Kaepora need?
+
+Both are the same version of the game, and it is the one Kaepora works with. The game's own name for it is 1.1.1. Lichii shows 2.0.0 for a game file that carries no version name: it then reads the update's number, v131072, as 2.0.0. Which one you see depends on the tool that made your `.nup` file. A file made with Lichii's **Convert to NUP** shows 1.1.1.
+
+The game without its update is version 1.0.0, and Kaepora does not work with it.

@@ -145,7 +145,8 @@ NSO_HEADER_SIZE = 0x100
 # zortos293/Lichii nx2): the text speed patches at TEXT_SPEED_SITE and TEXT_SPEED_CAVE (at 02efb7493a), and "Epona jump
 # (FPS Unlock)" at EPONA_JUMP_HOOK_OFFSET and EPONA_JUMP_CAVE_OFFSET (at 95f5519ea8).
 LICHII_BUILT_INS = [(0xAFE1B4, 4), (0x3C46F00, 20), (0x2C3AE20, 4), (0x3C46FB4, 72)]
-OTHER_VERSION = "This game file is another version of the game. Kaepora works only with version 2.0.0."
+OTHER_VERSION = ("This game file is another version of the game. Kaepora works only with version 1.1.1, which Lichii "
+                 "shows as 1.1.1 or 2.0.0.")
 STONE_MESSAGES = "EventFlowMsg/GossipStone.msbt"
 ENGLISH_PACKS = ["Mals/EUen.Product.110.sarc.zs", "Mals/USen.Product.110.sarc.zs"]
 KOKIRI_STONE = "GOSSIP_KOKIRI_FOREST_01"

@@ -74,8 +74,8 @@ private slots:
 
     void refusesWhenLichiiRunsAnotherProgram() {
         FakeLichii lichii({}, {});
-        QCOMPARE(Refusal(lichii.port),
-                 "Lichii runs another game, or another version of this one. Kaepora works only with version 2.0.0.");
+        QCOMPARE(Refusal(lichii.port), "Lichii runs another game, or another version of this one. Kaepora works only "
+                                       "with version 1.1.1, which Lichii shows as 1.1.1 or 2.0.0.");
     }
 
     void refusesWhenTheProgramIsFoundTwice() {

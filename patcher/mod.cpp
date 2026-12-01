@@ -1891,8 +1891,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     GameFile game(nup);
     // With a program of another build the game would run without the program patch.
     if (game.ProgramBuildId() != PatchedBuildId) {
-        throw std::runtime_error(
-            "This game file is another version of the game. Kaepora works only with version 2.0.0.");
+        throw std::runtime_error("This game file is another version of the game. Kaepora works only with version "
+                                 "1.1.1, which Lichii shows as 1.1.1 or 2.0.0.");
     }
     const std::string dictionary = Dictionary(game, "bcett.byml.zsdic");
 
