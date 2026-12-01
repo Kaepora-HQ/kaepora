@@ -18,3 +18,16 @@ Graveyard Dampe Race Freestanding PoH	EventFlowMsg/Npc_Hylia_Dampe_002.msbt	Talk
 Graveyard Dampe Race Freestanding PoH	EventFlowMsg/Npc_Hylia_Dampe_002.msbt	Talk_49			This time I ain't holdin' back, but I'll give you a prize if you can keep up until the end.^Once you've got that, reach the goal #within one minute#, and I'll give ya somethin' good.^I think I've still got #[[1]]# layin' around...	52	3
 Graveyard Hookshot Chest	EventFlowMsg/Npc_Hylia_Dampe_002.msbt	Talk_22			What, you really don't want my #treasure#?^You'll see what it is when you catch me!^Can't emphasize enough just how special it is.	52	3
 GF Freed All Carpenters	EventFlowMsg/Npc_Gerudo_006.msbt	Mask_14			I open this gate only for someone who carries a #Gerudo Pass#.	52	3
+Kak Anju as Child	EventFlowMsg/Npc_Hylia_049_Child.msbt	Talk_12			Due to certain...circumstances, I can't carry the cuccos back here myself.^Would you be willing to help me? Please?^If you can return them all to me, I'd be happy to reward you with #[[1]]#!	54	3
+Kak Anju as Child	EventFlowMsg/Npc_Hylia_049_Child.msbt	Talk_21			Really? Thank you! I need all the help I can get!^If you find and return all #seven# cuccos for me, I'll reward you with #[[1]]#!^I truly hope you can find my darling birds!	54	3
+Kak Anju as Child	EventFlowMsg/Npc_Hylia_049_Child.msbt	Talk_07			Is there no one out there willing to help? I wish I could offer more than [[1]] as payment...	54	3
+Market 10 Big Poes	EventFlowMsg/Npc_Hylia_048_BottleShop.msbt	Talk_63			Reach #500 points#, and I'll give you #[[1]]#! Hehehe!	54	3
+ZR Frogs Ocarina Game	EventFlowMsg/MiniGame_FrogTenors.msbt	Talk_19			Play your ocarina, and we'll hop to the tune!^#Make us jump at the right time# so we can catch insects to fill our bellies.^Once we're full, we'll give you #[[1]]#!	54	3
+GF HBA 1000 Points,GF HBA 1500 Points	EventFlowMsg/Npc_Gerudo_008.msbt	Talk_16			And we've got prizes, of course! Earn #750 points# for #[[1]]#!^Earn #1,400 points#, and I'll give you #[[2]]#!	53	3
+GF HBA 1500 Points	EventFlowMsg/Npc_Gerudo_008.msbt	Talk_17			Earn #1,400 points# or more, and I'll give you #[[1]]#!	53	3
+GF HBA 1500 Points	EventFlowMsg/Npc_Gerudo_008.msbt	Talk_07_3			If you manage an even better record, I'll provide you with #[[1]]#.^With your skills, you'll have it in no time. Come back and try again, yeah?	53	3
+DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_300			My work on #[[1]]# is still in the worrrks. You can't rush greatnessss!	55	3
+DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_304			I told youuu... #[[1]]# isn't readyyy. You're a grown-up, so be patiennnt... I waaas.	55	3
+DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_312			Here's my finest worrrk, #[[1]]#! You can put your receipt away for nowww.	55	3
+LW Deku Theater Skull Mask	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_01			According to the youngsters...your face is truly divine.^Please accept this as an offering: #[[1]]#.	50	2
+LW Deku Theater Mask of Truth	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_02			According to the youngsters...you have a truly frightening face.^I've got #[[1]]# for you, so, please, spare me!	50	2

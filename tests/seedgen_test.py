@@ -501,6 +501,8 @@ JUNK = [row["hint"] for row in read_tsv("junk_hints.tsv")]
 PRIZE_LINES = read_tsv("prize_lines.tsv")
 CHARACTER_HINTS = read_tsv("character_hints.tsv")
 CHEST_GAME_PRIZE = "Market Treasure Chest Game Reward"
+# The defaults with every group whose places a character names: the cows and the 100-token reward.
+EVERY_HINTED_PLACE = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["100 Gold Skulltulas", "Cows"]}
 LENS_NEVER_NEEDED = {"Lens of Truth": "Never needed"}
 FOREST_OPEN = {"Kokiri Forest": "Open"}
 SWORD_SHUFFLED = {"Kokiri Sword": "Shuffled"}
@@ -3173,8 +3175,9 @@ class SeedgenTest(unittest.TestCase):
 
     def test_every_message_fits_its_box(self):
         sites = {(row["file"], row["label"]): row for row in PRIZE_LINES + CHARACTER_HINTS}
-        for seed, settings in [(str(seed), None) for seed in range(720, 730)] + [("730", SHOPS_SHUFFLED),
-                                                                                  ("731", GIFTS_SHUFFLED)]:
+        for seed, settings in ([(str(seed), None) for seed in range(720, 730)]
+                               + [("730", SHOPS_SHUFFLED), ("731", GIFTS_SHUFFLED)]
+                               + [(str(seed), EVERY_HINTED_PLACE) for seed in range(732, 752)]):
             _, plan = self.generate(seed, settings)
             self.assertTrue(plan["message_texts"])
             for entry in plan["message_texts"]:

@@ -264,7 +264,22 @@ answer when Link asks about the treasure before a race, and his call in the grav
 lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé leaves; and two of his talk
 before a race, which he picks by the Hookshot in the pouch, say that the first prize asks only a finish and name what
 the heart piece's chest holds. The Wasteland's gatekeeper has one, her refusal to a Link with no Gerudo Pass, below
-with the story gifts.
+with the story gifts. Six characters name the prize of a gift (read from the game's text and flows):
+
+- child Anju her bottle, in her first talk's two lines that ask for help (`Talk_12`, `Talk_21`) and in her aside when
+  Link will not help (`Talk_07`), which the game shows small and in a color of its own, so it takes no key-word color;
+- the Poe Collector "something that's useful for catching poes" at 500 points, the bottle (`Talk_63`, after "Points?"
+  or "I'll check my points."), while Link has fewer than 500;
+- the frogs a Piece of Heart, in the rules of their bug game (`Talk_19`);
+- the horseback archery attendant both prizes, at 750 and 1,400 points, and the second alone once the first is won
+  (`Talk_16`, `Talk_17`, after "What are the rules?"), and the second again as she hands over the first (`Talk_07_3`);
+- Biggoron his sword: while he makes it, to a receipt shown before his three days are over (`Talk_300`, `Talk_304`),
+  and its size and its two hands as he hands it over (`Talk_312`);
+- the Forest Stage's elder each bag, by what it holds (`SubEvent_ForestStage` `Talk_01` for the Skull Mask, `Talk_02`
+  for the Mask of Truth).
+
+Seen in the game by an agent: the Poe Collector's line, whole in its box and naming the seed's item, after "Points?".
+Not seen yet: Anju's, the frogs', the attendant's, Biggoron's and the elder's.
 
 - `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
   `chests.tsv` or a gift of `gifts.tsv`.
