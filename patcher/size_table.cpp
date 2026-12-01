@@ -32,8 +32,12 @@ std::string ReadSizeTable(GameFile& game) {
     }
 }
 
+static std::string_view EntryName(std::string_view path) {
+    return path.ends_with(".zs") ? path.substr(0, path.size() - std::strlen(".zs")) : path;
+}
+
 static size_t EntryAt(const std::string& table, std::string_view path) {
-    const uint32_t key = Crc32(path.substr(0, path.size() - std::strlen(".zs")));
+    const uint32_t key = Crc32(EntryName(path));
     const size_t end = SizeTableHeaderSize + ReadAt<uint32_t>(table, 0x0E) * SizeTableEntrySize;
     for (size_t entry = SizeTableHeaderSize; entry < end; entry += SizeTableEntrySize) {
         if (ReadAt<uint32_t>(table, entry) == key) {
@@ -41,6 +45,10 @@ static size_t EntryAt(const std::string& table, std::string_view path) {
         }
     }
     throw std::runtime_error(std::format("{}: the size table has no entry for this file", path));
+}
+
+size_t Overhead(const std::string& table, std::string_view path, size_t size) {
+    return ReadAt<uint32_t>(table, EntryAt(table, path) + 4) - AlignUp(size, SizeAlignment);
 }
 
 bool RaiseSize(std::string& table, std::string_view path, size_t size, size_t overhead) {
@@ -54,7 +62,7 @@ bool RaiseSize(std::string& table, std::string_view path, size_t size, size_t ov
 }
 
 static void Insert(std::string& table, std::string_view path, uint32_t value) {
-    const std::string_view name = path.substr(0, path.size() - std::strlen(".zs"));
+    const std::string_view name = EntryName(path);
     const uint32_t key = Crc32(name);
     const uint32_t count = ReadAt<uint32_t>(table, 0x0E);
     const size_t end = SizeTableHeaderSize + count * SizeTableEntrySize;

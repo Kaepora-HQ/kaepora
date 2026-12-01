@@ -26,6 +26,9 @@ constexpr size_t EffectLinkOverhead = 264;
 // The update's size table, decompressed.
 std::string ReadSizeTable(GameFile& game);
 
+// The entry for the file at this path, less the file's decompressed size rounded up to a multiple of 32.
+size_t Overhead(const std::string& table, std::string_view path, size_t size);
+
 // Raises the entry of the file at this path if its decompressed size needs a larger one. Returns whether the entry
 // changed.
 bool RaiseSize(std::string& table, std::string_view path, size_t size, size_t overhead);

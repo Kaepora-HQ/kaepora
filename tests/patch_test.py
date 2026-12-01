@@ -1681,6 +1681,11 @@ def shop(patch, game):
 
     needed = dict([needs(p, game.dictionary) for p in placements] + [needs(GAME_DATA_LIST, game.zs_dictionary)] +
                   [needs(p, game.pack_dictionary, PACK_OVERHEAD) for p in packs])
+    # A goods list's entry keeps the game's overhead over the list's size rounded up to 32 bytes.
+    for path, name in goods_lists:
+        overhead = dict(entries)[size_key(name)] - load_size(len(packs[path][name]), 0)
+        size = load_size(len(game.pack(mod[path])[name]), overhead)
+        needed[size_key(name)] = max(needed.get(size_key(name), 0), size)
     expected_entries = [(key, max(size, needed.get(key, 0))) for key, size in entries]
     raised = expected_entries != entries
     assert sorted(mod) == sorted([*packs, *placements, GAME_DATA_LIST] + [SIZE_TABLE] * raised), sorted(mod)

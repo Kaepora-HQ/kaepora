@@ -2398,7 +2398,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     for (const PlannedModuleText& text : plan.moduleTexts) {
         swap(text.file, text.from, text.to);
     }
-    std::string table = ReadSizeTable(game);
+    const std::string gameTable = ReadSizeTable(game);
+    std::string table = gameTable;
     bool tableChanged = false;
     for (const std::string& path : changed) {
         const std::string data = byml::Write(placements.at(path));
@@ -2424,7 +2425,12 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     for (auto& [path, pack] : packs) {
         for (const auto& [name, list] : pack.goodsLists) {
-            pack.files[name] = byml::Write(list);
+            // The game parses a goods list in a heap sized by the list's own entry, whose overhead over the list's size
+            // differs from list to list.
+            std::string& file = pack.files.at(name);
+            const size_t overhead = Overhead(gameTable, name, file.size());
+            file = byml::Write(list);
+            tableChanged |= RaiseSize(table, name, file.size(), overhead);
         }
         const std::string data = sarc::Write(pack.files, sarc::ActorPackAlignment);
         tableChanged |= RaiseSize(table, path, data.size(), ActorPackOverhead);
