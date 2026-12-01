@@ -930,8 +930,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
     AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
            Explained(HintsFromCharactersChoices,
                      { { HintsFromCharacters::GiveHints, "Mido tells you where the Kokiri Sword went when he stops "
-                                                         "you on the way to the Great Deku Tree." },
-                       { HintsFromCharacters::Vanilla, "Mido keeps his own lines." } }));
+                                                         "you on the way to the Great Deku Tree, and others tell you "
+                                                         "what their own prizes are." },
+                       { HintsFromCharacters::Vanilla, "no character gives a hint." } }));
     auto* hintsGroup = new QGroupBox("Hints");
     hintsGroup->setLayout(hintsForm);
 

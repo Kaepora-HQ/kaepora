@@ -3181,10 +3181,11 @@ def biggoron_place(patch, game, seedgen):
     Anju's offer stays open whichever of the two comes first. In the mod's flow his hand-over goes on from its last
     line to the write that his talk after the quest makes, which now records his claim, and no path reaches the
     quest's Complete. His question at the hand-over whether the quest is complete asks an expression of the mod's own
-    that reads the claim; the same question in his plain talk comes only past Step10 and keeps the game's name. He
-    takes no knife with the receipt, the get flow's entry for his sword waits for no sword to be equipped, and the
-    record the wait counts from starts at 1. With the group left out, the mod leaves his flow and the get flow as the
-    game has them."""
+    that reads the claim; the same question in his plain talk comes only past Step10 and keeps the game's name. His
+    plain talk says the lines he says before the trade until he has given, and after that asks how Link likes what he
+    made. He takes no knife with the receipt, the get flow's entry for his sword waits for no sword to be equipped, and
+    the record the wait counts from starts at 1. With the group left out, the mod leaves his flow and the get flow as
+    the game has them."""
     planned = generated_plan(seedgen, "1", {"Gifts": ["Biggoron Quest"]})
     mod = patched(patch, game, planned)
     (expression,) = [e for e in planned["expressions"] if set(e["all_of"]) & set(planned["claims"])]
@@ -3204,6 +3205,20 @@ def biggoron_place(patch, game, seedgen):
         assert string_parameter(theirs, question, "GameDataName")[1] == "SubEvent_GetSwordBigGoron_IsCompleted_Exp"
     assert string_parameter(ours, "Event49", "GameDataName")[1] == expression["name"]
     assert string_parameter(ours, "Event238", "GameDataName")[1] == "SubEvent_GetSwordBigGoron_IsCompleted_Exp"
+    # His plain talk in a seed that never starts the trade, wherever Link stands and however often he asked.
+    asked = ("GetSwordBigGoron_Hurried_Npc_BigGoron", "Npc_Goron_Biggoron_Adult_DoArea_Right",
+             "Npc_Goron_Biggoron_Adult_DoArea_Near")
+    unstarted = {question: False for question in (
+        "GetSwordBigGoron_IsAfterFirstShowBrokenSword_Npc_BigGoron", "SubEvent_GetSwordBigGoron_IsAfter_Step09_01_Exp",
+        "SubEvent_GetSwordBigGoron_IsAfter_Step10_Exp", "GetSwordBigGoron_IsAfterShowPrescription_Biggoron_Adult",
+        "SubEvent_GetSwordBigGoron_IsCompleted_Exp")}
+    for given, *answers in itertools.product((False, True), repeat=1 + len(asked)):
+        state = unstarted | dict(zip(asked, answers)) | {expression["name"]: given}
+        endings = {said[-2:] if given else said[-1:] for said, _ in ways_through(ours, "Talk", state)}
+        expected = ({(f"{BIGGORON_MESSAGES}:{asks}", f"{BIGGORON_MESSAGES}:{likes}")
+                     for asks in ("Talk_04", "Talk_10") for likes in ("Talk_09", "Talk_11")} if given
+                    else {(f"{BIGGORON_MESSAGES}:{label}",) for label in ("Talk_12", "Talk_16", "Talk_17")})
+        assert endings and endings <= expected, (state, endings)
     assert string_parameter(ours, "Event123", "ActorName")[1] == placed
     for take in ("Event96", "Event106"):
         assert string_parameter(theirs, take, "Actor")[1] in ("Weapon_Sword_Giant", "Weapon_Sword_BrokenGiant")
@@ -4778,6 +4793,7 @@ def event_numbers(patch, game):
 
 
 BIGGORON_FLOW = "Event/EventFlow/Npc_Goron_Biggoron_Adult.bfevfl.zs"
+BIGGORON_MESSAGES = "EventFlowMsg/Npc_Goron_Biggoron_Adult"
 GET_IN_FLOW = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs"
 
 

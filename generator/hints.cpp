@@ -335,11 +335,27 @@ std::vector<MessageText> PrizeLines(const RemakeHintTables& tables,
 // The name the spoiler log lists Mido's hint under.
 constexpr std::string_view MidoHint = "KF Mido Hint";
 
-// Whether a player of the seed can hear the hint. Mido says his while he stops Link on the way to the Deku Tree. With
-// the forest open he greets a Link with no sword and no shield as one who has both, and never says it (seen in the
-// game).
-static bool Heard(const CharacterHint& hint, const SeedSettings& settings) {
-    return hint.name != MidoHint || settings.forest != Forest::Open;
+// A cursed child hangs in the house only while Link holds fewer tokens than his reward asks for (read from the logic
+// module KakarikoVillage_Common_Level_GatheringTokenGold_01_18ce). The father's talk with 100 tokens gives every reward
+// left and lifts his curse, so he names his own reward only to a Link with fewer (read from GatheringTokenGold).
+constexpr std::pair<RandomizerCheck, int> TokenRewards[] = {
+    { RC_KAK_10_GOLD_SKULLTULA_REWARD, 10 }, { RC_KAK_20_GOLD_SKULLTULA_REWARD, 20 },
+    { RC_KAK_30_GOLD_SKULLTULA_REWARD, 30 }, { RC_KAK_40_GOLD_SKULLTULA_REWARD, 40 },
+    { RC_KAK_50_GOLD_SKULLTULA_REWARD, 50 }, { RC_KAK_100_GOLD_SKULLTULA_REWARD, 100 },
+};
+
+// Whether a player of the seed can hear the hint, which names the places. Mido says his while he stops Link on the way
+// to the Deku Tree. With the forest open he greets a Link with no sword and no shield as one who has both, and never
+// says it (seen in the game). A hint about a House of Skulltula reward goes unheard by a Link who starts with its
+// tokens.
+static bool Heard(const CharacterHint& hint, const std::vector<RandomizerCheck>& places, const SeedSettings& settings) {
+    if (hint.name == MidoHint) {
+        return settings.forest != Forest::Open;
+    }
+    return std::ranges::none_of(TokenRewards, [&](const auto& reward) {
+        const auto& [place, tokens] = reward;
+        return settings.tokens >= tokens && std::ranges::find(places, place) != places.end();
+    });
 }
 
 namespace {
@@ -357,9 +373,6 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, co
     auto ctx = Rando::Context::GetInstance();
     std::vector<CharacterHintText> texts;
     for (const CharacterHint& hint : tables.characterHints) {
-        if (!Heard(hint, settings)) {
-            continue;
-        }
         const auto [places, names] = std::visit(
             Overloaded{
                 [&](RandomizerGet item) {
@@ -372,11 +385,11 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, co
                                : NamedPlaces{ { *place },
                                               { tables.places.at(Rando::StaticData::GetLocation(*place)->GetArea()) } };
                 },
-                [&](const std::vector<RandomizerCheck>& places) {
-                    return NamedPlaces{ places, PlacedItems(places, tables, items) };
+                [&](const std::vector<RandomizerCheck>& listed) {
+                    return NamedPlaces{ listed, PlacedItems(listed, tables, items) };
                 } },
             hint.subject);
-        if (names.empty()) {
+        if (names.empty() || !Heard(hint, places, settings)) {
             continue;
         }
         const std::string markup = Filled(hint.sentence, names);

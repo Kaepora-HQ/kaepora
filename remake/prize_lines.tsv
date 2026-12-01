@@ -28,5 +28,8 @@ GF HBA 1500 Points	EventFlowMsg/Npc_Gerudo_008.msbt	Talk_07_3			If you manage an
 DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_300			My work on #[[1]]# is still in the worrrks. You can't rush greatnessss!	55	3
 DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_304			I told youuu... #[[1]]# isn't readyyy. You're a grown-up, so be patiennnt... I waaas.	55	3
 DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_312			Here's my finest worrrk, #[[1]]#! You can put your receipt away for nowww.	55	3
+DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_04			How ya like #[[1]]#?	55	3
+DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_10			How's #[[1]]# treating you? Fine worrrk, hmmm?	55	3
+DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_11			You can call it #[[1]]#, gorrro!	55	3
 LW Deku Theater Skull Mask	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_01			According to the youngsters...your face is truly divine.^Please accept this as an offering: #[[1]]#.	50	2
 LW Deku Theater Mask of Truth	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_02			According to the youngsters...you have a truly frightening face.^I've got #[[1]]# for you, so, please, spare me!	50	2

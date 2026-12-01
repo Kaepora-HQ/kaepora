@@ -314,7 +314,8 @@ every one of them, naming the items it places there. Each sentence is in SoH's m
 keeps the meaning of the line it replaces. A stone never names a place a character names.
 
 - `hint`: the name the spoiler log lists the hint under: SoH's location for it where SoH has one, as for Mido, and
-  SoH's name for it otherwise.
+  SoH's name for it otherwise. SoH lists the House of Skulltula's hints under no name, so each takes the name of SoH's
+  setting for it.
 - `item` or `places`, never both: the SoH item, by SoH's English name, whose place the hint names in `[[1]]`, the
   first location in SoH's order that holds it; or the SoH locations, comma separated, whose items it names in its
   slots, in their order. With "Kokiri Forest" at "Open" Mido gives no hint: he greets a Link with no sword and no
@@ -330,6 +331,41 @@ keeps the meaning of the line it replaces. A stone never names a place a charact
   is then written at the first such talk, as in the game: his question for a Link who wears both reads it, and so does
   his balloon line, through the saved expression `KokiriForest_Npc_Kokiri_Blocker_Surprised_BoolExp`. A Link he met
   before without a shield no longer hears `Talk_16`, his surprise at the shield.
+
+Who tells what his own places give, and when (read from the flows, the logic modules and the placements):
+
+- The House of Skulltula's cursed children, each in his one line `Talk_00`, which he says to either age. The children
+  are numbered the other way round from SoH's actors: `Npc_SkullChild_005` hangs for 10 tokens and `_001` for 50, each
+  only while Link holds fewer tokens than his reward asks for (the family's logic module,
+  `KakarikoVillage_Common_Level_GatheringTokenGold_01_18ce`). Seen in the game: at 25 tokens three hang, and they name
+  30, 40 and 50. A seed that starts with as many tokens as a reward asks for writes no hint about it. Their file holds
+  only that line, so their box is read from their father's lines: 54 characters, 3 lines.
+- Their father the 100-token reward, in his next-goal line `Talk_27`, which he says once the 50-token reward is taken,
+  while he is still cursed. SoH's says it from the first talk. Written only with "100 Gold Skulltulas" ticked.
+- The horseback archery sign (`SignboardWood` `GerudoFortress_004`), read from its front, both prizes.
+- The Happy Mask Shop's sign (`HrlCity_001`), inside the shop and read from either side, the Forest Stage's two
+  prizes. It keeps its rules and adds them in a box before the owner's sign-off. The markup cannot center a line or
+  set it right, so its title and "—The Owner" start at the left, and so do the archery sign's two lines.
+- Biggoron his place's item, until he has given it. In a seed of "Biggoron Quest" the trade never starts, so his talk
+  stays at its first step: `Talk_12` the first time, then `Talk_16` or `Talk_17` at random. Once he has given, his
+  talk's first question (`Event30`) asks for his claim and goes on to his talk after the quest (`Event16`): "How ya
+  like" and "How's ... treating you?" (`Talk_04`, `Talk_10`), then "Treat it wellll!" or "You can call it ..."
+  (`Talk_09`, `Talk_11`), lines that `prize_lines.tsv` names his place's item in. His other lines that name the sword,
+  of the trade's middle steps, are never said in such a seed.
+- The blue frog the bug game's prize, in each talk before it is won: `Talk_11` before any song, `Talk_12` and `Talk_13`
+  after one, `Talk_15` after every one.
+- Malon her cow's item, in the obstacle course's offer `Talk_14`, said by day before the first record. The record puts
+  the cow in Link's house, which gives the item for Epona's Song. Written only with "Cows" ticked, as SoH's Malon hint
+  asks for its cows shuffled.
+
+Seen in the game by an agent, each line whole in its boxes and naming the seed's items: the cursed child for 10 tokens;
+the father's `Talk_27` with 50 tokens and the five rewards taken, on his second talk, after the first had thanked Link
+for his children; the archery sign's two boxes; the mask shop sign's eight; the blue frog's `Talk_11`; and Biggoron's
+first talk, `Talk_12` (run `20261207-212516-x8j7`). Not seen yet: Biggoron's talk once he has given, and Malon's.
+
+SoH's hint by Sheik in the Temple of Time, which names the Ocarina of Time and the Song of Time, is not written. The
+remake's Sheik there picks among eleven talks by the Hookshot, the Minuet of Forest and his last talk, with no event
+all of them reach.
 
 `shops.tsv` has a row for each of SoH's 64 shop locations, by shop and then by item number. Each row is one slot of a
 remake shop. With "Shop goods" at "Four per shop shuffled", items 5 to 8 of each shop are shuffled, the four that SoH's
@@ -672,10 +708,11 @@ gives a Pocket Egg (read), so a seed with the group ticked has none, and the cha
   step: his hand-over goes on from its last line to the write of his talk flag in his talk after the quest, which now
   records a claim, `Kaepora_Once_14299450766367161284`, and his question at the hand-over whether the quest is complete
   (`Event49`) asks `Kaepora_Once_14299450766367161284_Exp`, an expression of the mod's own that reads the claim. His
-  plain talk asks the same question (`Event238`) only past Step10, which no seed of the group reaches (read), so it
-  keeps the game's question. An expression query reads no Bool (read in the program, seen in look DA1). So he gives
-  once, in any order with Anju's talk (seen in both orders), as SoH's Biggoron gives once on a flag of its own while its
-  trade never completes.
+  plain talk asks for the quest complete (`Event238`) only past Step10, which no seed of the group reaches (read), so it
+  keeps the game's question. Its first question (`Event30`), whether the trade is past the broken sword, asks for his
+  claim instead: once he has given, he talks as after the quest (above, with the characters' hints). An expression
+  query reads no Bool (read in the program, seen in look DA1). So he gives once, in any order with Anju's talk (seen in
+  both orders), as SoH's Biggoron gives once on a flag of its own while its trade never completes.
 - His wait's question (`QueryGameDataCheckElapsedTime`) is false while the record is 0. Otherwise it subtracts the
   record from the world clock and passes once the difference reaches 72 × 60 (read in the program). In the game only the
   eye-drops scene writes the record, with the clock's value at that moment, so three days are the clock passing that
