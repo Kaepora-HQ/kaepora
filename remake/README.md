@@ -1469,10 +1469,10 @@ area from being called foolish. The place after a boss, or Rauru's, keeps its ar
 `area_scenes.tsv` has the cuts that "New area scenes" makes to the scenes the game plays the first time Link arrives in
 an area: 34 scenes, each in a flow of its own. A cut scene still runs as an event, so the game writes its played flag as
 it ends, and its name banner, `UISystemActor.EventTriggerOpenLocationUI`, still marks the area visited, which nothing
-else does for most areas. Every cut keeps the scene's banner, its saved writes, and the clock and the music the scene
-leaves, and then ends. Six cuts also keep the triggers that set how Link starts the event, three a music ducking and its
-release, and the inside of Ganon's Castle its sound occlusion setting. The camera's pan, the other waits, Link's warps
-and walks, depth of field, Navi's balloon and the scene's other sounds go. Each row is one edit:
+else does for most areas. Every cut keeps the scene's banner, its saved writes and the clock the scene leaves, and then
+ends. Six cuts also keep the triggers that set how Link starts the event, three a music ducking and its release, and the
+inside of Ganon's Castle its sound occlusion setting. The camera's pan, the other waits, Link's warps and walks, depth
+of field, Navi's balloon and the scene's other sounds go. Each row is one edit:
 
 - `area`: the area, as the page names it.
 - `flow`: the romfs path of the scene's flow.
@@ -1481,14 +1481,32 @@ and walks, depth of field, Navi's balloon and the scene's other sounds go. Each 
 - `to`: the event it starts at or goes on to. Empty ends the branch.
 
 Hyrule Field's pan is the one scene that moves the clock. It turns it toward 7:30 over 22 seconds and sets 7:00 as it
-ends. The cut sets 7:00 at once, so Link leaves the cut at 7:00, as he leaves the scene. Three scenes start a track of
-their own, `SoundSystemActor.EventTriggerStartBgmSimple`, and never stop it: Hyrule Field's pan, the outside of Ganon's
-Castle and the ruined Market. Read from the game's files: a scene that ends its own track stops it (`Dm_HrlField_0030`,
-`Dm_HrlField_0080` and `Dm_HrlCastle_0035` each call `EventTriggerSoundStopBGM` on theirs), so these three leave theirs
-playing as they end, and each cut starts the same track after its banner. Seen in the game: the track plays on after the
-cut, outside Ganon's Castle and in the ruined Market. Lake Hylia's scene from Gerudo Valley keeps its stop of the
-underwater music filter. The one from Zora's Domain drops it: kept, it would bring a sub-flow call into the entry
-point's reach, and the plain arrival through that entrance does not stop the filter either.
+ends. The cut sets 7:00 at once, so Link leaves the cut at 7:00, as he leaves the scene.
+
+A cut ends at its banner and starts no track. Three scenes start a track of their own,
+`SoundSystemActor.EventTriggerStartBgmSimple`, and never stop it: Hyrule Field's pan, the outside of Ganon's Castle and
+the ruined Market. None of the three tracks loops (read). Measured in the game by an agent, reading the music system's
+state and timing each scene's end by its played flag: Hyrule Field's pan ends within 0.3 s of the end of its 18.0 s
+track, and the scene outside Ganon's Castle ends as its 16.9 s track ends, so neither leaves a track playing. The ruined
+Market's scene ends 25.2 to 25.5 s into its 35.0 s track, with about 9 s of it left. A cut that starts the track at its
+banner plays it whole after the cut, about 17 s outside Ganon's Castle and 35 s in the Market (measured). The Market's
+track plays in the first layer of `MainLayerSet` (measured), where a step can reach it (read in the program). Flows and
+timelines count their frames at 60 a second of the game's clock, however fast the game draws (read in the program, and
+measured against a track's length and a timeline's).
+
+After the field's pan the game plays the sunrise, which starts the owl's theme, and then the owl's talk, which starts it
+again and steps the playing scene track twice. The first step lowers his theme, and the second plays its ending (read).
+"Player skippable scenes" skips the sunrise, so the talk follows the cut within seconds. Heard in the game: with the cut
+starting the pan's track, two tracks played at once after the owl's talk and never stopped. Measured in the game by an
+agent on one seed: with that cut, the pan's track was still the playing one when the talk started his theme, his theme
+reached `CutState` 1 and no further, and it played on beside `BGM_HyruleField`. With the cut starting no track, and with
+"New area scenes" unchecked with or without "Player skippable scenes", his theme reached `CutState` 2 and ended, and
+`BGM_HyruleField` played on alone. Heard in the game on that seed with the cut starting no track: his theme ends as he
+flies off, and nothing sounds wrong. It stops 14 to 17 s after the second step (measured).
+
+Lake Hylia's scene from Gerudo Valley keeps its stop of the underwater music filter. The one from Zora's Domain drops
+it: kept, it would bring a sub-flow call into the entry point's reach, and the plain arrival through that entrance does
+not stop the filter either.
 
 The game plays 25 of these scenes as Link arrives after a scene change, and each of their cuts keeps one event that
 holds the event for a moment: the scene's fade in (19 cuts) or, where the scene has none, its shortest wait before the
@@ -1515,17 +1533,17 @@ program holds neither the name nor the hash.
 
 `tests/remake_tables_test.py` takes each entry point that a cut plays once for every answer to the flow's questions,
 such as Link's age or where the camera stands. The way through the cut keeps the saved writes and the banner of the way
-through the scene, and ends on the same clock set and the same music start. The test also checks that no edit brings
-into an entry point's reach a sub-flow call the entry point does not list. And it takes each entry point that the game
-plays as Link arrives after a scene change, from every entrance's and every scene change's named event and the events
-those start, and checks that every way through its cut keeps a wait or a fade in. Read from the game's files: no flow
-here holds a letterbox, HUD or control action, and each cut keeps its music ducking paired. Where a scene moved Link,
-the cut leaves him where the arrival put him: at the entrance's start position, which every later arrival through that
-entrance uses, or where he walked into the area that starts the scene. Kokiri Forest's first scene is not here: "Saria's
-greeting" leaves it out with her, as it leads into her run-up. Two scenes hold talk, and it goes with them: the owl's on
-the first walk to Hyrule Castle, and Rauru's three lines about the barriers on the first walk into Ganon's Castle, which
-are not true with "Ganon's trials" at "None". The ruined Market's scene starts played when the songs are shuffled or a
-warp song is started, so its cut changes nothing then.
+through the scene, ends on the same clock set, and starts no track. The test also checks that no edit brings into an
+entry point's reach a sub-flow call the entry point does not list. And it takes each entry point that the game plays as
+Link arrives after a scene change, from every entrance's and every scene change's named event and the events those
+start, and checks that every way through its cut keeps a wait or a fade in. Read from the game's files: no flow here
+holds a letterbox, HUD or control action, and each cut keeps its music ducking paired. Where a scene moved Link, the
+cut leaves him where the arrival put him: at the entrance's start position, which every later arrival through that
+entrance uses, or where he walked into the area that starts the scene. Kokiri Forest's first scene is not here:
+"Saria's greeting" leaves it out with her, as it leads into her run-up. Two scenes hold talk, and it goes with them: the
+owl's on the first walk to Hyrule Castle, and Rauru's three lines about the barriers on the first walk into Ganon's
+Castle, which are not true with "Ganon's trials" at "None". The ruined Market's scene starts played when the songs are
+shuffled or a warp song is started, so its cut changes nothing then.
 
 `tutorials.tsv` has the saved values that "Tutorial messages" starts a new game with, 61 of them, each as the lesson it
 stops leaves it:

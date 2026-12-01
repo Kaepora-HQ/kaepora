@@ -1,7 +1,7 @@
 area	flow	kind	from	to
 Hyrule Field	Event/EventFlow/Dm_HrlField_0000.bfevfl.zs	next	Event115	Event52
 Hyrule Field	Event/EventFlow/Dm_HrlField_0000.bfevfl.zs	next	Event52	Event37
-Hyrule Field	Event/EventFlow/Dm_HrlField_0000.bfevfl.zs	next	Event37	Event2
+Hyrule Field	Event/EventFlow/Dm_HrlField_0000.bfevfl.zs	next	Event37	
 Market	Event/EventFlow/Dm_HrlCastle_0005.bfevfl.zs	entry	EntryPoint0	Event1
 Market	Event/EventFlow/Dm_HrlCastle_0005.bfevfl.zs	next	Event1	Event5
 Market	Event/EventFlow/Dm_HrlCastle_0005.bfevfl.zs	next	Event5	
@@ -95,10 +95,7 @@ Shadow Temple	Event/EventFlow/Goto_ShadowTemple.bfevfl.zs	next	Event12
 Ganon's Castle (outside)	Event/EventFlow/Dm_GanonCastle_0000.bfevfl.zs	entry	EntryPoint0	Event7
 Ganon's Castle (outside)	Event/EventFlow/Dm_GanonCastle_0000.bfevfl.zs	entry	C05	Event63
 Ganon's Castle (outside)	Event/EventFlow/Dm_GanonCastle_0000.bfevfl.zs	next	Event63	Event11
-Ganon's Castle (outside)	Event/EventFlow/Dm_GanonCastle_0000.bfevfl.zs	next	Event11	Event54
 Inside Ganon's Castle	Event/EventFlow/Dm_InsideGanonCastle_0003.bfevfl.zs	next	Event52	Event46
 Inside Ganon's Castle	Event/EventFlow/Dm_InsideGanonCastle_0003.bfevfl.zs	next	Event46	
 Inside Ganon's Castle	Event/EventFlow/Dm_InsideGanonCastle_0003.bfevfl.zs	next	Event32	
 Market (adult ruins)	Event/EventFlow/Dm_TimeTemple_0065.bfevfl.zs	next	Event18	Event47
-Market (adult ruins)	Event/EventFlow/Dm_TimeTemple_0065.bfevfl.zs	next	Event47	Event19
-Market (adult ruins)	Event/EventFlow/Dm_TimeTemple_0065.bfevfl.zs	next	Event19	

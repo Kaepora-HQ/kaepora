@@ -96,7 +96,7 @@ def scene_effect(actor, action, given):
 
 def what_a_way_leaves(flow, entry, cases):
     """The saved writes and banners of the way through the entry point that takes these cases, with the last clock set
-    and the last music start on it, which hold as the event ends."""
+    and the last music start on it."""
     (effects, _), = patch_test.ways_through(flow, entry, cases, scene_effect)
     last = [next((effect for effect in reversed(effects) if effect[1] in names), None)
             for names in (CLOCK_SETS, MUSIC_STARTS)]
@@ -329,10 +329,10 @@ class RemakeTablesTest(unittest.TestCase):
             runs = played_in(cut, {entry or names[0] for flow, entry in settings.values() if flow == path})
             for entry, listed in zip(names, game["entry points"][1]):
                 for cases in every_answer(game) if entry in runs else ():
-                    kept, clock, music = what_a_way_leaves(game, entry, cases)
+                    kept, clock, _ = what_a_way_leaves(game, entry, cases)
                     kept_cut, clock_cut, music_cut = what_a_way_leaves(cut, entry, cases)
                     self.assertLessEqual(kept, kept_cut, (path, entry, cases))
-                    self.assertEqual((clock_cut, music_cut), (clock, music), (path, entry, cases))
+                    self.assertEqual((clock_cut, music_cut), (clock, None), (path, entry, cases))
                 calls = sub_flow_calls(game, patch_test.flow_reach(game, roots=[entry]))
                 calls_cut = sub_flow_calls(cut, patch_test.flow_reach(cut, roots=[entry]))
                 self.assertLessEqual(calls_cut - calls, set(struct.unpack(f"<{len(listed[1]) // 2}H", listed[1])),

@@ -1562,7 +1562,7 @@
     {
       "flow": "Event/EventFlow/Dm_HrlField_0000.bfevfl.zs",
       "event": "Event37",
-      "next": "Event2"
+      "next": null
     },
     {
       "flow": "Event/EventFlow/Dm_HrlCastle_0005.bfevfl.zs",
@@ -1855,11 +1855,6 @@
       "next": "Event11"
     },
     {
-      "flow": "Event/EventFlow/Dm_GanonCastle_0000.bfevfl.zs",
-      "event": "Event11",
-      "next": "Event54"
-    },
-    {
       "flow": "Event/EventFlow/Dm_InsideGanonCastle_0003.bfevfl.zs",
       "event": "Event52",
       "next": "Event46"
@@ -1878,16 +1873,6 @@
       "flow": "Event/EventFlow/Dm_TimeTemple_0065.bfevfl.zs",
       "event": "Event18",
       "next": "Event47"
-    },
-    {
-      "flow": "Event/EventFlow/Dm_TimeTemple_0065.bfevfl.zs",
-      "event": "Event47",
-      "next": "Event19"
-    },
-    {
-      "flow": "Event/EventFlow/Dm_TimeTemple_0065.bfevfl.zs",
-      "event": "Event19",
-      "next": null
     },
     {
       "flow": "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs",
