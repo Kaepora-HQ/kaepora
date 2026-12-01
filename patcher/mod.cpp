@@ -1447,8 +1447,6 @@ static byml::Node& TalkEvent(byml::Node& entry) {
     throw std::runtime_error("the entry has no talk");
 }
 
-// The game's size table entry for a schedule is several times the schedule's size, so an edit of a few strings needs
-// no larger entry.
 static std::map<std::string, std::string> EditedSchedules(GameFile& game,
                                                           const std::vector<PlannedScheduleEntry>& edits,
                                                           const std::map<uint32_t, std::string_view>& flags) {
@@ -2375,9 +2373,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     if (plan.midoCastleEntryRemoved) {
         addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
     }
-    for (auto& [path, data] : EditedSchedules(game, plan.scheduleEntries, flags)) {
-        addToRomfs(path, std::move(data));
-    }
     std::map<std::string, std::string> modules;
     const auto editModule = [&](const std::string& path, const std::function<void(std::string&)>& edit) {
         auto module = modules.find(path);
@@ -2401,6 +2396,12 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const std::string gameTable = ReadSizeTable(game);
     std::string table = gameTable;
     bool tableChanged = false;
+    for (auto& [path, data] : EditedSchedules(game, plan.scheduleEntries, flags)) {
+        // The game loads a schedule into a heap sized by its own entry, whose overhead over the schedule's size differs
+        // from schedule to schedule.
+        tableChanged |= RaiseSize(table, path, data.size(), Overhead(gameTable, path, game.Read(path).size()));
+        addToRomfs(path, std::move(data));
+    }
     for (const std::string& path : changed) {
         const std::string data = byml::Write(placements.at(path));
         tableChanged |= RaiseSize(table, path, data.size(), PlacementOverhead);
@@ -2445,6 +2446,13 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
     for (const std::string& song : notes) {
+        // The game loads the song's model info into a heap sized by its own entry, which every pack that holds it
+        // shares, and whose overhead differs from one model info to another.
+        const std::string info = ModelInfoPath(song);
+        const std::string path = std::format("Pack/Actor/{}.pack.zs", song);
+        const size_t gameSize = sarc::Parse(Decompress(game.Read(path), packDictionary)).at(info).size();
+        tableChanged |= RaiseSize(table, info, ActorPack(game, packDictionary, song).at(info).size(),
+                                  Overhead(gameTable, info, gameSize));
         AddSizeOf(table, NotePath(song), RupeeModel);
         tableChanged = true;
         compressToRomfs(NotePath(song), NoteModel(rupee, song), zsDictionary);

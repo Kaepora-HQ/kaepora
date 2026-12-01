@@ -654,6 +654,8 @@ if(KAEPORA_GAME_NUP)
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-darunias-son COMMAND ${PATCH_TEST} darunias-son $<TARGET_FILE:kaepora-patch>
                                              "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-size-table-growth COMMAND ${PATCH_TEST} size-table-growth $<TARGET_FILE:kaepora-patch>
+                                                  "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-dampes-race COMMAND ${PATCH_TEST} dampes-race $<TARGET_FILE:kaepora-patch>
                                             "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-gatekeeper COMMAND ${PATCH_TEST} gatekeeper $<TARGET_FILE:kaepora-patch>

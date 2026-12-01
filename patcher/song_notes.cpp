@@ -294,8 +294,12 @@ std::string NoteModel(std::string_view rupee, std::string_view song) {
     return SetMaterialParameter(model, Body, Color, { Linear(red), Linear(green), Linear(blue), 1 });
 }
 
+std::string ModelInfoPath(std::string_view song) {
+    return std::format("Component/ModelInfo/{}.engine__component__ModelInfo.bgyml", song);
+}
+
 void ShowNote(sarc::Files& songPack, std::string_view song) {
-    std::string& member = songPack.at(std::format("Component/ModelInfo/{}.engine__component__ModelInfo.bgyml", song));
+    std::string& member = songPack.at(ModelInfoPath(song));
     byml::Document info = byml::Parse(member);
     Value(info.root, "ModelProjectName").string = song;
     member = byml::Write(info);

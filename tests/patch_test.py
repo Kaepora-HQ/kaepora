@@ -21,7 +21,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|boss-keys-anywhere| \
            small-keys-anywhere|any-key-fits-any-lock| \
-           mido-hint-every-talk|darunias-dance| \
+           mido-hint-every-talk|darunias-dance|size-table-growth| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
            started-songs \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
@@ -1172,14 +1172,16 @@ def with_schedule_entry(schedule, planned):
 def schedule_entry(patch, game):
     """Darunia's son's entry for a son no bomb has hit holds instead until his gift has opened the door, and starts
     his gift talk: read apart from the patcher, his schedule is the game's with that entry's flag and talk changed,
-    and it fits the size table entry the game reads."""
+    and its size table entry is the game's raised by what its size rounded up to 32 bytes grew."""
     mod = patched(patch, game, plan([], schedule_entries=[DARUNIA_JR_GIFT]))
-    assert sorted(mod) == [DARUNIA_JR_SCHEDULE], sorted(mod)
+    assert sorted(mod) == sorted([DARUNIA_JR_SCHEDULE, SIZE_TABLE]), sorted(mod)
     expected = byml(game.read(DARUNIA_JR_SCHEDULE))
     with_schedule_entry(expected, DARUNIA_JR_GIFT)
     assert byml(mod[DARUNIA_JR_SCHEDULE]) == expected
-    sizes = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
-    assert len(mod[DARUNIA_JR_SCHEDULE]) <= sizes[size_key(DARUNIA_JR_SCHEDULE)]
+    grown = load_size(len(mod[DARUNIA_JR_SCHEDULE]), 0) - load_size(len(game.read(DARUNIA_JR_SCHEDULE)), 0)
+    header, entries, names = read_size_table(zstd.decompress(every_mod(patch, game)[SIZE_TABLE]))
+    raised = [(key, size + grown if key == size_key(DARUNIA_JR_SCHEDULE) else size) for key, size in entries]
+    assert grown > 0 and read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, raised, names)
 
 
 def tested_pedestal_mod(patch, game, plan_file, mod):
@@ -4234,6 +4236,51 @@ def size_table_unchanged(patch, game):
     assert sorted(mod) == sorted(changed + [SWORD_FLOW]), sorted(mod)
 
 
+# Every shuffle at its widest. Songs anywhere need an open forest.
+EVERY_SHUFFLE = {"Kokiri Forest": "Open", "Shop goods": "Seven per shop shuffled",
+                 "Gifts": ["Minigames", "Characters", "House of Skulltula", "100 Gold Skulltulas", "Great Fairies",
+                           "Story gifts", "Gerudo Pass", "Malon's Egg", "Zelda's Letter", "Ocarinas", "Cows",
+                           "Biggoron Quest", "Deku Scrubs (One Time Rewards)"],
+                 "Dungeon rewards": "Shuffled", "Gold Skulltulas": "All", "Songs": "Anywhere",
+                 "Loose items": "Shuffled", "Kokiri Sword": "Shuffled", "Small keys": "Anywhere",
+                 "Boss keys": "Anywhere", "Ganon's boss key": "Anywhere", "Maps and compasses": "Anywhere"}
+
+
+def game_member_sizes(game):
+    """The size of each member of the game's actor packs, by its name, which has one size in every pack."""
+    return {name: len(data) for path in game.files if path.startswith("Pack/Actor/") and path.endswith(".pack.zs")
+            for name, data in game.pack(game.read(path)).items()}
+
+
+def size_table_growth(patch, game, seedgen):
+    """The game loads a file, and an actor's pack member, in a heap sized by its own size table entry. In a seed's mod
+    each file the game also has, and each pack member with an entry of its own, has the game's entry raised by what its
+    size rounded up to 32 bytes grew. The seed shuffles everything, so its mod grows Darunia's son's schedule and the
+    songs' model info past their rounded sizes."""
+    mod = mod_files(patch, game, generated_plan(seedgen, "1", EVERY_SHUFFLE))
+    game_entries = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
+    entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+    members = game_member_sizes(game)
+    sizes = {}  # each file's and member's size in the game and in the mod
+    for path, data in mod.items():
+        if path in game.files and path != SIZE_TABLE:
+            sizes[path] = [len(decompressed(game, d) if path.endswith(".zs") else d) for d in (game.read(path), data)]
+        if path.startswith("Pack/Actor/"):
+            for name, member in game.pack(data).items():
+                if name in members:
+                    # A member several packs hold has one entry, which the largest copy needs.
+                    sizes[name] = [members[name], max(len(member), sizes.get(name, [0, 0])[1])]
+    grown = {name for name, (theirs, ours) in sizes.items() if load_size(ours, 0) > load_size(theirs, 0)}
+    assert DARUNIA_JR_SCHEDULE in grown and any(name.startswith("Component/ModelInfo/Item_Melody_") for name in grown)
+    short = {}
+    for name, (theirs, ours) in sizes.items():
+        if size_key(name) in game_entries:
+            needed = game_entries[size_key(name)] + max(0, load_size(ours, 0) - load_size(theirs, 0))
+            if entries[size_key(name)] < needed:
+                short[name] = f"{theirs} -> {ours} bytes, entry {entries[size_key(name)]}, needs {needed}"
+    assert not short, "\n".join(f"{name}: {why}" for name, why in sorted(short.items()))
+
+
 def gift(patch, game):
     """A gift written into its flow: read apart from the patcher, the flow is the game's with the one parameter
     changed. The Boomerang's name keeps the flow inside its size table entry, so the table is left out."""
@@ -5462,6 +5509,7 @@ def main():
         "bad-input": bad_input,
         "other-version": other_version,
         "size-table": size_table_entries,
+        "size-table-growth": size_table_growth,
         "size-table-unchanged": size_table_unchanged,
         "together": together,
         "start-values": start_values,
