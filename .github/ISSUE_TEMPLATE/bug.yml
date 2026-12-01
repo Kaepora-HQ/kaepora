@@ -26,6 +26,11 @@ body:
       description: Copy any message Kaepora showed, word for word. A screenshot helps.
     validations:
       required: true
+  - type: input
+    id: seed-code
+    attributes:
+      label: Seed code, if the problem is in one seed
+      description: Select the seed in Kaepora and click **Copy seed code**, then paste it here.
   - type: textarea
     id: spoiler-log
     attributes:

@@ -8,6 +8,11 @@ body:
         Every seed should be possible to finish. If yours is not, this report finds out why.
 
         Never attach the game file, or any file taken out of the game. The spoiler log is safe to share.
+  - type: input
+    id: seed-code
+    attributes:
+      label: Seed code
+      description: Select the seed in Kaepora and click **Copy seed code**, then paste it here.
   - type: textarea
     id: spoiler-log
     attributes:
