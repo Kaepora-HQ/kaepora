@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <set>
 #include <string_view>
@@ -99,6 +100,17 @@ static bool Fits(Kind kind, RandomizerCheck loc) {
     return false;
 }
 
+// The sentence of SoH's markup with the names in its slots, the first name in [[1]].
+static std::string Filled(std::string markup, const std::vector<std::string>& names) {
+    for (size_t slot = 1; slot <= names.size(); ++slot) {
+        const std::string mark = std::format("[[{}]]", slot);
+        if (const size_t at = markup.find(mark); at != std::string::npos) {
+            markup.replace(at, mark.size(), names[slot - 1]);
+        }
+    }
+    return markup;
+}
+
 static std::string StoneSentence(Kind kind, RandomizerCheck loc, const RemakeHintTables& tables,
                                  const std::map<RandomizerCheck, std::string>& items) {
     const Rando::Location* location = Rando::StaticData::GetLocation(loc);
@@ -112,8 +124,7 @@ static std::string StoneSentence(Kind kind, RandomizerCheck loc, const RemakeHin
         case Kind::Song:
         case Kind::Overworld:
         case Kind::Dungeon: {
-            const Sentence& sentence = tables.chestSentences.at(loc);
-            return sentence.before + item + sentence.after;
+            return Filled(tables.chestSentences.at(loc), { item });
         }
         case Kind::NamedItem:
         case Kind::RandomItem:
@@ -291,49 +302,90 @@ std::vector<StoneHint> PickHints(const RemakeHintTables& tables, const std::map<
     return hints;
 }
 
+// The items the seed places at the places, as a hint names them, or none unless the seed shuffles every one.
+static std::optional<std::vector<std::string>> PlacedItems(const std::vector<RandomizerCheck>& places,
+                                                           const RemakeHintTables& tables,
+                                                           const std::map<RandomizerCheck, std::string>& items) {
+    std::vector<std::string> names;
+    for (RandomizerCheck place : places) {
+        const auto placed = items.find(place);
+        if (placed == items.end()) {
+            return std::nullopt;
+        }
+        names.push_back(tables.itemsByRemakeName.at(placed->second));
+    }
+    return names;
+}
+
 std::vector<MessageText> PrizeLines(const RemakeHintTables& tables,
                                     const std::map<RandomizerCheck, std::string>& items) {
     std::vector<MessageText> lines;
     for (const PrizeLine& line : tables.prizeLines) {
-        const auto placed = items.find(line.location);
-        if (placed == items.end()) {
-            continue;
+        if (const auto names = PlacedItems(line.places, tables, items)) {
+            lines.push_back({ .file = line.file,
+                              .label = line.label,
+                              .copy = line.copy,
+                              .tagged = Layout(Filled(line.sentence, *names), line.fit) });
         }
-        std::string markup = line.sentence;
-        if (const size_t slot = markup.find(ItemSlot); slot != std::string::npos) {
-            markup.replace(slot, ItemSlot.size(), tables.itemsByRemakeName.at(placed->second));
-        }
-        lines.push_back(
-            { .file = line.file, .label = line.label, .copy = line.copy, .tagged = Layout(markup, line.fit) });
     }
     return lines;
 }
 
-// Mido says his hint while he stops Link on the way to the Deku Tree. With the forest open he greets a Link with no
-// sword and no shield as one who has both, and never says it (seen in the game).
-static bool Says(const CharacterHint& hint, const SeedSettings& settings) {
-    return hint.hint != RC_MIDO_HINT || settings.forest != Forest::Open;
+// The name the spoiler log lists Mido's hint under.
+constexpr std::string_view MidoHint = "KF Mido Hint";
+
+// A cursed child hangs in the house only while Link holds fewer tokens than his reward asks for (read from the logic
+// module KakarikoVillage_Common_Level_GatheringTokenGold_01_18ce). The father's talk with 100 tokens gives every reward
+// left and lifts his curse, so he names his own reward only to a Link with fewer (read from GatheringTokenGold).
+constexpr std::pair<RandomizerCheck, int> TokenRewards[] = {
+    { RC_KAK_10_GOLD_SKULLTULA_REWARD, 10 }, { RC_KAK_20_GOLD_SKULLTULA_REWARD, 20 },
+    { RC_KAK_30_GOLD_SKULLTULA_REWARD, 30 }, { RC_KAK_40_GOLD_SKULLTULA_REWARD, 40 },
+    { RC_KAK_50_GOLD_SKULLTULA_REWARD, 50 }, { RC_KAK_100_GOLD_SKULLTULA_REWARD, 100 },
+};
+
+// Whether a player of the seed can hear the hint. Mido says his while he stops Link on the way to the Deku Tree. With
+// the forest open he greets a Link with no sword and no shield as one who has both, and never says it (seen in the
+// game). A hint about a House of Skulltula reward goes unheard by a Link who starts with its tokens.
+static bool Heard(const CharacterHint& hint, const SeedSettings& settings) {
+    if (hint.name == MidoHint) {
+        return settings.forest != Forest::Open;
+    }
+    const auto* places = std::get_if<std::vector<RandomizerCheck>>(&hint.subject);
+    return !places || std::ranges::none_of(TokenRewards, [&](const auto& reward) {
+        const auto& [place, tokens] = reward;
+        return settings.tokens >= tokens && std::ranges::find(*places, place) != places->end();
+    });
 }
 
-std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings) {
+std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings,
+                                              const std::map<RandomizerCheck, std::string>& items) {
     auto ctx = Rando::Context::GetInstance();
     std::vector<CharacterHintText> texts;
     for (const CharacterHint& hint : tables.characterHints) {
-        if (!Says(hint, settings)) {
+        if (!Heard(hint, settings)) {
             continue;
         }
-        // As SoH's hints do, the first location in SoH's order that holds the item.
-        const auto place = std::ranges::find(ctx->allLocations, hint.item, [&](RandomizerCheck loc) {
-            return ctx->GetItemLocation(loc)->GetPlacedRandomizerGet();
-        });
-        if (place == ctx->allLocations.end()) {
+        std::vector<RandomizerCheck> places;
+        std::optional<std::vector<std::string>> names;
+        if (const RandomizerGet* item = std::get_if<RandomizerGet>(&hint.subject)) {
+            // As SoH's hints do, the first location in SoH's order that holds the item.
+            const auto place = std::ranges::find(ctx->allLocations, *item, [&](RandomizerCheck loc) {
+                return ctx->GetItemLocation(loc)->GetPlacedRandomizerGet();
+            });
+            if (place != ctx->allLocations.end()) {
+                places = { *place };
+                names = std::vector{ tables.places.at(Rando::StaticData::GetLocation(*place)->GetArea()) };
+            }
+        } else {
+            places = std::get<std::vector<RandomizerCheck>>(hint.subject);
+            names = PlacedItems(places, tables, items);
+        }
+        if (!names) {
             continue;
         }
-        const std::string markup = hint.sentence.before +
-                                   tables.places.at(Rando::StaticData::GetLocation(*place)->GetArea()) +
-                                   hint.sentence.after;
-        texts.push_back({ .hint = hint.hint,
-                          .place = *place,
+        const std::string markup = Filled(hint.sentence, *names);
+        texts.push_back({ .name = hint.name,
+                          .places = places,
                           .message = { .file = hint.file,
                                        .label = hint.label,
                                        .sentOn = hint.sentOn,

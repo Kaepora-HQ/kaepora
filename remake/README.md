@@ -255,17 +255,34 @@ gave is unseen. The game names the letter a Bottle, so a hint does too.
 `junk_hints.tsv` has the hints that say nothing about the seed, in SoH's markup, with `@` for the player's name: SoH's
 jokes, but for three about SoH's own project, and six of ours.
 
-`prize_lines.tsv` has the lines in which a character names what a place gives, and the lines that the changes a
-shuffled place needs make untrue. A seed that shuffles the place rewrites each one in our words, in SoH's markup, with
-`[[1]]` where the item goes: the item the seed places there. A line that names no item has no `[[1]]`. The game's own
-line names the unmodified game's item, which is true only where the seed keeps it. Dampé's race has nine: his line at
-the finish names the first chest's item; his answer when Link asks about the treasure before a race, and his call in
-the graveyard, name nothing; four say that he lifts Link to the exit, where the game's tell Link to use the Hookshot or
-say that Dampé leaves; and two of his talk before a race, which he picks by the Hookshot in the pouch, say that the
-first prize asks only a finish and name what the heart piece's chest holds. The Wasteland's gatekeeper has one, her
-refusal to a Link with no Gerudo Pass, below with the story gifts.
+`prize_lines.tsv` has the lines in which a character names what places give, and the lines that the changes a shuffled
+place needs make untrue. A seed that shuffles every place a line names rewrites it in our words, in SoH's markup, with
+a slot where the item of a place goes, `[[1]]` for the first place's and `[[2]]` for the second's: the item the seed
+places there. A line that names no item has no slot. The game's own line names the unmodified game's item, which is
+true only where the seed keeps it. Dampé's race has nine: his line at the finish names the first chest's item; his
+answer when Link asks about the treasure before a race, and his call in the graveyard, name nothing; four say that he
+lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé leaves; and two of his talk
+before a race, which he picks by the Hookshot in the pouch, say that the first prize asks only a finish and name what
+the heart piece's chest holds. The Wasteland's gatekeeper has one, her refusal to a Link with no Gerudo Pass, below
+with the story gifts. Six characters name the prize of a gift (read from the game's text and flows):
 
-- `location`: the SoH location, a chest of `chests.tsv` or a gift of `gifts.tsv`.
+- child Anju her bottle, in her first talk's two lines that ask for help (`Talk_12`, `Talk_21`) and in her aside when
+  Link will not help (`Talk_07`), which the game shows small and in a color of its own, so it takes no key-word color;
+- the Poe Collector "something that's useful for catching poes" at 500 points, the bottle (`Talk_63`, after "Points?"
+  or "I'll check my points."), while Link has fewer than 500;
+- the frogs a Piece of Heart, in the rules of their bug game (`Talk_19`);
+- the horseback archery attendant both prizes, at 750 and 1,400 points, and the second alone once the first is won
+  (`Talk_16`, `Talk_17`, after "What are the rules?"), and the second again as she hands over the first (`Talk_07_3`);
+- Biggoron his sword: while he makes it, to a receipt shown before his three days are over (`Talk_300`, `Talk_304`),
+  and its size and its two hands as he hands it over (`Talk_312`);
+- the Forest Stage's elder each bag, by what it holds (`SubEvent_ForestStage` `Talk_01` for the Skull Mask, `Talk_02`
+  for the Mask of Truth).
+
+Seen in the game by an agent: the Poe Collector's line, whole in its box and naming the seed's item, after "Points?".
+Not seen yet: Anju's, the frogs', the attendant's, Biggoron's and the elder's.
+
+- `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
+  `chests.tsv` or a gift of `gifts.tsv`.
 - `file` and `label`: the message, in the English text packs. The patcher keeps the control codes the game's message
   opens with, the speaker's voice and face.
 - `copy_of` and `shown_at`: for a line under a label the file lacks, the message it is a copy of, and the
@@ -275,15 +292,19 @@ refusal to a Link with no Gerudo Pass, below with the story gifts.
 - `line_length` and `box_lines`: how much the message's box holds, the widest line in characters and the lines in one
   box, read from the game's own messages at full size in the same file. A test checks that every rewritten line fits.
 
-`character_hints.tsv` has the messages in which a character tells where an item lies, as SoH's hint of the same name
-does. A seed writes each one only where the item lies in a place the seed shuffles, so the hint names that place, as
-the stones name it. Each sentence is in SoH's markup, with `[[1]]` where the place goes, and keeps the meaning of the
-line it replaces.
+`character_hints.tsv` has the messages in which a character tells where an item lies, or what places of his own give,
+as SoH's hints of those two kinds do. A seed writes a hint about an item only where the item lies in a place the seed
+shuffles, so the hint names that place, as the stones name it, and a hint about places only where the seed shuffles
+every one of them, naming the items it places there. Each sentence is in SoH's markup, with a slot for each name, and
+keeps the meaning of the line it replaces. A stone never names a place a character names.
 
-- `hint`: SoH's location for the hint, by which the spoiler log names it. A stone never names a place a character
-  names. With "Kokiri Forest" at "Open" Mido gives no hint: he greets a Link with no sword and no shield as one who has
-  both, and never says the lines that carry it (seen in the game).
-- `item`: the SoH item, by SoH's English name. The hint names the first location in SoH's order that holds it.
+- `hint`: the name the spoiler log lists the hint under: SoH's location for it where SoH has one, as for Mido, and
+  SoH's name for it otherwise. SoH lists the House of Skulltula's hints under no name, so each takes the name of SoH's
+  setting for it.
+- `item` or `places`, never both: the SoH item, by SoH's English name, whose place the hint names in `[[1]]`, the
+  first location in SoH's order that holds it; or the SoH locations, comma separated, whose items it names in its
+  slots, in their order. With "Kokiri Forest" at "Open" Mido gives no hint: he greets a Link with no sword and no
+  shield as one who has both, and never says the lines that carry it (seen in the game).
 - `file`, `label`, `line_length` and `box_lines`: as in `prize_lines.tsv`, but Mido's 60 characters are not read from
   the game's own lines. His widest line at full size is 53 characters, and a 60-character line of ours was seen in the
   game, whole on one line at normal size inside his box.
@@ -295,6 +316,41 @@ line it replaces.
   is then written at the first such talk, as in the game: his question for a Link who wears both reads it, and so does
   his balloon line, through the saved expression `KokiriForest_Npc_Kokiri_Blocker_Surprised_BoolExp`. A Link he met
   before without a shield no longer hears `Talk_16`, his surprise at the shield.
+
+Who tells what his own places give, and when (read from the flows, the logic modules and the placements):
+
+- The House of Skulltula's cursed children, each in his one line `Talk_00`, which he says to either age. The children
+  are numbered the other way round from SoH's actors: `Npc_SkullChild_005` hangs for 10 tokens and `_001` for 50, each
+  only while Link holds fewer tokens than his reward asks for (the family's logic module,
+  `KakarikoVillage_Common_Level_GatheringTokenGold_01_18ce`). Seen in the game: at 25 tokens three hang, and they name
+  30, 40 and 50. A seed that starts with as many tokens as a reward asks for writes no hint about it. Their file holds
+  only that line, so their box is read from their father's lines: 54 characters, 3 lines.
+- Their father the 100-token reward, in his next-goal line `Talk_27`, which he says once the 50-token reward is taken,
+  while he is still cursed. SoH's says it from the first talk. Written only with "100 Gold Skulltulas" ticked.
+- The horseback archery sign (`SignboardWood` `GerudoFortress_004`), read from its front, both prizes.
+- The Happy Mask Shop's sign (`HrlCity_001`), inside the shop and read from either side, the Forest Stage's two
+  prizes. It keeps its rules and adds them in a box before the owner's sign-off. The markup cannot center a line or
+  set it right, so its title and "—The Owner" start at the left, and so do the archery sign's two lines.
+- Biggoron his place's item, until he has given it. In a seed of "Biggoron Quest" the trade never starts, so his talk
+  stays at its first step: `Talk_12` the first time, then `Talk_16` or `Talk_17` at random. Once he has given, his
+  talk's first question (`Event30`) asks for his claim and goes on to his talk after the quest (`Event16`): "How ya
+  like" and "How's ... treating you?" (`Talk_04`, `Talk_10`), then "Treat it wellll!" or "You can call it ..."
+  (`Talk_09`, `Talk_11`), lines that `prize_lines.tsv` names his place's item in. His other lines that name the sword,
+  of the trade's middle steps, are never said in such a seed.
+- The blue frog the bug game's prize, in each talk before it is won: `Talk_11` before any song, `Talk_12` and `Talk_13`
+  after one, `Talk_15` after every one.
+- Malon her cow's item, in the obstacle course's offer `Talk_14`, said by day before the first record. The record puts
+  the cow in Link's house, which gives the item for Epona's Song. Written only with "Cows" ticked, as SoH's Malon hint
+  asks for its cows shuffled.
+
+Seen in the game by an agent, each line whole in its boxes and naming the seed's items: the cursed child for 10 tokens;
+the father's `Talk_27` with 50 tokens and the five rewards taken, on his second talk, after the first had thanked Link
+for his children; the archery sign's two boxes; the mask shop sign's eight; and the blue frog's `Talk_11`. Not seen
+yet: Biggoron's and Malon's.
+
+SoH's hint by Sheik in the Temple of Time, which names the Ocarina of Time and the Song of Time, is not written. The
+remake's Sheik there picks among eleven talks by the Hookshot, the Minuet of Forest and his last talk, with no event
+all of them reach.
 
 `shops.tsv` has a row for each of SoH's 64 shop locations, by shop and then by item number. Each row is one slot of a
 remake shop. With "Shop goods" at "Four per shop shuffled", items 5 to 8 of each shop are shuffled, the four that SoH's
@@ -565,8 +621,9 @@ gives a Pocket Egg (read), so a seed with the group ticked has none, and the cha
   step: his hand-over goes on from its last line to the write of his talk flag in his talk after the quest, which now
   records a claim, `Kaepora_Once_14299450766367161284`, and his question at the hand-over whether the quest is complete
   (`Event49`) asks `Kaepora_Once_14299450766367161284_Exp`, an expression of the mod's own that reads the claim. His
-  plain talk asks the same question (`Event238`) only past Step10, which no seed of the group reaches (read), so it
-  keeps the game's question. An expression query reads no Bool (read in the program, seen in look DA1). So he gives
+  plain talk asks for the quest complete (`Event238`) only past Step10, which no seed of the group reaches (read), so it
+  keeps the game's question. Its first question (`Event30`), whether the trade is past the broken sword, asks for his
+  claim instead: once he has given, he talks as after the quest (above, with the characters' hints). An expression query reads no Bool (read in the program, seen in look DA1). So he gives
   once, in any order with Anju's talk (seen in both orders), as SoH's Biggoron gives once on a flag of its own while its
   trade never completes.
 - His wait's question (`QueryGameDataCheckElapsedTime`) is false while the record is 0. Otherwise it subtracts the

@@ -124,9 +124,21 @@ A stone may name the place an item went, say that a place is on the way to finis
 
 With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
-With **Hints from characters** at **Give hints**, Mido tells you where the Kokiri Sword went when he stops you on the way to the Great Deku Tree. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. With **Kokiri Forest** at **Open** he never stops you, so he gives no hint. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines. With **Vanilla**, he keeps his own lines.
+With **Hints from characters** at **Give hints**, Mido tells you where the Kokiri Sword went when he stops you on the way to the Great Deku Tree. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. With **Kokiri Forest** at **Open** he never stops you, so he gives no hint. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
 
-Whatever you choose, the owner of the Treasure Chest Game names the prize your seed put there, since his own line would be wrong.
+Others tell you what their own prize is, when your seed shuffles it:
+
+- The cursed children in the House of Skulltula each name the reward for their number of tokens. A child you already have the tokens for is gone, so if you start with tokens, the children for them say nothing.
+- Their father names the reward for all 100 tokens once he has given you the one for 50, with **100 Gold Skulltulas** ticked.
+- The sign at the horseback archery range names both prizes.
+- The sign in the Happy Mask Shop names what the Deku Scrubs of the Forest Stage give for the Skull Mask and the Mask of Truth.
+- Biggoron names what he gives for his receipt until he has given it, with **Biggoron Quest** ticked.
+- The frogs in Zora's River name the prize of their game until you win it.
+- Before her obstacle course, Malon names what the cow you win with a new record gives you, with **Cows** ticked.
+
+A gossip stone never names a place a character names. With **Vanilla**, they all keep their own lines.
+
+Whatever you choose, these characters name the prize your seed put at their place, since their own lines would be wrong: the owner of the Treasure Chest Game, Dampé at his race, the Deku Scrubs that sell once, Anju with her cuccos, the Poe Collector, the frogs as they explain their game, the woman at the horseback archery range, Biggoron while he makes it, as he hands it over and after, and the Forest Stage's elder.
 
 ## How the game starts
 
