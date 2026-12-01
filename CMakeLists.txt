@@ -607,7 +607,7 @@ if(KAEPORA_GAME_NUP)
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
                  boss-key-copies small-key-copies small-keys-fit-any-lock
                  loose-item-table loose-spot-keys claims expressions weapons-bring-containers
-                 bigger-containers-bring-the-small-one
+                 bigger-containers-bring-the-small-one bombs-bring-no-bag
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
                  held-copies held-copy-items
                  module-texts song-table

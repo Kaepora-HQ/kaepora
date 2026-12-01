@@ -28,8 +28,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
-           weapons-bring-containers|weapon-copies|event-numbers|song-table|song-notes|song-copies|gift-songs| \
-           presence|lichii-built-ins|small-keys-fit-any-lock| \
+           weapons-bring-containers|bombs-bring-no-bag|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
+           gift-songs|presence|lichii-built-ins|small-keys-fit-any-lock| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
@@ -229,6 +229,8 @@ WEAPON_CONTAINERS = {"Item_Range_Bow": "Item_Quiver_Small", "Weapon_Range_Bow": 
 # each kind.
 BIGGER_CONTAINERS = {f"Item_{kind}_{size}": f"Item_{kind}_Small"
                      for kind in ("Quiver", "BulletBag", "BombBag", "StickBag", "NutBag") for size in ("Medium", "Large")}
+POUCH_SYSTEM = "Pack/Actor/PouchSystemActor.pack.zs"
+FIRST_FIND_BAG = "AI/OneShotSettingBagOnFirstGet.module.ainb"
 # The game's ActorInfo entry leaves this much over the file's size rounded up to 32 bytes.
 ACTOR_INFO_OVERHEAD = 3064
 TOKEN = "Obj_Token_Gold"
@@ -4145,6 +4147,24 @@ def bigger_containers_bring_the_small_one(patch, game):
         assert ours[bigger] == theirs[bigger] | {"ExpansionMaxNumActor": f"{listed},{goods(small)}"}, bigger
 
 
+def bombs_bring_no_bag(patch, game):
+    """In every mod a find of bombs brings no bomb bag, as in SoH, where bombs found with no bag are lost. The pouch
+    system's module sends bombs to its default case, which adds nothing, and a first find of sticks, nuts or seeds
+    still brings the small bag of its kind."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import AINB_STRING_SELECTOR, Ainb
+
+    def cases(pack):
+        module = Ainb(game.pack(pack)[FIRST_FIND_BAG])
+        selector, = (index for index, node in enumerate(module.nodes) if node["kind"] == AINB_STRING_SELECTOR)
+        return module, module.cases(selector)
+
+    module, theirs = cases(game.read(POUCH_SYSTEM))
+    assert module.nodes[theirs["その他"]]["name"] == "OneshotDoNothing", theirs
+    _, ours = cases(every_mod(patch, game).get(POUCH_SYSTEM) or game.read(POUCH_SYSTEM))
+    assert ours == theirs | {"Item_Bomb": theirs["その他"]}, ours
+
+
 def raised_pouch_entry(patch, game, table):
     """A decompressed size table, read, with the pouch table's entry as every mod raises it."""
     header, entries, names = read_size_table(table)
@@ -5474,6 +5494,7 @@ def main():
         "ocarinas-held-up": ocarinas_held_up,
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
+        "bombs-bring-no-bag": bombs_bring_no_bag,
         "weapon-copies": weapon_copies,
         "tested-new-actor-mod": tested_new_actor_mod,
         "tested-shop-goods-mod": tested_shop_goods_mod,

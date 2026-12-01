@@ -1068,6 +1068,23 @@ Bow shot; a chest's Bow left 30 arrows of 30. That the chest's AI adds the conta
 weapon's own fill does nothing, is inferred; either order ends the same. The fill may place the Bow, the Slingshot and
 the Bomb Bag at a gift, a loose spot or a Gold Skulltula, but for a skulltula with shop goods shuffled (above).
 
+In every mod, bombs bring no bomb bag, as in SoH, which loses bombs found with no bag (`z_parameter.c`). The game's
+shared pouch add runs `AI/OneShotSettingBagOnFirstGet.module.ainb` (in `Pack/Actor/PouchSystemActor.pack.zs`) beside
+every add it makes. By the name of what the find bundles, the module gives a first find of Deku Seeds, bombs, Deku
+Sticks or Deku Nuts, one whose `IsGet` is false, the small bag of its kind. The small bomb bag's and bullet bag's rows
+fill it, to 20 bombs and 30 seeds; the small stick bag's and nut bag's rows only give room for 10 and 20, so a first
+stick leaves one stick (read; seen in the game: one bought stick gives one stick). Any other find takes its last case,
+which does nothing (read from the files). So in the game a chest of five bombs opened by a Link with no bag left the
+small bag, room for 20 and 20 bombs (seen in the game by an agent). The mod points the module's case for bombs at its
+last case. A chest, a gift, a reward's scene, and a sale at `SimpleShop` or a Business Scrub hand over through the
+shared add; a loose spot, a Gold Skulltula's drop and a sale from a shop's shelf go through routines that do not run the
+module, so they never brought the bag (read). Seen in the game by an agent, with the module changed: the same chest left
+no bag, room for 0 and 0 bombs, and the menu showed the bomb at 0/0; a Link with the bag and 10 of 20 bombs got 15; and
+five bombs, then the Bomb Bag, given as two gifts to a Link with no bag, left no bag and 0 bombs after the bombs, and
+the bag, room for 20 and 20 bombs after the Bomb Bag. Five Bombchus with no bag also leave a count of 0 (seen in the
+game by an agent). The module still gives seeds, sticks and nuts their bags. No seed hands out Deku Seeds, and a shop
+sells them only to a Link with the small bullet bag.
+
 `songs.tsv` has a row for each of SoH's 12 song locations. Each is a scene that teaches a song with the shared lesson in
 `Dm_SY_Ocarina`: the teacher plays an example tune, Link plays its notes, and the scene's gift names the song. With
 "Songs" at "Shuffled among themselves", the twelve songs go to the twelve places, as SoH's song locations setting puts
