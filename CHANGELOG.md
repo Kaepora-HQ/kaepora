@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.1](https://github.com/Kaepora-HQ/kaepora/compare/v0.9.0...v0.9.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* bring no bomb bag with a find of bombs ([#211](https://github.com/Kaepora-HQ/kaepora/issues/211)) ([36fed82](https://github.com/Kaepora-HQ/kaepora/commit/36fed821f052ea7dbd62b9cb1b747cdd35075b13))
+* let the owl's theme end after his talk in Hyrule Field ([60662d5](https://github.com/Kaepora-HQ/kaepora/commit/60662d50cbffd7e6f2ddf018cd19113aad87522a))
+* name the game's version 1.1.1, and say Lichii may show 2.0.0 ([fc00dd6](https://github.com/Kaepora-HQ/kaepora/commit/fc00dd66ab3c5d6f1fa905e0d484656cfc938fde))
+* **patch:** raise a goods list's own size table row ([aae6b04](https://github.com/Kaepora-HQ/kaepora/commit/aae6b048d80575aee92887034a57fb6654fa3b71))
+* **patch:** raise an edited schedule's and a song note's size rows ([1f651cd](https://github.com/Kaepora-HQ/kaepora/commit/1f651cdb969e8012e76954fb4c325ccd3590c089))
+* read a game file that stores some of its files compressed ([f1e14d1](https://github.com/Kaepora-HQ/kaepora/commit/f1e14d1b1ab56a12970d749c9f69782fadcf4d6c))
+
 ## [0.9.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.8.0...v0.9.0) (2026-11-30)
 
 
