@@ -14,6 +14,7 @@ public:
     struct File {
         uint64_t offset;
         uint64_t size;
+        uint64_t storedSize;
         uint8_t codec;
     };
 

@@ -24,6 +24,7 @@ constexpr uint32_t NoDir = 0xFFFFFFFF;
 constexpr uint8_t BasePackage = 0;
 constexpr uint8_t UpdatePackage = 1;
 constexpr uint8_t RawCodec = 0;
+constexpr uint8_t ZstdCodec = 1;
 
 constexpr std::string_view NsoMagic = "NSO0";
 constexpr size_t BuildIdOffset = 0x40;
@@ -61,6 +62,7 @@ struct Toc {
                 const size_t file = files + (child - dirCount) * FileSize;
                 out[prefix + Name(file)] = { .offset = ReadAt<uint64_t>(data, file + 0x10),
                                              .size = ReadAt<uint64_t>(data, file + 0x08),
+                                             .storedSize = ReadAt<uint64_t>(data, file + 0x18),
                                              .codec = ReadAt<uint8_t>(data, file + 0x40) };
             }
         }
@@ -141,10 +143,18 @@ std::string GameFile::Read(const std::string& path) {
     if (file == files.end()) {
         throw std::runtime_error("the game has no such file");
     }
-    if (file->second.codec != RawCodec) {
-        throw std::runtime_error("the container stores this file compressed, which this reader does not read");
+    const File& record = file->second;
+    if (record.codec == RawCodec) {
+        return ReadBytes(record.offset, record.size);
     }
-    return ReadBytes(file->second.offset, file->second.size);
+    if (record.codec != ZstdCodec) {
+        throw std::runtime_error("the container stores this file in a way this reader does not know");
+    }
+    std::optional<std::string> content = DecompressExactly(ReadBytes(record.offset, record.storedSize), record.size);
+    if (!content) {
+        throw std::runtime_error("the container's copy of this file is damaged");
+    }
+    return std::move(*content);
 }
 
 std::string GameFile::ReadBytes(uint64_t offset, uint64_t size) {

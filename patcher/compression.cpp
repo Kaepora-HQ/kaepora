@@ -32,6 +32,15 @@ std::string Decompress(std::string_view frame, std::string_view dictionary) {
     return data;
 }
 
+std::optional<std::string> DecompressExactly(std::string_view frame, size_t size) {
+    std::string data(size, '\0');
+    const size_t decoded = ZSTD_decompress(data.data(), data.size(), frame.data(), frame.size());
+    if (ZSTD_isError(decoded) || decoded != size) {
+        return std::nullopt;
+    }
+    return data;
+}
+
 static std::string Compress(std::string_view data, std::string_view dictionary) {
     std::string frame(ZSTD_compressBound(data.size()), '\0');
     const std::unique_ptr<ZSTD_CCtx, decltype(&ZSTD_freeCCtx)> context(ZSTD_createCCtx(), ZSTD_freeCCtx);

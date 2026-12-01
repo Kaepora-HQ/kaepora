@@ -2,11 +2,16 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 
 // A frame whose header names a dictionary needs that dictionary.
 std::string Decompress(std::string_view frame, std::string_view dictionary = {});
+
+// The content of a frame that should hold `size` bytes, whether or not its header gives its size. Nothing when it does
+// not decode to exactly that many.
+std::optional<std::string> DecompressExactly(std::string_view frame, size_t size);
 
 struct Uncompressed {
     std::string data;
