@@ -814,6 +814,16 @@ def plain(text):
     return " ".join(re.sub(r"\{[^}]*\}|#", "", text).split())
 
 
+def places_of(row):
+    """The places a row of remake/prize_lines.tsv or remake/character_hints.tsv names, in the order of its slots."""
+    return row["places"].split(",") if row["places"] else []
+
+
+def filled(sentence, names):
+    """The sentence with the names in its slots, the first in [[1]]."""
+    return re.sub(r"\[\[(\d+)\]\]", lambda slot: names[int(slot[1]) - 1], sentence)
+
+
 def sales(plan):
     """The plan's shop slots that sell an item, once."""
     return [entry for entry in plan["shops"] if "item" in entry]
@@ -875,6 +885,11 @@ def placed_remake_items(spoiler, plan):
                if (text["flow"], text["event"]) in lessons}
     placed |= dict(gift_sites(plan)) | dict(reward_sites(plan)) | cow_gifts(plan)
     return placed | {SKULLTULA_AT[entry["hash"]]: entry["item"] for entry in plan["skulltulas"]}
+
+
+def held_names(spoiler, plan):
+    """Each place the seed shuffles, with the name a hint gives the item the seed places there."""
+    return {location: ITEM_NAMES[item] for location, item in placed_remake_items(spoiler, plan).items()}
 
 
 def in_a_dungeon(location):
@@ -2224,20 +2239,20 @@ class SeedgenTest(unittest.TestCase):
     def test_a_shuffled_scrub_offers_what_it_sells(self):
         # The crater's scrub and the field's show one offer, so the crater's sale shows a copy of it under a label of
         # its own, at the event the table names.
-        lines = [row for row in PRIZE_LINES if GIFT_GROUP.get(row["location"]) == DEKU_SCRUBS_SHUFFLED["Gifts"][0]]
-        self.assertEqual({row["location"] for row in lines}, {"LW Deku Scrub Near Bridge", "LW Deku Scrub Grotto Front",
-                                                              "HF Deku Scrub Grotto", "DMC Deku Scrub"})
+        lines = [row for row in PRIZE_LINES if row["file"] == "EventFlowMsg/Enemy_Event.msbt"]
+        self.assertEqual({row["places"] for row in lines}, {"LW Deku Scrub Near Bridge", "LW Deku Scrub Grotto Front",
+                                                            "HF Deku Scrub Grotto", "DMC Deku Scrub"})
         copies = [row for row in lines if row["copy_of"]]
-        self.assertEqual([row["location"] for row in copies], ["DMC Deku Scrub"])
+        self.assertEqual([row["places"] for row in copies], ["DMC Deku Scrub"])
         for seed in ("33", "34"):
             spoiler, plan = self.generate(seed, DEKU_SCRUBS_SHUFFLED)
-            held = placed_remake_items(spoiler, plan)
+            held = held_names(spoiler, plan)
             written = {(entry["file"], entry["label"]): entry for entry in plan["message_texts"]}
             for row in lines:
                 entry = written[(row["file"], row["label"])]
                 self.assertEqual(entry.get("copy_of", ""), row["copy_of"], row["label"])
                 self.assertEqual(plain(entry["text"]),
-                                 plain(row["sentence"].replace("[[1]]", ITEM_NAMES[held[row["location"]]])), seed)
+                                 plain(filled(row["sentence"], [held[place] for place in places_of(row)])), seed)
             for row in copies:
                 flow, event, param = row["shown_at"].split(":")
                 self.assertIn({"flow": flow, "event": event, "param": param,
@@ -2333,7 +2348,7 @@ class SeedgenTest(unittest.TestCase):
         # Seed 26 hints at three gifts by their sentences: the Colossus's Great Fairy, the Deku Theater's Skull Mask
         # prize and Zelda's scene in the Temple of Time.
         spoiler, plan = self.assert_hints_are_true("26", CHESTS_ALONE | GIFTS_SHUFFLED)
-        sentences = {plain(CHEST_SENTENCES[location].replace("[[1]]", ITEM_NAMES[item]))
+        sentences = {plain(filled(CHEST_SENTENCES[location], [ITEM_NAMES[item]]))
                      for location, item in gift_sites(plan)}
         self.assertTrue(sentences & set(spoiler["hints"].values()))
 
@@ -3060,7 +3075,7 @@ class SeedgenTest(unittest.TestCase):
         # Seed 8 hints at the loose spot on Zora's Fountain's iceberg by its sentence.
         spoiler, plan = self.assert_hints_are_true("8", CHESTS_ALONE | LOOSE_SHUFFLED)
         loose = {row["location"] for row in LOOSE_ITEMS}
-        said = {plain(CHEST_SENTENCES[location].replace("[[1]]", ITEM_NAMES[item]))
+        said = {plain(filled(CHEST_SENTENCES[location], [ITEM_NAMES[item]]))
                 for location, item in placed_remake_items(spoiler, plan).items() if location in loose}
         self.assertTrue(said & set(spoiler["hints"].values()))
 
@@ -3136,8 +3151,8 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(list(hints), list(STONES.values()))
         self.assertEqual({entry["label"]: plain(entry["text"]) for entry in plan["stone_texts"]},
                          {label: hints[location] for label, location in STONES.items()})
-        held = {location: ITEM_NAMES[item] for location, item in placed_remake_items(spoiler, plan).items()}
-        chest_hints = {plain(CHEST_SENTENCES[location].replace("[[1]]", item)) for location, item in held.items()}
+        held = held_names(spoiler, plan)
+        chest_hints = {plain(filled(CHEST_SENTENCES[location], [item])) for location, item in held.items()}
         junk = {plain(line) for line in JUNK}
         places = {phrase: area for area, phrase in PLACE_BY_AREA_PREFIX.items()}
         placed = list(spoiler["locations"].items())
@@ -3150,7 +3165,7 @@ class SeedgenTest(unittest.TestCase):
             return [item for location, item in held.items()
                     if place_of(location) == area and in_a_dungeon(location) == dungeon]
 
-        self.assert_character_hints_are_true(spoiler, plan)
+        self.assert_character_lines_are_true(spoiler, plan)
         for stone, hint in hints.items():
             with self.subTest(seed=seed, stone=stone, hint=hint):
                 if hint in chest_hints or hint in junk:
@@ -3185,46 +3200,72 @@ class SeedgenTest(unittest.TestCase):
                     self.fail("not a hint")
         return spoiler, plan
 
-    def assert_character_hints_are_true(self, spoiler, plan):
-        """Each character's hint names the place of the seed that holds its item, in each of its messages, and the
-        spoiler log has what each message says. With the forest open, or a seed that starts with the Kokiri Sword,
-        Mido says none."""
+    def assert_character_lines_are_true(self, spoiler, plan):
+        """Each prize line whose places the seed shuffles names the items the seed places there, whatever the setting.
+        Each character's hint names the place of the seed that holds its item, or the items the seed places at its
+        places where the seed shuffles every one, in each of its messages, and the spoiler log has what each message
+        says. With the forest open, or a seed that starts with the Kokiri Sword, Mido says none."""
         texts = {(entry["file"], entry["label"]): plain(entry["text"]) for entry in plan["message_texts"]}
+        held = held_names(spoiler, plan)
+        for row in PRIZE_LINES:
+            places = places_of(row)
+            if set(places) <= held.keys():
+                self.assertEqual(texts[(row["file"], row["label"])],
+                                 plain(filled(row["sentence"], [held[place] for place in places])), spoiler["seed"])
+            else:
+                self.assertNotIn((row["file"], row["label"]), texts, spoiler["seed"])
         said = collections.defaultdict(list)
+        given = spoiler["settings"]["Hints from characters"] == "Give hints"
         for row in CHARACTER_HINTS:
-            if spoiler["settings"]["Kokiri Forest"] == "Open" or row["item"] in spoiler["settings"]["Start with"]:
+            places = places_of(row)
+            if row["item"]:
+                heard = (spoiler["settings"]["Kokiri Forest"] != "Open"
+                         and row["item"] not in spoiler["settings"]["Start with"])
+            else:
+                heard = set(places) <= held.keys()
+            if not (given and heard):
                 self.assertNotIn((row["file"], row["label"]), texts, spoiler["seed"])
                 continue
-            [location] = ([location for location, placed in spoiler["locations"].items()
-                           if spoiler_item(placed) == row["item"]] if spoiler["settings"]["Kokiri Sword"] == "Shuffled"
-                          else ["KF Kokiri Sword Chest"])
-            line = plain(row["sentence"].replace("[[1]]", PLACE_BY_AREA_PREFIX[place_of(location)]))
+            if row["item"]:
+                [location] = ([location for location, placed in spoiler["locations"].items()
+                               if spoiler_item(placed) == row["item"]]
+                              if spoiler["settings"]["Kokiri Sword"] == "Shuffled" else ["KF Kokiri Sword Chest"])
+                names = [PLACE_BY_AREA_PREFIX[place_of(location)]]
+            else:
+                names = [held[place] for place in places]
+            line = plain(filled(row["sentence"], names))
             self.assertEqual(texts[(row["file"], row["label"])], line, spoiler["seed"])
             said[row["hint"]].append(line)
         self.assertEqual(spoiler["hints from characters"], said)
 
-    def stones_naming_the_sword(self, spoiler, plan):
-        """The stones' hints that name the Kokiri Sword's place: its chest's own sentence, or one of the two named item
-        hints, as SoH words them."""
-        [sword] = [location for location, placed in spoiler["locations"].items()
-                   if spoiler_item(placed) == "Kokiri Sword"]
-        held = {location: ITEM_NAMES[item] for location, item in placed_remake_items(spoiler, plan).items()}
-        named = {plain(CHEST_SENTENCES[sword].replace("[[1]]", held[sword])),
-                 f"They say that the Kokiri Sword can be found at {PLACE_BY_AREA_PREFIX[place_of(sword)]}.",
-                 f"They say that {PLACE_BY_AREA_PREFIX[place_of(sword)]} hoards the Kokiri Sword."}
+    def stones_naming(self, spoiler, plan, places):
+        """The stones' hints that name a place of places: its own sentence, or its item at its area where no other place
+        there holds that item, as SoH words them."""
+        held = held_names(spoiler, plan)
+        named = set()
+        for location in places & held.keys():
+            area = place_of(location)
+            named.add(plain(filled(CHEST_SENTENCES[location], [held[location]])))
+            if [place_of(other) for other, item in held.items() if item == held[location]].count(area) == 1:
+                named |= {f"They say that {held[location]} can be found at {PLACE_BY_AREA_PREFIX[area]}.",
+                          f"They say that {PLACE_BY_AREA_PREFIX[area]} hoards {held[location]}."}
         return named & set(spoiler["hints"].values())
+
+    def stones_naming_the_sword(self, spoiler, plan):
+        return self.stones_naming(spoiler, plan, {location for location, placed in spoiler["locations"].items()
+                                                  if spoiler_item(placed) == "Kokiri Sword"})
 
     def test_mido_names_where_the_kokiri_sword_lies(self):
         for seed in range(800, 820):
             spoiler, plan = self.generate(str(seed), CHESTS_ALONE)
-            self.assert_character_hints_are_true(spoiler, plan)
+            self.assert_character_lines_are_true(spoiler, plan)
             self.assertEqual(len(spoiler["hints from characters"]["KF Mido Hint"]), 3)
         # Seed 811 puts the sword in a chest of Mido's House.
         spoiler, _ = self.generate("811", CHESTS_ALONE)
         self.assertIn("the Kokiri Sword I hid in Kokiri Forest!", spoiler["hints from characters"]["KF Mido Hint"][0])
         # At Vanilla he names the forest, where its own chest holds it, as SoH's hint names wherever the sword is.
         spoiler, plan = self.generate("800")
-        self.assert_character_hints_are_true(spoiler, plan)
+        self.assert_character_lines_are_true(spoiler, plan)
         self.assertIn("the Kokiri Sword I hid in Kokiri Forest!", spoiler["hints from characters"]["KF Mido Hint"][0])
 
     def test_a_place_a_character_names_is_not_named_again_by_a_stone(self):
@@ -3238,7 +3279,7 @@ class SeedgenTest(unittest.TestCase):
         named = 0
         for seed in range(860, 880):
             spoiler, plan = self.generate(str(seed), FOREST_OPEN | SWORD_SHUFFLED)
-            self.assert_character_hints_are_true(spoiler, plan)
+            self.assert_character_lines_are_true(spoiler, plan)
             self.assertEqual(spoiler["hints from characters"], {})
             named += bool(self.stones_naming_the_sword(spoiler, plan))
         self.assertTrue(named)
@@ -3258,7 +3299,7 @@ class SeedgenTest(unittest.TestCase):
         # tell of. As SoH's logic does, it counts a Deku or Hylian Shield only once bought, so a route may buy one.
         self.assertFalse(set(START_ITEMS) & set(playthrough_steps(spoiler).values()))
         self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"})
-        self.assert_character_hints_are_true(spoiler, plan)
+        self.assert_character_lines_are_true(spoiler, plan)
         self.assertNotIn("KF Mido Hint", spoiler["hints from characters"])
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
@@ -3551,7 +3592,8 @@ class SeedgenTest(unittest.TestCase):
         # Seed 2 puts the Kokiri Sword in Kokiri Forest, and with Mido silent a stone names it there.
         spoiler, plan = self.generate("2", CHESTS_ALONE | NO_CHARACTER_HINTS)
         given, given_plan = self.generate("2", CHESTS_ALONE)
-        prize_lines = [(row["file"], row["label"]) for row in PRIZE_LINES if row["location"] in spoiler["locations"]]
+        prize_lines = [(row["file"], row["label"]) for row in PRIZE_LINES
+                       if set(places_of(row)) <= spoiler["locations"].keys()]
         self.assertTrue(prize_lines)
         self.assertEqual(spoiler["settings"]["Hints from characters"], "Vanilla")
         self.assertEqual(spoiler["hints from characters"], {})
@@ -3592,7 +3634,7 @@ class SeedgenTest(unittest.TestCase):
         self.assert_hints_are_true(seed, settings)
         spoiler, plan = self.generate(seed, settings)
         held = placed_remake_items(spoiler, plan)
-        sentences = {plain(CHEST_SENTENCES[row["location"]].replace("[[1]]", ITEM_NAMES[held[row["location"]]]))
+        sentences = {plain(filled(CHEST_SENTENCES[row["location"]], [ITEM_NAMES[held[row["location"]]]]))
                      for row in SHOP_SLOTS if row["number"] == "3"}
         self.assertTrue(sentences & set(spoiler["hints"].values()))
 
@@ -3602,19 +3644,19 @@ class SeedgenTest(unittest.TestCase):
         spoiler, plan = self.generate(HINT_SEED_AT_SEVEN, CHESTS_ALONE | SEVEN_PER_SHOP)
         held = placed_remake_items(spoiler, plan)
         new = {row["location"] for row in shuffled_shop_slots(7)} - {row["location"] for row in shuffled_shop_slots(5)}
-        sentences = {plain(CHEST_SENTENCES[location].replace("[[1]]", ITEM_NAMES[held[location]])) for location in new}
+        sentences = {plain(filled(CHEST_SENTENCES[location], [ITEM_NAMES[held[location]]])) for location in new}
         self.assertTrue(sentences & set(spoiler["hints"].values()))
         self.assert_stone_texts_fit_their_boxes(plan)
 
     def test_the_chest_game_owner_names_the_prize(self):
-        row = next(row for row in PRIZE_LINES if row["location"] == CHEST_GAME_PRIZE)
+        row = next(row for row in PRIZE_LINES if row["places"] == CHEST_GAME_PRIZE)
         named = set()
         for seed in map(str, range(700, 710)):
             spoiler, plan = self.generate(seed)
             item = placed_remake_items(spoiler, plan)[CHEST_GAME_PRIZE]
             [entry] = [entry for entry in plan["message_texts"] if (entry["file"], entry["label"])
                        == (row["file"], row["label"])]
-            self.assertEqual(plain(entry["text"]), plain(row["sentence"].replace("[[1]]", ITEM_NAMES[item])), seed)
+            self.assertEqual(plain(entry["text"]), plain(filled(row["sentence"], [ITEM_NAMES[item]])), seed)
             named.add(item)
         self.assertGreater(len(named), 2, named)
         # Without the Lens the prize stays the game's own, a Piece of Heart, which the game's own line names.
@@ -3657,7 +3699,7 @@ class SeedgenTest(unittest.TestCase):
         self.assert_hints_are_true("23", CHESTS_ALONE | SKULLTULAS_SHUFFLED)
         spoiler, plan = self.generate("23", CHESTS_ALONE | SKULLTULAS_SHUFFLED)
         skulltulas = {row["location"] for row in SKULLTULAS}
-        said = {plain(CHEST_SENTENCES[location].replace("[[1]]", ITEM_NAMES[item]))
+        said = {plain(filled(CHEST_SENTENCES[location], [ITEM_NAMES[item]]))
                 for location, item in placed_remake_items(spoiler, plan).items() if location in skulltulas}
         self.assertTrue(said & set(spoiler["hints"].values()))
 
@@ -3665,7 +3707,7 @@ class SeedgenTest(unittest.TestCase):
         # Seed 24 hints at three song places by their sentences.
         spoiler, plan = self.generate("24", SONGS_SHUFFLED)
         held = placed_remake_items(spoiler, plan)
-        sentences = {plain(CHEST_SENTENCES[row["location"]].replace("[[1]]", ITEM_NAMES[held[row["location"]]]))
+        sentences = {plain(filled(CHEST_SENTENCES[row["location"]], [ITEM_NAMES[held[row["location"]]]]))
                      for row in SONG_PLACES}
         self.assertTrue(sentences & set(spoiler["hints"].values()))
         self.assert_hints_are_true("24", SONGS_SHUFFLED)

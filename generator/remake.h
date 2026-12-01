@@ -258,12 +258,6 @@ struct RemakeStone {
     RandomizerCheck location;
 };
 
-// A sentence in SoH's markup, split where it names an item or a place.
-struct Sentence {
-    std::string before;
-    std::string after;
-};
-
 // How much text a message's box holds: the widest line in bytes, one for each character of plain English, and the lines
 // in a box.
 struct Fit {
@@ -288,28 +282,26 @@ struct EventNext {
     std::optional<std::string> next;
 };
 
-// Where a sentence of SoH's markup names an item or a place.
-inline constexpr std::string_view ItemSlot = "[[1]]";
-
-// A line in which a character names what a place gives, or that shuffling the place makes untrue. A seed that shuffles
-// the place rewrites it.
+// A line in which a character names what places give, or that shuffling them makes untrue. A seed that shuffles every
+// one of the places rewrites it.
 struct PrizeLine {
-    RandomizerCheck location;
+    std::vector<RandomizerCheck> places;
     std::string file; // the message file in the text packs
     std::string label;
     std::optional<MessageCopy> copy; // for a line under a label the file lacks
-    std::string sentence;            // in SoH's markup, with ItemSlot where the line names what the seed places there
+    std::string sentence;            // in SoH's markup, with slot [[n]] where the line names what the nth place gives
     Fit fit;
 };
 
-// A message in which a character tells where an item lies, as SoH's hint of that name does.
+// A message in which a character tells where an item lies, or what places give, as SoH's hints of those kinds do.
 struct CharacterHint {
-    RandomizerCheck hint; // the spoiler log names the hint by SoH's location for it
-    RandomizerGet item;
+    std::string name; // the spoiler log lists the hint under it
+    // The item whose place the sentence names in its slot, or the places whose items it names in its slots, in order.
+    std::variant<RandomizerGet, std::vector<RandomizerCheck>> subject;
     std::string file; // the message file in the text packs
     std::string label;
     std::optional<EventNext> sentOn; // for a line the game says once, the event that brings it on every talk
-    Sentence sentence; // [[1]] is the place
+    std::string sentence;            // in SoH's markup
     Fit fit;
 };
 
@@ -318,7 +310,7 @@ struct RemakeHintTables {
     std::vector<RemakeStone> stones;
     std::map<RandomizerCheckArea, std::string> places;
     std::map<std::string, std::string> itemsByRemakeName;
-    std::map<RandomizerCheck, Sentence> chestSentences;
+    std::map<RandomizerCheck, std::string> chestSentences; // in SoH's markup, with [[1]] for the item
     std::vector<std::string> junk;
     std::vector<PrizeLine> prizeLines;
     std::vector<CharacterHint> characterHints;
@@ -327,8 +319,9 @@ struct RemakeHintTables {
 // The hint tables, read from the copies built into the program. Throws when a table names an unknown location, area or
 // item, repeats one, or leaves out a shuffled chest of the chest table, its area or its item, a shop slot that can be
 // shuffled or its area, a gift, its area or its item, a skulltula or its area, or a song place or its area, or when a
-// prize line names a place that is no chest of the chest table and no gift, or a character's hint names an unknown hint
-// location or item.
+// prize line or a character's hint names a place that is no chest of the chest table and no gift, a character's hint
+// has no name, names an unknown item, or names both an item and places or neither, or when a sentence's slots are not
+// those of what its row names.
 RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, const std::vector<RemakeShopSlot>& shops,
                                       const std::vector<RemakeGift>& gifts,
                                       const std::vector<RemakeSkulltula>& skulltulas,

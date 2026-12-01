@@ -95,7 +95,7 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
         log["hints"][Rando::StaticData::GetLocation(hint.stone.location)->GetName()] = hint.plain;
     }
     for (const CharacterHintText& hint : characterHints) {
-        log["hints from characters"][Rando::StaticData::GetLocation(hint.hint)->GetName()].push_back(hint.plain);
+        log["hints from characters"][hint.name].push_back(hint.plain);
     }
     return log.dump(4) + "\n";
 }
@@ -423,12 +423,12 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
                             : std::ranges::find(rewardTable, RC_GIFT_FROM_RAURU, &RemakeGift::location)->item };
     }
     const std::vector<CharacterHintText> characterHints = settings.hintsFromCharacters == HintsFromCharacters::GiveHints
-                                                              ? CharacterHints(hintTables, settings)
+                                                              ? CharacterHints(hintTables, settings, items)
                                                               : std::vector<CharacterHintText>{};
     std::set<RandomizerCheck> named;
     std::vector<MessageText> messages = PrizeLines(hintTables, items);
     for (const CharacterHintText& hint : characterHints) {
-        named.insert(hint.place);
+        named.insert(hint.places.begin(), hint.places.end());
         messages.push_back(hint.message);
     }
     const std::vector<StoneHint> hints = settings.gossipStones == GossipStones::GiveHints
