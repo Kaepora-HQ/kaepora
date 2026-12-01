@@ -349,6 +349,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_chest_game_owner_names_the_prize every_message_fits_its_box
                      mido_names_where_the_kokiri_sword_lies a_place_a_character_names_is_not_named_again_by_a_stone
                      mido_gives_no_hint_with_the_forest_open characters_give_no_hints_at_vanilla
+                     characters_name_what_their_places_give
+                     a_house_of_skulltula_reward_whose_tokens_link_starts_with_is_not_named
+                     malon_names_her_cow_s_item_only_with_the_cows_shuffled
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not
                      with_songs_shuffled_the_courtyard_scene_starts_played
                      a_seed_starts_with_what_is_chosen

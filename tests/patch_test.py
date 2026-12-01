@@ -2953,7 +2953,9 @@ def biggoron_place(patch, game, seedgen):
     Anju's offer stays open whichever of the two comes first. In the mod's flow his hand-over goes on from its last
     line to the write that his talk after the quest makes, which now records his claim, and no path reaches the
     quest's Complete. His question at the hand-over whether the quest is complete asks an expression of the mod's own
-    that reads the claim; the same question in his plain talk comes only past Step10 and keeps the game's name. He
+    that reads the claim; the same question in his plain talk comes only past Step10 and keeps the game's name. His
+    plain talk's first question asks the claim too, and once he has given goes on to his talk after the quest, past
+    the lines that offer to take the receipt. He
     takes no knife with the receipt, the get flow's entry for his sword waits for no sword to be equipped, and the
     record the wait counts from starts at 1. With the group left out, the mod leaves his flow and the get flow as the
     game has them."""
@@ -2976,6 +2978,14 @@ def biggoron_place(patch, game, seedgen):
         assert string_parameter(theirs, question, "GameDataName")[1] == "SubEvent_GetSwordBigGoron_IsCompleted_Exp"
     assert string_parameter(ours, "Event49", "GameDataName")[1] == expression["name"]
     assert string_parameter(ours, "Event238", "GameDataName")[1] == "SubEvent_GetSwordBigGoron_IsCompleted_Exp"
+    assert string_parameter(ours, "Event30", "GameDataName")[1] == expression["name"]
+
+    def cases(name):
+        event = ours["events"][index[name]]
+        return {struct.unpack_from("<IH", event[3], 8 * case) for case in range(struct.unpack_from("<H", event[1], 2)[0])}
+
+    assert (0, index["Event31"]) in cases("Event30")
+    assert {event for _, event in cases("Event31")} == {index["Event16"]}
     assert string_parameter(ours, "Event123", "ActorName")[1] == placed
     for take in ("Event96", "Event106"):
         assert string_parameter(theirs, take, "Actor")[1] in ("Weapon_Sword_Giant", "Weapon_Sword_BrokenGiant")

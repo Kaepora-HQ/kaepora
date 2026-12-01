@@ -1396,14 +1396,16 @@ static constexpr std::string_view biggoronFlow = "Event/EventFlow/Npc_Goron_Bigg
 // Kaepora_Once_ and the hash of Biggoron's placement.
 static constexpr std::string_view biggoronClaim = "Kaepora_Once_14299450766367161284";
 // His question at the hand-over whether the quest is complete asks an expression, and an expression query reads no
-// Bool, so it asks this expression of the mod's own, which reads the claim. His plain talk asks the same question
-// (Event238) only past Step10, which no seed that shuffles his place reaches, so it keeps the game's question.
+// Bool, so it asks this expression of the mod's own, which reads the claim.
 static constexpr std::string_view biggoronGiven = "Kaepora_Once_14299450766367161284_Exp";
 static constexpr EventText biggoronTexts[] = {
     // His talk after the quest (AfterCompleted) writes his talk flag here, and only the question at the hand-over
     // calls that talk. The write records the claim instead.
     { biggoronFlow, "Event21", "GameDataName", biggoronClaim },
     { biggoronFlow, "Event49", "GameDataName", biggoronGiven },
+    // His plain talk first asks whether the trade is past the broken sword (Event30), which no seed that shuffles his
+    // place reaches. It asks for his claim instead, so once he has given he talks as after the quest (below).
+    { biggoronFlow, "Event30", "GameDataName", biggoronGiven },
 };
 
 struct ModuleText {
@@ -1470,6 +1472,9 @@ static const EventNext biggoronNexts[] = {
     // Link hands over the Giant's Knife or the broken knife with the receipt if he holds one (Event53, Event54). The
     // hand-over takes neither and goes on to the wait's question.
     { std::string(biggoronFlow), "Event53", "Event71" },
+    // With his claim, his plain talk goes on from the trade's next question (Event31) to his talk after the quest
+    // (Event16), which asks how Link likes what he made.
+    { std::string(biggoronFlow), "Event31", "Event16" },
     // The get flow's entry for his sword waits after the give (Event636) until the Biggoron Sword is equipped, unless
     // the Master Sword is, so with another item it can wait for ever. Only his hand-over calls that entry.
     { "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs", "Event334", "Event392" },
