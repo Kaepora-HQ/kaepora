@@ -86,7 +86,7 @@ With **Ocarinas** ticked, the Fairy Ocarina and the Ocarina of Time are among th
 
 With **Cows** ticked, each of the game's eight cows hands you one of the seed's items the first time you play Epona's Song beside it. You need no bottle for that. Afterwards it fills a bottle with milk, as in the game. They stand in Link's house in Kokiri Forest, in a grotto in Hyrule Field, two in the stable at Lon Lon Ranch, in Impa's house in Kakariko Village, in a grotto on the Death Mountain Trail, in Gerudo Valley and in Gerudo Fortress. The cow in Impa's house stands behind bars at the back: you reach it from the ledge behind the house, not from the front room. The cow in Link's house comes only once adult Link has won the obstacle course at Lon Lon Ranch. The cow in Gerudo Valley is there only for young Link, and the one in Gerudo Fortress only for adult Link.
 
-With **Biggoron Quest** ticked, Anju as an adult and Biggoron on Death Mountain hand you the seed's items, and the Biggoron Receipt and the Biggoron Sword are among the shuffled items. The Pocket Egg is not, so the trade that starts with it never begins. Show Biggoron the receipt for his item. He is ready three game days after your game begins, and until then he tells you it is still in the works. He hands his item over once, and his lines still speak of the sword whatever he holds. Anju makes her offer whether you see her before him or after.
+With **Biggoron Quest** ticked, Anju as an adult and Biggoron on Death Mountain hand you the seed's items, and the Biggoron Receipt and the Biggoron Sword are among the shuffled items. The Pocket Egg is not, so the trade that starts with it never begins. Show Biggoron the receipt for his item. He is ready three game days after your game begins, and until then he tells you it is still in the works. He hands his item over once, and his lines name it while he makes it and as he hands it over. Anju makes her offer whether you see her before him or after.
 
 A Deku Scrub still asks its price: 40 rupees by the bridge in the Lost Woods and in the Lost Woods grotto, 100 in the Hyrule Field grotto and in Death Mountain Crater. The one in the Hyrule Field grotto sells only to young Link, and only once adult Link has read the password on the tree outside.
 
@@ -126,7 +126,7 @@ With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
 With **Hints from characters** at **Give hints**, Mido tells you where the Kokiri Sword went when he stops you on the way to the Great Deku Tree. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. With **Kokiri Forest** at **Open** he never stops you, so he gives no hint. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines. With **Vanilla**, he keeps his own lines.
 
-Whatever you choose, the owner of the Treasure Chest Game names the prize your seed put there, since his own line would be wrong.
+Whatever you choose, these characters name the prize your seed put at their place, since their own lines would be wrong: the owner of the Treasure Chest Game, Dampé at his race, the Deku Scrubs that sell once, Anju with her cuccos, the Poe Collector, the frogs as they explain their game, the woman at the horseback archery range, Biggoron while he makes it and as he hands it over, and the Forest Stage's elder.
 
 ## How the game starts
 
