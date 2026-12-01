@@ -15,20 +15,21 @@ std::vector<StoneHint> PickHints(const RemakeHintTables& tables, const std::map<
                                  const std::set<RandomizerCheck>& named);
 
 struct CharacterHintText {
-    RandomizerCheck hint;
-    RandomizerCheck place; // the location that holds the hint's item
+    std::string name;
+    std::vector<RandomizerCheck> places; // the places no stone names
     MessageText message;
     std::string plain;
 };
 
-// Each message of the characters' hints that the seed's characters say, where some place holds the hint's item. A stone
-// names no place a character names.
-std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings);
+// Each message of the characters' hints that a player of the seed can hear: of a hint about an item, where some place
+// holds it, and of a hint about places, where the seed shuffles every one of them, naming the items it places there.
+std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings,
+                                              const std::map<RandomizerCheck, std::string>& items);
 
 // The sentence in SoH's markup, laid out to fit, in the patcher's tags: # starts and ends a colored run, & starts a
 // new line, ^ a new box, and @ is the player's name.
 std::string Layout(std::string_view markup, const Fit& fit);
 
-// Each prize line of a place the seed shuffles, naming the item the seed places there.
+// Each prize line whose places the seed shuffles, naming the items the seed places there.
 std::vector<MessageText> PrizeLines(const RemakeHintTables& tables,
                                     const std::map<RandomizerCheck, std::string>& items);

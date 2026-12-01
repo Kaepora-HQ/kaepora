@@ -255,17 +255,19 @@ gave is unseen. The game names the letter a Bottle, so a hint does too.
 `junk_hints.tsv` has the hints that say nothing about the seed, in SoH's markup, with `@` for the player's name: SoH's
 jokes, but for three about SoH's own project, and six of ours.
 
-`prize_lines.tsv` has the lines in which a character names what a place gives, and the lines that the changes a
-shuffled place needs make untrue. A seed that shuffles the place rewrites each one in our words, in SoH's markup, with
-`[[1]]` where the item goes: the item the seed places there. A line that names no item has no `[[1]]`. The game's own
-line names the unmodified game's item, which is true only where the seed keeps it. Dampé's race has nine: his line at
-the finish names the first chest's item; his answer when Link asks about the treasure before a race, and his call in
-the graveyard, name nothing; four say that he lifts Link to the exit, where the game's tell Link to use the Hookshot or
-say that Dampé leaves; and two of his talk before a race, which he picks by the Hookshot in the pouch, say that the
-first prize asks only a finish and name what the heart piece's chest holds. The Wasteland's gatekeeper has one, her
-refusal to a Link with no Gerudo Pass, below with the story gifts.
+`prize_lines.tsv` has the lines in which a character names what places give, and the lines that the changes a shuffled
+place needs make untrue. A seed that shuffles every place a line names rewrites it in our words, in SoH's markup, with
+a slot where the item of a place goes, `[[1]]` for the first place's and `[[2]]` for the second's: the item the seed
+places there. A line that names no item has no slot. The game's own line names the unmodified game's item, which is
+true only where the seed keeps it. Dampé's race has nine: his line at the finish names the first chest's item; his
+answer when Link asks about the treasure before a race, and his call in the graveyard, name nothing; four say that he
+lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé leaves; and two of his talk
+before a race, which he picks by the Hookshot in the pouch, say that the first prize asks only a finish and name what
+the heart piece's chest holds. The Wasteland's gatekeeper has one, her refusal to a Link with no Gerudo Pass, below
+with the story gifts.
 
-- `location`: the SoH location, a chest of `chests.tsv` or a gift of `gifts.tsv`.
+- `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
+  `chests.tsv` or a gift of `gifts.tsv`.
 - `file` and `label`: the message, in the English text packs. The patcher keeps the control codes the game's message
   opens with, the speaker's voice and face.
 - `copy_of` and `shown_at`: for a line under a label the file lacks, the message it is a copy of, and the
@@ -275,15 +277,18 @@ refusal to a Link with no Gerudo Pass, below with the story gifts.
 - `line_length` and `box_lines`: how much the message's box holds, the widest line in characters and the lines in one
   box, read from the game's own messages at full size in the same file. A test checks that every rewritten line fits.
 
-`character_hints.tsv` has the messages in which a character tells where an item lies, as SoH's hint of the same name
-does. A seed writes each one only where the item lies in a place the seed shuffles, so the hint names that place, as
-the stones name it. Each sentence is in SoH's markup, with `[[1]]` where the place goes, and keeps the meaning of the
-line it replaces.
+`character_hints.tsv` has the messages in which a character tells where an item lies, or what places of his own give,
+as SoH's hints of those two kinds do. A seed writes a hint about an item only where the item lies in a place the seed
+shuffles, so the hint names that place, as the stones name it, and a hint about places only where the seed shuffles
+every one of them, naming the items it places there. Each sentence is in SoH's markup, with a slot for each name, and
+keeps the meaning of the line it replaces. A stone never names a place a character names.
 
-- `hint`: SoH's location for the hint, by which the spoiler log names it. A stone never names a place a character
-  names. With "Kokiri Forest" at "Open" Mido gives no hint: he greets a Link with no sword and no shield as one who has
-  both, and never says the lines that carry it (seen in the game).
-- `item`: the SoH item, by SoH's English name. The hint names the first location in SoH's order that holds it.
+- `hint`: the name the spoiler log lists the hint under: SoH's location for it where SoH has one, as for Mido, and
+  SoH's name for it otherwise.
+- `item` or `places`, never both: the SoH item, by SoH's English name, whose place the hint names in `[[1]]`, the
+  first location in SoH's order that holds it; or the SoH locations, comma separated, whose items it names in its
+  slots, in their order. With "Kokiri Forest" at "Open" Mido gives no hint: he greets a Link with no sword and no
+  shield as one who has both, and never says the lines that carry it (seen in the game).
 - `file`, `label`, `line_length` and `box_lines`: as in `prize_lines.tsv`, but Mido's 60 characters are not read from
   the game's own lines. His widest line at full size is 53 characters, and a 60-character line of ours was seen in the
   game, whole on one line at normal size inside his box.

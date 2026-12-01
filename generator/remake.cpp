@@ -309,14 +309,6 @@ static RandomizerCheck LocationNamed(const std::string& where, const std::string
     return location->second;
 }
 
-static Sentence Split(const std::string& where, const std::string& sentence) {
-    const size_t slot = sentence.find(ItemSlot);
-    if (slot == std::string::npos || sentence.find(ItemSlot, slot + 1) != std::string::npos) {
-        Fail(where + "a sentence without one [[1]] for the item");
-    }
-    return { sentence.substr(0, slot), sentence.substr(slot + ItemSlot.size()) };
-}
-
 static size_t Count(const std::string& where, const std::string& text) {
     size_t count = 0;
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), count);
@@ -328,6 +320,36 @@ static size_t Count(const std::string& where, const std::string& text) {
 
 static Fit ReadFit(const std::string& where, const std::string& lineLength, const std::string& boxLines) {
     return { .lineLength = Count(where, lineLength), .boxLines = Count(where, boxLines) };
+}
+
+// The slots of the sentence, [[1]] to [[count]] in any order. Throws on any other slot or one there twice.
+static size_t Slots(const std::string& where, std::string_view sentence, size_t count) {
+    std::set<size_t> slots;
+    for (size_t open = sentence.find("[["); open != std::string_view::npos; open = sentence.find("[[", open + 1)) {
+        const std::string_view number = sentence.substr(open + 2, sentence.find("]]", open) - open - 2);
+        size_t slot = 0;
+        const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), slot);
+        if (open + 2 + number.size() == sentence.size() || error != std::errc() ||
+            end != number.data() + number.size() || slot == 0 || slot > count || !slots.insert(slot).second) {
+            Fail(where + std::format("a slot that is not one of [[1]] to [[{}]], or one there twice", count));
+        }
+    }
+    return slots.size();
+}
+
+// Throws unless the sentence has every slot from [[1]] to [[count]], each once.
+static void CheckEverySlot(const std::string& where, std::string_view sentence, size_t count) {
+    if (Slots(where, sentence, count) != count) {
+        Fail(where + std::format("a sentence without every slot from [[1]] to [[{}]]", count));
+    }
+}
+
+static std::vector<RandomizerCheck> LocationsNamed(const std::string& where, const std::string& names) {
+    std::vector<RandomizerCheck> locations;
+    for (const std::string& name : SohUtils::StringSplit(names, ",")) {
+        locations.push_back(LocationNamed(where, name));
+    }
+    return locations;
 }
 
 // The SoH area whose locations' names start with the prefix.
@@ -525,7 +547,8 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
     line = 1;
     for (const auto& row : ReadTable("remake/chest_hints.tsv", chestHintTable, "location\tsentence")) {
         const std::string where = std::format("remake/chest_hints.tsv line {}: ", ++line);
-        if (!tables.chestSentences.emplace(LocationNamed(where, row[0]), Split(where, row[1])).second) {
+        CheckEverySlot(where, row[1], 1);
+        if (!tables.chestSentences.emplace(LocationNamed(where, row[0]), row[1]).second) {
             Fail(where + "a location listed twice");
         }
     }
@@ -534,17 +557,20 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
         tables.junk.push_back(row[0]);
     }
 
+    const auto chestOrGift = [&](RandomizerCheck location) {
+        return std::ranges::find(chests, location, &RemakeChest::location) != chests.end() ||
+               std::ranges::find(gifts, location, &RemakeGift::location) != gifts.end();
+    };
     line = 1;
     for (const auto& row : ReadTable("remake/prize_lines.tsv", prizeLineTable,
-                                     "location\tfile\tlabel\tcopy_of\tshown_at\tsentence\tline_length\tbox_lines")) {
+                                     "places\tfile\tlabel\tcopy_of\tshown_at\tsentence\tline_length\tbox_lines")) {
         const std::string where = std::format("remake/prize_lines.tsv line {}: ", ++line);
-        const RandomizerCheck location = LocationNamed(where, row[0]);
-        if (std::ranges::find(chests, location, &RemakeChest::location) == chests.end() &&
-            std::ranges::find(gifts, location, &RemakeGift::location) == gifts.end()) {
-            Fail(where + "\"" + row[0] + "\" is no chest of remake/chests.tsv and no gift");
+        const std::vector<RandomizerCheck> places = LocationsNamed(where, row[0]);
+        if (!std::ranges::all_of(places, chestOrGift)) {
+            Fail(where + "\"" + row[0] + "\" names a place that is no chest of remake/chests.tsv and no gift");
         }
-        if (row[1].empty() || row[2].empty()) {
-            Fail(where + "no file or label");
+        if (row[1].empty() || row[2].empty() || row[5].empty()) {
+            Fail(where + "no file, label or sentence");
         }
         std::optional<MessageCopy> copy;
         if (!row[3].empty() || !row[4].empty()) {
@@ -554,11 +580,8 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
             }
             copy = MessageCopy{ .of = row[3], .flow = shown[0], .event = shown[1], .param = shown[2] };
         }
-        if (const size_t slot = row[5].find(ItemSlot);
-            row[5].empty() || (slot != std::string::npos && row[5].find(ItemSlot, slot + 1) != std::string::npos)) {
-            Fail(where + "no sentence, or one with more than one [[1]] for the item");
-        }
-        tables.prizeLines.push_back({ .location = location,
+        Slots(where, row[5], places.size());
+        tables.prizeLines.push_back({ .places = places,
                                       .file = row[1],
                                       .label = row[2],
                                       .copy = copy,
@@ -568,30 +591,42 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
 
     line = 1;
     for (const auto& row : ReadTable("remake/character_hints.tsv", characterHintTable,
-                                     "hint\titem\tfile\tlabel\tsent_on\tsentence\tline_length\tbox_lines")) {
+                                     "hint\titem\tplaces\tfile\tlabel\tsent_on\tsentence\tline_length\tbox_lines")) {
         const std::string where = std::format("remake/character_hints.tsv line {}: ", ++line);
-        const RandomizerCheck hint = LocationNamed(where, row[0]);
-        const auto item = Rando::StaticData::itemNameToEnum.find(row[1]);
-        if (Rando::StaticData::GetLocation(hint)->GetRCType() != RCTYPE_STATIC_HINT ||
-            item == Rando::StaticData::itemNameToEnum.end() || item->second == RG_NONE || row[2].empty() ||
-            row[3].empty()) {
-            Fail(where + "no SoH hint location, an unknown SoH item, or no file or label");
+        if (row[0].empty() || row[1].empty() == row[2].empty() || row[3].empty() || row[4].empty()) {
+            Fail(where + "no name, file or label, or both an item and places or neither");
+        }
+        std::variant<RandomizerGet, std::vector<RandomizerCheck>> subject;
+        if (!row[1].empty()) {
+            const auto item = Rando::StaticData::itemNameToEnum.find(row[1]);
+            if (item == Rando::StaticData::itemNameToEnum.end() || item->second == RG_NONE) {
+                Fail(where + "\"" + row[1] + "\" is not a SoH item");
+            }
+            subject = item->second;
+            CheckEverySlot(where, row[6], 1);
+        } else {
+            const std::vector<RandomizerCheck> places = LocationsNamed(where, row[2]);
+            if (!std::ranges::all_of(places, chestOrGift)) {
+                Fail(where + "\"" + row[2] + "\" names a place that is no chest of remake/chests.tsv and no gift");
+            }
+            subject = places;
+            CheckEverySlot(where, row[6], places.size());
         }
         std::optional<EventNext> sentOn;
-        if (!row[4].empty()) {
-            const std::vector<std::string> sent = SohUtils::StringSplit(row[4], ":");
+        if (!row[5].empty()) {
+            const std::vector<std::string> sent = SohUtils::StringSplit(row[5], ":");
             if (sent.size() != 3 || std::ranges::any_of(sent, [](const std::string& part) { return part.empty(); })) {
                 Fail(where + "sent_on is not flow:event:next");
             }
             sentOn = EventNext{ .flow = sent[0], .event = sent[1], .next = sent[2] };
         }
-        tables.characterHints.push_back({ .hint = hint,
-                                          .item = item->second,
-                                          .file = row[2],
-                                          .label = row[3],
+        tables.characterHints.push_back({ .name = row[0],
+                                          .subject = subject,
+                                          .file = row[3],
+                                          .label = row[4],
                                           .sentOn = sentOn,
-                                          .sentence = Split(where, row[5]),
-                                          .fit = ReadFit(where, row[6], row[7]) });
+                                          .sentence = row[6],
+                                          .fit = ReadFit(where, row[7], row[8]) });
     }
 
     std::set<RandomizerCheck> shuffled;

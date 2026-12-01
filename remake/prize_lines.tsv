@@ -1,4 +1,4 @@
-location	file	label	copy_of	shown_at	sentence	line_length	box_lines
+places	file	label	copy_of	shown_at	sentence	line_length	box_lines
 Market Treasure Chest Game Reward	EventFlowMsg/Npc_Hylia_022_Shop_Child.msbt	Talk_04			Win #five times in a row#, and I'll give you a one-time prize: #[[1]]#!^Guess wrong, though, and you're done. It's all down to your luck!	52	2
 LW Deku Scrub Near Bridge	EventFlowMsg/Enemy_Event.msbt	Enemy_Scrub_Business_DekuStickPouch_01			How about #[[1]]#? It's #40 rupees#. Wanna buy it?	53	2
 LW Deku Scrub Near Bridge	EventFlowMsg/Enemy_Event.msbt	Enemy_Scrub_Business_DekuStickPouch_02			How about #[[1]]#? It's #40 rupees#. Wanna buy it?	53	2
