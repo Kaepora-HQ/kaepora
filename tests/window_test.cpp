@@ -1152,7 +1152,7 @@ private slots:
                                 "Maps and compasses: Own dungeon\n"
                                 "Kokiri Forest: Closed\n"
                                 "Door of Time: Closed\n"
-                                "Rainbow Bridge: Vanilla\n"
+                                "Rainbow Bridge: All dungeons\n"
                                 "Ganon's trials: All six\n"
                                 "Age: Child\n"
                                 "Skip: Opening movie, Player skippable scenes, New area scenes, Tutorial messages and "
@@ -1353,6 +1353,7 @@ private slots:
         choice("Songs")->setCurrentText("Vanilla");
         choice("Loose items")->setCurrentText("Vanilla");
         choice("Dungeon rewards")->setCurrentText("Shuffled");
+        choice("Rainbow Bridge")->setCurrentText("Vanilla");
         for (QCheckBox* box : skipBoxes()) {
             box->setChecked(false);
         }
@@ -1365,7 +1366,7 @@ private slots:
         }
         QCOMPARE(choice("Kokiri Forest")->currentText(), QString("Closed"));
         QCOMPARE(choice("Door of Time")->currentText(), QString("Closed"));
-        QCOMPARE(choice("Rainbow Bridge")->currentText(), QString("Vanilla"));
+        QCOMPARE(choice("Rainbow Bridge")->currentText(), QString("All dungeons"));
         QCOMPARE(choice("Ganon's trials")->currentText(), QString("All six"));
         QCOMPARE(choice("Age")->currentText(), QString("Child"));
         QCOMPARE(choice("Shop goods")->currentText(), QString("Vanilla"));
@@ -1398,13 +1399,17 @@ private slots:
     }
 
     void aBridgeChoiceIsRemembered() {
-        button("Settings…")->click();
-        choice("Rainbow Bridge")->setCurrentText("All dungeons");
-        dialogButton("OK")->click();
-        window = std::make_unique<Window>();
-        window->show();
-        button("Settings…")->click();
-        QCOMPARE(choice("Rainbow Bridge")->currentText(), QString("All dungeons"));
+        // "All dungeons" is the default, so the window remembers another choice first.
+        for (const QString& bridge : QStringList{ "Always open", "All dungeons" }) {
+            button("Settings…")->click();
+            choice("Rainbow Bridge")->setCurrentText(bridge);
+            dialogButton("OK")->click();
+            window = std::make_unique<Window>();
+            window->show();
+            button("Settings…")->click();
+            QCOMPARE(choice("Rainbow Bridge")->currentText(), bridge);
+            dialogButton("OK")->click();
+        }
     }
 
     void theKokiriForestRowExplainsClosedDeku() {
@@ -2194,7 +2199,8 @@ private slots:
         QTest::newRow("forest") << "Kokiri Forest" << "Open" << "Forest open";
         QTest::newRow("door") << "Door of Time" << "Open" << "Door of Time open";
         QTest::newRow("bridge") << "Rainbow Bridge" << "Always open" << "Bridge always open";
-        QTest::newRow("bridge after all dungeons") << "Rainbow Bridge" << "All dungeons" << "Bridge after all dungeons";
+        QTest::newRow("bridge after two dungeons")
+            << "Rainbow Bridge" << "Vanilla" << "Bridge after Bongo Bongo and Twinrova";
         QTest::newRow("trials") << "Ganon's trials" << "None" << "No trials";
         QTest::newRow("shops") << "Shop goods" << "Four per shop shuffled" << "Shop goods shuffled";
         QTest::newRow("shops at random") << "Shop goods" << "A random number per shop" << "Shop goods shuffled";
@@ -2259,7 +2265,8 @@ private slots:
               "Shop goods": "Vanilla", "Lens of Truth": "Needed", "Gossip stones": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, player "
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
+                                         "Twinrova, opening movie played, player "
                                          "skippable scenes played, new area scenes played, tutorial messages "
                                          "played, Saria's greeting played, no gifts shuffled, songs not shuffled, "
                                          "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
@@ -2288,7 +2295,8 @@ private slots:
               "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, player "
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
+                                         "Twinrova, opening movie played, player "
                                          "skippable scenes played, new area scenes played, tutorial messages "
                                          "played, Saria's greeting played, no gifts shuffled, songs not shuffled, "
                                          "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
@@ -2311,7 +2319,8 @@ private slots:
               "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, player skippable scenes played, "
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
+                                         "Twinrova, player skippable scenes played, "
                                          "new area scenes played, tutorial messages played, Saria's greeting "
                                          "played, no gifts shuffled, songs not shuffled, loose items not shuffled, "
                                          "dungeon rewards not shuffled, Kokiri Sword shuffled" });
@@ -2334,7 +2343,8 @@ private slots:
               "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, new area "
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
+                                         "Twinrova, opening movie played, new area "
                                          "scenes played, tutorial messages played, Saria's greeting played, no "
                                          "gifts shuffled, songs not shuffled, loose items not shuffled, dungeon "
                                          "rewards not shuffled, Kokiri Sword shuffled" });
@@ -2358,7 +2368,8 @@ private slots:
               "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, opening movie played, player "
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
+                                         "Twinrova, opening movie played, player "
                                          "skippable scenes played, new area scenes played, tutorial messages "
                                          "played, Saria's greeting played, shop goods shuffled, Gold Skulltulas "
                                          "shuffled, 21 gifts shuffled, dungeon rewards not shuffled, Kokiri Sword "
@@ -2389,7 +2400,8 @@ private slots:
               "Hints from characters": "Give hints"}})");
         window = std::make_unique<Window>();
         window->show();
-        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, 8 of 13 gift groups shuffled, "
+        QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
+                                         "Twinrova, 8 of 13 gift groups shuffled, "
                                          "Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains(
             "Gifts: All but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, Ocarinas and Cows"));

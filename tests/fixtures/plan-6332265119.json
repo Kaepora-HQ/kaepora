@@ -1365,6 +1365,12 @@
       "hash": "2935529029587700987",
       "flag": "AllSage_IsAfter_Ready_Exp",
       "replaces": "SageOfWater_IsAfter_Step03_Exp"
+    },
+    {
+      "file": "Banc/Market/Market_Adult_Static.bcett.byml.zs",
+      "hash": "11085071794120779663",
+      "flag": "AllSage_IsCompleted_Exp",
+      "negated": true
     }
   ],
   "event_texts": [
@@ -1477,6 +1483,13 @@
       "text": "ExitLookPos"
     }
   ],
+  "event_expressions": [
+    {
+      "flow": "Event/EventFlow/Dm_SY_Ocarina.bfevfl.zs",
+      "event": "Event290",
+      "expression": "Kaepora_EightBosses_Exp"
+    }
+  ],
   "event_numbers": [],
   "event_nexts": [
     {
@@ -1543,6 +1556,16 @@
       "flow": "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs",
       "event": "Event207",
       "next": "Event221"
+    },
+    {
+      "flow": "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs",
+      "event": "Event126",
+      "next": "Event110"
+    },
+    {
+      "flow": "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs",
+      "event": "Event177",
+      "next": "Event267"
     },
     {
       "flow": "Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs",
@@ -1885,7 +1908,34 @@
       "next": null
     }
   ],
-  "module_texts": [],
+  "module_texts": [
+    {
+      "file": "Logic/Market_Adult_Prefab_c668.logic.module.ainb",
+      "from": "Market_Adult_Prefab_edc2.logic.module",
+      "to": "Market_Adult_Prefab_c668.logic.module"
+    },
+    {
+      "file": "Logic/Market_Adult_Prefab_c668.logic.module.ainb",
+      "from": "Area_4729",
+      "to": "Area_a3ca"
+    },
+    {
+      "file": "Logic/Market_Adult_Prefab_c668.logic.module.ainb",
+      "from": "EventRequestActor_8fbc",
+      "to": "EventRequestActor_1b60"
+    },
+    {
+      "file": "Logic/Market_Adult_Prefab_c668.logic.module.ainb",
+      "from": "SageOfForest_IsCompleted_Exp",
+      "to": "Kaepora_EightBosses_Exp"
+    }
+  ],
+  "module_copies": [
+    {
+      "file": "Logic/Market_Adult_Prefab_c668.logic.module.ainb",
+      "copy_of": "Logic/Market_Adult_Prefab_edc2.logic.module.ainb"
+    }
+  ],
   "event_entries": [
     {
       "flow": "Event/EventFlow/Dm_HrlCastle_0005.bfevfl.zs",
@@ -2090,6 +2140,7 @@
     "Appear_SCARECROW_SHADOW_TEMPLE_02": true,
     "Appear_SCARECROW_GERUDO_TRAINING_GROUND_01": true,
     "Appear_SCARECROW_SPIRIT_TEMPLE_01": true,
+    "HavePlayedEvent.Dm_SageRoom_0010": true,
     "HavePlayedEvent.Dm_Kokiri_0045": true,
     "HavePlayedEvent.Dm_Kokiri_0050": true,
     "HavePlayedEvent.Dm_Kokiri_0060": true,
@@ -2478,6 +2529,19 @@
       "all_of": [
         "SageOfFire_FromDeathMt2",
         "SageOfFire_Step02_DoorOpen"
+      ]
+    },
+    {
+      "name": "Kaepora_EightBosses_Exp",
+      "all_of": [
+        "Get_StoneOfForest_IsCompleted_Exp",
+        "Get_StoneOfFire_IsCompleted_Exp",
+        "Get_StoneOfWater_IsCompleted_Exp",
+        "SageOfForest_IsCompleted_Exp",
+        "SageOfFire_IsCompleted_Exp",
+        "SageOfWater_IsCompleted_Exp",
+        "SageOfShadow_IsCompleted_Exp",
+        "SageOfSpirit_IsCompleted_Exp"
       ]
     }
   ],

@@ -69,6 +69,7 @@ DOOR_OPEN = {"Door of Time": "Open"}
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 BRIDGE_OPEN = {"Rainbow Bridge": "Always open"}
 ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
+VANILLA_BRIDGE = {"Rainbow Bridge": "Vanilla"}
 # An adult start reaches Lake Hylia with no child visit.
 ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
 # With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
@@ -195,7 +196,7 @@ class LogicTest(unittest.TestCase):
         for location in ("Market ToT Light Arrow Cutscene", "Ganon"):
             self.assertFalse(self.reachable(location, *never_gohma, settings=all_dungeons), location)
             self.assertTrue(self.reachable(location, SPIRIT_KEY_AT_START, settings=all_dungeons), location)
-            self.assertTrue(self.reachable(location, *never_gohma, settings=CLOSED_DEKU), location)
+            self.assertTrue(self.reachable(location, *never_gohma, settings=CLOSED_DEKU | VANILLA_BRIDGE), location)
 
     def test_child_comes_back_before_the_forest_temple(self):
         # Only child Link can drain the well, with the Song of Storms that only adult Link learns. With the Fairy Bow in

@@ -158,8 +158,8 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     if (settings.doorOfTime == DoorOfTime::Open) {
         changed << "Door of Time open";
     }
-    if (settings.bridge == Bridge::AllDungeons) {
-        changed << "bridge after all dungeons";
+    if (settings.bridge == Bridge::Vanilla) {
+        changed << "bridge after Bongo Bongo and Twinrova";
     } else if (settings.bridge == Bridge::AlwaysOpen) {
         changed << "bridge always open";
     }

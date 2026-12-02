@@ -1201,8 +1201,8 @@ def tested_pedestal_mod(patch, game, plan_file, mod):
 
 def tested_sheik_mod(patch, game, plan_file, mod):
     """The Temple of Time's placement that the game ran, with Sheik's wait before the Forest Temple behind the
-    Master Sword in place of in front of it, in the mod of any plan: an empty one and a seed's. It keeps the size of the
-    game's file, so the size table keeps the game's entry for it."""
+    Master Sword in place of in front of it, in the mod of any plan: an empty one and a seed's, which also carries the
+    seed's own presences there. With none, it keeps the size table's entry the game has for it."""
     tested = (pathlib.Path(mod) / "romfs" / TEMPLE_STATIC).read_bytes()
     expected = zstd.decompress(tested, zstd_dict=game.dictionary)
     assert len(expected) == len(zstd.decompress(game.read(TEMPLE_STATIC), zstd_dict=game.dictionary))
@@ -1214,6 +1214,13 @@ def tested_sheik_mod(patch, game, plan_file, mod):
             result = run(patch, game, planned, tmp)
             assert result.returncode == 0, result.stderr
             ours = (tmp / "mod" / "romfs" / TEMPLE_STATIC).read_bytes()
+            presences = [entry for entry in planned["presences"] if entry["file"] == TEMPLE_STATIC]
+            if presences:
+                placement = game.placement(tested)
+                for entry in presences:
+                    with_presence(placement, entry)
+                assert ordered(game.placement(ours)) == ordered(placement)
+                continue
             assert_same_frame_header(ours, tested)
             assert zstd.decompress(ours, zstd_dict=game.dictionary) == expected
             table = (tmp / "mod" / "romfs" / SIZE_TABLE).read_bytes()
@@ -2020,8 +2027,8 @@ def gift_casts(patch, game, seedgen):
     # Seed 1 at the defaults: the Lost Woods target, Zelda's scene in the Temple of Time, Darunia's dance and Biggoron
     # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
     assert gives == {"LW Target in Woods": "TBox_Rupee_Red", "LW Gift From Saria": "Item_Ocarina_Fairy",
-                     "Market ToT Light Arrow Cutscene": "Obj_Heart_Piece", "HC Zeldas Letter": "Item_ZeldaLetter",
-                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
+                     "Market ToT Light Arrow Cutscene": "Item_BombBundle_Small", "HC Zeldas Letter": "Item_ZeldaLetter",
+                     "DMT Trade Claim Check": "Item_HoverBoot", "GC Darunias Joy": "Obj_Armor_Zora"}, gives
     # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
 
@@ -2032,17 +2039,17 @@ def gift_casts(patch, game, seedgen):
         return [names[struct.unpack_from("<IH", query[3], 8 * case)[1]] for case in range(2)]
 
     assert target_cases(mod) == ["Event35"] * 2
-    # Default seed 21 puts the target's own large bag there, which it gives to every Link, so both cases go to the
+    # Default seed 418 puts the target's own large bag there, which it gives to every Link, so both cases go to the
     # large bag's branch.
-    planned = generated_plan(seedgen, "21", {})
+    planned = generated_plan(seedgen, "418", {})
     mod = patched(patch, game, planned)
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     assert gives["LW Target in Woods"] == "Item_BulletBag_Large", gives
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event18"} in planned["event_nexts"]
     assert target_cases(mod) == ["Event18"] * 2
     # A started gift's place gives the junk that stands for it in the pool, and its scene still casts the gift: with the
-    # Fairy Ocarina started, seed 1 puts a Red Rupee at Saria's place, which her window shows.
-    planned = generated_plan(seedgen, "1", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
+    # Fairy Ocarina started, seed 5 puts a Red Rupee at Saria's place, which her window shows.
+    planned = generated_plan(seedgen, "5", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
     gives = scene_casts(game, planned, patched(patch, game, planned), "gifts.tsv")
     assert gives["LW Gift From Saria"] == "TBox_Rupee_Red", gives
     # Zelda's courtyard scene gives through the get flow's entry for her letter, which takes the letter offstage as
@@ -3605,7 +3612,7 @@ def small_keys_fit_any_lock(patch, game):
 
 
 # A seed whose maps and compasses lie anywhere, with a map in a chest, a compass at a loose spot and one at a gift.
-MAPS_ANYWHERE_SEED = "1"
+MAPS_ANYWHERE_SEED = "2"
 
 
 def maps_and_compasses_anywhere(patch, game, seedgen):
@@ -5097,8 +5104,10 @@ def seed_plan(patch, game, plan_file):
     """A seed's plan, applied: each written file is every mod's with every planned chest giving its item, also as its
     substitute where it has one, and as an added value where it names none, every planned stone and message saying
     its text in both English text packs, every planned event going on to its next and entry point starting at its
-    event, the opening skipped where the plan skips it, the Kokiri Sword's scene left out where its chest holds another
-    item, and each planned schedule entry on its flag with its talk. Each fits the size table entry the game reads."""
+    event, each planned question asking its expression, the opening skipped where the plan skips it, the Kokiri Sword's
+    scene left out where its chest holds another item, each planned schedule entry on its flag with its talk, and each
+    logic module the plan copies or swaps a string of with its copy's bytes and its strings swapped. Each fits the size
+    table entry the game reads."""
     seed = json.loads(pathlib.Path(plan_file).read_text())
     expected, kinds = {}, set()
     for chest in seed["chests"]:
@@ -5124,8 +5133,9 @@ def seed_plan(patch, game, plan_file):
     schedules = {}
     for planned in seed["schedule_entries"]:
         with_schedule_entry(schedules.setdefault(planned["file"], byml(game.read(planned["file"]))), planned)
-    edited = {edit["flow"] for key in ("event_texts", "event_numbers", "event_nexts", "event_entries")
-              for edit in seed[key]}
+    edited = {edit["flow"] for key in ("event_texts", "event_numbers", "event_nexts", "event_entries",
+                                       "event_expressions") for edit in seed.get(key, [])}
+    asked = {entry["flow"]: entry for entry in seed.get("event_expressions", [])}
     every = every_mod(patch, game)
     flows = {path: game.event_flow(every.get(path) or game.read(path)) for path in edited}
     if seed["opening_skipped"]:
@@ -5142,17 +5152,24 @@ def seed_plan(patch, game, plan_file):
         sent_on(flows[sent["flow"]], sent["event"], sent["next"])
     for entry in seed["event_entries"]:
         entered_at(flows[entry["flow"]], entry["entry"], entry["event"])
+    modules = {copy["file"]: game.read(copy["copy_of"]) for copy in seed.get("module_copies", [])}
+    for swap in seed["module_texts"]:
+        module = modules.get(swap["file"]) or every.get(swap["file"]) or game.read(swap["file"])
+        modules[swap["file"]] = swapped_string(module, swap["from"], swap["to"])
     assert seed["stone_texts"]
     planned_files = {STONE_MESSAGES} | {entry["file"] for entry in seed["message_texts"]}
     mod = patched(patch, game, seed)
-    written = sorted(changed + list(flows) + ENGLISH_PACKS + [STONE_FLOW] + list(schedules))
+    written = sorted(changed + list(flows) + ENGLISH_PACKS + [STONE_FLOW] + list(schedules) + list(modules))
     assert sorted(set(mod) - {SIZE_TABLE, GAME_DATA_LIST}) == written, sorted(mod)
     for path in changed:
         assert ordered(game.placement(mod[path])) == ordered(expected[path]), path
     for path, schedule in schedules.items():
         assert byml(mod[path]) == schedule, path
     for path, flow in flows.items():
-        assert game.event_flow(mod[path]) == flow, path
+        ours = game.event_flow(mod[path])
+        assert asks_expression(flow, ours, asked[path]) if path in asked else ours == flow, path
+    for path, module in modules.items():
+        assert mod[path] == module, path
     needed = {key: load_size(size) for key, size in placement_sizes(game, mod, changed).items()}
     needed |= {size_key(path): len(mod[path]) for path in schedules}
     stones = {entry["label"]: RUMOR_OPENING + message_bytes(entry["text"]) for entry in seed["stone_texts"]}
@@ -5168,6 +5185,14 @@ def seed_plan(patch, game, plan_file):
         needed[size_key(path)] = load_size(size, TEXT_PACK_OVERHEAD)
     entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     assert all(size <= entries[key] for key, size in needed.items()), needed
+
+
+def swapped_string(module, old, new):
+    """A logic module with a string of its pool, named once, swapped for one no longer, and NUL bytes in the rest of
+    its place."""
+    whole = b"\0" + old.encode() + b"\0"
+    assert module.count(whole) == 1, old
+    return module.replace(whole, b"\0" + new.encode().ljust(len(old), b"\0") + b"\0")
 
 
 def other_version(patch, game):

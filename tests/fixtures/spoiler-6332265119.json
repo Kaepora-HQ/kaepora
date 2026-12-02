@@ -1,5 +1,5 @@
 {
-    "kaepora": "0.8.0",
+    "kaepora": "0.9.1",
     "seed": "6332265119",
     "settings": {
         "Shuffled dungeons": [
@@ -22,7 +22,7 @@
         "Maps and compasses": "Own dungeon",
         "Kokiri Forest": "Closed",
         "Door of Time": "Closed",
-        "Rainbow Bridge": "Vanilla",
+        "Rainbow Bridge": "All dungeons",
         "Ganon's trials": "All six",
         "Age": "Child",
         "Skip": [

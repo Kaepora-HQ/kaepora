@@ -511,7 +511,7 @@ struct SeedSettings {
     DungeonItems mapsAndCompasses = DungeonItems::OwnDungeon;
     Forest forest = Forest::Closed;
     DoorOfTime doorOfTime = DoorOfTime::Closed;
-    Bridge bridge = Bridge::Vanilla;
+    Bridge bridge = Bridge::AllDungeons;
     Trials trials = Trials::AllSix;
     Age age = Age::Child;
     std::set<Skip> skips{ std::views::keys(SkipChoices).begin(), std::views::keys(SkipChoices).end() };
