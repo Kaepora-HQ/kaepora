@@ -2016,9 +2016,9 @@ def gift_casts(patch, game, seedgen):
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     # Seed 1 at the defaults: the Lost Woods target, Zelda's scene in the Temple of Time, Darunia's dance and Biggoron
     # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
-    assert gives == {"LW Target in Woods": "TBox_Rupee_Red", "LW Gift From Saria": "Item_Ocarina_Fairy",
+    assert gives == {"LW Target in Woods": "TBox_ArrowBundle_Large", "LW Gift From Saria": "Item_Ocarina_Fairy",
                      "Market ToT Light Arrow Cutscene": "Obj_Heart_Piece", "HC Zeldas Letter": "Item_ZeldaLetter",
-                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
+                     "DMT Trade Claim Check": "TBox_Rupee_Red", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
     # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
 
@@ -3602,7 +3602,7 @@ def small_keys_fit_any_lock(patch, game):
 
 
 # A seed whose maps and compasses lie anywhere, with a map in a chest, a compass at a loose spot and one at a gift.
-MAPS_ANYWHERE_SEED = "1"
+MAPS_ANYWHERE_SEED = "2"
 
 
 def maps_and_compasses_anywhere(patch, game, seedgen):
