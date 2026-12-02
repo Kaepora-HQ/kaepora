@@ -2973,7 +2973,16 @@ A mod also rests on a step in these places, where no write changes:
   and the latter took 30 rupees and opened the gate; the valley's bridge stood mended; carpenter 013's room held an
   open cell with no carpenter, thief or key; the walk into the Wasteland wrote Step03; and the Requiem's landing led
   into the Spirit Temple. Not yet seen: a new game started from the title with the quest at Step02, and the freed
-  carpenters at the tent.
+  carpenters at the tent. With "Fast", carpenters 013, 014 and 015 start freed with their five values each, the counts
+  start at 3 and 1, and the quest stays where play puts it. The cell's flow, `SageOfSpirit_RescueCarpenter`, adds one
+  to the count and plays `Meet_FourCarpenter_ClearEvent` when it is not 1, 2 or 3 (`StepCheck_Clear`,
+  `Check_NumOfCarpenterHelped`, read), so the first carpenter freed is the last. Carpenter 016, Shiro, stays: his cell
+  is the westmost, nearest the outskirts, as SoH's Fast leaves its 1 Torch carpenter (inferred). His thief still comes
+  and drops key 04, which opens his cell (read). The rescue's place stays as "Vanilla" has it. A carpenter free from
+  the start leaves no thief and no key, so his SoH place holds junk, as SoH's pool puts a Recovery Heart there. Seen
+  in the game by an agent, with three carpenters' values set and the count at 3: opening the last cell played Shiro's
+  talk, the captain's scene and "You got a Gerudo pass!", and the quest went to Step02. Not yet seen: the fight with
+  the last thief under "Fast".
 - With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
   `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled, any warp song started, or "Rainbow Bridge" at
   "Medallions" or "Stones and medallions", `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of

@@ -1758,7 +1758,8 @@ static bool EarlyColossus(const SeedSettings& settings) {
     return settings.songs != Songs::Vanilla || StartsWith(settings, "Item_Melody_SpiritRequiem");
 }
 
-// The four carpenters the Gerudo hold.
+// The four carpenters the Gerudo hold, in the order "Fast" frees them. SoH's Fast leaves its 1 Torch carpenter, nearest
+// the outskirts: here 016, Shiro, whose cell is the westmost.
 struct Carpenter {
     std::string_view number;
     std::string_view shutter;
@@ -1772,7 +1773,15 @@ static constexpr Carpenter carpenters[] = {
 };
 
 static size_t CarpentersFreed(GerudoFortress choice) {
-    return choice == GerudoFortress::Free ? std::size(carpenters) : 0;
+    switch (choice) {
+        case GerudoFortress::Vanilla:
+            return 0;
+        case GerudoFortress::Fast:
+            return std::size(carpenters) - 1;
+        case GerudoFortress::Free:
+            return std::size(carpenters);
+    }
+    return 0;
 }
 
 static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adultStart) {

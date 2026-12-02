@@ -81,6 +81,7 @@ VANILLA_BRIDGE = {"Rainbow Bridge": "Vanilla"}
 MEDALLIONS_BRIDGE = {"Rainbow Bridge": "Medallions"}
 REWARDS_BRIDGE = {"Rainbow Bridge": "Stones and medallions"}
 FORTRESS_FREE = {"Gerudo Fortress": "Free"}
+FORTRESS_FAST = {"Gerudo Fortress": "Fast"}
 # An adult start reaches Lake Hylia with no child visit.
 ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
 # With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
@@ -427,12 +428,27 @@ class LogicTest(unittest.TestCase):
         self.assertFalse(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE))
         self.assertTrue(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE, settings=FORTRESS_FREE))
 
+    def test_fast_fortress_asks_the_last_carpenters_key_alone(self):
+        # With three carpenters free from the start, the last cell asks for its own thief's key and no other, and the
+        # freed carpenters' places give no key.
+        other_keys = (("GF Double Cell Carpenter", "Green Rupee"), ("GF Dead End Carpenter", "Green Rupee"),
+                      ("GF Steep Slope Carpenter", "Green Rupee"))
+        self.assertFalse(self.reachable("GF Freed All Carpenters", *other_keys))
+        self.assertTrue(self.reachable("GF Freed All Carpenters", *other_keys, settings=FORTRESS_FAST))
+        self.assertFalse(self.reachable("GF Freed All Carpenters", NO_RESCUE, settings=FORTRESS_FAST))
+
     def test_the_first_cell_asks_a_way_past_its_guard(self):
         # From the valley's entrance the way to the first carpenter's cell climbs stairs a guard watches. An adult with
         # neither the Bow nor the Hookshot was caught on them by day and by night, and a catch puts him back in the
         # valley (seen).
         self.assertFalse(self.reachable("GF 1 Torch Carpenter", *NO_BOW_OR_HOOKSHOT))
         self.assertTrue(self.reachable("GF 1 Torch Carpenter", *NO_BOW_OR_HOOKSHOT, BOW_IN_THE_FOREST))
+
+    def test_fast_fortress_asks_a_way_past_the_guard_for_the_rescue(self):
+        # With three carpenters free from the start the rescue asks only the first cell.
+        self.assertFalse(self.reachable("GF Freed All Carpenters", *NO_BOW_OR_HOOKSHOT, settings=FORTRESS_FAST))
+        self.assertTrue(self.reachable("GF Freed All Carpenters", *NO_BOW_OR_HOOKSHOT, BOW_IN_THE_FOREST,
+                                       settings=FORTRESS_FAST))
 
     def test_an_adult_warps_to_the_crater_only_where_he_gets_across_or_with_a_song_that_takes_him_out(self):
         # An adult gets across from the crater's warp pad as the pad's own way to the pots asks: with the Hookshot,

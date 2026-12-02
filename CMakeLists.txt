@@ -338,7 +338,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_gerudo_pass_the_zora_tunic_and_the_light_arrows_are_gifts
                      the_gerudo_pass_stays_at_the_rescue_unless_its_group_is_ticked
                      free_fortress_starts_after_the_rescue free_fortress_starts_with_the_pass
-                     free_fortress_shuffles_the_pass_without_its_place the_goron_gifts_give_what_is_placed
+                     free_fortress_shuffles_the_pass_without_its_place
+                     fast_fortress_frees_three_carpenters the_goron_gifts_give_what_is_placed
                      the_100_token_reward_gives_the_seeds_item
                      the_100_token_reward_is_in_reach_in_every_seed
                      the_route_names_the_rescue_and_zeldas_scene_before_what_waits_for_them

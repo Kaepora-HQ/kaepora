@@ -2244,6 +2244,7 @@ private slots:
         QTest::newRow("door") << "Door of Time" << "Open" << "Door of Time open";
         QTest::newRow("door by the stones") << "Door of Time" << "Stones" << "Door by the stones";
         QTest::newRow("door by the song alone") << "Door of Time" << "Song only" << "Door by the song alone";
+        QTest::newRow("one carpenter to free") << "Gerudo Fortress" << "Fast" << "One carpenter to free";
         QTest::newRow("carpenters free") << "Gerudo Fortress" << "Free" << "Carpenters free";
         QTest::newRow("bridge") << "Rainbow Bridge" << "Always open" << "Bridge always open";
         QTest::newRow("bridge after two dungeons")

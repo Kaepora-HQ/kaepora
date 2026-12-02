@@ -134,9 +134,10 @@ inline constexpr std::pair<DoorOfTime, std::string_view> DoorOfTimeChoices[] = {
 };
 
 // SoH's "Gerudo Fortress".
-enum class GerudoFortress { Vanilla, Free };
+enum class GerudoFortress { Vanilla, Fast, Free };
 inline constexpr std::pair<GerudoFortress, std::string_view> GerudoFortressChoices[] = {
     { GerudoFortress::Vanilla, "Vanilla" },
+    { GerudoFortress::Fast, "Fast" },
     { GerudoFortress::Free, "Free" },
 };
 

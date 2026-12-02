@@ -530,6 +530,7 @@ SMALL_KEY = "Item_Dungeon_SmallKey"
 # The thieves' keys of the Gerudo Fortress, each where the game has it, by the cell it opens.
 THIEVES_KEYS = ["GF 1 Torch Carpenter", "GF Double Cell Carpenter", "GF Dead End Carpenter", "GF Steep Slope Carpenter"]
 FORTRESS_FREE = {"Gerudo Fortress": "Free"}
+FORTRESS_FAST = {"Gerudo Fortress": "Fast"}
 PASS_SHUFFLED = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["Gerudo Pass"]}
 CARPENTERS = [("013", "3863558049542520938", 1), ("014", "12201947902126135747", 2),
               ("015", "13654920463841843247", 3), ("016", "13796324535605592497", 4)]
@@ -2465,10 +2466,21 @@ class SeedgenTest(unittest.TestCase):
         self.assertNotIn("Item_Token_Gerudo", placed_remake_items(spoiler, plan).values())
         self.assertEqual(plan["start_items"].count("Item_Token_Gerudo"), 1)
 
+    def test_fast_fortress_frees_three_carpenters(self):
+        # The quest's step, the rescue's place and its pass stay as Vanilla has them.
+        spoiler, plan = self.assert_hints_are_true("1", FORTRESS_FAST | PASS_SHUFFLED)
+        freed = start_values_freeing(CARPENTERS[:3])
+        self.assertEqual({name: plan["start_values"].get(name) for name in freed}, freed)
+        self.assertFalse((FREE_FORTRESS_START.keys() - freed.keys()) & plan["start_values"].keys())
+        self.assertIn("GF Freed All Carpenters", spoiler["locations"])
+        self.assertNotIn("Item_Token_Gerudo", plan["start_items"])
+        self.assertIn("GF 1 Torch Carpenter", playthrough_steps(spoiler))
+        self.assertFalse(set(THIEVES_KEYS[1:]) & playthrough_steps(spoiler).keys())
+
     def test_a_carpenter_free_from_the_start_counts_in_the_shared_key_total(self):
         # With one kind of small key the tracker counts the shared total to 45: the dungeons' 39 keys, the fortress's 4
         # and the 2 spare keys a new game holds. A carpenter free from the start counts as his thief's key taken.
-        for choice, total in (("Free", 6),):
+        for choice, total in (("Fast", 5), ("Free", 6)):
             _, plan = self.generate("1", ANY_KEY_FITS_ANY_LOCK | {"Gerudo Fortress": choice})
             self.assertEqual({name: plan["start_values"][f"DungeonInfo.FinalBattleField.{name}"]
                               for name in ("SmallKeyTotalNum", "SmallKeyNum")},

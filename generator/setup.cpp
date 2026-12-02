@@ -388,7 +388,9 @@ void SetOptions(const SeedSettings& settings) {
     } else if (settings.doorOfTime == DoorOfTime::Open) {
         ctx->GetOption(RSK_DOOR_OF_TIME).Set(RO_DOOROFTIME_OPEN);
     }
-    if (settings.gerudoFortress == GerudoFortress::Free) {
+    if (settings.gerudoFortress == GerudoFortress::Fast) {
+        ctx->GetOption(RSK_GERUDO_FORTRESS).Set(RO_GF_CARPENTERS_FAST);
+    } else if (settings.gerudoFortress == GerudoFortress::Free) {
         ctx->GetOption(RSK_GERUDO_FORTRESS).Set(RO_GF_CARPENTERS_FREE);
     }
     if (settings.age != Age::Child) {

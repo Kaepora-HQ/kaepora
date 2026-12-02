@@ -162,7 +162,9 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (settings.doorOfTime == DoorOfTime::Open) {
         changed << "Door of Time open";
     }
-    if (settings.gerudoFortress == GerudoFortress::Free) {
+    if (settings.gerudoFortress == GerudoFortress::Fast) {
+        changed << "one carpenter to free";
+    } else if (settings.gerudoFortress == GerudoFortress::Free) {
         changed << "carpenters free";
     }
     if (settings.bridge == Bridge::Vanilla) {
@@ -785,6 +787,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
            Explained(GerudoFortressChoices,
                      { { GerudoFortress::Vanilla, "as in the game. The Gerudo hold four carpenters, and they catch you "
                                                   "until you have freed all four." },
+                       { GerudoFortress::Fast, "three carpenters are free from the start. You free the last one." },
                        { GerudoFortress::Free, "all four are free from the start. The Gerudo let you pass, the bridge "
                                                "in Gerudo Valley is mended, and you start with the Gerudo Pass unless "
                                                "Gerudo Pass is among the Gifts." } }));

@@ -275,8 +275,12 @@ std::set<RandomizerCheck> ExcludedLocations(const SeedSettings& settings, const 
             }
         }
     }
+    // "Fast" keeps SoH's 1 Torch carpenter, whose thief still comes.
+    if (settings.gerudoFortress != GerudoFortress::Vanilla) {
+        places.insert({ RC_TH_DOUBLE_CELL_CARPENTER, RC_TH_DEAD_END_CARPENTER, RC_TH_STEEP_SLOPE_CARPENTER });
+    }
     if (settings.gerudoFortress == GerudoFortress::Free) {
-        places.insert(RC_TH_FREED_CARPENTERS);
+        places.insert({ RC_TH_1_TORCH_CARPENTER, RC_TH_FREED_CARPENTERS });
     }
     return places;
 }

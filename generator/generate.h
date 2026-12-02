@@ -21,7 +21,8 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings);
 
 // The kept places that hold junk, as SoH's excluded locations. The table's chests that the table or the settings keep in
 // place, and the gifts of the groups left out, where one names a step the settings start with or a step under it: it
-// gives that step again, which adds nothing, where SoH's logic would count the next step. With free carpenters, the
-// rescue's place, whose scene never plays: SoH's pool puts junk there.
+// gives that step again, which adds nothing, where SoH's logic would count the next step. The place of each carpenter
+// free from the start, whose thief never comes, and with free carpenters the rescue's place, whose scene never plays:
+// SoH's pool puts junk at each.
 std::set<RandomizerCheck> ExcludedLocations(const SeedSettings& settings, const std::vector<RemakeChest>& table,
                                             const std::vector<GroupedGift>& gifts);
