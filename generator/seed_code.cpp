@@ -117,9 +117,9 @@ static void Shops(Bits& bits, std::optional<ShuffledShops>& shops) {
 // not compile until the binding names it.
 template <typename Bits>
 static void Layout(Bits& bits, SeedSettings& settings) {
-    auto& [shuffledDungeons, smallKeys, bossKeys, ganonsBossKey, mapsAndCompasses, forest, doorOfTime, bridge, trials,
-           age, skips, startWith, hearts, tokens, shops, gifts, rewards, skulltulas, songs, looseItems, kokiriSword, lens,
-           allChecksReachable, gossipStones, hintsFromCharacters] = settings;
+    auto& [shuffledDungeons, smallKeys, bossKeys, ganonsBossKey, mapsAndCompasses, forest, doorOfTime, gerudoFortress,
+           bridge, trials, age, skips, startWith, hearts, tokens, shops, gifts, rewards, skulltulas, songs, looseItems,
+           kokiriSword, lens, allChecksReachable, gossipStones, hintsFromCharacters] = settings;
     Rows(bits, shuffledDungeons, Dungeons);
     Choice(bits, smallKeys, SmallKeysChoices);
     Choice(bits, bossKeys, BossKeysChoices);
@@ -127,6 +127,7 @@ static void Layout(Bits& bits, SeedSettings& settings) {
     Choice(bits, mapsAndCompasses, MapsAndCompassesChoices);
     Choice(bits, forest, ForestChoices);
     Choice(bits, doorOfTime, DoorOfTimeChoices);
+    Choice(bits, gerudoFortress, GerudoFortressChoices);
     Choice(bits, bridge, BridgeChoices);
     Choice(bits, trials, TrialsChoices);
     Choice(bits, age, AgeChoices);

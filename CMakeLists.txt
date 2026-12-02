@@ -336,7 +336,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_route_with_zeldas_letter_elsewhere_still_meets_zelda
                      a_child_meets_zelda_without_what_the_lost_dog_holds
                      the_gerudo_pass_the_zora_tunic_and_the_light_arrows_are_gifts
-                     the_gerudo_pass_stays_at_the_rescue_unless_its_group_is_ticked the_goron_gifts_give_what_is_placed
+                     the_gerudo_pass_stays_at_the_rescue_unless_its_group_is_ticked
+                     free_fortress_starts_after_the_rescue free_fortress_starts_with_the_pass
+                     free_fortress_shuffles_the_pass_without_its_place the_goron_gifts_give_what_is_placed
                      the_100_token_reward_gives_the_seeds_item
                      the_100_token_reward_is_in_reach_in_every_seed
                      the_route_names_the_rescue_and_zeldas_scene_before_what_waits_for_them
@@ -416,7 +418,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      small_keys_in_the_overworld
                      small_keys_anywhere_end_at_ganon
                      a_small_key_that_may_leave_is_named_for_its_dungeon_wherever_it_lands
-                     any_key_fits_any_lock_draws_as_anywhere_and_names_no_dungeon)
+                     any_key_fits_any_lock_draws_as_anywhere_and_names_no_dungeon
+                     a_carpenter_free_from_the_start_counts_in_the_shared_key_total)
     add_test(NAME ${TEST} COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/seedgen_test.py
                                   $<TARGET_FILE:kaepora-seedgen> $<TARGET_FILE:kaepora-reach> ${PROJECT_VERSION}
                                   SeedgenTest.test_${TEST})

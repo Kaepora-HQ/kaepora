@@ -293,6 +293,7 @@ nlohmann::ordered_json ToJson(const SeedSettings& settings) {
              { MapsAndCompassesSetting, Words(MapsAndCompassesChoices, settings.mapsAndCompasses) },
              { ForestSetting, Words(ForestChoices, settings.forest) },
              { DoorOfTimeSetting, Words(DoorOfTimeChoices, settings.doorOfTime) },
+             { GerudoFortressSetting, Words(GerudoFortressChoices, settings.gerudoFortress) },
              { BridgeSetting, Words(BridgeChoices, settings.bridge) },
              { TrialsSetting, Words(TrialsChoices, settings.trials) },
              { AgeSetting, Words(AgeChoices, settings.age) },
@@ -363,6 +364,8 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
             settings.doorOfTime = value == nlohmann::json(ReleasedVanillaDoor)
                                       ? DoorOfTime::Vanilla
                                       : Parse(DoorOfTimeChoices, setting, value);
+        } else if (setting == GerudoFortressSetting) {
+            settings.gerudoFortress = Parse(GerudoFortressChoices, setting, value);
         } else if (setting == BridgeSetting) {
             settings.bridge =
                 value == nlohmann::json(ReleasedVanillaBridge) ? Bridge::Vanilla : Parse(BridgeChoices, setting, value);

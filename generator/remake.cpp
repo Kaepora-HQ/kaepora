@@ -643,6 +643,9 @@ std::map<RandomizerCheck, std::string> PlacedRemakeItems(const std::vector<Remak
         }
     }
     names[Filler].insert(names[Filler].end(), shops.size(), std::string(FillerName));
+    if (CardPooledWithoutAPlace()) {
+        names[RG_GERUDO_MEMBERSHIP_CARD].emplace_back(PassName);
+    }
     for (const RemakeGift& gift : gifts) {
         names[gift.sohItem].push_back(gift.item);
     }
@@ -1296,7 +1299,7 @@ static const EventNext colossusArrivalKeepsTheStep = { "Event/EventFlow/Dm_SY_Ba
 // move the quest the wrong way.
 static const EventNext gatekeeperKeepsTheStep = { std::string(gatekeeperFlow), "Event6", "Event59" };
 
-// With the carpenters' rescue shuffled, the Gerudo Pass is an item of the pool, and the gatekeeper opens the gate only
+// With "Gerudo Pass" ticked, the Gerudo Pass is an item of the pool, and the gatekeeper opens the gate only
 // for a Link who holds it. Her talk's first question (Event22) asks for the pass in place of her talked flag, and her
 // question whether the quest is past the walk into the Wasteland (Event106) asks the talked flag instead, through an
 // expression of the mod's own. With the pass, a Link she has not talked to goes on (Event0) to her first talk past its
@@ -1735,10 +1738,11 @@ static constexpr std::string_view bossKeyDungeons[] = {
 // With one kind of small key the program patch keeps every key in one shared count, that of Ganon's last battlefield,
 // a saved place no lock or key of the game counts. A new game holds two spare keys there, which the logic does not
 // count, and marks each place with locks as having had a key, as the patch does at a key found, so its map page shows
-// the count from the start: the dungeons with small keys and the Gerudo Fortress, whose cells are locks too.
+// the count from the start: the dungeons with small keys and the Gerudo Fortress, whose cells are locks too. The total
+// counts every key taken, and a carpenter free from the start counts as his thief's key taken.
 constexpr std::string_view SharedSmallKeys = "FinalBattleField";
 constexpr int32_t SpareSmallKeys = 2;
-constexpr std::string_view GerudoFortress = "GerudoFortress";
+constexpr std::string_view FortressKeys = "GerudoFortress";
 
 static bool StartsWith(const SeedSettings& settings, std::string_view actor) {
     return std::ranges::find(settings.startWith, actor, &StartStep::actor) != settings.startWith.end();
@@ -1752,6 +1756,23 @@ static constexpr std::string_view warpSongs[] = { "Item_Melody_ForestMinuet",  "
 // Requiem, or the seed starts with it.
 static bool EarlyColossus(const SeedSettings& settings) {
     return settings.songs != Songs::Vanilla || StartsWith(settings, "Item_Melody_SpiritRequiem");
+}
+
+// The four carpenters the Gerudo hold.
+struct Carpenter {
+    std::string_view number;
+    std::string_view shutter;
+    int thiefKey;
+};
+static constexpr Carpenter carpenters[] = {
+    { "013", "3863558049542520938", 1 },
+    { "014", "12201947902126135747", 2 },
+    { "015", "13654920463841843247", 3 },
+    { "016", "13796324535605592497", 4 },
+};
+
+static size_t CarpentersFreed(GerudoFortress choice) {
+    return choice == GerudoFortress::Free ? std::size(carpenters) : 0;
 }
 
 static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adultStart) {
@@ -1812,6 +1833,30 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         // As SoH's game, the seller has sold the started pack: he counts his sales to ten.
         values["Get_MagicBeans"] = int(MagicBeansPack);
     }
+    // What each carpenter's rescue writes that the game reads: the carpenter waits at the tent and not in the cell, his
+    // thief neither comes nor leaves her key, he calls for help no more, and his cell stands open. The cells' and the
+    // carpenters' boss's talks count the carpenters helped and left, and a cell plays the scene after the last carpenter
+    // once its count of those helped reaches 4.
+    const std::span freed = std::span(carpenters).first(CarpentersFreed(settings.gerudoFortress));
+    for (const auto& [number, shutter, thiefKey] : freed) {
+        values[std::format("GerudoFortress_Saved_Npc_Hylia_{}_Adult", number)] = true;
+        values[std::format("GerudoFortress_DestroyGerudoThief_Npc_Hylia_{}_Adult", number)] = true;
+        values[std::format("GerudoFortress_Npc_Hylia_{}_Adult_IsCallingHelp", number)] = false;
+        values[std::format("IsGet_SmallKey_GerudoFortress.SmallKey{:02}", thiefKey)] = true;
+        values[std::format("IsChainLockDoorOpen.{}", shutter)] = true;
+    }
+    if (!freed.empty()) {
+        values["GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped"] = int(freed.size());
+        values["GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped_02"] = int(std::size(carpenters) - freed.size());
+    }
+    if (settings.gerudoFortress == GerudoFortress::Free) {
+        // As after the last carpenter's scene, which the guards, the gate, the archery range, the Training Ground and
+        // the valley's bridge follow. The carpenters' boss's introduction writes Step01 with no test, so it starts
+        // played. The map marks the last cell by its scene.
+        values["Step_SageOfSpirit"] = { { "choice", "Step02" } };
+        values["GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce"] = true;
+        values["HavePlayedEvent.Dm_Gerudo_0023"] = true;
+    }
     if (settings.bridge == Bridge::AlwaysOpen) {
         // The bridge's logic module builds it once its event has played, whatever the Ganon quest's step.
         values["HavePlayedEvent.GanonCastle_Adult_Field_Rainbow"] = true;
@@ -1835,11 +1880,12 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
     }
     if (settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock) {
         values[std::format("DungeonInfo.{}.SmallKeyNum", SharedSmallKeys)] = SpareSmallKeys;
-        values[std::format("DungeonInfo.{}.SmallKeyTotalNum", SharedSmallKeys)] = SpareSmallKeys;
+        values[std::format("DungeonInfo.{}.SmallKeyTotalNum", SharedSmallKeys)] =
+            SpareSmallKeys + int32_t(CarpentersFreed(settings.gerudoFortress));
         for (const Dungeon& dungeon : Dungeons | std::views::filter(HasSmallKey)) {
             values[std::format("DungeonInfo.{}.IsGetSmallKeyOnce", dungeon.folder)] = true;
         }
-        values[std::format("DungeonInfo.{}.IsGetSmallKeyOnce", GerudoFortress)] = true;
+        values[std::format("DungeonInfo.{}.IsGetSmallKeyOnce", FortressKeys)] = true;
     }
     if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
         for (std::string_view dungeon : bossKeyDungeons) {
@@ -1998,7 +2044,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                                       { "negated", true } });
     }
     const bool biggoron = std::ranges::find(gifts, RC_DMT_TRADE_CLAIM_CHECK, &RemakeGift::location) != gifts.end();
-    const bool rescue = std::ranges::find(gifts, RC_TH_FREED_CARPENTERS, &RemakeGift::location) != gifts.end();
+    const bool passShuffled =
+        std::ranges::find(settings.gifts, GerudoPassGroup, &GiftGroup::name) != settings.gifts.end();
     if (std::ranges::find(gifts, RC_HC_MALON_EGG, &RemakeGift::location) != gifts.end()) {
         plan["presences"].push_back(
             { { "file", weirdEggHatch.file }, { "hash", weirdEggHatch.hash }, { "flag", weirdEggHatch.flag } });
@@ -2035,7 +2082,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             addText(flow, event, param, text);
         }
     }
-    if (rescue) {
+    if (passShuffled) {
         for (const auto& [flow, event, param, text] : gatekeeperTexts) {
             addText(flow, event, param, text);
         }
@@ -2098,12 +2145,12 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         target != gifts.end()) {
         addNext(items.at(target->location) == targetLargeBag ? targetLargeBagBranch : targetMediumBagBranch);
     }
-    if (rescue) {
+    if (passShuffled) {
         for (const EventNext& next : gatekeeperNexts) {
             addNext(next);
         }
     }
-    if (rescue || EarlyColossus(settings)) {
+    if (passShuffled || EarlyColossus(settings)) {
         addNext(gatekeeperKeepsTheStep);
     }
     if (EarlyColossus(settings)) {
@@ -2347,7 +2394,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["expressions"].push_back(
             { { "name", biggoronGiven }, { "all_of", nlohmann::ordered_json::array({ biggoronClaim }) } });
     }
-    if (rescue) {
+    if (passShuffled) {
         plan["expressions"].push_back(
             { { "name", gatekeeperTalked }, { "all_of", nlohmann::ordered_json::array({ gatekeeperTalkedFlag }) } });
     }
@@ -2380,6 +2427,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     for (int token = 0; token < settings.tokens; ++token) {
         plan["start_items"].push_back(TokenName);
+    }
+    // As SoH's, free carpenters start the pass their rescue gives, unless the pass is shuffled.
+    if (settings.gerudoFortress == GerudoFortress::Free && !passShuffled && !StartsWith(settings, PassName)) {
+        plan["start_items"].push_back(PassName);
     }
     if (adultStart) {
         plan["start_items"].push_back(masterSword);

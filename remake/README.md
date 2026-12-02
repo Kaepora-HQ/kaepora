@@ -950,7 +950,7 @@ The Wasteland's gatekeeper, `Npc_Gerudo_006`, opens the gate in her first talk: 
 plays and `Event63` sets `Gerudo_phantomdesert_gate`, on which `Logic/GerudoFortress_Common_305a` opens the shutter for
 an adult. The same branch sets her talked flag (`Event6`) and writes the Spirit quest's Step02 with no test (`Event61`).
 Her talk's first question (`Event22`) asks the talked flag, and after it `Event106` asks whether the quest is past
-Step03, the walk into the Wasteland. With the carpenters' rescue shuffled, the pass is an item of the pool, and she
+Step03, the walk into the Wasteland. With "Gerudo Pass" ticked, the pass is an item of the pool, and she
 opens the gate only for a Link who holds it, as SoH's gate asks for its card. `Event22` asks `IsGet.Item_Token_Gerudo`,
 so a Link without the pass goes on to her mask question (`Event65`), which goes on to `Event73` on either answer: a talk
 with no next, which the game reaches only from `Event72`, a question whether the adult Link wears the Bunny Hood. Its
@@ -2241,8 +2241,10 @@ found a small key!" (seen; the English packs hold no other line that says a key 
 use it to unlock a door in any dungeon / or a cell in Gerudo Fortress." in both English packs; the other languages keep
 the game's line. The tracker's dungeon block has one more cell, under the Bottom of the Well's small keys, for
 `DungeonInfo.FinalBattleField.SmallKeyTotalNum` out of 45: the 39 keys of the dungeons, the fortress's 4 and the 2 a
-new game starts with. The cell is in every seed's tracker and stays dark outside this choice, and the eight dungeons'
-small key cells stay dark in it. The Treasure Chest Game's keys keep their own count.
+new game starts with. A carpenter free from the start under "Gerudo Fortress" brings no thief's key, so the new game
+starts the total at one more for each, and the count of keys held at 2: the total reaches 45 from the save alone, and
+the cell reads no setting of the seed. The cell is in every seed's tracker and stays dark outside this choice, and the
+eight dungeons' small key cells stay dark in it. The Treasure Chest Game's keys keep their own count.
 
 How often some order of spending strands a player was measured on a model of the worst player, from the design of this
 choice, with the fortress added (scripts kept outside the repository). A player's state is the keys spent at each of the
@@ -2937,6 +2939,31 @@ A mod also rests on a step in these places, where no write changes:
   her talk after it (`Npc_Hylia_Zelda_Child` `Talk_06`, and the second and third boxes of `Talk_09`), and the quest
   log's page on her (`Info_Goto_HyruleCastle` `Complete`). Seen in the game: each showed as written, within its box or
   its page.
+- With "Gerudo Fortress" at "Free", a new game starts as after the carpenters' rescue, as SoH's game starts its free
+  carpenters. Of the 129 values the rescue changed in a menu save (measured, a save before the rescue against one
+  after it), these are the ones the game's files read, and each freed carpenter starts with his five:
+  `GerudoFortress_Saved_Npc_Hylia_0NN_Adult` true, which the cell's module reads to take the carpenter away and the
+  tent's placement to stand him there; `GerudoFortress_DestroyGerudoThief_Npc_Hylia_0NN_Adult` true, so his thief
+  neither comes nor leaves her key; `GerudoFortress_Npc_Hylia_0NN_Adult_IsCallingHelp` false;
+  `IsGet_SmallKey_GerudoFortress.SmallKey0N` true, the thief's key taken; and `IsChainLockDoorOpen.<hash>` true for
+  his cell's shutter (013 `3863558049542520938`, 014 `12201947902126135747`, 015 `13654920463841843247`, 016
+  `13796324535605592497`). `GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped` counts the carpenters helped and
+  `_02` the ones left, 4 and 0, which the cells' and the carpenters' boss's talks branch on. `Step_SageOfSpirit`
+  starts at Step02, the step the scene after the last carpenter writes (`SageOfSpirit` `Event146`). The guards, the
+  gate, the archery range, the Training Ground's keeper and the valley's mended bridge follow it (read). The
+  carpenters' boss, `Npc_Hylia_012_Adult`, plays his introduction on the valley path while
+  `GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce` is false and writes Step01 with no test (`Event121`), which would
+  turn the fortress against Link again, so that value starts true. `HavePlayedEvent.Dm_Gerudo_0023`, the last cell's
+  scene, starts true too: the map marks carpenter 016's cell by it. The rescue's place leaves the seed, and the seed
+  starts with the Gerudo Pass unless "Gerudo Pass" is ticked. Ticked, the pass joins the pool in place of one Red
+  Rupee with no place of its own, as SoH's pool holds a shuffled card, and the gatekeeper asks for it and refuses in
+  the rescue's prize line (above). Seen in the game by an agent, on saves with these values written by the look: an
+  adult among the fortress's guards by day was not caught; the gatekeeper opened the gate to a Link with the pass, and
+  with "Gerudo Pass" ticked refused one without it; the archery range's and the Proving Grounds' attendants talked,
+  and the latter took 30 rupees and opened the gate; the valley's bridge stood mended; carpenter 013's room held an
+  open cell with no carpenter, thief or key; the walk into the Wasteland wrote Step03; and the Requiem's landing led
+  into the Spirit Temple. Not yet seen: a new game started from the title with the quest at Step02, and the freed
+  carpenters at the tent.
 - With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
   `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled, any warp song started, or "Rainbow Bridge" at
   "Medallions" or "Stones and medallions", `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of

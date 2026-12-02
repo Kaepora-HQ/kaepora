@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     auto ctx = Rando::Context::GetInstance();
-    ctx->FinalizeSettings(GivenAgain(settings, chests, gifts), enabledTricks);
+    ctx->FinalizeSettings(ExcludedLocations(settings, chests, gifts), enabledTricks);
     for (const RemakeChest* chest : SetUpWorld(chests, {}, {}, {}, {})) {
         ctx->GetItemLocation(chest->location)->SetPlacedItem(chest->sohItem);
     }

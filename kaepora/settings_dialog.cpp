@@ -162,6 +162,9 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (settings.doorOfTime == DoorOfTime::Open) {
         changed << "Door of Time open";
     }
+    if (settings.gerudoFortress == GerudoFortress::Free) {
+        changed << "carpenters free";
+    }
     if (settings.bridge == Bridge::Vanilla) {
         changed << "bridge after Bongo Bongo and Twinrova";
     } else if (settings.bridge == Bridge::Medallions) {
@@ -318,6 +321,8 @@ QString Details(const SeedSettings& settings, LoggedGifts gifts) {
                              QString::fromUtf8(Words(MapsAndCompassesChoices, settings.mapsAndCompasses))),
                         Line(ForestSetting, QString::fromUtf8(Words(ForestChoices, settings.forest))),
                         Line(DoorOfTimeSetting, QString::fromUtf8(Words(DoorOfTimeChoices, settings.doorOfTime))),
+                        Line(GerudoFortressSetting,
+                             QString::fromUtf8(Words(GerudoFortressChoices, settings.gerudoFortress))),
                         Line(BridgeSetting, QString::fromUtf8(Words(BridgeChoices, settings.bridge))),
                         Line(TrialsSetting, QString::fromUtf8(Words(TrialsChoices, settings.trials))),
                         Line(AgeSetting, QString::fromUtf8(Words(AgeChoices, settings.age))),
@@ -753,6 +758,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
 
     QComboBox* forest = Choice(ForestChoices);
     QComboBox* doorOfTime = Choice(DoorOfTimeChoices);
+    QComboBox* gerudoFortress = Choice(GerudoFortressChoices);
     QComboBox* bridge = Choice(BridgeChoices);
     QComboBox* trials = Choice(TrialsChoices);
     auto* worldForm = new QFormLayout;
@@ -775,6 +781,13 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                                "asks for nothing else." },
                        { DoorOfTime::Open, "the door stands open from the start, so you can draw the Master Sword and "
                                            "grow up at any time." } }));
+    AddRow(worldForm, GerudoFortressSetting, gerudoFortress,
+           Explained(GerudoFortressChoices,
+                     { { GerudoFortress::Vanilla, "as in the game. The Gerudo hold four carpenters, and they catch you "
+                                                  "until you have freed all four." },
+                       { GerudoFortress::Free, "all four are free from the start. The Gerudo let you pass, the bridge "
+                                               "in Gerudo Valley is mended, and you start with the Gerudo Pass unless "
+                                               "Gerudo Pass is among the Gifts." } }));
     AddRow(worldForm, BridgeSetting, bridge,
            Explained(BridgeChoices,
                      { { Bridge::Vanilla, "the bridge appears once Zelda has met you in the Temple of Time as an "
@@ -1023,6 +1036,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         Select(mapsAndCompasses, shown.mapsAndCompasses);
         Select(forest, shown.forest);
         Select(doorOfTime, shown.doorOfTime);
+        Select(gerudoFortress, shown.gerudoFortress);
         Select(bridge, shown.bridge);
         Select(trials, shown.trials);
         Select(age, shown.age);
@@ -1068,6 +1082,7 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         shown.mapsAndCompasses = Selected<DungeonItems>(mapsAndCompasses);
         shown.forest = Selected<Forest>(forest);
         shown.doorOfTime = Selected<DoorOfTime>(doorOfTime);
+        shown.gerudoFortress = Selected<GerudoFortress>(gerudoFortress);
         shown.bridge = Selected<Bridge>(bridge);
         shown.trials = Selected<Trials>(trials);
         shown.age = Selected<Age>(age);

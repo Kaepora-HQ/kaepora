@@ -188,6 +188,7 @@ std::vector<RemakeGift> LoadRemakeRewards(const std::vector<RemakeChest>& chests
 void CheckShopGoods(const std::vector<RemakeChest>& chests, const std::vector<RemakeGift>& gifts);
 
 inline constexpr std::string_view TokenName = "Item_Token_Gold";
+inline constexpr std::string_view PassName = "Item_Token_Gerudo";
 
 // A shuffled skulltula adds its token to the pool, or the filler in its stead.
 struct RemakeSkulltula {

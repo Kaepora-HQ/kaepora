@@ -1058,6 +1058,12 @@ static void AssumedFill(const std::vector<RandomizerGet>& items, const std::vect
     } while (unsuccessfulPlacement);
 }
 
+bool CardPooledWithoutAPlace() {
+    auto ctx = Rando::Context::GetInstance();
+    return ctx->GetOption(RSK_GERUDO_FORTRESS).Is(RO_GF_CARPENTERS_FREE) &&
+           ctx->GetOption(RSK_SHUFFLE_GERUDO_MEMBERSHIP_CARD) && !ctx->GetOption(RSK_STARTING_GERUDO_CARD);
+}
+
 static std::vector<const RemakeChest*> PlaceUnshuffledItems(const std::vector<RemakeChest>& chests,
                                                             const RemakeShops& shops,
                                                             const std::vector<RemakeGift>& gifts,
@@ -1110,6 +1116,11 @@ static std::vector<const RemakeChest*> PlaceUnshuffledItems(const std::vector<Re
         } else {
             ctx->GetItemLocation(loc)->SetPlacedItem(chest->second->sohItem);
         }
+    }
+    if (CardPooledWithoutAPlace()) {
+        // Every pool holds a Red Rupee: eight overworld chests hold one, and no setting keeps an overworld chest in
+        // place but the Kokiri Sword's and the Treasure Chest Game's prize.
+        *std::ranges::find(itemPool, Filler) = RG_GERUDO_MEMBERSHIP_CARD;
     }
     // SoH leaves these out of the seed's checks while their shuffle is off, but its logic still collects their items.
     for (RandomizerCheck loc :
@@ -1243,13 +1254,17 @@ static void PlaceDungeonItemsAway(const std::vector<RandomizerCheck>& places) {
 // Resets the world graph, the starting inventory, the prices and the scenes' places, and gives every location but the
 // shuffled chests, shop slots, gifts, Gold Skulltulas and song places what the unmodified game gives there. The
 // shuffled chests', gifts', skulltulas' and song places' items and a Red Rupee for each shuffled shop slot make up the
-// item pool, and each shuffled shop slot takes a price. Returns the shuffled chests.
+// item pool, with the card in place of one Red Rupee where CardPooledWithoutAPlace, and each shuffled shop slot takes a
+// price. Returns the shuffled chests.
 std::vector<const RemakeChest*> SetUpWorld(const std::vector<RemakeChest>& chests, const RemakeShops& shops,
                                            const std::vector<RemakeGift>& gifts,
                                            const std::vector<RemakeSkulltula>& skulltulas,
                                            const std::vector<RemakeSongPlace>& songs) {
     auto ctx = Rando::Context::GetInstance();
     scenePlaces.assign(std::begin(everySeedsScenePlaces), std::end(everySeedsScenePlaces));
+    if (ctx->GetOption(RSK_GERUDO_FORTRESS).Is(RO_GF_CARPENTERS_FREE)) {
+        std::erase_if(scenePlaces, [](const auto& scene) { return scene.first == RC_TH_FREED_CARPENTERS; });
+    }
     if (std::ranges::find(gifts, zeldasCourtyard.first, &RemakeGift::location) != gifts.end()) {
         scenePlaces.push_back(zeldasCourtyard);
     }

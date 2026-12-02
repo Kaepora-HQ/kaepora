@@ -1003,6 +1003,7 @@ private slots:
                               .mapsAndCompasses = DungeonItems::Overworld,
                               .forest = Forest::Open,
                               .doorOfTime = DoorOfTime::Open,
+                              .gerudoFortress = GerudoFortress::Free,
                               .bridge = Bridge::AlwaysOpen,
                               .trials = Trials::None,
                               .age = Age::Adult,
@@ -1162,6 +1163,7 @@ private slots:
                                 "Maps and compasses: Own dungeon\n"
                                 "Kokiri Forest: Closed\n"
                                 "Door of Time: Vanilla\n"
+                                "Gerudo Fortress: Vanilla\n"
                                 "Rainbow Bridge: All dungeons\n"
                                 "Ganon's trials: All six\n"
                                 "Age: Child\n"
@@ -1648,7 +1650,8 @@ private slots:
                               "Maps and compasses" }));
         QCOMPARE(rows("Shuffle"), (QStringList{ "Shop goods", "Shop prices", "Gold Skulltulas", "Gifts", "Songs",
                                                 "Loose items", "Dungeon rewards", "Kokiri Sword" }));
-        QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Rainbow Bridge", "Ganon's trials" }));
+        QCOMPARE(rows("World"), (QStringList{ "Kokiri Forest", "Door of Time", "Gerudo Fortress", "Rainbow Bridge",
+                                              "Ganon's trials" }));
         QCOMPARE(rows("Start"), (QStringList{ "Age", "Skip", "Items", "Songs", "Hearts", "Tokens" }));
     }
 
@@ -2241,6 +2244,7 @@ private slots:
         QTest::newRow("door") << "Door of Time" << "Open" << "Door of Time open";
         QTest::newRow("door by the stones") << "Door of Time" << "Stones" << "Door by the stones";
         QTest::newRow("door by the song alone") << "Door of Time" << "Song only" << "Door by the song alone";
+        QTest::newRow("carpenters free") << "Gerudo Fortress" << "Free" << "Carpenters free";
         QTest::newRow("bridge") << "Rainbow Bridge" << "Always open" << "Bridge always open";
         QTest::newRow("bridge after two dungeons")
             << "Rainbow Bridge" << "Vanilla" << "Bridge after Bongo Bongo and Twinrova";

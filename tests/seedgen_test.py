@@ -50,6 +50,7 @@ DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small keys": "Own dungeon", 
                     "Ganon's boss key": "Vanilla", "Maps and compasses": "Own dungeon",
                     "Kokiri Forest": "Closed",
                     "Door of Time": "Vanilla",
+                    "Gerudo Fortress": "Vanilla",
                     "Rainbow Bridge": "All dungeons", "Ganon's trials": "All six", "Age": "Child", "Skip": SKIPS,
                     "Start with": [], "Hearts": 3, "Tokens": 0,
                     "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla",
@@ -69,6 +70,7 @@ EVERY_SETTING_CHANGED = {
     "Small keys": "Vanilla", "Boss keys": "Vanilla", "Ganon's boss key": "Anywhere in the castle",
     "Maps and compasses": "Vanilla", "Kokiri Forest": "Open",
     "Door of Time": "Open",
+    "Gerudo Fortress": "Free",
     "Rainbow Bridge": "Always open", "Ganon's trials": "None", "Skip": [],
     "Start with": ["Hover Boots", "Megaton Hammer"],
     "Shop goods": "Four per shop shuffled", "Gold Skulltulas": "All",
@@ -527,6 +529,27 @@ ANY_KEY_FITS_ANY_LOCK = {"Small keys": "Any key fits any lock (experimental)"}
 SMALL_KEY = "Item_Dungeon_SmallKey"
 # The thieves' keys of the Gerudo Fortress, each where the game has it, by the cell it opens.
 THIEVES_KEYS = ["GF 1 Torch Carpenter", "GF Double Cell Carpenter", "GF Dead End Carpenter", "GF Steep Slope Carpenter"]
+FORTRESS_FREE = {"Gerudo Fortress": "Free"}
+PASS_SHUFFLED = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["Gerudo Pass"]}
+CARPENTERS = [("013", "3863558049542520938", 1), ("014", "12201947902126135747", 2),
+              ("015", "13654920463841843247", 3), ("016", "13796324535605592497", 4)]
+
+
+def start_values_freeing(carpenters):
+    values = {"GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped": len(carpenters),
+              "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped_02": len(CARPENTERS) - len(carpenters)}
+    for number, shutter, thief_key in carpenters:
+        values |= {f"GerudoFortress_Saved_Npc_Hylia_{number}_Adult": True,
+                   f"GerudoFortress_DestroyGerudoThief_Npc_Hylia_{number}_Adult": True,
+                   f"GerudoFortress_Npc_Hylia_{number}_Adult_IsCallingHelp": False,
+                   f"IsGet_SmallKey_GerudoFortress.SmallKey{thief_key:02}": True,
+                   f"IsChainLockDoorOpen.{shutter}": True}
+    return values
+
+
+FREE_FORTRESS_START = start_values_freeing(CARPENTERS) | {
+    "Step_SageOfSpirit": {"choice": "Step02"}, "GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce": True,
+    "HavePlayedEvent.Dm_Gerudo_0023": True}
 # Every kind of holder in the shuffle: Gold Skulltulas, cows, the ocarinas, the rewards' places and song places among
 # them.
 EVERY_HOLDER = {"Gold Skulltulas": "All", "Gifts": DEFAULT_SETTINGS["Gifts"] + ["Cows", "Ocarinas"],
@@ -2413,6 +2436,43 @@ class SeedgenTest(unittest.TestCase):
         self.assertIn("GF Freed All Carpenters", spoiler["locations"])
         self.assertIn("Item_Token_Gerudo", placed_remake_items(spoiler, plan).values())
         self.assertIn(GATEKEEPER_EXPRESSION, plan["expressions"])
+
+    def test_free_fortress_starts_after_the_rescue(self):
+        _, free = self.generate("1", FORTRESS_FREE)
+        self.assertEqual({name: free["start_values"].get(name) for name in FREE_FORTRESS_START}, FREE_FORTRESS_START)
+        _, vanilla = self.generate("1")
+        self.assertFalse(FREE_FORTRESS_START.keys() & vanilla["start_values"].keys())
+
+    def test_free_fortress_starts_with_the_pass(self):
+        # As SoH's free carpenters with the card left unshuffled.
+        for settings in (FORTRESS_FREE, FORTRESS_FREE | {"Start with": ["Gerudo Pass"]}):
+            spoiler, plan = self.generate("1", settings)
+            self.assertEqual(plan["start_items"].count("Item_Token_Gerudo"), 1, settings)
+            self.assertNotIn("GF Freed All Carpenters", spoiler["locations"] | playthrough_steps(spoiler))
+            self.assertNotIn(GATEKEEPER_EXPRESSION, plan["expressions"])
+
+    def test_free_fortress_shuffles_the_pass_without_its_place(self):
+        # As SoH's free carpenters with the card shuffled. A seed that starts with the pass leaves it out of the pool, as
+        # it leaves out any started item.
+        settings = FORTRESS_FREE | PASS_SHUFFLED
+        spoiler, plan = self.assert_hints_are_true("1", settings)
+        self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"})
+        self.assertIn("Item_Token_Gerudo", placed_remake_items(spoiler, plan).values())
+        self.assertNotIn("Item_Token_Gerudo", plan["start_items"])
+        self.assertNotIn("GF Freed All Carpenters", spoiler["locations"] | playthrough_steps(spoiler))
+        self.assertIn(GATEKEEPER_EXPRESSION, plan["expressions"])
+        spoiler, plan = self.generate("1", settings | {"Start with": ["Gerudo Pass"]})
+        self.assertNotIn("Item_Token_Gerudo", placed_remake_items(spoiler, plan).values())
+        self.assertEqual(plan["start_items"].count("Item_Token_Gerudo"), 1)
+
+    def test_a_carpenter_free_from_the_start_counts_in_the_shared_key_total(self):
+        # With one kind of small key the tracker counts the shared total to 45: the dungeons' 39 keys, the fortress's 4
+        # and the 2 spare keys a new game holds. A carpenter free from the start counts as his thief's key taken.
+        for choice, total in (("Free", 6),):
+            _, plan = self.generate("1", ANY_KEY_FITS_ANY_LOCK | {"Gerudo Fortress": choice})
+            self.assertEqual({name: plan["start_values"][f"DungeonInfo.FinalBattleField.{name}"]
+                              for name in ("SmallKeyTotalNum", "SmallKeyNum")},
+                             {"SmallKeyTotalNum": total, "SmallKeyNum": 2}, choice)
 
     def test_the_goron_gifts_give_what_is_placed(self):
         # The bracelet goes wherever the gauntlets go, a shop shelf included, and so does the Goron Tunic, as every shop

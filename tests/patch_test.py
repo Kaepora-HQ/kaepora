@@ -3169,21 +3169,23 @@ def words(message):
 
 
 def gatekeeper(patch, game, seedgen):
-    """With the rescue's place shuffled, the gatekeeper opens the gate to the Wasteland only for a Link who holds the
-    Gerudo Pass. In the mod, every way through her talk for a Link without it says her refusal alone, in its own words,
-    and writes nothing. For a Link with it whom she has not talked to, every way opens the gate and marks her talked,
-    and after that no way writes anything or says that he has mastered the desert. No way writes the Spirit quest's
-    step, with the songs shuffled or at Vanilla, and the Colossus's arrival from the Wasteland still writes Step04
-    with the songs at Vanilla. With the place left out, every way through her talk says what the game's does and sets
-    the same flags, and the refusal keeps the game's words."""
+    """With "Gerudo Pass" ticked, the gatekeeper opens the gate to the Wasteland only for a Link who holds the Gerudo
+    Pass, with the carpenters free from the start too. In the mod, every way through her talk for a Link without it says
+    her refusal alone, in its own words, and writes nothing. For a Link with it whom she has not talked to, every way
+    opens the gate and marks her talked, and after that no way writes anything or says that he has mastered the desert.
+    No way writes the Spirit quest's step, with the songs shuffled or at Vanilla, and the Colossus's arrival from the
+    Wasteland still writes Step04 with the songs at Vanilla. With the place left out, every way through her talk says
+    what the game's does and sets the same flags, and the refusal keeps the game's words."""
     refusal = f"{GATEKEEPER_MESSAGES.removesuffix('.msbt')}:{REFUSAL}"
     states = [{PASS_HELD: held, GATEKEEPER_TALKED: talked, GATE_OPEN: talked, PAST_THE_DESERT: crossed}
               for held, talked, crossed in itertools.product((False, True), repeat=3)]
     pack = ENGLISH_PACKS[1]
     arrival = game.event_flow(game.read(ARRIVAL_FLOW))
     arrival_ends = [named[0] for named in arrival["events"]].index("Event82")
-    for songs in ("Shuffled among themselves", "Vanilla"):
-        shuffled = patched(patch, game, generated_plan(seedgen, "1", {"Songs": songs, "Gifts": ["Gerudo Pass"]}))
+    for songs, fortress in (("Shuffled among themselves", "Vanilla"), ("Vanilla", "Vanilla"),
+                            ("Shuffled among themselves", "Free")):
+        shuffled = patched(patch, game, generated_plan(seedgen, "1", {"Songs": songs, "Gerudo Fortress": fortress,
+                                                                      "Gifts": ["Gerudo Pass"]}))
         assert GATEKEEPER_FLOW in shuffled, "the mod leaves her flow as the game's"
         ours = game.event_flow(shuffled[GATEKEEPER_FLOW])
         asked = string_parameter(ours, "Event106", "GameDataName")[1]

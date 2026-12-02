@@ -3,6 +3,7 @@
 #include "soh/Enhancements/randomizer/SeedContext.h"
 #include "soh/Enhancements/randomizer/static_data.h"
 #include "soh/Enhancements/randomizer/rng.h"
+#include "soh/Enhancements/randomizer/3drando/fill.hpp"
 #include "soh/Enhancements/randomizer/3drando/playthrough.hpp"
 #include "soh/util.h"
 #include "hints.h"
@@ -255,8 +256,8 @@ static std::vector<RemakeGift> GiftsIn(const std::vector<GroupedGift>& table, co
     return gifts;
 }
 
-std::set<RandomizerCheck> GivenAgain(const SeedSettings& settings, const std::vector<RemakeChest>& table,
-                                     const std::vector<GroupedGift>& gifts) {
+std::set<RandomizerCheck> ExcludedLocations(const SeedSettings& settings, const std::vector<RemakeChest>& table,
+                                            const std::vector<GroupedGift>& gifts) {
     // A kept place that gives a bottle gives one more, and SoH's logic counts each bottle.
     const auto again = [&](const auto& place, std::string_view copy) {
         return place.item == copy && !Rando::StaticData::RetrieveItem(place.sohItem).IsBottleItem();
@@ -273,6 +274,9 @@ std::set<RandomizerCheck> GivenAgain(const SeedSettings& settings, const std::ve
                 places.insert(gift.location);
             }
         }
+    }
+    if (settings.gerudoFortress == GerudoFortress::Free) {
+        places.insert(RC_TH_FREED_CARPENTERS);
     }
     return places;
 }
@@ -312,6 +316,10 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     // The places that hand over a stone or a medallion give through an event flow's call, which the patcher writes as
     // it writes a gift's.
     std::vector<RemakeGift> gifts = GiftsIn(giftTable, settings.gifts);
+    // Free carpenters leave no rescue.
+    if (settings.gerudoFortress == GerudoFortress::Free) {
+        std::erase_if(gifts, [](const RemakeGift& gift) { return gift.location == RC_TH_FREED_CARPENTERS; });
+    }
     if (settings.rewards != Rewards::Vanilla) {
         std::ranges::copy_if(rewardTable, std::back_inserter(gifts),
                              [&](const RemakeGift& reward) { return !KeptInPlace(reward, settings); });
@@ -363,8 +371,8 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     const RemakeShops shops = settings.shops ? SplitShops(shopTable, keptGoods, settings.shops->count) : RemakeShops{};
     auto ctx = Rando::Context::GetInstance();
     ctx->ClearItemLocations();
-    if (Playthrough::Playthrough_Init(GivenAgain(settings, table, giftTable), enabledTricks, chests, pooledLooseItems,
-                                      shops, gifts, skulltulas, songs) <= 0) {
+    if (Playthrough::Playthrough_Init(ExcludedLocations(settings, table, giftTable), enabledTricks, chests,
+                                      pooledLooseItems, shops, gifts, skulltulas, songs) <= 0) {
         throw std::runtime_error("generation failed");
     }
     const std::map<RandomizerCheck, std::string> items =
@@ -381,7 +389,13 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
                                                               ? CharacterHints(hintTables, settings)
                                                               : std::vector<CharacterHintText>{};
     std::set<RandomizerCheck> named;
-    std::vector<MessageText> messages = PrizeLines(hintTables, items);
+    // The gatekeeper refuses in the rescue's prize line while the pass is shuffled, which free carpenters do with no
+    // rescue. The line names no item.
+    std::map<RandomizerCheck, std::string> lined = items;
+    if (CardPooledWithoutAPlace()) {
+        lined.emplace(RC_TH_FREED_CARPENTERS, PassName);
+    }
+    std::vector<MessageText> messages = PrizeLines(hintTables, lined);
     for (const CharacterHintText& hint : characterHints) {
         named.insert(hint.place);
         messages.push_back(hint.message);

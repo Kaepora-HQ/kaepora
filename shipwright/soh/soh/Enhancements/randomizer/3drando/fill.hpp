@@ -70,6 +70,11 @@ struct GetAccessibleLocationsStruct {
 };
 
 void ClearProgress();
+
+// Whether the pool holds the shuffled Gerudo Membership Card with no place of its own, as SoH's pool holds it, because
+// free carpenters leave no rescue to give it.
+bool CardPooledWithoutAPlace();
+
 std::vector<const RemakeChest*> SetUpWorld(const std::vector<RemakeChest>& chests, const RemakeShops& shops,
                                            const std::vector<RemakeGift>& gifts,
                                            const std::vector<RemakeSkulltula>& skulltulas,

@@ -76,6 +76,7 @@ ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
 VANILLA_BRIDGE = {"Rainbow Bridge": "Vanilla"}
 MEDALLIONS_BRIDGE = {"Rainbow Bridge": "Medallions"}
 REWARDS_BRIDGE = {"Rainbow Bridge": "Stones and medallions"}
+FORTRESS_FREE = {"Gerudo Fortress": "Free"}
 # An adult start reaches Lake Hylia with no child visit.
 ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
 # With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
@@ -408,6 +409,19 @@ class LogicTest(unittest.TestCase):
             self.assertTrue(self.reachable(location, *early, NO_RESCUE, SILVER_GAUNTLETS_AT_START), location)
         self.assertFalse(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE))
         self.assertTrue(self.reachable("Spirit Temple Child Bridge Chest", *early, no_card))
+
+    def test_free_fortress_lets_the_gerudo_accept_link_at_the_start(self):
+        # With the carpenters free from the start the quest stands past the rescue, so the guards, the archery range,
+        # the Training Ground's keeper and the cow's Gerudo let an adult be who never frees a carpenter, and the
+        # gatekeeper opens the gate to the pass the seed starts with. A child the Requiem brings to the Colossus finds
+        # the Spirit Temple open.
+        for location in ("GF HBA 1000 Points", "Gerudo Training Ground Lobby Left Chest", "GF Cow", "Wasteland Chest"):
+            self.assertFalse(self.reachable(location, NO_RESCUE), location)
+            self.assertTrue(self.reachable(location, NO_RESCUE, settings=FORTRESS_FREE), location)
+        early = (("Song from Impa", "Requiem of Spirit"), ("Sheik at Colossus", "Zelda's Lullaby"),
+                 ("Song from Malon", "Serenade of Water"), ("Sheik in Ice Cavern", "Epona's Song"))
+        self.assertFalse(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE))
+        self.assertTrue(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE, settings=FORTRESS_FREE))
 
     def test_an_adult_warps_to_the_crater_only_where_he_gets_across_or_with_a_song_that_takes_him_out(self):
         # An adult gets across from the crater's warp pad as the pad's own way to the pots asks: with the Hookshot,

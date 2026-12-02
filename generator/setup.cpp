@@ -388,6 +388,9 @@ void SetOptions(const SeedSettings& settings) {
     } else if (settings.doorOfTime == DoorOfTime::Open) {
         ctx->GetOption(RSK_DOOR_OF_TIME).Set(RO_DOOROFTIME_OPEN);
     }
+    if (settings.gerudoFortress == GerudoFortress::Free) {
+        ctx->GetOption(RSK_GERUDO_FORTRESS).Set(RO_GF_CARPENTERS_FREE);
+    }
     if (settings.age != Age::Child) {
         ctx->GetOption(RSK_STARTING_AGE).Set(settings.age == Age::Adult ? RO_AGE_ADULT : RO_AGE_RANDOM);
     }
@@ -407,6 +410,10 @@ void SetOptions(const SeedSettings& settings) {
     }
     if (std::ranges::find(settings.gifts, "Zelda's Letter", &GiftGroup::name) != settings.gifts.end()) {
         ctx->GetOption(RSK_SHUFFLE_ZELDAS_LETTER).Set(RO_GENERIC_ON);
+    }
+    // SoH starts free carpenters' card only while it does not shuffle it.
+    if (std::ranges::find(settings.gifts, GerudoPassGroup, &GiftGroup::name) != settings.gifts.end()) {
+        ctx->GetOption(RSK_SHUFFLE_GERUDO_MEMBERSHIP_CARD).Set(RO_GENERIC_ON);
     }
     // With Biggoron's place shuffled, SoH's own shuffle: its adult trade off leaves the chain's places out of the seed,
     // so only the pool's Claim Check counts for his place.

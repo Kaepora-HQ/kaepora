@@ -21,6 +21,7 @@ inline constexpr std::string_view GanonsBossKeySetting = "Ganon's boss key";
 inline constexpr std::string_view MapsAndCompassesSetting = "Maps and compasses";
 inline constexpr std::string_view ForestSetting = "Kokiri Forest";
 inline constexpr std::string_view DoorOfTimeSetting = "Door of Time";
+inline constexpr std::string_view GerudoFortressSetting = "Gerudo Fortress";
 inline constexpr std::string_view BridgeSetting = "Rainbow Bridge";
 inline constexpr std::string_view TrialsSetting = "Ganon's trials";
 inline constexpr std::string_view AgeSetting = "Age";
@@ -130,6 +131,13 @@ inline constexpr std::pair<DoorOfTime, std::string_view> DoorOfTimeChoices[] = {
     { DoorOfTime::Stones, "Stones" },
     { DoorOfTime::SongOnly, "Song only" },
     { DoorOfTime::Open, "Open" },
+};
+
+// SoH's "Gerudo Fortress".
+enum class GerudoFortress { Vanilla, Free };
+inline constexpr std::pair<GerudoFortress, std::string_view> GerudoFortressChoices[] = {
+    { GerudoFortress::Vanilla, "Vanilla" },
+    { GerudoFortress::Free, "Free" },
 };
 
 enum class Bridge { Vanilla, AllDungeons, Medallions, StonesAndMedallions, AlwaysOpen };
@@ -515,6 +523,7 @@ struct SeedSettings {
     DungeonItems mapsAndCompasses = DungeonItems::OwnDungeon;
     Forest forest = Forest::Closed;
     DoorOfTime doorOfTime = DoorOfTime::Vanilla;
+    GerudoFortress gerudoFortress = GerudoFortress::Vanilla;
     Bridge bridge = Bridge::AllDungeons;
     Trials trials = Trials::AllSix;
     Age age = Age::Child;
