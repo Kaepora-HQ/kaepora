@@ -28,6 +28,7 @@ import type { Values } from "../emulator/values.ts";
 import { attach, entryOf } from "../emulator/values.ts";
 import type { EmulatorUnavailable } from "../errors.ts";
 import { LaunchFailed, StartNotTaken, ValueNotFound } from "../errors.ts";
+import { degrees } from "../save/held.ts";
 import type { Plan, Saves } from "../save/state.ts";
 import type { Place } from "./places.ts";
 
@@ -336,7 +337,7 @@ const facings: Readonly<
 	Record<string, { readonly within: number; readonly turn: number }>
 > = {
 	"PlayerStatus.SavePosRadY": { within: 1e-6, turn: 2 * Math.PI },
-	Player_Rot_For_Map: { within: (1e-6 * 180) / Math.PI, turn: 360 },
+	Player_Rot_For_Map: { within: degrees(1e-6), turn: 360 },
 };
 
 /**

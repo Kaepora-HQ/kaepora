@@ -23,6 +23,7 @@ import { Game } from "../game.ts";
 import { scriptMod } from "../mod.ts";
 import type { Declared } from "../script.ts";
 import { load } from "../script.ts";
+import { sha256 } from "../sha256.ts";
 import type { ScriptEvent } from "./runner.ts";
 import { EventLine, inlineFolder, packageRoot } from "./runner.ts";
 
@@ -68,7 +69,7 @@ export const work = Effect.fn("Scripts.work")(function* (options: {
 		});
 	}
 	const source = yield* Effect.orDie(fs.readFileString(options.script));
-	const digest = new Bun.CryptoHasher("sha256").update(source).digest("hex");
+	const digest = sha256(source);
 	const kept = path.relative(packageRoot, options.script);
 	const inline = path.dirname(path.resolve(options.script)) === inlineFolder;
 	const outcome = yield* Effect.scoped(

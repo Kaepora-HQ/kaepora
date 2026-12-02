@@ -269,11 +269,11 @@ describe("a caller on another machine, with no game", () => {
 				expect(listed.lines).toEqual(["1  free"]);
 				const named = yield* command(["names"]);
 				expect(named.succeeded).toBe(true);
-				expect(
-					yield* fs.readFileString(
-						`${caller.home}/cache/game-testing/names.d.ts`
-					)
-				).toContain('"IsTreasureBoxOpen.5005": boolean;');
+				const folder = `${caller.home}/cache/game-testing/names`;
+				const [file] = yield* fs.readDirectory(folder);
+				expect(yield* fs.readFileString(`${folder}/${file}`)).toContain(
+					'"IsTreasureBoxOpen.5005": boolean;'
+				);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
 		lasting
 	);

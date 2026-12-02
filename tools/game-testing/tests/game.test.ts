@@ -25,6 +25,7 @@ import { Runs } from "../src/host/runs.ts";
 import type { Scalar } from "../src/save/codec.ts";
 import { decode, read } from "../src/save/codec.ts";
 import type { ScriptError } from "../src/script.ts";
+import { sha256 } from "../src/sha256.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { fakeMachine } from "./fake-machine.ts";
 
@@ -607,9 +608,7 @@ describe("a game on the host", () => {
 				for (const save of kept) {
 					for (const file of [save.progress, save.caption]) {
 						const bytes = yield* fs.readFile(`${folder}/${file.path}`);
-						expect(
-							new Bun.CryptoHasher("sha256").update(bytes).digest("hex")
-						).toBe(file.sha256);
+						expect(sha256(bytes)).toBe(file.sha256);
 					}
 				}
 				const autosaved = yield* decode(

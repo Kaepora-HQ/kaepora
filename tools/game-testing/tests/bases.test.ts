@@ -33,6 +33,7 @@ import { StartStates } from "../src/save/state.ts";
 import { baseLine, OwnTables, searchNames } from "../src/save/tables.ts";
 import type { ScriptError } from "../src/script.ts";
 import { packageRoot } from "../src/scripts/runner.ts";
+import { sha256 } from "../src/sha256.ts";
 import type { FakeGame } from "./fake-game.ts";
 import { fakeSave } from "./fake-game.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
@@ -249,9 +250,6 @@ const tiny: FakeGame = {
 		"CaptionData.IsAutoSave": { type: "Bool", value: true, file: 2 },
 	},
 };
-
-const sha256 = (bytes: Uint8Array) =>
-	new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 
 /**
  * The bases of a machine with no game: its one tracked base, `new-game-autosave`, whose files are in place, and the

@@ -129,6 +129,13 @@ const scriptsOn = <E, R>(here: Layer.Layer<Scripts | Machine | Runs, E, R>) =>
 
 const scriptsHere = Scripts.layer.pipe(Layer.provideMerge(host));
 
+/** Scripts, once their machine answers: one that cannot be reached says why on stderr before any script runs. */
+const reachedScripts = Effect.gen(function* () {
+	const built = yield* scriptsHere.pipe(scriptsOn, Layer.build, shown);
+	yield* shown(Effect.scoped(Context.get(built, Machine).connection));
+	return Context.get(built, Scripts);
+});
+
 const ended = (outcome: Outcome) =>
 	outcome._tag === "passed" || outcome._tag === "skipped";
 
@@ -224,10 +231,7 @@ const run = Command.make(
 	},
 	({ scripts, parallel, rerunBroken }) =>
 		Effect.gen(function* () {
-			const built = yield* scriptsHere.pipe(scriptsOn, Layer.build, shown);
-			// Asked here first, so a machine that cannot be reached says why on stderr.
-			yield* shown(Effect.scoped(Context.get(built, Machine).connection));
-			const runner = Context.get(built, Scripts);
+			const runner = yield* reachedScripts;
 			const records = yield* Runs;
 			const attempt = (script: string, attemptOf?: RunId) =>
 				attemptRun(runner, records, script, script, attemptOf);
@@ -724,10 +728,7 @@ const prove = Command.make(
 	},
 	({ checks, base }) =>
 		Effect.gen(function* () {
-			const built = yield* scriptsHere.pipe(scriptsOn, Layer.build, shown);
-			// Asked here first, so a machine that cannot be reached says why on stderr.
-			yield* shown(Effect.scoped(Context.get(built, Machine).connection));
-			const runner = Context.get(built, Scripts);
+			const runner = yield* reachedScripts;
 			const records = yield* Runs;
 			const own = yield* OwnTables;
 			const fs = yield* FileSystem.FileSystem;

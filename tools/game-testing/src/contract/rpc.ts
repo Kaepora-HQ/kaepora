@@ -34,6 +34,7 @@ import {
 	WaitTimedOut,
 	WriteUnsupported,
 } from "../errors.ts";
+import { sha256 } from "../sha256.ts";
 import { Base, Catalog, NewBase } from "./bases.ts";
 import { StatePlan } from "./plan.ts";
 import { Outcome, RunList, RunRecord, ScriptSource } from "./record.ts";
@@ -387,11 +388,9 @@ export const contractOf = <R extends Rpc.AnyWithProps>(
 				SchemaRepresentation.toRepresentations(schemas)
 			)
 		: {};
-	return new Bun.CryptoHasher("sha256")
-		.update(
-			Formatter.formatJson({ commands: Arr.map(rpcs, (rpc) => rpc._tag), wire })
-		)
-		.digest("hex");
+	return sha256(
+		Formatter.formatJson({ commands: Arr.map(rpcs, (rpc) => rpc._tag), wire })
+	);
 };
 
 /**

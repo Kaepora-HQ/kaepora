@@ -19,7 +19,6 @@ import {
 	FileSystem,
 	Layer,
 	Option,
-	Path,
 	RcRef,
 	Redacted,
 	Ref,
@@ -30,9 +29,9 @@ import type { RunRecord } from "./contract/record.ts";
 import { contract, GameRpcs } from "./contract/rpc.ts";
 import type { RunId } from "./contract/values.ts";
 import {
-	farNamesFile,
+	farDeclarations,
+	farNamesFolder,
 	namesHere,
-	writeFarDeclarations,
 } from "./data/declarations.ts";
 import type {
 	DumpFailed,
@@ -172,14 +171,13 @@ export class Machine extends Context.Service<
 				const secret = yield* token;
 				const runs = yield* Runs;
 				const fs = yield* FileSystem.FileSystem;
-				const path = yield* Path.Path;
-				const namesFile = yield* farNamesFile;
+				const namesFolder = yield* farNamesFolder;
 				const commands = yield* commandsOn(
 					url,
 					connection(url, secret),
 					(client) =>
 						Effect.flatMap(reached(url, client.Names()), (names) =>
-							writeFarDeclarations(fs, path, namesFile, names)
+							farDeclarations(fs, namesFolder, names)
 						)
 				);
 				const { call } = commands;

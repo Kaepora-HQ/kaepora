@@ -34,6 +34,7 @@ import { RunId } from "../contract/values.ts";
 import type { GameData, Placement } from "../data/game-data.ts";
 import { nearest } from "../data/game-data.ts";
 import { SpotRefused } from "../errors.ts";
+import { degrees } from "./held.ts";
 import type { Check } from "./tables.ts";
 import { OwnTables } from "./tables.ts";
 
@@ -378,7 +379,7 @@ export const workedOut = (name: string, subject: Placement): Spot => ({
 		subject.position[1] + lift,
 		subject.position[2] + before * Math.cos(subject.yaw),
 	],
-	facing: ((subject.yaw * 180) / Math.PI + 180) % 360,
+	facing: (degrees(subject.yaw) + 180) % 360,
 	found: "worked out",
 	evidence: "",
 	note: "",
@@ -565,6 +566,6 @@ const facingChest = Effect.fnUntraced(function* (
 	}
 	return {
 		...(chest.value.room === undefined ? {} : { room: chest.value.room }),
-		facing: (Math.atan2(chestX - x, chestZ - z) * 180) / Math.PI,
+		facing: degrees(Math.atan2(chestX - x, chestZ - z)),
 	};
 });

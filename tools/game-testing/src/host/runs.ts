@@ -37,6 +37,7 @@ import { Picture, RunId } from "../contract/values.ts";
 import type { WireLog } from "../emulator/emulator.ts";
 import { wireLog } from "../emulator/emulator.ts";
 import { CopyFailed, RunNotFound, RunUnreadable } from "../errors.ts";
+import { writeWhole } from "../files.ts";
 import { sha256 } from "../sha256.ts";
 
 /** What a run's record holds before its state is planned. */
@@ -162,13 +163,10 @@ export class Runs extends Context.Service<
 			yield* Effect.orDie(fs.makeDirectory(root, { recursive: true }));
 			const folderOf = (run: RunId) => `${root}/${run}`;
 
-			/** Written beside and renamed over the last one, so a reader only ever sees a whole record. */
-			const writeRecord = Effect.fnUntraced(function* (record: RunRecord) {
-				const text = yield* Schema.encodeEffect(RecordJson)(record);
-				const folder = folderOf(record.id);
-				yield* fs.writeFileString(`${folder}/record.json.new`, text);
-				yield* fs.rename(`${folder}/record.json.new`, `${folder}/record.json`);
-			});
+			const writeRecord = (record: RunRecord) =>
+				Effect.flatMap(Schema.encodeEffect(RecordJson)(record), (text) =>
+					writeWhole(fs, folderOf(record.id), "record.json", text)
+				);
 			const write = (record: RunRecord) => Effect.orDie(writeRecord(record));
 
 			const get = Effect.fn("Runs.get")(function* (run: RunId) {

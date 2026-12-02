@@ -35,6 +35,7 @@ import { chestSpots, keepPlayed, Spots } from "../src/save/spots.ts";
 import { StartStates } from "../src/save/state.ts";
 import type { Check } from "../src/save/tables.ts";
 import { OwnTables } from "../src/save/tables.ts";
+import { sha256 } from "../src/sha256.ts";
 import type { FakeGame, FakeValue } from "./fake-game.ts";
 import { fakeDump, fakeSave, modList, startList } from "./fake-game.ts";
 
@@ -434,8 +435,6 @@ const startStates = (
 		yield* fs.writeFile(`${base}/progress.sav`, held);
 		yield* fs.writeFile(`${base}/caption.sav`, caption);
 		yield* fs.writeFile(`${base}/option.sav`, option);
-		const sha256 = (bytes: Uint8Array) =>
-			new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 		const dump = yield* fakeDump(game);
 		const config = ConfigProvider.layer(
 			ConfigProvider.fromUnknown({

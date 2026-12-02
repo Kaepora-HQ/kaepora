@@ -9,6 +9,7 @@
 import { Array as Arr, Effect, Ref, Schedule } from "effect";
 import type { PlayedSpot, Spot } from "../contract/spots.ts";
 import { failureOf, GameStarting } from "../errors.ts";
+import { degrees } from "../save/held.ts";
 import type { DebugServer } from "./emulator.ts";
 import { connect } from "./emulator.ts";
 import type { ValueEntry, Values } from "./values.ts";
@@ -33,8 +34,6 @@ const entry = (name: string, type: "Int" | "String64"): ValueEntry => ({
 });
 
 const pointOf = (name: string) => ({ name, hash: Bun.hash.murmur32v3(name) });
-
-const degrees = (radians: number) => (radians * 180) / Math.PI;
 
 /** The game's values for one connection, which closes with the scope. */
 const reading = (server: DebugServer) =>

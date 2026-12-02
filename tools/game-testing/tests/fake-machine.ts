@@ -36,6 +36,7 @@ import type { Check } from "../src/save/tables.ts";
 import { OwnTables } from "../src/save/tables.ts";
 import { Scripts } from "../src/scripts/runner.ts";
 import { serve } from "../src/serve/server.ts";
+import { sha256 } from "../src/sha256.ts";
 import type { FakeGame } from "./fake-game.ts";
 import { fakeDump, fakeSave } from "./fake-game.ts";
 import type { FakeLichii, FakeValue } from "./fake-lichii.ts";
@@ -223,8 +224,6 @@ export const fakeMachine = (options?: {
 			yield* fs.writeFile(`${base}/caption.sav`, caption);
 			yield* fs.writeFile(`${base}/option.sav`, option);
 		}
-		const sha256 = (bytes: Uint8Array) =>
-			new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 		const baseRow = (name: string) =>
 			[
 				name,

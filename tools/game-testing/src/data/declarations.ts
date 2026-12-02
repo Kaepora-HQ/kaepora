@@ -4,16 +4,11 @@
  * `generated/names.d.ts`, where the package's own check and an editor read them; a caller of a far machine writes that
  * machine's to its own cache. Their names are read from the game's files, so git ignores both.
  */
-import {
-	Array as Arr,
-	Effect,
-	FileSystem,
-	Formatter,
-	Option,
-	Path,
-} from "effect";
+import { Array as Arr, Effect, FileSystem, Formatter, Option } from "effect";
 import { UserDirectories } from "effect/persistence";
+import { writeWhole } from "../files.ts";
 import { OwnTables } from "../save/tables.ts";
+import { sha256 } from "../sha256.ts";
 import type { GameValue } from "./game-data.ts";
 import { GameData } from "./game-data.ts";
 
@@ -100,58 +95,68 @@ export const namesText = Effect.gen(function* () {
 	);
 });
 
-/**
- * Writes a declaration file of `names`' body to `file`, for the names module at `module`. It is written beside and
- * renamed over the last, so a type check never reads half of one.
- */
+/** A declaration file of `names`' body, for the names module at `module`. */
+const declarations = (names: string, module: string) =>
+	Arr.join(
+		[
+			"// Written by `game-testing names` from the game's tables.",
+			`import ${quoted(module)};`,
+			"",
+			`declare module ${quoted(module)} {`,
+			"\tinterface Register {",
+			names,
+			"\t}",
+			"}",
+			"",
+		],
+		"\n"
+	);
+
+/** Writes the declarations `text` to the file `name` in `folder`. */
 const writeDeclarations = Effect.fnUntraced(function* (
 	fs: FileSystem.FileSystem,
-	path: Path.Path,
-	file: string,
-	names: string,
-	module: string
+	folder: string,
+	name: string,
+	text: string
 ) {
-	yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-	yield* fs.writeFileString(
-		`${file}.new`,
-		Arr.join(
-			[
-				"// Written by `game-testing names` from the game's tables.",
-				`import ${quoted(module)};`,
-				"",
-				`declare module ${quoted(module)} {`,
-				"\tinterface Register {",
-				names,
-				"\t}",
-				"}",
-				"",
-			],
-			"\n"
-		)
-	);
-	yield* fs.rename(`${file}.new`, file);
-	yield* Effect.logInfo(`Wrote the game's names to ${file}.`);
+	yield* fs.makeDirectory(folder, { recursive: true });
+	yield* writeWhole(fs, folder, name, text);
+	yield* Effect.logInfo(`Wrote the game's names to ${folder}/${name}.`);
 }, Effect.orDie);
 
 export const writeNames = Effect.gen(function* () {
 	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
 	const names = yield* namesText;
-	yield* writeDeclarations(fs, path, namesFile, names, "../src/names.ts");
+	yield* writeDeclarations(
+		fs,
+		namesFolder,
+		"names.d.ts",
+		declarations(names, "../src/names.ts")
+	);
 });
 
-/** Where a caller of a far machine writes that machine's names: this machine's cache. */
-export const farNamesFile = Effect.map(
+/** Where a caller of a far machine keeps that machine's names: this machine's cache. */
+export const farNamesFolder = Effect.map(
 	Effect.flatMap(UserDirectories.UserDirectories, (directories) =>
 		Effect.orDie(directories.cache("game-testing"))
 	),
-	(folder) => `${folder}/names.d.ts`
+	(folder) => `${folder}/names`
 );
 
-/** Writes a far machine's names to `file`, for a type check of a script that runs against it, and gives the file. */
-export const writeFarDeclarations = (
+/**
+ * Gives a file of a far machine's names in `folder`, for a type check of a script that runs against it. The file is
+ * named by the digest of its text, so callers of two machines keep a file each and names written before are not written
+ * again.
+ */
+export const farDeclarations = Effect.fnUntraced(function* (
 	fs: FileSystem.FileSystem,
-	path: Path.Path,
-	file: string,
+	folder: string,
 	names: string
-) => Effect.as(writeDeclarations(fs, path, file, names, namesModule), file);
+) {
+	const text = declarations(names, namesModule);
+	const name = `${sha256(text)}.d.ts`;
+	if (!(yield* Effect.orDie(fs.exists(`${folder}/${name}`)))) {
+		yield* writeDeclarations(fs, folder, name, text);
+	}
+	return `${folder}/${name}`;
+});
