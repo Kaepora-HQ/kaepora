@@ -87,8 +87,7 @@ const reach = (url: string, secret: Option.Option<Redacted.Redacted>) =>
 			response.status === 401
 				? Effect.fail(RemoteUnavailable.make({ url, reason: "token" }))
 				: Effect.void
-		),
-		Effect.scoped
+		)
 	);
 
 /** `serve`'s URL is http or https; its WebSocket is ws or wss at the same place. */
