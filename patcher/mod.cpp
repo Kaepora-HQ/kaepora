@@ -256,8 +256,12 @@ Plan ParsePlan(const nlohmann::json& json) {
         } else if (value.is_number_integer() && value >= std::numeric_limits<int32_t>::min() &&
                    value <= std::numeric_limits<int32_t>::max()) {
             plan.startValues.emplace(name, value.get<int32_t>());
+        } else if (value.is_object() && value.size() == 1 && value.contains("choice") &&
+                   value.at("choice").is_string()) {
+            plan.startValues.emplace(name, Choice{ value.at("choice").get<std::string>() });
         } else {
-            throw std::runtime_error(std::format("start_values: \"{}\" is not true, false or a whole number", name));
+            throw std::runtime_error(std::format(
+                "start_values: \"{}\" is not true, false, a whole number or {{\"choice\": a name}}", name));
         }
     }
     const auto stones = json.at("stone_texts").get<std::vector<nlohmann::json>>();

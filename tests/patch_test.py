@@ -184,6 +184,8 @@ WATER_KEYS = "DungeonInfo.WaterTemple.SmallKeyTotalNum"
 IS_CHILD = "Sequence_IsChildhood"
 FOREST_EXIT_SHUT = "KokiriForest_Npc_Kokiri_007_Child_Blocker_00"
 TRIALS_LEFT = "InsideGanonCastle_Dungeon_Barrier_Count"
+# The Spirit quest's step, an Enum of its step names, from NotReady to Step10 and Complete.
+SPIRIT_STEP = "Step_SageOfSpirit"
 # Biggoron's wait counts from this unsigned whole number, the game minute of the eye-drops scene.
 SWORD_ORDERED_AT = "GetSwordBigGoron_ElapsedTime"
 
@@ -1344,6 +1346,16 @@ def start_values(patch, game):
     ours = zstd.decompress(mod[GAME_DATA_LIST], zstd_dict=game.zs_dictionary)
     assert len(ours) == len(zstd.decompress(game.read(GAME_DATA_LIST), zstd_dict=game.zs_dictionary))
     assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, values)
+
+
+def start_value_names_a_quest_step(patch, game):
+    """A quest's step starts at the step the plan names, and a step the quest lacks is refused."""
+    mod = patched(patch, game, plan([], {SPIRIT_STEP: {"choice": "Step02"}}))
+    assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, {SPIRIT_STEP: Choice("Step02")})
+    with tempfile.TemporaryDirectory() as tmp:
+        result = run(patch, game, plan([], {SPIRIT_STEP: {"choice": "Step11"}}), pathlib.Path(tmp))
+        assert result.returncode != 0, result.stderr
+        assert all(text in result.stderr for text in (SPIRIT_STEP, "no choice Step11")), result.stderr
 
 
 def start_items(patch, game):
@@ -5612,8 +5624,8 @@ def bad_input(patch, game):
         "number not in the list": (FIRE_LOCK, 1, ["not a whole number"]),
         "unsigned number below zero": (SWORD_ORDERED_AT, -1, ["a whole number of 0 or more"]),
         "number already the default": (TRIALS_LEFT, 6, ["already 6"]),
-        "value neither": (FOREST_EXIT_SHUT, "open", ["plan.json", "start_values", "true, false or a whole number"]),
-        "number too large": (TRIALS_LEFT, 2**31, ["plan.json", "start_values", "true, false or a whole number"]),
+        "value neither": (FOREST_EXIT_SHUT, "open", ["plan.json", "start_values", "true, false, a whole number or"]),
+        "number too large": (TRIALS_LEFT, 2**31, ["plan.json", "start_values", "true, false, a whole number or"]),
     }
     for name, (value_name, value, reasons) in values.items():
         plans[name] = (good | {"start_values": {WATER_LOCK: True, value_name: value}}, [value_name, *reasons])
@@ -5665,6 +5677,7 @@ def main():
         "size-table-unchanged": size_table_unchanged,
         "together": together,
         "start-values": start_values,
+        "start-value-names-a-quest-step": start_value_names_a_quest_step,
         "start-items": start_items,
         "start-items-of-every-kind": start_items_of_every_kind,
         "start-counts": start_counts,

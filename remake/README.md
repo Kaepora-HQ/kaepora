@@ -2308,6 +2308,10 @@ from before them were made by hand):
 - A song counts its find in `IsGet` and `HavePlayedGetEvent` alone, the only records of a song that changed in eight
   pairs of saves the game wrote around lessons (measured). The list holds no pouch count for a song.
 
+A plan's start value is `true`, `false`, a whole number, or `{"choice": "<name>"}` for an Enum of the list, such as a
+quest's step: `"Step_SageOfSpirit": {"choice": "Step02"}`. The patcher refuses a name the Enum's own list of choices
+lacks.
+
 A seed starts with one of the five warp songs that land outside Kokiri Forest (the Bolero, the Serenade, the Requiem,
 the Nocturne and the Prelude) only with "Kokiri Forest" at "Open" or "Closed Deku". In a "Closed" forest the Kokiri at
 the bridge's forest end stops young Link walking in from Hyrule Field until the Deku Tree is done, as he stops him
