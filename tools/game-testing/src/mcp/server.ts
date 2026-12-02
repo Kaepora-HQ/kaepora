@@ -2,9 +2,9 @@
  * The MCP server: the tools' handlers, how their answers reach a model, and the instructions every session gets. The
  * handlers ask `Machine`, so one set serves a game on this machine and a game on a far one. A picture answers as an MCP
  * image block, the rest as JSON text of at most `answerLimit` bytes: an answer that would be longer is cut at whole
- * entries and says how to read the rest. A run's record is its answer, so the server holds nothing for a caller that is
- * gone, but a game started by hand: its `Open` stream, held here on an idle lease. The same registrations serve stdio
- * (`mcp`) and HTTP (`serve`).
+ * entries and says how to read the rest. A run's record is its answer, so the server keeps no answer for a caller. It
+ * holds two things past a call: a game started by hand, its `Open` stream on an idle lease, and a detached run. Both end
+ * when the server stops. The same registrations serve stdio (`mcp`) and HTTP (`serve`).
  */
 import {
 	Array as Arr,

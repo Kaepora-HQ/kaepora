@@ -1,6 +1,6 @@
 import { BunServices } from "@effect/platform-bun";
 import { describe, expect, it } from "@voila.dev/effect-bun-test";
-import type { Duration } from "effect";
+import type { Cause, Duration } from "effect";
 import {
 	Array as Arr,
 	Config,
@@ -24,6 +24,7 @@ import {
 import { McpProtocol, McpSchema, McpTest } from "effect/ai";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
+import type { Outcome } from "../src/contract/record.ts";
 import { RunRecord } from "../src/contract/record.ts";
 import { PlaceId, RunId } from "../src/contract/values.ts";
 import { Runs } from "../src/host/runs.ts";
@@ -150,7 +151,7 @@ const agentServer = (options: {
 				}
 			)
 		);
-		const requests = yield* Queue.unbounded<string>();
+		const requests = yield* Queue.unbounded<string, Cause.Done>();
 		yield* Stream.fromQueue(requests).pipe(
 			Stream.map((line) => `${line}\n`),
 			Stream.encodeText,
@@ -211,7 +212,12 @@ const agentServer = (options: {
 				Effect.flatMap(Schema.decodeUnknownEffect(McpSchema.CallToolResult)),
 				Effect.map(answered)
 			);
-		return { call, kill: handle.kill({ killSignal: "SIGKILL" }) };
+		return {
+			call,
+			kill: handle.kill({ killSignal: "SIGKILL" }),
+			/** Closes its stdin, as a client that goes away does. */
+			end: Queue.end(requests),
+		};
 	});
 
 const held = (machine: Machine, count: number) =>
@@ -556,6 +562,45 @@ describe("the MCP tools for an agent on another machine", () => {
 				expect(yield* held(far, 1)).toBe(true);
 				yield* agent.kill;
 				expect(yield* held(far, 0)).toBe(true);
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
+		lasting
+	);
+
+	it.live(
+		"a run whose client goes away, detached or not, ends broken with its caller gone, and its far place is free",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const far = yield* fakeMachine({ places: 2 });
+				const home = yield* agentHome;
+				const agent = yield* agentServer({ url: yield* served(far), home });
+				const waiting = {
+					about: "A run that waits longer than the test.",
+					state: { base: "test-base" },
+					body: 'yield* Effect.sleep("2 minutes");',
+					limit: "3 minutes",
+				};
+				yield* Effect.forkChild(Effect.exit(agent.call("run_script", waiting)));
+				yield* agent.call("run_script", { ...waiting, detach: true });
+				expect(yield* held(far, 2)).toBe(true);
+				yield* agent.end;
+				expect(yield* held(far, 0)).toBe(true);
+				const runs = yield* fs.readDirectory(
+					`${far.home}/state/game-testing/runs`
+				);
+				const ended = yield* Effect.forEach(
+					runs,
+					(run) => endedIn(far.home, RunId.make(run)),
+					{ concurrency: 1 }
+				);
+				const gone = Option.some<Outcome>({
+					_tag: "broken",
+					reason: "its caller went away before the script finished",
+					error: "",
+				});
+				expect(
+					Arr.map(ended, (record) => Option.map(record, (each) => each.outcome))
+				).toEqual([gone, gone]);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
 		lasting
 	);

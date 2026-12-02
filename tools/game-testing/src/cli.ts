@@ -1106,6 +1106,7 @@ const mcp = Command.make("mcp", {}, () =>
 				protocols,
 				instructions,
 				registrations,
+				onStdinEnd: "interrupt",
 			}).pipe(Layer.provide(scriptsOn(hosting)))
 		)
 	)

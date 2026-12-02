@@ -199,7 +199,7 @@ The body is type-checked before any game starts, so a misspelled name or a wrong
 		detach: Schema.optionalKey(
 			Schema.Boolean.annotate({
 				description:
-					"detach answers the run's id once its record exists; then call wait_run until the run ends. Use detach when your client stops waiting for a tool call within about five minutes.",
+					"detach answers the run's id once its record exists; then call wait_run until the run ends. Use detach when your client stops waiting for a tool call within about five minutes. A detached run lasts as long as this MCP server: when the server stops, as when your client closes it, the run ends broken and its place is freed.",
 			})
 		),
 	}),
