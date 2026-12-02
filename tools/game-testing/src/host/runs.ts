@@ -17,7 +17,7 @@ import {
 	Order,
 	Ref,
 	Schema,
-	Semaphore,
+	SynchronizedRef,
 } from "effect";
 import { UserDirectories } from "effect/persistence";
 import type { StatePlan } from "../contract/plan.ts";
@@ -186,7 +186,7 @@ export class Runs extends Context.Service<
 				// Not recursive, so a run whose name is already kept fails here instead of writing over it.
 				yield* Effect.orDie(fs.makeDirectory(folder));
 				const millis = yield* Clock.currentTimeMillis;
-				const record = yield* Ref.make(
+				const record = yield* SynchronizedRef.make(
 					RunRecord.make({
 						...header,
 						steps: [],
@@ -194,16 +194,16 @@ export class Runs extends Context.Service<
 						startedAt: Temporal.Instant.fromEpochMilliseconds(millis),
 					})
 				);
-				const permit = yield* Semaphore.make(1);
-				// A record with an outcome is final.
+				// A record with an outcome is final. A change is in memory and on disk together, whatever interrupts its fiber.
 				const update = (change: (record: RunRecord) => RunRecord) =>
-					permit.withPermit(
-						Effect.flatMap(
-							Ref.updateAndGet(record, (current) =>
-								current.outcome._tag === "running" ? change(current) : current
-							),
-							write
-						)
+					Effect.uninterruptible(
+						SynchronizedRef.updateEffect(record, (current) => {
+							if (current.outcome._tag !== "running") {
+								return Effect.succeed(current);
+							}
+							const next = change(current);
+							return Effect.as(write(next), next);
+						})
 					);
 				const pictures = yield* Ref.make(0);
 				const saves = yield* Ref.make(0);
