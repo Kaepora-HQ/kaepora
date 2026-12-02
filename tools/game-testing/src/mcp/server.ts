@@ -505,16 +505,16 @@ const handlers = tools.toLayer(
 				Effect.scoped,
 				Effect.onError((cause) => Deferred.failCause(started, cause)),
 				Effect.flatMap((run) =>
-					Effect.map(
-						machine.landed(run),
-						(landed): Stopped => ({
-							run,
-							outcome: landed.record?.outcome ?? running,
-							...placeOf(landed),
-						})
-					).pipe(
-						Effect.exit,
-						Effect.flatMap((exit) => Deferred.done(stopped, exit))
+					Deferred.complete(
+						stopped,
+						Effect.map(
+							machine.landed(run),
+							(landed): Stopped => ({
+								run,
+								outcome: landed.record?.outcome ?? running,
+								...placeOf(landed),
+							})
+						)
 					)
 				),
 				// A start that failed has said so through `started`.
