@@ -4,11 +4,12 @@
  * age it serves, and every plan reads them again, so a spot kept works at once. The recorded spots are a SQLite file
  * in this machine's data folder, `game-testing/recorded.sqlite`, so writers on one machine take turns.
  */
-import { Database } from "bun:sqlite";
+import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-bun";
 import {
 	Array as Arr,
 	Clock,
 	Context,
+	Duration,
 	Effect,
 	FileSystem,
 	Layer,
@@ -17,6 +18,7 @@ import {
 	String as Str,
 } from "effect";
 import { UserDirectories } from "effect/persistence";
+import { SqlClient } from "effect/sql";
 import type {
 	ChestSpots,
 	Mark,
@@ -139,7 +141,40 @@ const RecordedRow = Schema.Struct({
 export type Recorded = Omit<Spot, "look">;
 
 /** How long a writer waits for another on this machine to finish before it fails. */
-const busyMillis = 10_000;
+const busyTimeout = Duration.seconds(10);
+
+/** The recorded spots' tables. */
+const initial = Effect.gen(function* () {
+	const sql = yield* SqlClient.SqlClient;
+	yield* sql`CREATE TABLE mark (name TEXT NOT NULL, age TEXT NOT NULL, scene TEXT NOT NULL, room INTEGER, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, facing REAL NOT NULL, outcome TEXT NOT NULL, run TEXT NOT NULL)`;
+	yield* sql`CREATE TABLE spot (name TEXT NOT NULL, age TEXT NOT NULL, scene TEXT NOT NULL, room INTEGER, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, facing REAL NOT NULL, found TEXT NOT NULL, evidence TEXT NOT NULL, note TEXT NOT NULL)`;
+});
+
+/** The recorded spots' file in this machine's data folder, its tables brought up to date. Each migration runs once. */
+const recordedFile = Layer.unwrap(
+	Effect.gen(function* () {
+		const fs = yield* FileSystem.FileSystem;
+		const directories = yield* UserDirectories.UserDirectories;
+		const folder = yield* directories.data("game-testing");
+		yield* fs.makeDirectory(folder, { recursive: true });
+		return SqliteMigrator.layer({
+			loader: SqliteMigrator.fromRecord({ "0001_initial": initial }),
+		}).pipe(
+			Layer.provideMerge(
+				SqliteClient.layer({
+					filename: `${folder}/recorded.sqlite`,
+					busyTimeout,
+				})
+			)
+		);
+	}).pipe(Effect.orDie)
+).pipe(Layer.orDie);
+
+/** Where a spot or a mark stands, as its table's columns. */
+const columnsOf = (at: Place) => {
+	const [x, y, z] = at.position;
+	return { scene: at.scene, room: at.room ?? null, x, y, z, facing: at.facing };
+};
 
 export class Spots extends Context.Service<
 	Spots,
@@ -170,28 +205,7 @@ export class Spots extends Context.Service<
 		Spots,
 		Effect.gen(function* () {
 			const own = yield* OwnTables;
-			const fs = yield* FileSystem.FileSystem;
-			const directories = yield* UserDirectories.UserDirectories;
-			const folder = yield* directories.data("game-testing").pipe(Effect.orDie);
-			yield* fs.makeDirectory(folder, { recursive: true }).pipe(Effect.orDie);
-			const db = yield* Effect.acquireRelease(
-				Effect.sync(() => {
-					const open = new Database(`${folder}/recorded.sqlite`, {
-						create: true,
-						strict: true,
-					});
-					open.run(`PRAGMA busy_timeout = ${busyMillis}`);
-					open.run("PRAGMA journal_mode = WAL");
-					open.run(
-						"CREATE TABLE IF NOT EXISTS mark (name TEXT NOT NULL, age TEXT NOT NULL, scene TEXT NOT NULL, room INTEGER, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, facing REAL NOT NULL, outcome TEXT NOT NULL, run TEXT NOT NULL)"
-					);
-					open.run(
-						"CREATE TABLE IF NOT EXISTS spot (name TEXT NOT NULL, age TEXT NOT NULL, scene TEXT NOT NULL, room INTEGER, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, facing REAL NOT NULL, found TEXT NOT NULL, evidence TEXT NOT NULL, note TEXT NOT NULL)"
-					);
-					return open;
-				}),
-				(open) => Effect.sync(() => open.close())
-			);
+			const sql = yield* SqlClient.SqlClient;
 			const twice = Arr.findFirst(own.spots, (spot, index) =>
 				Arr.some(Arr.drop(own.spots, index + 1), (other) =>
 					overlap(spot, other)
@@ -205,9 +219,8 @@ export class Spots extends Context.Service<
 				);
 			}
 
-			const spotsRecorded = Effect.sync((): unknown =>
-				db.query("SELECT * FROM spot").all()
-			).pipe(
+			// The file is this machine's own, so a statement it refuses or a row that does not decode is a defect.
+			const spotsRecorded = sql`SELECT * FROM spot`.pipe(
 				Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(RecordedRow))),
 				Effect.map(
 					Arr.map(
@@ -225,9 +238,7 @@ export class Spots extends Context.Service<
 				),
 				Effect.orDie
 			);
-			const marks = Effect.sync((): unknown =>
-				db.query("SELECT * FROM mark").all()
-			).pipe(
+			const marks = sql`SELECT * FROM mark`.pipe(
 				Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(MarkRow))),
 				Effect.map(
 					Arr.map(
@@ -247,12 +258,6 @@ export class Spots extends Context.Service<
 				Effect.all([spotsRecorded, marks], { concurrency: 1 }),
 				([kept, onSpots]) => marked(merged(own.spots, kept), onSpots)
 			);
-			const place = (at: Place) => [
-				at.scene,
-				at.room ?? null,
-				...at.position,
-				at.facing,
-			];
 
 			return Spots.of({
 				all,
@@ -263,28 +268,23 @@ export class Spots extends Context.Service<
 						marks: onSpots,
 					})
 				),
-				mark: (mark) =>
-					Effect.sync(() =>
-						db
-							.transaction(() => {
-								const age = spotAge(mark.scene);
-								db.run(
-									"DELETE FROM mark WHERE name = ?1 AND (age = 'either' OR ?2 = 'either' OR age = ?2)",
-									[mark.name, age]
-								);
-								db.run(
-									"INSERT INTO mark (name, age, scene, room, x, y, z, facing, outcome, run) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-									[
-										mark.name,
-										age,
-										...place(mark),
-										mark.look.outcome,
-										mark.look.run,
-									]
-								);
-							})
-							.immediate()
-					),
+				mark: (mark) => {
+					const age = spotAge(mark.scene);
+					return sql
+						.withTransaction(
+							sql.batch([
+								sql`DELETE FROM mark WHERE name = ${mark.name} AND (age = 'either' OR ${age} = 'either' OR age = ${age})`,
+								sql`INSERT INTO mark ${sql.insert({
+									name: mark.name,
+									age,
+									...columnsOf(mark),
+									outcome: mark.look.outcome,
+									run: mark.look.run,
+								})}`,
+							])
+						)
+						.pipe(Effect.asVoid, Effect.orDie);
+				},
 				lookAt: (name, at) =>
 					Effect.map(marks, (onSpots) =>
 						Option.map(
@@ -296,38 +296,20 @@ export class Spots extends Context.Service<
 						)
 					),
 				forget: ({ spots, marks: moved }) =>
-					Effect.sync(() =>
-						db
-							.transaction(() => {
-								for (const mark of moved) {
-									db.run(
-										"DELETE FROM mark WHERE name = ? AND scene = ? AND room IS ? AND x = ? AND y = ? AND z = ? AND facing = ? AND outcome = ? AND run = ?",
-										[
-											mark.name,
-											...place(mark),
-											mark.look.outcome,
-											mark.look.run,
-										]
-									);
-								}
-								for (const spot of spots) {
-									db.run(
-										"DELETE FROM spot WHERE name = ? AND scene = ? AND room IS ? AND x = ? AND y = ? AND z = ? AND facing = ? AND found = ? AND evidence = ? AND note = ?",
-										[
-											spot.name,
-											spot.scene,
-											spot.room ?? null,
-											...spot.position,
-											spot.facing,
-											spot.found,
-											spot.evidence,
-											spot.note,
-										]
-									);
-								}
-							})
-							.immediate()
-					),
+					sql
+						.withTransaction(
+							sql.batch([
+								...Arr.map(moved, (mark) => {
+									const { scene, room, x, y, z, facing } = columnsOf(mark);
+									return sql`DELETE FROM mark WHERE name = ${mark.name} AND scene = ${scene} AND room IS ${room} AND x = ${x} AND y = ${y} AND z = ${z} AND facing = ${facing} AND outcome = ${mark.look.outcome} AND run = ${mark.look.run}`;
+								}),
+								...Arr.map(spots, (spot) => {
+									const { scene, room, x, y, z, facing } = columnsOf(spot);
+									return sql`DELETE FROM spot WHERE name = ${spot.name} AND scene = ${scene} AND room IS ${room} AND x = ${x} AND y = ${y} AND z = ${z} AND facing = ${facing} AND found = ${spot.found} AND evidence = ${spot.evidence} AND note = ${spot.note}`;
+								}),
+							])
+						)
+						.pipe(Effect.asVoid, Effect.orDie),
 				find: (name, age) =>
 					Effect.map(all, (spots) =>
 						Arr.findFirst(
@@ -336,35 +318,27 @@ export class Spots extends Context.Service<
 						)
 					),
 				// One transaction takes the place of what the spot stands for, so two writers take turns.
-				keep: (spot) =>
-					Effect.sync(() =>
-						db
-							.transaction(() => {
-								const age = spotAge(spot.scene);
-								db.run(
-									"DELETE FROM spot WHERE name = ?1 AND (age = 'either' OR ?2 = 'either' OR age = ?2)",
-									[spot.name, age]
-								);
-								db.run(
-									"INSERT INTO spot (name, age, scene, room, x, y, z, facing, found, evidence, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-									[
-										spot.name,
-										age,
-										spot.scene,
-										spot.room ?? null,
-										...spot.position,
-										spot.facing,
-										spot.found,
-										spot.evidence,
-										spot.note,
-									]
-								);
-							})
-							.immediate()
-					),
+				keep: (spot) => {
+					const age = spotAge(spot.scene);
+					return sql
+						.withTransaction(
+							sql.batch([
+								sql`DELETE FROM spot WHERE name = ${spot.name} AND (age = 'either' OR ${age} = 'either' OR age = ${age})`,
+								sql`INSERT INTO spot ${sql.insert({
+									name: spot.name,
+									age,
+									...columnsOf(spot),
+									found: spot.found,
+									evidence: spot.evidence,
+									note: spot.note,
+								})}`,
+							])
+						)
+						.pipe(Effect.asVoid, Effect.orDie);
+				},
 			});
 		})
-	);
+	).pipe(Layer.provide(recordedFile));
 }
 
 /** Every placement of a check's actors. */

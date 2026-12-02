@@ -81,7 +81,10 @@
 					"@effect/platform-bun/BunHttpServer",
 					"@effect/platform-bun/BunSocket#layerWebSocket",
 					// The address serve listens on, as its test reads it.
-					"effect/net/NetAddress"
+					"effect/net/NetAddress",
+					// The game data cache and the recorded spots, in SQLite through Effect's client and its migrator.
+					"effect/sql",
+					"@effect/sql-sqlite-bun"
 				],
 				// A real MCP client over HTTP, in serve's test.
 				"allowedExperimentalApis": ["effect/ai/McpClient"],

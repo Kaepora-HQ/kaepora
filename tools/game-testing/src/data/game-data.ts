@@ -3,14 +3,13 @@
  * the member of struct S named M is the value `S.M`, checked against both hashes the list gives. A name only a string
  * gives can be chance; a struct member's cannot.
  */
-import { Database } from "bun:sqlite";
+import { SqliteClient } from "@effect/sql-sqlite-bun";
 import {
 	Array as Arr,
 	Config,
 	Context,
 	Effect,
 	FileSystem,
-	Formatter,
 	Layer,
 	Option,
 	Order,
@@ -19,6 +18,7 @@ import {
 } from "effect";
 import { UserDirectories } from "effect/persistence";
 import { ChildProcessSpawner } from "effect/process";
+import { SqlClient, SqlSchema } from "effect/sql";
 import type { ValueType as ValueTypeSchema } from "../contract/plan.ts";
 import type { UnmeasuredFile } from "../contract/record.ts";
 import type { NameMatch } from "../contract/rpc.ts";
@@ -153,8 +153,8 @@ export class GameData extends Context.Service<
 		) => Effect.Effect<readonly NameMatch[]>;
 	}
 >()("game-testing/data/game-data/GameData") {
-	static readonly layer = Layer.effect(
-		GameData,
+	/** The game's tables from this machine's cache of them, which a game file not cached yet fills first. */
+	static readonly layer = Layer.unwrap(
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -190,11 +190,11 @@ export class GameData extends Context.Service<
 					})
 				);
 			}
-			const db = yield* Effect.acquireRelease(
-				Effect.sync(() => new Database(path, { readonly: true })),
-				(open) => Effect.sync(() => open.close())
+			return Layer.effect(GameData, serve(name, dump, fs)).pipe(
+				Layer.provide(
+					Layer.orDie(SqliteClient.layer({ filename: path, readonly: true }))
+				)
 			);
-			return yield* serve(db, name, dump, fs);
 		})
 	);
 }
@@ -249,34 +249,57 @@ const startList = "romfs/GameData/GameDataList.Product.110.byml.zs";
 
 const DefaultRow = Schema.Struct({ hash: Schema.Int, text: Schema.String });
 
+/** The placements a query asks for, as a condition on the placement table. */
+const placementWhere = (sql: SqlClient.SqlClient, query: PlacementQuery) => {
+	if ("hash" in query) {
+		return sql`hash = ${query.hash}`;
+	}
+	if ("actor" in query) {
+		return sql`actor = ${query.actor}`;
+	}
+	return query.room === undefined
+		? sql`scene = ${query.scene}`
+		: sql`scene = ${query.scene} AND room = ${query.room}`;
+};
+
+const placementOf = (row: typeof PlacementRow.Type): Placement => ({
+	hash: row.hash,
+	scene: row.scene,
+	actor: row.actor,
+	name: row.name ?? undefined,
+	room: row.room ?? undefined,
+	position: [row.x, row.y, row.z],
+	yaw: row.yaw,
+});
+
+// The cache is this machine's own, built by this code, so a query it refuses or a row that does not decode is a defect.
 const serve = Effect.fn("GameData.open")(function* (
-	db: Database,
 	key: string,
 	dump: Dump,
 	fs: FileSystem.FileSystem
 ) {
-	const rows = <S extends Schema.Top & { readonly DecodingServices: never }>(
-		row: S,
-		sql: string,
-		...params: readonly (string | number | null)[]
-	) => {
-		const found = Effect.sync((): unknown => db.query(sql).all(...params));
-		return Effect.flatMap(found, (all) =>
-			Schema.decodeUnknownEffect(Schema.Array(row))(all)
-		).pipe(Effect.orDie);
-	};
-	const texts = (sql: string, ...params: readonly (string | number | null)[]) =>
-		Effect.map(
-			rows(Text, sql, ...params),
-			Arr.map((row) => row.text)
-		);
+	const sql = yield* SqlClient.SqlClient;
+	const texts = Schema.decodeUnknownEffect(Schema.Array(Text));
+	const valueByHash = SqlSchema.findOneOption({
+		Request: Schema.Int,
+		Result: ValueRow,
+		execute: (hash) =>
+			sql`SELECT name, type, default_value AS "default", file, choices FROM value WHERE hash = ${hash}`,
+	});
 
-	const items = yield* rows(
-		ItemRow,
-		"SELECT name, saved AS savedActor, row FROM item"
+	const items =
+		yield* sql`SELECT name, saved AS "savedActor", row FROM item`.pipe(
+			Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(ItemRow))),
+			Effect.orDie
+		);
+	const scenes = yield* sql`SELECT * FROM scene`.pipe(
+		Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(SceneRow))),
+		Effect.orDie
 	);
-	const scenes = yield* rows(SceneRow, "SELECT * FROM scene");
-	const landings = yield* rows(PlaceRow, "SELECT * FROM landing");
+	const landings = yield* sql`SELECT * FROM landing`.pipe(
+		Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(PlaceRow))),
+		Effect.orDie
+	);
 	const itemsByName = new Map(Arr.map(items, (item) => [item.name, item]));
 	const scenesByName = new Map(
 		Arr.map(scenes, (scene): [string, Scene] => [
@@ -296,30 +319,15 @@ const serve = Effect.fn("GameData.open")(function* (
 		])
 	);
 	const names = (kind: TableKind) =>
-		texts("SELECT name AS text FROM name WHERE kind = ?", kind);
+		sql`SELECT name AS text FROM name WHERE kind = ${kind}`.pipe(
+			Effect.flatMap(texts),
+			Effect.map(Arr.map((row) => row.text)),
+			Effect.orDie
+		);
 	const unknown = (kind: TableKind, asked: string) =>
 		Effect.flatMap(names(kind), (known) =>
 			UnknownName.make({ kind, asked, suggestions: nearest(asked, known) })
 		);
-	const placementsOf = (
-		sql: string,
-		...params: readonly (string | number | null)[]
-	) =>
-		Effect.map(
-			rows(PlacementRow, `SELECT * FROM placement WHERE ${sql}`, ...params),
-			Arr.map(
-				(row): Placement => ({
-					hash: row.hash,
-					scene: row.scene,
-					actor: row.actor,
-					name: row.name ?? undefined,
-					room: row.room ?? undefined,
-					position: [row.x, row.y, row.z],
-					yaw: row.yaw,
-				})
-			)
-		);
-	const json = (values: readonly string[]) => Formatter.formatJson(values);
 
 	const gameValue = (
 		name: string,
@@ -334,32 +342,27 @@ const serve = Effect.fn("GameData.open")(function* (
 		file: found.file,
 		choices: found.choices,
 	});
-	const valueRows = (hash: number) =>
-		rows(
-			ValueRow,
-			'SELECT name, type, default_value AS "default", file, choices FROM value WHERE hash = ?',
-			hash
-		);
 
 	const find = Effect.fn("GameData.find")(function* (name: string) {
 		const hash = valueHash(name);
-		const [row] = yield* valueRows(hash);
+		const row = yield* valueByHash(hash);
 		const raw = Str.startsWith(name, "0x");
 		// A name whose hash the game's files give to another name is a chance match, not this value.
 		return Option.map(
 			Option.filter(
-				Option.fromNullishOr(row),
+				row,
 				(found) => raw || found.name === null || found.name === name
 			),
 			(found) => gameValue(name, hash, found)
 		);
-	});
+	}, Effect.orDie);
 
 	/** The game's own start of every value, as the cache writes it, so two starts compare as text. */
 	const ownStarts = yield* Effect.cached(
-		Effect.map(
-			rows(DefaultRow, "SELECT hash, default_value AS text FROM value"),
-			(all) => new Map(Arr.map(all, (row) => [row.hash, row.text]))
+		sql`SELECT hash, default_value AS text FROM value`.pipe(
+			Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(DefaultRow))),
+			Effect.map((all) => new Map(Arr.map(all, (row) => [row.hash, row.text]))),
+			Effect.orDie
 		)
 	);
 	const startValues = Effect.fn("GameData.startValues")(function* (mod: Mod) {
@@ -405,9 +408,9 @@ const serve = Effect.fn("GameData.open")(function* (
 				StartValue,
 				ModUnreadable
 			> {
-				const [found] = yield* valueRows(entry.hash);
+				const found = yield* Effect.orDie(valueByHash(entry.hash));
 				const hex = `0x${entry.hash.toString(16)}`;
-				if (found === undefined) {
+				if (Option.isNone(found)) {
 					return {
 						added: true,
 						value: { ...entry, name: hex, named: false },
@@ -416,7 +419,7 @@ const serve = Effect.fn("GameData.open")(function* (
 				}
 				return {
 					added: false,
-					value: gameValue(found.name ?? hex, entry.hash, found),
+					value: gameValue(found.value.name ?? hex, entry.hash, found.value),
 					to: entry.default,
 				};
 			}),
@@ -440,60 +443,50 @@ const serve = Effect.fn("GameData.open")(function* (
 		items,
 		scene: (name) => Option.fromNullishOr(scenesByName.get(name)),
 		landing: (name) => Option.fromNullishOr(landingsByName.get(name)),
-		placements: (query) => {
-			if ("hash" in query) {
-				return placementsOf("hash = ?", query.hash);
-			}
-			if ("actor" in query) {
-				return placementsOf("actor = ?", query.actor);
-			}
-			return placementsOf(
-				"scene = ? AND (?2 IS NULL OR room = ?2)",
-				query.scene,
-				query.room ?? null
-			);
-		},
+		placements: (query) =>
+			sql`SELECT * FROM placement WHERE ${placementWhere(sql, query)}`.pipe(
+				Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(PlacementRow))),
+				Effect.map(Arr.map(placementOf)),
+				Effect.orDie
+			),
 		isKey: (actorKey) =>
-			Effect.map(
-				texts(
-					"SELECT key AS text FROM actor_key WHERE key = ?",
-					actorKey.toString()
-				),
-				Arr.isReadonlyArrayNonEmpty
+			sql`SELECT key FROM actor_key WHERE key = ${actorKey.toString()}`.pipe(
+				Effect.map(Arr.isReadonlyArrayNonEmpty),
+				Effect.orDie
 			),
 		named: Effect.fn("GameData.named")(function* (placements, flows) {
-			const bound = yield* texts(
-				"SELECT DISTINCT module AS text FROM binding WHERE actor IN (SELECT value FROM json_each(?))",
-				json(Arr.map(placements, (placement) => placement.hash))
-			);
-			const modules = new Set(bound);
-			const pending = [...bound];
+			const bound =
+				yield* sql`SELECT DISTINCT module AS text FROM binding WHERE actor IN ${sql.in(Arr.map(placements, (placement) => placement.hash))}`.pipe(
+					Effect.flatMap(texts)
+				);
+			const modules = new Set(Arr.map(bound, (row) => row.text));
+			const pending = [...modules];
 			for (
 				let module = pending.pop();
 				module !== undefined;
 				module = pending.pop()
 			) {
-				for (const child of yield* texts(
-					"SELECT child AS text FROM module_child WHERE module = ?",
-					module
-				)) {
+				const children =
+					yield* sql`SELECT child AS text FROM module_child WHERE module = ${module}`.pipe(
+						Effect.flatMap(texts)
+					);
+				for (const { text: child } of children) {
 					if (!modules.has(child)) {
 						modules.add(child);
 						pending.push(child);
 					}
 				}
 			}
-			return yield* texts(
-				"SELECT DISTINCT name AS text FROM named WHERE (kind = 'module' AND source IN (SELECT value FROM json_each(?1))) OR (kind = 'flow' AND source IN (SELECT value FROM json_each(?2))) ORDER BY name",
-				json([...modules]),
-				json(
-					Arr.dedupe([
-						...Arr.map(placements, (placement) => placement.actor),
-						...flows,
-					])
-				)
-			);
-		}),
+			const sources = Arr.dedupe([
+				...Arr.map(placements, (placement) => placement.actor),
+				...flows,
+			]);
+			const named =
+				yield* sql`SELECT DISTINCT name AS text FROM named WHERE (kind = 'module' AND source IN ${sql.in([...modules])}) OR (kind = 'flow' AND source IN ${sql.in(sources)}) ORDER BY name`.pipe(
+					Effect.flatMap(texts)
+				);
+			return Arr.map(named, (row) => row.text);
+		}, Effect.orDie),
 		names,
 		checkMod: Effect.fn("GameData.checkMod")(function* (folder) {
 			const done = yield* dump.exec("check-mod", [folder], [0, modTooLarge]);
@@ -522,15 +515,15 @@ const serve = Effect.fn("GameData.open")(function* (
 			);
 		}),
 		startValues,
-		search: (text, options) =>
-			rows(
-				NameRow,
-				// An event setting is named by the saved value that says it was played, HavePlayedEvent.<setting>.
-				"SELECT kind, name, about FROM (SELECT kind, name, about FROM name WHERE (?1 IS NULL OR kind = ?1) AND (name LIKE ?2 OR about LIKE ?2) UNION ALL SELECT 'event' AS kind, substr(name, 17) AS name, about FROM name WHERE (?1 IS NULL OR ?1 = 'event') AND kind = 'value' AND name LIKE 'HavePlayedEvent.%' AND substr(name, 17) LIKE ?2) ORDER BY length(name), name LIMIT ?3",
-				options.kind ?? null,
-				`%${text}%`,
-				options.limit
-			),
+		search: (text, options) => {
+			const kind = options.kind ?? null;
+			const like = `%${text}%`;
+			// An event setting is named by the saved value that says it was played, HavePlayedEvent.<setting>.
+			return sql`SELECT kind, name, about FROM (SELECT kind, name, about FROM name WHERE (${kind} IS NULL OR kind = ${kind}) AND (name LIKE ${like} OR about LIKE ${like}) UNION ALL SELECT 'event' AS kind, substr(name, 17) AS name, about FROM name WHERE (${kind} IS NULL OR ${kind} = 'event') AND kind = 'value' AND name LIKE 'HavePlayedEvent.%' AND substr(name, 17) LIKE ${like}) ORDER BY length(name), name LIMIT ${options.limit}`.pipe(
+				Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(NameRow))),
+				Effect.orDie
+			);
+		},
 	});
 });
 

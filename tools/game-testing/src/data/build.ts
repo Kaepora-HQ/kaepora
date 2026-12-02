@@ -1,7 +1,9 @@
-import { Database } from "bun:sqlite";
+import { SqliteClient } from "@effect/sql-sqlite-bun";
 import {
 	Array as Arr,
+	Context,
 	Effect,
+	Layer,
 	Option,
 	Order,
 	Record as Rec,
@@ -11,6 +13,7 @@ import {
 } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 import { ChildProcess } from "effect/process";
+import { SqlClient } from "effect/sql";
 import { Saved } from "../contract/values.ts";
 import { DumpFailed } from "../errors.ts";
 import type { GameDataList } from "./dump.ts";
@@ -339,13 +342,13 @@ export const SavedJson = Schema.fromJsonString(Saved);
 export const ChoicesJson = Schema.fromJsonString(Schema.Array(Schema.String));
 export const PouchRowJson = Schema.fromJsonString(PouchRowSchema);
 
-type Column = string | number | null;
-type Rows = readonly (readonly Column[])[];
+/** A row of the cache, by its columns. */
+type Row = Readonly<Record<string, string | number | null>>;
 
 const placementFile = /\/(?<scene>[^/]+)_(?:Static|Dynamic)\.bcett\.byml\.zs$/u;
 const textCode = /\{[^}]*\}/gu;
 
-const sceneRows = (read: Read): Rows => {
+const sceneRows = (read: Read) => {
 	const dungeons = new Map(Arr.map(read.dungeons, (row) => [row.__RowId, row]));
 	return Arr.map(read.scenes, (row) => {
 		const folder = Str.split(row.BancMain, "/")[3] as string;
@@ -354,40 +357,50 @@ const sceneRows = (read: Read): Rows => {
 		const own = dungeons.get(row.__RowId);
 		const outdoors =
 			dungeon === undefined || (own !== undefined && own.IsFieldData === true);
-		return [
-			row.__RowId,
+		return {
+			name: row.__RowId,
 			folder,
-			dungeon?.__RowId ?? "",
-			dungeon?.RoomParam.length ?? 0,
-			outdoors ? 1 : 0,
-		];
+			dungeon: dungeon?.__RowId ?? "",
+			rooms: dungeon?.RoomParam.length ?? 0,
+			outdoors: outdoors ? 1 : 0,
+		};
 	});
 };
 
-const landingRows = (read: Read): Rows =>
+const landingRows = (read: Read) =>
 	Arr.flatMap(Rec.toEntries(read.startPos), ([scene, spots]) =>
-		Arr.map(Rec.toEntries(spots), ([landing, spot]) => [
-			landing === "" ? scene : `${scene}/${landing}`,
-			scene,
-			...spot.Trans,
-			yawOf(spot.Rot),
-		])
+		Arr.map(Rec.toEntries(spots), ([landing, spot]) => {
+			const [x, y, z] = spot.Trans;
+			return {
+				name: landing === "" ? scene : `${scene}/${landing}`,
+				scene,
+				x,
+				y,
+				z,
+				yaw: yawOf(spot.Rot),
+			};
+		})
 	);
 
-const placementRows = (read: Read): Rows =>
+const placementRows = (read: Read): readonly Row[] =>
 	Arr.flatMap(read.placements, ({ path, file }) =>
-		Arr.map(file.Actors ?? [], (actor) => [
-			actor.Hash,
-			placementFile.exec(path)?.groups?.scene as string,
-			actor.Gyaml,
-			actor.Name ?? null,
-			actor.Dynamic?.DefaultDungeonRoomIndex ?? null,
-			...(actor.Translate ?? [0, 0, 0]),
-			yawOf(actor.Rotate ?? [0, 0, 0]),
-		])
+		Arr.map(file.Actors ?? [], (actor) => {
+			const [x, y, z] = actor.Translate ?? [0, 0, 0];
+			return {
+				hash: actor.Hash,
+				scene: placementFile.exec(path)?.groups?.scene as string,
+				actor: actor.Gyaml,
+				name: actor.Name ?? null,
+				room: actor.Dynamic?.DefaultDungeonRoomIndex ?? null,
+				x,
+				y,
+				z,
+				yaw: yawOf(actor.Rotate ?? [0, 0, 0]),
+			};
+		})
 	);
 
-const bindingRows = (read: Read): Rows =>
+const bindingRows = (read: Read): readonly Row[] =>
 	Arr.flatMap(read.placements, ({ file }) =>
 		Arr.flatMap(file.AiGroups ?? [], (group) => {
 			const modules = Arr.dedupe([
@@ -397,7 +410,10 @@ const bindingRows = (read: Read): Rows =>
 				),
 			]);
 			return Arr.flatMap(modules, (module) =>
-				Arr.map(group.References, (reference) => [module, reference.Reference])
+				Arr.map(group.References, (reference) => ({
+					module,
+					actor: reference.Reference,
+				}))
 			);
 		})
 	);
@@ -405,7 +421,7 @@ const bindingRows = (read: Read): Rows =>
 const kindOf = (path: string) =>
 	Str.startsWith(path, "Logic/") ? "module" : "flow";
 
-const childRows = (read: Read): Rows => {
+const childRows = (read: Read): readonly Row[] => {
 	const modules = new Set(
 		Arr.flatMapNullishOr(read.sources, (source) =>
 			kindOf(source.path) === "module" ? stem(source.path) : undefined
@@ -415,18 +431,18 @@ const childRows = (read: Read): Rows => {
 		kindOf(source.path) === "module"
 			? Arr.flatMapNullishOr(source.strings, (text) =>
 					modules.has(text) && text !== stem(source.path)
-						? [stem(source.path), text]
+						? { module: stem(source.path), child: text }
 						: undefined
 				)
 			: []
 	);
 };
 
-const namedRows = (read: Read, scalars: ReadonlySet<number>): Rows =>
+const namedRows = (read: Read, scalars: ReadonlySet<number>): readonly Row[] =>
 	Arr.flatMap(read.sources, (source) =>
 		Arr.flatMapNullishOr(source.strings, (text) =>
 			scalars.has(Bun.hash.murmur32v3(text))
-				? [kindOf(source.path), stem(source.path), text]
+				? { kind: kindOf(source.path), source: stem(source.path), name: text }
 				: undefined
 		)
 	);
@@ -461,14 +477,16 @@ export const fill = Effect.fn("GameData.fill")(function* (
 				{ concurrency: 1 }
 			).pipe(
 				Effect.orDie,
-				Effect.map(([encoded, choices]): readonly Column[] => [
-					entry.hash,
-					valueNamesByHash.get(entry.hash) ?? null,
-					entry.type,
-					encoded,
-					entry.file,
-					choices,
-				])
+				Effect.map(
+					([encoded, choices]): Row => ({
+						hash: entry.hash,
+						name: valueNamesByHash.get(entry.hash) ?? null,
+						type: entry.type,
+						default_value: encoded,
+						file: entry.file,
+						choices,
+					})
+				)
 			),
 		{ concurrency: 1 }
 	);
@@ -477,19 +495,21 @@ export const fill = Effect.fn("GameData.fill")(function* (
 		(row) =>
 			Effect.map(
 				Schema.encodeEffect(PouchRowJson)(row).pipe(Effect.orDie),
-				(encoded): readonly Column[] => [
-					row.__RowId,
-					actorName.get(row.__RowId) ?? row.__RowId,
-					encoded,
-				]
+				(encoded) => ({
+					name: row.__RowId,
+					saved: actorName.get(row.__RowId) ?? row.__RowId,
+					row: encoded,
+				})
 			),
 		{ concurrency: 1 }
 	);
 	const scene = sceneRows(read);
 	const landing = landingRows(read);
-	const tables: Readonly<Record<string, Rows>> = {
+	const tables: Readonly<Record<string, readonly Row[]>> = {
 		value: valueTable,
-		actor_key: Arr.map(read.list.Data.Bool64bitKey, (entry) => [entry.Hash]),
+		actor_key: Arr.map(read.list.Data.Bool64bitKey, (entry) => ({
+			key: entry.Hash,
+		})),
 		item,
 		scene,
 		landing,
@@ -499,47 +519,47 @@ export const fill = Effect.fn("GameData.fill")(function* (
 		named: namedRows(read, scalars),
 		name: [
 			...Arr.flatMapNullishOr([...valueNamesByHash], ([hash, name]) =>
-				scalars.has(hash) ? ["value", name, ""] : undefined
+				scalars.has(hash) ? { kind: "value", name, about: "" } : undefined
 			),
-			...Arr.map(item, ([name, saved]) => [
-				"item",
-				name as string,
-				englishName.get(`${saved as string}_Name`) ?? "",
-			]),
-			...Arr.map(read.quests, (quest) => ["quest", quest, ""]),
-			...Arr.map(scene, ([name, folder]) => [
-				"scene",
-				name as string,
-				folder as string,
-			]),
-			...Arr.map(landing, ([name, landingScene]) => [
-				"landing",
-				name as string,
-				landingScene as string,
-			]),
+			...Arr.map(item, ({ name, saved }) => ({
+				kind: "item",
+				name,
+				about: englishName.get(`${saved}_Name`) ?? "",
+			})),
+			...Arr.map(read.quests, (quest) => ({
+				kind: "quest",
+				name: quest,
+				about: "",
+			})),
+			...Arr.map(scene, ({ name, folder }) => ({
+				kind: "scene",
+				name,
+				about: folder,
+			})),
+			...Arr.map(landing, ({ name, scene: landingScene }) => ({
+				kind: "landing",
+				name,
+				about: landingScene,
+			})),
 		],
 	};
-	yield* Effect.sync(() => {
-		const db = new Database(path, { create: true, strict: true });
-		db.run("PRAGMA journal_mode = OFF");
-		for (const statement of createStatements) {
-			db.run(statement);
-		}
-		db.transaction(() => {
-			for (const [table, rows] of Rec.toEntries(tables)) {
-				const [first] = rows;
-				if (first === undefined) {
-					continue;
-				}
-				const insert = db.prepare(
-					`INSERT INTO ${table} VALUES (${Arr.join(Arr.replicate("?", first.length), ", ")})`
-				);
-				for (const row of rows) {
-					insert.run(...row);
-				}
-				insert.finalize();
-			}
-		})();
-		db.close();
-	});
+	yield* Effect.scoped(
+		Effect.gen(function* () {
+			const client = yield* Layer.build(
+				SqliteClient.layer({ filename: path, disableWAL: true })
+			);
+			const sql = Context.get(client, SqlClient.SqlClient);
+			yield* sql.withTransaction(
+				sql.batch([
+					...Arr.map(createStatements, (statement) => sql.unsafe(statement)),
+					...Arr.flatMap(Rec.toEntries(tables), ([table, rows]) =>
+						Arr.map(
+							rows,
+							(row) => sql`INSERT INTO ${sql(table)} ${sql.insert(row)}`
+						)
+					),
+				])
+			);
+		})
+	).pipe(Effect.orDie);
 });
