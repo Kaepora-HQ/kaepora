@@ -59,13 +59,7 @@ export const Search = Schema.Union([
 /** `read_memory` of `size` bytes, which the answer holds exactly. */
 export const Read = (size: number) =>
 	Schema.Struct({
-		hex: Schema.Uint8ArrayFromHex.check(
-			Schema.makeFilter((bytes) =>
-				bytes.length === size
-					? undefined
-					: `${size} bytes were asked for and ${bytes.length} came back`
-			)
-		),
+		hex: Schema.Uint8ArrayFromHex.check(Schema.isBetweenLength(size, size)),
 	});
 
 export const LogTail = Schema.Struct({ lines: Schema.Array(Schema.String) });
