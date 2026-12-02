@@ -130,9 +130,10 @@ inline constexpr std::pair<DoorOfTime, std::string_view> DoorOfTimeChoices[] = {
     { DoorOfTime::Open, "Open" },
 };
 
-enum class Bridge { Vanilla, AlwaysOpen };
+enum class Bridge { Vanilla, AllDungeons, AlwaysOpen };
 inline constexpr std::pair<Bridge, std::string_view> BridgeChoices[] = {
     { Bridge::Vanilla, "Vanilla" },
+    { Bridge::AllDungeons, "All dungeons" },
     { Bridge::AlwaysOpen, "Always open" },
 };
 

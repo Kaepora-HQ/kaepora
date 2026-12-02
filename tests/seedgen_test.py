@@ -295,6 +295,35 @@ DANCE_EXPRESSION = {"name": "Kaepora_HavePlayedEvent_Dm_Goron_0030_Exp", "all_of
 STONE_CHECK = {"name": "Kaepora_BothStones_AND_DoorOfTime_IsAfter_Step01_Exp",
                "all_of": ["Get_StoneOfFire_IsCompleted_Exp", "Get_StoneOfWater_IsCompleted_Exp",
                           "DoorOfTime_IsAfter_Step01_Exp"]}
+ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
+BOSSES = ["Queen Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha", "Bongo Bongo", "Twinrova"]
+# Zelda's scene in the Temple of Time, as a route names it.
+ZELDA = "Market ToT Light Arrow Cutscene"
+# With "All dungeons" Zelda's module is a copy of the Prelude lesson's, with her own area and request, reading an
+# expression of the plan's own over the eight bosses' quests. Her area stands until AllSage is complete.
+ZELDAS_MODULE = "Logic/Market_Adult_Prefab_c668.logic.module.ainb"
+EIGHT_BOSSES = {"name": "Kaepora_EightBosses_Exp",
+                "all_of": [*(f"Get_StoneOf{stone}_IsCompleted_Exp" for stone in ("Forest", "Fire", "Water")),
+                           *(f"SageOf{sage}_IsCompleted_Exp"
+                             for sage in ("Forest", "Fire", "Water", "Shadow", "Spirit"))]}
+ZELDAS_MODULE_COPY = [{"file": ZELDAS_MODULE, "copy_of": "Logic/Market_Adult_Prefab_edc2.logic.module.ainb"}]
+ZELDAS_MODULE_TEXTS = [
+    {"file": ZELDAS_MODULE, "from": "Market_Adult_Prefab_edc2.logic.module",
+     "to": "Market_Adult_Prefab_c668.logic.module"},
+    {"file": ZELDAS_MODULE, "from": "Area_4729", "to": "Area_a3ca"},
+    {"file": ZELDAS_MODULE, "from": "EventRequestActor_8fbc", "to": "EventRequestActor_1b60"},
+    {"file": ZELDAS_MODULE, "from": "SageOfForest_IsCompleted_Exp", "to": EIGHT_BOSSES["name"]}]
+ZELDAS_AREA = {"file": "Banc/Market/Market_Adult_Static.bcett.byml.zs", "hash": "11085071794120779663",
+               "flag": "AllSage_IsCompleted_Exp", "negated": True}
+# The Prelude's arrival in the Temple of Time starts her scene once the eight bosses are beaten and it has not played.
+PRELUDE_ARRIVAL = {"flow": "Event/EventFlow/Dm_SY_Ocarina.bfevfl.zs", "event": "Event290",
+                   "expression": EIGHT_BOSSES["name"]}
+# The Shadow and the Spirit sages' scenes go on past the game's last-sage check, which plays Rauru's scene and moves
+# AllSage to Step02, both sending Link to the temple. His scene counts as played.
+ESCAPE_FLOW = "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs"
+PAST_THE_LAST_SAGE_CHECK = [{"flow": ESCAPE_FLOW, "event": "Event126", "next": "Event110"},
+                            {"flow": ESCAPE_FLOW, "event": "Event177", "next": "Event267"}]
+RAURUS_SCENE_PLAYED = {"HavePlayedEvent.Dm_SageRoom_0010": True}
 # The expressions of every plan's own that Darunia's son's entries for the Fire quest complete ask: each holds while
 # the entry's own flag and his door's flag both do.
 SON_EXPRESSIONS = [{"name": f"Kaepora_{flag.removesuffix('_Exp')}_AND_DoorOpen_Exp",
@@ -836,6 +865,54 @@ class SeedgenTest(unittest.TestCase):
             for boss in bosses:
                 self.assertIn(boss, sphere, step)
                 self.assertLess(sphere[boss], sphere[step], (boss, step))
+
+    def test_with_all_dungeons_the_route_takes_every_boss_before_zelda(self):
+        # Ganon's bridge follows Zelda's scene, which waits for every boss. So the route takes the eight bosses before
+        # her scene, and her scene before any step past the bridge.
+        for seed in map(str, range(660, 680)):
+            log, _ = self.generate(seed, ALL_DUNGEONS | GIFTS_SHUFFLED)
+            self.assertEqual(log["settings"]["Rainbow Bridge"], "All dungeons")
+            sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
+            # A step the route does not take comes at no sphere: a boss after them all, Zelda before them all.
+            zelda = sphere.get(ZELDA, -1)
+            for boss in BOSSES:
+                self.assertLess(sphere.get(boss, len(log["playthrough"])), zelda, (seed, boss))
+            for step, number in sphere.items():
+                if step.startswith("Ganon's Castle") or step == "Ganon":
+                    self.assertLess(zelda, number, (seed, step))
+
+    def test_with_all_dungeons_zelda_waits_for_every_boss_in_the_game(self):
+        _, plan = self.generate("12", CHESTS_ALONE | ALL_DUNGEONS)
+        self.assertEqual(plan["expressions"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, EIGHT_BOSSES])
+        self.assertEqual(plan["module_copies"], ZELDAS_MODULE_COPY)
+        self.assertEqual(plan["module_texts"], ZELDAS_MODULE_TEXTS)
+        self.assertEqual(plan["presences"][-1], ZELDAS_AREA)
+        for settings in (CHESTS_ALONE, CHESTS_ALONE | {"Rainbow Bridge": "Always open"}):
+            _, other = self.generate("12", settings)
+            self.assertNotIn("module_copies", other, settings)
+            self.assertEqual(other["module_texts"], [], settings)
+            self.assertNotIn(ZELDAS_AREA, other["presences"], settings)
+            self.assertNotIn(EIGHT_BOSSES, other["expressions"], settings)
+
+    def test_with_all_dungeons_the_prelude_brings_zelda_after_every_boss(self):
+        # The Prelude lands Link inside her area, which asks only as he walks into it, so the arrival asks for her.
+        _, plan = self.generate("12", CHESTS_ALONE | ALL_DUNGEONS)
+        self.assertEqual(plan.get("event_expressions"), [PRELUDE_ARRIVAL])
+        self.assertEqual(plan["event_texts"], QUEST_TEXTS)
+        for settings in (CHESTS_ALONE, CHESTS_ALONE | {"Rainbow Bridge": "Always open"}):
+            _, other = self.generate("12", settings)
+            self.assertNotIn("event_expressions", other, settings)
+
+    def test_with_all_dungeons_no_scene_sends_link_to_zelda_early(self):
+        _, plan = self.generate("12", CHESTS_ALONE | ALL_DUNGEONS)
+        for next_event in PAST_THE_LAST_SAGE_CHECK:
+            self.assertIn(next_event, plan["event_nexts"])
+        self.assertLessEqual(RAURUS_SCENE_PLAYED.items(), plan["start_values"].items())
+        for settings in (CHESTS_ALONE, CHESTS_ALONE | {"Rainbow Bridge": "Always open"}):
+            _, other = self.generate("12", settings)
+            for next_event in PAST_THE_LAST_SAGE_CHECK:
+                self.assertNotIn(next_event, other["event_nexts"], settings)
+            self.assertNotIn("HavePlayedEvent.Dm_SageRoom_0010", other["start_values"], settings)
 
     def test_a_route_with_the_forest_exit_open_may_never_enter_the_deku_tree(self):
         # Closed Deku opens the way out of the forest.

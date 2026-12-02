@@ -253,6 +253,10 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_seed_with_no_settings_shuffles_what_sohs_default_seed_shuffles
                      route_names_no_gold_skulltula_token
                      route_names_each_boss_before_the_steps_that_wait_for_it
+                     with_all_dungeons_the_route_takes_every_boss_before_zelda
+                     with_all_dungeons_zelda_waits_for_every_boss_in_the_game
+                     with_all_dungeons_the_prelude_brings_zelda_after_every_boss
+                     with_all_dungeons_no_scene_sends_link_to_zelda_early
                      a_route_with_the_forest_exit_open_may_never_enter_the_deku_tree
                      a_route_passes_the_deku_tree_scrubs_with_no_shield
                      a_route_opens_dodongos_cavern_with_gauntlets_a_child_holds
@@ -421,7 +425,8 @@ if(Qt6Test_FOUND)
                      theHintsChoicesShareAGroup theLogicChoicesShareAGroup aChoiceShowsInTheSummary
                      defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
-                     theRainbowBridgeRowSaysWhatTheBridgeNeeds aGiftGroupSaysWhatItShuffles
+                     theRainbowBridgeRowSaysWhatTheBridgeNeeds rainbowBridgeOffersThreeChoices aBridgeChoiceIsRemembered
+                     aGiftGroupSaysWhatItShuffles
                      theSummaryNamesUpToThreeDungeonsLeftOut dungeonRewardsOffersThreeChoices
                      ganonsBossKeyAnywhereInACastleLeftOutIsNotInTheSummary
                      shopGoodsOffersEachCountUpToSevenAndARandomNumber
@@ -467,6 +472,7 @@ if(Qt6Test_FOUND)
                      theLineShowsWhileTheSeedInUseLacksTheColorsShown theWindowOpensWhenTheGamesColorsCannotBeRead
                      theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem
                      aListedSeedOfTheSameNameThatIsAnotherGameMustBeDeleted everySettingSurvivesASeedCode
+                     eachBridgeChoiceSurvivesASeedCode
                      aSeedCodeOfAnotherVersionNamesBothVersions whatWasCopiedIsNotASeedCodeThisVersionCanRead
                      onlyASeedOfThisVersionHasASeedCode)
     if(NOT WIN32)
@@ -615,7 +621,7 @@ if(KAEPORA_GAME_NUP)
                  bigger-containers-bring-the-small-one bombs-bring-no-bag
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
                  held-copies held-copy-items
-                 module-texts song-table
+                 module-texts module-copies event-expressions song-table
                  river-arrival-writes-no-step market-arrival-writes-no-step fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire kakariko-gate

@@ -342,6 +342,9 @@ static constexpr std::pair<DungeonItems, uint8_t> GanonsBossKeyPlaces[] = {
     { DungeonItems::GivenAtTheStart, RO_GANON_BOSS_KEY_STARTWITH },
 };
 
+// The dungeons with a boss, every one of which SoH's Dungeons bridge counts.
+static constexpr uint8_t EveryDungeon = 8;
+
 template <size_t Size>
 static uint8_t Option(const std::pair<DungeonItems, uint8_t> (&places)[Size], DungeonItems choice) {
     return std::ranges::find(places, choice, &std::pair<DungeonItems, uint8_t>::first)->second;
@@ -368,7 +371,10 @@ void SetOptions(const SeedSettings& settings) {
     if (settings.age != Age::Child) {
         ctx->GetOption(RSK_STARTING_AGE).Set(settings.age == Age::Adult ? RO_AGE_ADULT : RO_AGE_RANDOM);
     }
-    if (settings.bridge == Bridge::AlwaysOpen) {
+    if (settings.bridge == Bridge::AllDungeons) {
+        ctx->GetOption(RSK_RAINBOW_BRIDGE).Set(RO_BRIDGE_DUNGEONS);
+        ctx->GetOption(RSK_RAINBOW_BRIDGE_DUNGEON_COUNT).Set(EveryDungeon);
+    } else if (settings.bridge == Bridge::AlwaysOpen) {
         ctx->GetOption(RSK_RAINBOW_BRIDGE).Set(RO_BRIDGE_ALWAYS_OPEN);
     }
     if (settings.trials == Trials::None) {

@@ -64,6 +64,10 @@ static PlannedPresence ParsePresence(const nlohmann::json& presence) {
     if (presence.contains("replaces")) {
         planned.replaces = presence.at("replaces").get<std::string>();
     }
+    planned.negated = presence.value("negated", false);
+    if (planned.replaces && planned.negated) {
+        throw std::runtime_error("a presence that replaces another keeps its negation");
+    }
     return planned;
 }
 
@@ -286,6 +290,22 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("event_numbers[{}]: {}", i, e.what()));
         }
     }
+    if (json.contains("event_expressions")) {
+        const auto expressions = json.at("event_expressions").get<std::vector<nlohmann::json>>();
+        for (size_t i = 0; i < expressions.size(); ++i) {
+            try {
+                const PlannedEventExpression& asked = plan.eventExpressions.emplace_back(
+                    expressions[i].at("flow").get<std::string>(), expressions[i].at("event").get<std::string>(),
+                    expressions[i].at("expression").get<std::string>());
+                if (!named.emplace(asked.flow, asked.event, "GameDataName").second) {
+                    throw std::runtime_error(
+                        std::format("{} is listed twice", Name(asked.flow, asked.event, "GameDataName")));
+                }
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("event_expressions[{}]: {}", i, e.what()));
+            }
+        }
+    }
     std::set<std::string> labels;
     for (size_t i = 0; i < stones.size(); ++i) {
         try {
@@ -406,6 +426,20 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("gates: {} in {} takes one gate for any age, or one for a child "
                                                  "and one for an adult",
                                                  entry.second, entry.first));
+        }
+    }
+    if (json.contains("module_copies")) {
+        const auto copies = json.at("module_copies").get<std::vector<nlohmann::json>>();
+        for (size_t i = 0; i < copies.size(); ++i) {
+            try {
+                const PlannedModuleCopy& copy = plan.moduleCopies.emplace_back(
+                    copies[i].at("file").get<std::string>(), copies[i].at("copy_of").get<std::string>());
+                if (std::ranges::count(plan.moduleCopies, copy.file, &PlannedModuleCopy::file) > 1) {
+                    throw std::runtime_error(std::format("{} is listed twice", copy.file));
+                }
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("module_copies[{}]: {}", i, e.what()));
+            }
         }
     }
     const auto modules = json.at("module_texts").get<std::vector<nlohmann::json>>();
@@ -1347,25 +1381,43 @@ static void CheckFlag(const std::map<uint32_t, std::string_view>& flags, std::st
 // The game data actor's queries whose one string parameter names a flag, each with the table it looks the name up in.
 // Given a name the table lacks, the expression query gives no answer and its switch repeats the last one (read in the
 // program).
+constexpr std::string_view AsksValue = "EventQueryIsGameDataBool";
+constexpr std::string_view AsksExpression = "EventQueryIsGameDataBoolExp";
 static constexpr std::tuple<std::string_view, std::string_view, std::string_view> flagQueries[] = {
-    { "EventQueryIsGameDataBool", "Bool", "a true-or-false value" },
-    { "EventQueryIsGameDataBoolExp", "BoolExp", "a true-or-false expression" },
+    { AsksValue, "Bool", "a true-or-false value" },
+    { AsksExpression, "BoolExp", "a true-or-false expression" },
 };
 
-static void CheckFlagName(const bfevfl::Flowchart& flow, const PlannedEventText& text,
+static void CheckFlagName(const bfevfl::Flowchart& flow, std::string_view eventName, std::string_view text,
                           const std::map<uint32_t, std::string_view>& flags) {
-    const bfevfl::Event& event = flow.events[bfevfl::EventIndex(flow, text.event)];
+    const bfevfl::Event& event = flow.events[bfevfl::EventIndex(flow, eventName)];
     if (event.type != bfevfl::EventType::Switch || flow.actors[event.actor].name != "GameDataActor") {
         return;
     }
     const std::string& query = flow.actors[event.actor].queries[event.verb];
-    const auto flag = flags.find(Murmur3(text.text));
+    const auto flag = flags.find(Murmur3(text));
     for (const auto& [name, table, words] : flagQueries) {
         if (query == name && (flag == flags.end() || flag->second != table)) {
             throw std::runtime_error(
-                std::format("{} asks for {}, and the game data list has none named \"{}\"", name, words, text.text));
+                std::format("{} asks for {}, and the game data list has none named \"{}\"", name, words, text));
         }
     }
+}
+
+// The game's expression questions name no index.
+static void AskExpression(bfevfl::Flowchart& flow, const PlannedEventExpression& asked) {
+    bfevfl::Event& event = flow.events[bfevfl::EventIndex(flow, asked.event)];
+    if (event.type != bfevfl::EventType::Switch || flow.actors[event.actor].name != "GameDataActor" ||
+        flow.actors[event.actor].queries[event.verb] != AsksValue) {
+        throw std::runtime_error(std::format("the event is no {}", AsksValue));
+    }
+    std::vector<std::string>& queries = flow.actors[event.actor].queries;
+    auto query = std::ranges::find(queries, AsksExpression);
+    if (query == queries.end()) {
+        query = queries.emplace(queries.end(), AsksExpression);
+    }
+    event.verb = uint16_t(query - queries.begin());
+    event.params = { { .key = "GameDataName", .value = asked.expression } };
 }
 
 constexpr std::string_view BindAction = "EventTriggerModelBind";
@@ -2156,7 +2208,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                 FindOrAdd(actor, "Presence", byml::Type::Dict).dict = {
                     { .key = "FlagName", .value = { .type = byml::Type::String, .string = presence.flag } },
                     { .key = "IsCheckLazy", .value = { .type = byml::Type::Bool } },
-                    { .key = "IsNegation", .value = { .type = byml::Type::Bool } },
+                    { .key = "IsNegation", .value = { .type = byml::Type::Bool, .scalar = presence.negated } },
                 };
             }
             changed.insert(presence.actor.file);
@@ -2179,10 +2231,19 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             if (bfevfl::SetString(flowAt(text.flow), text.event, text.param, text.text)) {
                 changedFlows.insert(text.flow);
             }
-            CheckFlagName(flowAt(text.flow), text, flags);
+            CheckFlagName(flowAt(text.flow), text.event, text.text, flags);
         } catch (const std::exception& e) {
             throw std::runtime_error(
                 std::format("event text {}: {}", Name(text.flow, text.event, text.param), e.what()));
+        }
+    }
+    for (const PlannedEventExpression& asked : plan.eventExpressions) {
+        try {
+            AskExpression(flowAt(asked.flow), asked);
+            changedFlows.insert(asked.flow);
+            CheckFlagName(flowAt(asked.flow), asked.event, asked.expression, flags);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("event expression {} in {}: {}", asked.event, asked.flow, e.what()));
         }
     }
     for (const PlannedEventNumber& number : plan.eventNumbers) {
@@ -2386,6 +2447,20 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const auto swap = [&](const std::string& path, std::string_view from, std::string_view to) {
         editModule(path, [&](std::string& module) { SwapString(module, from, to); });
     };
+    for (const PlannedModuleCopy& copy : plan.moduleCopies) {
+        try {
+            std::string data = game.Read(copy.copyOf);
+            if (!data.starts_with("AIB ")) {
+                throw std::runtime_error(std::format("{} is not a logic module", copy.copyOf));
+            }
+            if (data.size() > game.Read(copy.file).size()) {
+                throw std::runtime_error(std::format("{} is larger than the module it replaces", copy.copyOf));
+            }
+            modules[copy.file] = std::move(data);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("module copy {}: {}", copy.file, e.what()));
+        }
+    }
     swap(std::string(PedestalModule), ForestTempleDone, FirstPullDone);
     for (const auto& [module, from, to] : GateSwaps) {
         swap(std::string(module), from, to);

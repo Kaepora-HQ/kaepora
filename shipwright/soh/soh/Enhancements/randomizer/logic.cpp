@@ -1947,8 +1947,12 @@ bool Logic::CanUseProjectile() {
 }
 
 bool Logic::CanBuildRainbowBridge() {
+    // In the remake the bridge appears after Zelda's scene in the Temple of Time, which with the Dungeons bridge waits
+    // for its count of dungeons.
     return ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_ALWAYS_OPEN) ||
-           (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_VANILLA) && Get(LOGIC_SHEIK_REVEALS_ZELDA)) ||
+           ((ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_VANILLA) ||
+             ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_DUNGEONS)) &&
+            Get(LOGIC_SHEIK_REVEALS_ZELDA)) ||
            (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_STONES) &&
             StoneCount() + (HasItem(RG_GREG_RUPEE) && ctx->GetOption(RSK_BRIDGE_OPTIONS).Is(RO_BRIDGE_GREG_REWARD)) >=
                 ctx->GetOption(RSK_RAINBOW_BRIDGE_STONE_COUNT).Get()) ||
@@ -1960,9 +1964,6 @@ bool Logic::CanBuildRainbowBridge() {
             StoneCount() + MedallionCount() +
                     (HasItem(RG_GREG_RUPEE) && ctx->GetOption(RSK_BRIDGE_OPTIONS).Is(RO_BRIDGE_GREG_REWARD)) >=
                 ctx->GetOption(RSK_RAINBOW_BRIDGE_REWARD_COUNT).Get()) ||
-           (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_DUNGEONS) &&
-            DungeonCount() + (HasItem(RG_GREG_RUPEE) && ctx->GetOption(RSK_BRIDGE_OPTIONS).Is(RO_BRIDGE_GREG_REWARD)) >=
-                ctx->GetOption(RSK_RAINBOW_BRIDGE_DUNGEON_COUNT).Get()) ||
            (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_TOKENS) &&
             GetGSCount() >= ctx->GetOption(RSK_RAINBOW_BRIDGE_TOKEN_COUNT).Get()) ||
            (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_TRIFORCE_PIECES) &&

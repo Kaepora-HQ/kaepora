@@ -2644,6 +2644,30 @@ names `SageOfForest` and `Complete`, the quest and step of `Event199`. Seen in t
 at Step02 and the walk in plays Zelda's scene. In the usual order it stays at Step01 after the exit, and the adventure
 log keeps Step01's line until the Prelude's lesson or a later sage moves the quest on (read).
 
+Zelda's scene in the Temple of Time starts two ways (read). Her module asks as adult Link walks into its area, a strip
+across the temple, and not on a start or a landing inside it, so the Prelude of Light's landing brings nothing until he
+walks out of the strip and back in (seen in the game). The Prelude's arrival, `Dm_SY_Ocarina` `Event290`, starts her
+scene itself once Rauru's scene, `Dm_SageRoom_0010`, has played and hers has not (`Event289`). Rauru's scene and the
+write of Step02 are the game's check for the last sage, `AllSage` entry `SageRoom_AllSage_LastSage`, which goes on once
+the Shadow and the Spirit sages have both woken and which only their scenes in the Chamber of Sages call, in
+`Dm_SY_BancChange_EscapeDungeon` `Event130` and `Event139`. Rauru says "This ally awaits your arrival at the Temple of
+Time.", and Step02's quest log page says "Head to the Temple of Time." The Chamber makes child Saria while both of
+those sages' gets have played and Rauru's scene has not, for his scene (`Logic/SageRoom_520d`).
+
+With "Rainbow Bridge" at "All dungeons", her module is a copy of the Prelude lesson's, `Logic/Market_Adult_Prefab_edc2`,
+with her own area and request, and asks `Kaepora_EightBosses_Exp`, true once the three stone quests and the five sage
+quests are complete. Her area stands while `AllSage` is not complete, which her scene writes. `Event290` asks the same
+expression in place of Rauru's scene. The Shadow and the Spirit sages' scenes go on past the check (`Event126` to
+`Event110`, `Event177` to `Event267`), so Rauru's scene never plays and `AllSage` keeps its step until her scene
+completes it, and his scene counts as played from the start, so Saria is not made for it. Seen in the game: with all
+eight bosses beaten, the Prelude's arrival played her scene with Link standing still, and so did a walk into her area
+after Phantom Ganon or Queen Gohma last. The bridge appeared at the chasm after her scene. A second arrival, a
+wait and a walk out of her area and back played nothing, and the bridge still stood. With Bongo Bongo and Twinrova
+beaten and Queen Gohma not, Twinrova's chain went from the Spirit sage's scene to the Desert Colossus with no Rauru's
+scene, and `AllSage` stayed at Step01_01, whose quest log page tells of Sheik's Prelude lesson and lists no sage left to
+awaken. The Prelude's arrival, a wait and a walk through her area then played nothing. Saria's absence from a later
+sage's scene in the Chamber is read, not seen.
+
 Adult Malon, `Npc_Hylia_Malon_Adult` `Event177`, sets `Get_Epona` to GuideToLonLonRanchAdult after a lost bet race on
 another horse, whenever the switch `Event179` finds the quest not past ReadyForGetEponaSong. A Link who met child Malon
 at the ranch and had not learned her song was set back a step, and she then started no lesson (seen in the game).

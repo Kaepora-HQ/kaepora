@@ -68,6 +68,7 @@ FOREST_OPEN = {"Kokiri Forest": "Open"}
 DOOR_OPEN = {"Door of Time": "Open"}
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 BRIDGE_OPEN = {"Rainbow Bridge": "Always open"}
+ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
 # An adult start reaches Lake Hylia with no child visit.
 ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
 # With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
@@ -180,6 +181,21 @@ class LogicTest(unittest.TestCase):
         self.assertFalse(self.reachable("Ganon", *no_arrows, settings=NO_TRIALS))
         self.assertTrue(self.reachable("Ganon", *no_arrows, ("Ganon's Castle Forest Trial Chest", "Light Arrows"),
                                        settings=NO_TRIALS))
+
+    def test_with_all_dungeons_zelda_and_ganon_wait_for_every_boss(self):
+        # With "All dungeons" Zelda waits in the Temple of Time until all eight bosses are beaten, and the bridge
+        # appears after her. Mido keeps a child without the Kokiri Sword from Queen Gohma, and Dodongo's Cavern's eye
+        # switches then take the slingshot from Mido's chest. The well's Lens chest wants a child's sword, so the Shadow
+        # Temple takes a Lens from another of his chests.
+        never_gohma = (("KF Kokiri Sword Chest", "Green Rupee"), ("KF Mido Top Left Chest", "Progressive Slingshot"),
+                       ("KF Mido Top Right Chest", "Lens of Truth"), SPIRIT_KEY_AT_START)
+        all_dungeons = CLOSED_DEKU | ALL_DUNGEONS
+        for boss in ("King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha", "Bongo Bongo", "Twinrova"):
+            self.assertTrue(self.reachable(boss, *never_gohma, settings=all_dungeons), boss)
+        for location in ("Market ToT Light Arrow Cutscene", "Ganon"):
+            self.assertFalse(self.reachable(location, *never_gohma, settings=all_dungeons), location)
+            self.assertTrue(self.reachable(location, SPIRIT_KEY_AT_START, settings=all_dungeons), location)
+            self.assertTrue(self.reachable(location, *never_gohma, settings=CLOSED_DEKU), location)
 
     def test_child_comes_back_before_the_forest_temple(self):
         # Only child Link can drain the well, with the Song of Storms that only adult Link learns. With the Fairy Bow in

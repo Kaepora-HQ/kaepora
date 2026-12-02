@@ -2,7 +2,7 @@
 // actor pack the plan changes, the pack of each actor it adds and the actor tables with their rows, the two English
 // text packs if the plan gives texts to gossip stones or other messages, the stones' flow if it gives gossip stones
 // texts, the opening's flow if it skips the opening, the Kokiri Sword chest's flow if the chest holds another item,
-// each logic module the plan changes a string of, the start sequence's module if the start holds a Heart Container or
+// each logic module the plan copies or changes, the start sequence's module if the start holds a Heart Container or
 // an item that brings magic, the size table if a file outgrows its entry or is new, the game data list if the plan
 // names start values, start items or shop slots or skips the opening, the actor packs that let a bomb out of the bag
 // with no strength, the logic module that lets every adult put the Master Sword back, the Temple of Time's placement
@@ -44,6 +44,15 @@ struct PlannedEventNumber {
     int32_t value;
 };
 
+// A question of an event flow on a saved true-or-false value, made to ask an expression of the game data list or of
+// the plan instead. The two questions answer true as the same case, so its cases keep their events. The Prelude of
+// Light's arrival in the Temple of Time asks the bridge's expression this way.
+struct PlannedEventExpression {
+    std::string flow; // RomFS path of the event flow
+    std::string event;
+    std::string expression;
+};
+
 // An event of an event flow that goes on to another event of its flow: an action, a join or a sub-flow call by its next
 // event, a switch by each of its cases. With no next, an action, a join or a sub-flow call ends its branch.
 struct PlannedEventNext {
@@ -66,6 +75,15 @@ struct PlannedCastName {
     std::string flow; // RomFS path of the event flow
     std::string actor;
     std::string name;
+};
+
+// A logic module whose bytes are another module's of the game, before the plan swaps its strings. It is no larger than
+// the module it replaces, so the game's size table holds it. Zelda's scene in the Temple of Time waits for an
+// expression of the mod's own this way, in a copy of the Prelude lesson's module, which reads an expression where hers
+// reads a quest step.
+struct PlannedModuleCopy {
+    std::string file;   // RomFS path of the module
+    std::string copyOf; // RomFS path of the game's module it takes the bytes of
 };
 
 // A string of a logic or sequence module, which the game reads uncompressed, and the string that takes its place. The
@@ -108,11 +126,12 @@ struct PlacedActor {
 // A placed actor that stands only while a saved true-or-false value or expression of the game data list holds, as the
 // game's own placements gate actors on quest steps. The Desert Colossus's ways out wait for the Spirit quest this way.
 // A presence that names the flag it replaces points the actor's own presence on that flag at this one instead, and
-// keeps its negation.
+// keeps its negation. A new presence that is negated stands only while its flag is false.
 struct PlannedPresence {
     PlacedActor actor;
     std::string flag;
     std::optional<std::string> replaces;
+    bool negated = false;
 };
 
 // An expression of the mod's own, true while every Bool and expression it names is: each one of the game data
@@ -206,7 +225,9 @@ struct Plan {
     std::vector<PlannedPresence> presences;
     std::vector<PlannedEventText> eventTexts;
     std::vector<PlannedEventNumber> eventNumbers;
+    std::vector<PlannedEventExpression> eventExpressions;
     std::vector<PlannedEventNext> eventNexts;
+    std::vector<PlannedModuleCopy> moduleCopies;
     std::vector<PlannedModuleText> moduleTexts;
     std::vector<PlannedEventEntry> eventEntries;
     std::vector<PlannedCastName> castNames;

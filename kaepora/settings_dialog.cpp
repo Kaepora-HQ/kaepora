@@ -158,7 +158,9 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     if (settings.doorOfTime == DoorOfTime::Open) {
         changed << "Door of Time open";
     }
-    if (settings.bridge == Bridge::AlwaysOpen) {
+    if (settings.bridge == Bridge::AllDungeons) {
+        changed << "bridge after all dungeons";
+    } else if (settings.bridge == Bridge::AlwaysOpen) {
         changed << "bridge always open";
     }
     if (settings.trials == Trials::None) {
@@ -763,6 +765,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                      { { Bridge::Vanilla, "the bridge appears once Zelda has met you in the Temple of Time as an "
                                           "adult. She comes after you beat Bongo Bongo and Twinrova. The medallions "
                                           "and the Light Arrows do not count." },
+                       { Bridge::AllDungeons, "the bridge appears once Zelda has met you in the Temple of Time as an "
+                                              "adult, which she does only after you have beaten all eight dungeon "
+                                              "bosses." },
                        { Bridge::AlwaysOpen, "the bridge stands from the start." } }));
     AddRow(worldForm, TrialsSetting, trials,
            Explained(TrialsChoices, { { Trials::AllSix,

@@ -33,7 +33,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
-           a-potion-shop-sells-a-first-blue-fire|kakariko-gate|schedule-entry|module-texts <kaepora-patch> <game.nup>
+           a-potion-shop-sells-a-first-blue-fire|kakariko-gate|schedule-entry|module-texts|module-copies| \
+           event-expressions <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
 
 The game's data is read from the container at test time. These readers are written apart from the patcher's, so a
@@ -828,7 +829,8 @@ def with_presence(placement, planned):
         entry["Presence"]["FlagName"] = planned["flag"]
         return
     assert "Presence" not in entry, planned
-    entry["Presence"] = {"FlagName": planned["flag"], "IsCheckLazy": (BOOL, 0), "IsNegation": (BOOL, 0)}
+    entry["Presence"] = {"FlagName": planned["flag"], "IsCheckLazy": (BOOL, 0),
+                         "IsNegation": (BOOL, int(planned.get("negated", False)))}
     entries = sorted(entry.items())
     entry.clear()
     entry.update(entries)
@@ -856,17 +858,18 @@ def vine_hatch(patch, game, seedgen):
 
 
 def presence(patch, game):
-    """The Colossus's ways into the Wasteland and the Spirit Temple stand only past Step02, and King Zora's ice after
-    the Water Temple until his thaw: read apart from the patcher, each of the three files is the game's with a presence
-    added on those gates and the ice's presence on the thaw's flag, and fits its size table entry."""
+    """The Colossus's ways into the Wasteland and the Spirit Temple stand only past Step02, King Zora's ice after the
+    Water Temple until his thaw, and Zelda's area in the Temple of Time until AllSage is complete: read apart from the
+    patcher, each of the four files is as every mod carries it with a presence added on those gates, the ice's presence
+    on the thaw's flag, and a negated presence on Zelda's area, and fits its size table entry."""
     planned = plan([], presences=colossus_gates())
-    planned["presences"].append(KING_ZORA_ICE)
+    planned["presences"] += [KING_ZORA_ICE, ZELDAS_AREA]
     mod = patched(patch, game, planned)
-    paths = [COLOSSUS_ADULT_STATIC, COLOSSUS_CHILD_STATIC, KING_ZORA_ICE["file"]]
+    paths = [COLOSSUS_ADULT_STATIC, COLOSSUS_CHILD_STATIC, KING_ZORA_ICE["file"], ZELDAS_AREA["file"]]
     assert sorted(mod) == sorted(paths + [SIZE_TABLE]), sorted(mod)
     sizes = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     for path in paths:
-        expected = game.placement(game.read(path))
+        expected = carried(patch, game, path)
         for entry in planned["presences"]:
             if entry["file"] == path:
                 with_presence(expected, entry)
@@ -4698,6 +4701,77 @@ def module_texts(patch, game):
     assert Ainb(ours).nodes == expected
 
 
+ZELDAS_MODULE = "Logic/Market_Adult_Prefab_c668.logic.module.ainb"
+PRELUDE_MODULE = "Logic/Market_Adult_Prefab_edc2.logic.module.ainb"
+# Zelda's area in the Temple of Time, which stands until AllSage is complete.
+ZELDAS_AREA = {"file": "Banc/Market/Market_Adult_Static.bcett.byml.zs", "hash": "11085071794120779663",
+               "flag": "AllSage_IsCompleted_Exp", "negated": True}
+
+
+def module_copies(patch, game):
+    """A plan's module copy takes the bytes of another of the game's logic modules, and the plan then swaps strings in
+    the copy as in any module. Here Zelda's module in the Temple of Time becomes the Prelude lesson's, with her own area
+    and request, reading another expression: read apart from the patcher, its nodes are the Prelude's with those
+    strings, and it is the Prelude's size."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import Ainb  # quests.py reads the game through this file, so it is imported here
+    swaps = [(ZELDAS_MODULE, "Market_Adult_Prefab_edc2.logic.module", "Market_Adult_Prefab_c668.logic.module"),
+             (ZELDAS_MODULE, "Area_4729", "Area_a3ca"),
+             (ZELDAS_MODULE, "EventRequestActor_8fbc", "EventRequestActor_1b60"),
+             (ZELDAS_MODULE, "SageOfForest_IsCompleted_Exp", "SageOfFire_IsCompleted_Exp")]
+    planned = plan([], module_texts=swaps) | {"module_copies": [{"file": ZELDAS_MODULE, "copy_of": PRELUDE_MODULE}]}
+    mod = patched(patch, game, planned)
+    assert sorted(mod) == [ZELDAS_MODULE], sorted(mod)
+    theirs = game.read(PRELUDE_MODULE)
+    assert len(mod[ZELDAS_MODULE]) == len(theirs)
+    expected = Ainb(theirs).nodes
+    expected[0]["strings"]["InstanceName"] = "Area_a3ca"
+    expected[1]["strings"]["InstanceName"] = "EventRequestActor_1b60"
+    expected[3]["strings"]["GameDataNameBoolExp"] = "SageOfFire_IsCompleted_Exp"
+    assert Ainb(mod[ZELDAS_MODULE]).nodes == expected
+    names = mod[ZELDAS_MODULE].split(b"\0")
+    assert b"Market_Adult_Prefab_c668.logic.module" in names and b"Market_Adult_Prefab_edc2.logic.module" not in names
+
+
+OCARINA_FLOW = "Event/EventFlow/Dm_SY_Ocarina.bfevfl.zs"
+# The Prelude's arrival in the Temple of Time asks whether Rauru's scene has played, with the game data actor's
+# question on a true-or-false value.
+PRELUDE_ARRIVAL = {"flow": OCARINA_FLOW, "event": "Event290", "expression": "SageOfShadow_IsCompleted_Exp"}
+
+
+def asks_expression(theirs, ours, asked):
+    """Whether the parsed flow ours is theirs with the asked event's question on a true-or-false value asking the
+    expression with the game data actor's expression question, which the actor learns where it asks none, naming only
+    the expression and keeping its cases."""
+    names = [event[0] for event in theirs["events"]]
+    at = names.index(asked["event"])
+    actor = struct.unpack_from("<H", theirs["events"][at][1], 4)[0]
+    queries = theirs["actors"][actor][6]
+    assert theirs["actors"][actor][0] == "GameDataActor" and "EventQueryIsGameDataBoolExp" not in queries, queries
+    assert ours["actors"][actor][6] == queries + ["EventQueryIsGameDataBoolExp"]
+    assert [a for i, a in enumerate(ours["actors"]) if i != actor] == [a for i, a in enumerate(theirs["actors"])
+                                                                         if i != actor]
+    name, kind, (keys, values), cases = ours["events"][at]
+    assert struct.unpack_from("<HH", kind, 4) == (actor, len(queries))
+    assert [key for _, key in keys[1:]] == ["GameDataName"] and values == [[5, asked["expression"]]]
+    assert (name, kind[:4], cases) == (theirs["events"][at][0], theirs["events"][at][1][:4], theirs["events"][at][3])
+    others = [event for event in ours["events"] if event[0] != name]
+    assert others == [event for event in theirs["events"] if event[0] != name]
+    assert ours["entry points"] == theirs["entry points"]
+    return True
+
+
+def event_expressions(patch, game):
+    """A question on a true-or-false value that the plan makes ask an expression asks it with the game data actor's
+    expression question, which the actor learns where its flow has none, names only the expression, and keeps its
+    cases. Here the Prelude's arrival in the Temple of Time asks an expression of the game's. Its flow is the game's
+    otherwise, read apart from the patcher."""
+    mod = patched(patch, game, plan([]) | {"event_expressions": [PRELUDE_ARRIVAL]})
+    assert sorted(set(mod) - {SIZE_TABLE}) == [OCARINA_FLOW], sorted(mod)
+    assert asks_expression(game.event_flow(game.read(OCARINA_FLOW)), game.event_flow(mod[OCARINA_FLOW]),
+                           PRELUDE_ARRIVAL)
+
+
 # The arrival flow's next events every mod changes: the event that each sends on, the game's next and the mod's.
 ARRIVAL_NEXTS = [("Event48", "Event46", "Event551"), ("Event65", "Event11", "Event268")]
 
@@ -5195,6 +5269,8 @@ def bad_input(patch, game):
         "presence replacing a flag the actor's presence is not on": (
             dict(KING_ZORA_ICE, replaces=PAST_SPIRIT_STEP02),
             [KING_ZORA_ICE["hash"], KING_ZORA_ICE["file"], "no presence on", PAST_SPIRIT_STEP02]),
+        "presence negated in place of another": (
+            dict(KING_ZORA_ICE, negated=True), ["plan.json", "presences[1]", "keeps its negation"]),
         "presence on a flag not in the list": (
             dict(valid_presence, file=COLOSSUS_CHILD_STATIC, hash=str(COLOSSUS_GATES[2][1]), flag=unknown_flag),
             [unknown_flag, "game data list"]),
@@ -5410,6 +5486,33 @@ def bad_input(patch, game):
     }
     for name, (entry, named) in swaps.items():
         plans[name] = (good | {"module_texts": [valid_swap, entry]}, named)
+    plans["module copy larger than the module it replaces"] = (
+        good | {"module_copies": [{"file": PRELUDE_MODULE, "copy_of": ZELDAS_MODULE}]},
+        [PRELUDE_MODULE, ZELDAS_MODULE, "larger"])
+    plans["module copy of a flow"] = (
+        good | {"module_copies": [{"file": ZELDAS_MODULE, "copy_of": BIGGORON_FLOW}]},
+        [ZELDAS_MODULE, BIGGORON_FLOW, "not a logic module"])
+    plans["module copy listed twice"] = (
+        good | {"module_copies": [{"file": ZELDAS_MODULE, "copy_of": PRELUDE_MODULE}] * 2},
+        ["plan.json", "module_copies[1]", ZELDAS_MODULE, "twice"])
+    asked = {
+        "event expression not this shape": (
+            {"flow": OCARINA_FLOW, "event": "Event290"}, ["plan.json", "event_expressions[0]"]),
+        "event expression on an action": (
+            dict(PRELUDE_ARRIVAL, event="Event296"), ["Event296", OCARINA_FLOW, "EventQueryIsGameDataBool"]),
+        "event expression not in the list": (
+            dict(PRELUDE_ARRIVAL, expression="Kaepora_Nowhere_Exp"),
+            ["Event290", "Kaepora_Nowhere_Exp", "game data list"]),
+        "event expression on a value": (
+            dict(PRELUDE_ARRIVAL, expression="IsGet.Item_Hookshot"), ["Event290", "IsGet.Item_Hookshot", "expression"]),
+    }
+    for name, (entry, named) in asked.items():
+        plans[name] = (good | {"event_expressions": [entry]}, named)
+    plans["event expression on an event text's parameter"] = (
+        good | {"event_expressions": [PRELUDE_ARRIVAL],
+                "event_texts": [{"flow": OCARINA_FLOW, "event": "Event290", "param": "GameDataName",
+                                 "text": "HavePlayedEvent.Dm_TimeTemple_0090"}]},
+        ["plan.json", "event_expressions[0]", "Event290", "twice"])
     plans["no module_texts"] = (
         {key: value for key, value in good.items() if key != "module_texts"}, ["plan.json", "module_texts"])
     plans["no event_nexts"] = (
@@ -5572,6 +5675,8 @@ def main():
         "expressions": expressions,
         "event-nexts": event_nexts,
         "module-texts": module_texts,
+        "module-copies": module_copies,
+        "event-expressions": event_expressions,
         "event-ends": event_ends,
         "event-entries": event_entries,
         "gates": gates,
