@@ -9,6 +9,7 @@ import {
 	Cause,
 	Clock,
 	Context,
+	Deferred,
 	Effect,
 	Exit,
 	FileSystem,
@@ -212,15 +213,12 @@ export class Runs extends Context.Service<
 					readonly outcome: Outcome;
 					readonly result?: unknown;
 				}
-				const ending = yield* Ref.make(Option.none<Ending>());
+				const ending = yield* Deferred.make<Ending>();
 				yield* update((current) => current);
 				yield* Effect.addFinalizer((exit) =>
 					Effect.gen(function* () {
-						const given = yield* Ref.get(ending);
-						const { outcome, result } = Option.getOrElse(
-							given,
-							(): Ending => ({ outcome: brokenBy(exit) })
-						);
+						yield* Deferred.succeed(ending, { outcome: brokenBy(exit) });
+						const { outcome, result } = yield* Deferred.await(ending);
 						const ended = yield* Clock.currentTimeMillis;
 						yield* update((current) =>
 							RunRecord.make({
@@ -328,12 +326,11 @@ export class Runs extends Context.Service<
 						});
 					}),
 					end: (outcome, result) =>
-						Ref.update(ending, (first) =>
-							Option.isSome(first)
-								? first
-								: Option.some(
-										result === undefined ? { outcome } : { outcome, result }
-									)
+						Effect.asVoid(
+							Deferred.succeed(
+								ending,
+								result === undefined ? { outcome } : { outcome, result }
+							)
 						),
 				};
 				return recorder;

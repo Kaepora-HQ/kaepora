@@ -113,4 +113,27 @@ describe("a run's record", () => {
 				);
 			})
 	);
+
+	it.live("a run's first end is its outcome", () =>
+		withRun((runs, run) =>
+			Effect.gen(function* () {
+				yield* Effect.scoped(
+					Effect.gen(function* () {
+						const recorder = yield* runs.begin(header(run));
+						yield* recorder.end({
+							_tag: "stopped",
+							reason: "stop_game ended it",
+						});
+						yield* recorder.end({ _tag: "passed" }, "a result");
+					})
+				);
+				const ended = yield* runs.get(run);
+				expect(ended.outcome).toEqual({
+					_tag: "stopped",
+					reason: "stop_game ended it",
+				});
+				expect(ended.result).toBeUndefined();
+			})
+		)
+	);
 });
