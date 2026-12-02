@@ -117,7 +117,11 @@ describe("the game's tables", () => {
 			const { gameData } = yield* open({
 				fail: "the game file is not a container",
 			});
-			const failed = yield* Effect.flip(Effect.scoped(Layer.build(gameData)));
+			const failed = yield* gameData.pipe(
+				Layer.build,
+				Effect.scoped,
+				Effect.flip
+			);
 			expect(failed).toEqual(
 				DumpFailed.make({
 					exitCode: 1,

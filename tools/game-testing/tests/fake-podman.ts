@@ -77,6 +77,10 @@ const handle = (answer: Effect.Effect<Answer>) =>
 			exitCode: Effect.map(done, (answered) =>
 				ChildProcessSpawner.ExitCode(answered.code)
 			),
+			exitStatus: Effect.map(done, (answered) => ({
+				_tag: "Exited",
+				code: ChildProcessSpawner.ExitCode(answered.code),
+			})),
 			isRunning: Effect.succeed(false),
 			kill: () => Effect.void,
 			stdin: Sink.drain,

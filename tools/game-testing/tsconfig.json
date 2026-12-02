@@ -21,6 +21,9 @@
 			{
 				"name": "@effect/language-service",
 				"barrelImportPackages": ["effect"],
+				// Two nested calls such as Schema.optionalKey(Schema.Array(X)) read as a type, as Effect's own source writes them;
+				// three or more read better as a pipe.
+				"pipeableMinArgCount": 3,
 				"keyPatterns": [
 					{
 						"target": "service",
@@ -219,6 +222,7 @@
 					"schemaUnionOfLiterals": "error",
 					"scopeInLayerEffect": "error",
 					"serviceNotAsClass": "error",
+					"sqlTaggedRowTypeToSqlSchema": "error",
 					"strictBooleanExpressions": "error",
 					"strictEffectProvide": "error",
 					"suspendFailToFailSync": "error",

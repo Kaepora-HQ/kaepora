@@ -12,12 +12,12 @@
 		"typecheck": "effect-tsgo tsc -p tsconfig.json --noEmit"
 	},
 	"dependencies": {
-		"@effect/platform-bun": "4.1.5",
-		"effect": "4.1.5"
+		"@effect/platform-bun": "4.2.0",
+		"effect": "4.2.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
-		"@effect/tsgo": "0.73.2",
+		"@effect/tsgo": "0.74.1",
 		"@types/bun": "1.4.5",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"typescript": "7.0.2",
