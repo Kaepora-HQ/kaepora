@@ -1625,6 +1625,42 @@ static std::string UnskippableKakarikoArrivalMovie(GameFile& game) {
     }
 }
 
+// The Items tab's one trade item spot shows the first item of its list that Link holds, but an adult skips a child's
+// items (main+0xa6ef20). The game lists the adult items first, so a child who holds one sees it there, gray, and cannot
+// use his own. A timed delivery's spoil removes the first held item of the same list, whatever the age
+// (main+0x33a8d30), so the three deliveries stay ahead of the child's items.
+constexpr std::string_view PouchTable = "UI/Pouch/PouchTable/PouchTable.game__ui__PouchTable.bgyml";
+constexpr std::string_view TradeItemSpot = "Pa_ItemIcon_23";
+constexpr std::array<std::string_view, 6> FirstTradeItems{ "Item_OddMushroom", "Item_EyeballFrog", "Item_EyeDrop",
+                                                           "Item_AlarmCucco",  "Item_ZeldaLetter", "Item_WeirdEgg" };
+
+static std::string PouchTableWithFirstTradeItems(GameFile& game) {
+    try {
+        byml::Document table = byml::Parse(game.Read(std::string(PouchTable)));
+        byml::Node* spots = Find(table.root, "ItemArray");
+        if (spots == nullptr) {
+            throw std::runtime_error("there is no ItemArray");
+        }
+        const auto spot =
+            std::ranges::find(spots->array, TradeItemSpot, [](byml::Node& entry) { return Text(entry, "BtnName"); });
+        byml::Node* items = spot == spots->array.end() ? nullptr : Find(*spot, "Actor");
+        if (items == nullptr) {
+            throw std::runtime_error(std::format("there is no {} with items", TradeItemSpot));
+        }
+        auto next = items->array.begin();
+        for (const std::string_view item : FirstTradeItems) {
+            const auto at = std::ranges::find(next, items->array.end(), item,
+                                              [](byml::Node& entry) { return Text(entry, "ActorShort"); });
+            if (at == items->array.end()) {
+                throw std::runtime_error(std::format("{} does not list {}", TradeItemSpot, item));
+            }
+            std::rotate(next, at, at + 1);
+            ++next;
+        }
+        return byml::Write(table);
+    } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", PouchTable, e.what())); }
+}
+
 // Adult Link becomes a child by putting the Master Sword back. This logic module takes the sword's interaction away
 // while the expression it names is false, and the game names the Forest Temple's quest complete. Every adult has
 // AllSage past Ready: the first pull's last scene writes its Step01, and it never goes back.
@@ -2459,6 +2495,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     if (plan.midoCastleEntryRemoved) {
         addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
     }
+    addToRomfs(PouchTable, PouchTableWithFirstTradeItems(game));
     std::map<std::string, std::string> editedFiles;
     const auto editFile = [&](const std::string& path, const std::function<void(std::string&)>& edit) {
         auto file = editedFiles.find(path);

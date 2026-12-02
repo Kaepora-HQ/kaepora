@@ -34,8 +34,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
-           a-potion-shop-sells-a-first-blue-fire|kakariko-gate|schedule-entry|module-texts|module-copies| \
-           event-expressions <kaepora-patch> <game.nup>
+           a-potion-shop-sells-a-first-blue-fire|kakariko-gate|a-child-sees-his-own-trade-item|schedule-entry| \
+           module-texts|module-copies|event-expressions <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
 
 The game's data is read from the container at test time. These readers are written apart from the patcher's, so a
@@ -5036,6 +5036,26 @@ def kakariko_gate(patch, game):
         assert Ainb(mod[path]).nodes == expected, path
 
 
+POUCH_TABLE = "UI/Pouch/PouchTable/PouchTable.game__ui__PouchTable.bgyml"
+TRADE_ITEM_SPOT = "Pa_ItemIcon_23"
+FIRST_TRADE_ITEMS = ["Item_OddMushroom", "Item_EyeballFrog", "Item_EyeDrop", "Item_AlarmCucco", "Item_ZeldaLetter",
+                     "Item_WeirdEgg"]
+
+
+def a_child_sees_his_own_trade_item(patch, game):
+    """In every mod a child who holds an adult's trade item still reaches his own in the Items tab's trade item spot,
+    and a spoil still takes the timed delivery: the spot lists the Odd Mushroom, the Frog and the Eye Drops, then the
+    Chicken, Zelda's Letter and the Weird Egg, then the other adult items in the game's order."""
+    mod = every_mod(patch, game)
+    assert POUCH_TABLE in mod, sorted(mod)
+    expected = byml(game.read(POUCH_TABLE))
+    spot, = (spot for spot in expected["ItemArray"] if spot["BtnName"] == TRADE_ITEM_SPOT)
+    items = {item["ActorShort"]: item for item in spot["Actor"]}
+    rest = [item for item in spot["Actor"] if item["ActorShort"] not in FIRST_TRADE_ITEMS]
+    spot["Actor"] = [items[name] for name in FIRST_TRADE_ITEMS] + rest
+    assert ordered(byml(mod[POUCH_TABLE])) == ordered(expected)
+
+
 def without_mask(flow):
     """A parsed GossipStone flow in which the mask question goes on to the stone's talk on both answers, and the talk
     straight on to the stone's message."""
@@ -5847,6 +5867,7 @@ def main():
         "a-child-buys-a-tunic": a_child_buys_a_tunic,
         "a-potion-shop-sells-a-first-blue-fire": a_potion_shop_sells_a_first_blue_fire,
         "kakariko-gate": kakariko_gate,
+        "a-child-sees-his-own-trade-item": a_child_sees_his_own_trade_item,
     }
     tests[test](patch, game, *rest)
     print(f"{test} passed")

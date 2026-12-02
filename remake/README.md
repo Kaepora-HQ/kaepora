@@ -640,6 +640,53 @@ shuffles her place, the letter is an item of the pool, and her place holds whate
   names her place where a step waits for the letter.
 - The letter goes only to a chest, a gift or a reward's place, as the eggs do.
 
+The pause menu's Items tab has one spot for trade items, `Pa_ItemIcon_23` in
+`UI/Pouch/PouchTable/PouchTable.game__ui__PouchTable.bgyml`. Its `Actor` list names 14 items: the 11 adult items in the
+chain's order from the Claim Check back to the Pocket Egg, then Zelda's Letter, the Chicken (`Item_AlarmCucco`) and the
+Weird Egg. An adult item's entry sets only `IsUsableAdult`, a child item's only `IsUsableChild` (measured). The pick,
+`main+0xa6ef20`, walks the list and skips an item Link does not hold. A child takes the first held item that either age
+can use, and an adult the first held item an adult can use (read). The Items page's refresh, `main+0xa713b0`, shows an
+item of the other age gray, and A on a gray spot assigns nothing (`main+0x33bd5a0`; read, and seen). Each child item is
+taken by its use: Talon's wake at the castle takes the Chicken, Kakariko's gate guard the letter, and the hatch the
+Weird Egg (read). Biggoron leaves the receipt in the pouch (read). So in the game a child who holds the receipt sees it
+in the spot, gray, and cannot use the Chicken, and Talon sleeps on (issue #220). Seen in the game by an agent, with the
+list as the game has it: a child with the Chicken and the receipt sees the receipt, and one with the Chicken and the
+letter sees the letter.
+
+The same list decides what a spoil takes. When the Odd Mushroom, the Frog or the Eye Drops spoils, the game removes the
+first held item of the list, whatever Link's age: `main+0x33a8d30` walks the list from its start, and the timer's own
+spoil (`main+0x32aee2c`), the trade quest flow's removes and the area load's (`Sequence/OnLoadBancParam` node 90) all
+take its answer (read). Each of them runs only while the step's delivery is held: the flows ask
+`SubEvent_GetSwordBigGoron_TimerCountingStep`, which is Step04, Step09 or Step10 with that step's delivery in the pouch,
+and the program asks the same in `main+0x924c0` (read). Seen in the game by an agent, with a list that put the child's
+items first: an adult at Step04 who held the Odd Mushroom and the Chicken put the sword back and said yes to Navi's
+warning about his delivery. The quest went back to Step03_03 and he became a child who held the mushroom; the Chicken
+was gone.
+
+Every mod lists the three timed deliveries first, then the Chicken, Zelda's Letter and the Weird Egg, then the other
+eight adult items in the game's order, and keeps each entry's fields. At a spoil Link holds a delivery, and it now leads
+the list whatever else he holds. In play a child holds no delivery (inferred): the pedestal's flow, which Kaepora does
+not edit, runs the timer check `SubEvent_TimerCheck_ToChild`, which removes the delivery or keeps him an adult while its
+timer counts (read). So a child's own items are the first he holds. An adult's pick skips the child's items, and he
+holds one adult item at a time, so he sees what he sees in the game. The Chicken comes before the letter because Talon
+takes it at his wake and the letter shows after it. The other way round, a seed that starts with the letter would hide
+the Chicken for good, as the guard never takes a started letter (the section "What a new game starts with" below).
+Wherever the logic counts on the letter shown, the Chicken is already gone: it opens the gate for a child only after
+Zelda is met (`kakariko.cpp:14`), and a child reaches her only past Talon's wake (`castle_grounds.cpp:105` and `:127`).
+Nothing asks for the egg shown, so it comes last. The file keeps its size, 14,412 bytes, and its size table entry
+(measured). Seen in the game by an agent, with the mod: the same adult at Step04 said yes at the pedestal, and the child
+held the Chicken, which the spot showed in color, and no mushroom; a child with the Chicken and the receipt assigns the
+Chicken and wakes Talon with it; a child with the Chicken and the letter wakes Talon, and the game then puts the letter
+on his button; an adult with the receipt and the Chicken assigns the receipt; and through the pedestal each way, each
+age assigns its own item.
+
+Two limits remain. A child who holds a timed delivery sees it in the spot, gray, as in the game. Only a save built by
+hand has shown that state: at Step04 with the mushroom held and no timer counting, "Actually, never mind" at the
+pedestal still sent Link back (seen). With the shortcut list sorted by use, an adult who holds a child's item and an
+untimed adult item, such as the receipt, gets no trade item in that list: the list keeps an item only when no earlier
+entry of its spot is held, then drops an item of the other age (`main+0xa6e0d0`; read, not seen). The Items page still
+assigns his item.
+
 Saria gives the Fairy Ocarina on the bridge out of Kokiri Forest, and Zelda the Ocarina of Time in the castle's moat.
 While "Ocarinas" shuffles their places, both ocarinas are items of the pool, SoH's two Progressive Ocarinas, and each
 place holds whatever the seed puts there. Of the two places that hold an ocarina, the one the plan lists first gives
