@@ -8,9 +8,12 @@ import {
 	Layer,
 	Option,
 	Order,
+	PlatformError,
+	Result,
 	Schedule,
 	Schema,
 	String as Str,
+	Stream,
 } from "effect";
 import { Command } from "effect/cli";
 import { ChildProcessSpawner } from "effect/process";
@@ -18,7 +21,7 @@ import { TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { RunId } from "../src/contract/values.ts";
 import { Runs } from "../src/host/runs.ts";
-import { packageRoot } from "../src/scripts/runner.ts";
+import { packageRoot, workerCommand } from "../src/scripts/runner.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { fakeMachine } from "./fake-machine.ts";
 
@@ -36,6 +39,12 @@ const swapPath = (path: string | undefined) => {
 	process.env.PATH = path;
 	return before;
 };
+
+const unreadable = PlatformError.systemError({
+	_tag: "Unknown",
+	module: "ChildProcess",
+	method: "stdout",
+});
 
 /** The machine's processes, but each child whose arguments hold `arg` gives `parts` in place of its own. */
 const changed = (
@@ -97,6 +106,7 @@ const command = (
 				{ concurrency: 1 }
 			);
 			return {
+				exit,
 				succeeded: Exit.isSuccess(exit),
 				lines,
 				errors,
@@ -256,6 +266,34 @@ describe("the command line", () => {
 				expect(lines[0]).toBe(`broken  ${scripts}/hands-over.ts`);
 				expect(lines[1]).toBe("    the script failed (exited)");
 				expect(lines[2]).toBe("    a signal ended its type check");
+			}),
+		lasting
+	);
+
+	it.live(
+		"a line a script prints is not read as an event of its run",
+		() =>
+			Effect.gen(function* () {
+				const { succeeded, lines } = yield* command(
+					["run", `${scripts}/logs-a-line.ts`],
+					{ onA: openChest }
+				);
+				expect(succeeded).toBe(true);
+				expect(lines[0]).toStartWith("passed  ");
+			}),
+		lasting
+	);
+
+	it.live(
+		"a script whose output cannot be read ends run with that fault",
+		() =>
+			Effect.gen(function* () {
+				const { exit } = yield* command(["run", `${scripts}/hands-over.ts`], {
+					processes: changed(workerCommand, {
+						stdout: Stream.fail(unreadable),
+					}),
+				});
+				expect(Exit.findDefect(exit)).toEqual(Result.succeed(unreadable));
 			}),
 		lasting
 	);

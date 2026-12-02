@@ -68,6 +68,8 @@
 					"@effect/platform-bun/BunRuntime",
 					// What a command prints, as the tests read it.
 					"effect/testing/TestConsole",
+					// A script's child whose output cannot be read, in a test.
+					"effect/PlatformError#systemError",
 					// Traces, when the standard OpenTelemetry keys are set.
 					"effect/observability",
 					"effect/http/FetchHttpClient",

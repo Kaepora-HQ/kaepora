@@ -18,7 +18,6 @@ import {
 	FileSystem,
 	Formatter,
 	Layer,
-	Option,
 	Queue,
 	Schema,
 	String as Str,
@@ -109,22 +108,13 @@ const childOf = Effect.fnUntraced(function* (
 			)
 		)
 	);
-	const events = yield* Queue.unbounded<ScriptEvent, Cause.Done>();
-	// A line that is no event, such as one a script logs, is not the runner's to read.
-	yield* Stream.decodeText(handle.stdout).pipe(
+	// A line that is no event, such as one a script logs, is not the runner's to read. Output that cannot be read is a
+	// fault of this machine, which ends the run.
+	const events = yield* Stream.decodeText(handle.stdout).pipe(
 		Stream.splitLines,
-		Stream.runForEach((line) =>
-			Effect.flatMap(
-				Effect.option(Schema.decodeEffect(EventLine)(line)),
-				Option.match({
-					onNone: () => Effect.void,
-					onSome: (event) => Queue.offer(events, event),
-				})
-			)
-		),
-		Effect.ignore,
-		Effect.ensuring(Queue.end(events)),
-		Effect.forkScoped
+		Stream.filterMap(Schema.decodeResult(EventLine)),
+		Stream.orDie,
+		Stream.toQueue({ capacity: "unbounded" })
 	);
 	const stderr = yield* Effect.forkScoped(
 		Effect.orElseSucceed(text(handle.stderr), () => "")
