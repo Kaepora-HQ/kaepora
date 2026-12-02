@@ -56,11 +56,11 @@ export interface FakeGame {
 }
 
 const hash = (name: string) =>
-	Str.startsWith("0x")(name)
+	Str.startsWith(name, "0x")
 		? Number.parseInt(name, 16)
 		: Bun.hash.murmur32v3(name);
 
-const named = (name: string) => !Str.startsWith("0x")(name);
+const named = (name: string) => !Str.startsWith(name, "0x");
 
 const tables = {
 	actorInfo: "RSDB/ActorInfo.Product.111.rstbl.byml.zs",
@@ -206,7 +206,7 @@ const answer = (
 			return {
 				stdout: Arr.join(
 					Arr.filter([...Rec.keys(known), tables.text], (path) =>
-						Str.startsWith(rest[0] ?? "")(path)
+						Str.startsWith(path, rest[0] ?? "")
 					),
 					"\n"
 				),

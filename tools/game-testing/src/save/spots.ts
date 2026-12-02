@@ -37,10 +37,10 @@ import { OwnTables } from "./tables.ts";
 
 /** The ages a spot serves, by its scene's name. */
 export const spotAge = (scene: string): SpotAge => {
-	if (Str.includes("_Child")(scene)) {
+	if (Str.includes(scene, "_Child")) {
 		return "child";
 	}
-	return Str.includes("_Adult")(scene) ? "adult" : "either";
+	return Str.includes(scene, "_Adult") ? "adult" : "either";
 };
 
 /** Whether a scene is one an age stands in. */

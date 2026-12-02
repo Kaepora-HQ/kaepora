@@ -316,7 +316,7 @@ describe("the MCP tools for an agent on another machine", () => {
 				const there = `${far.home}/state/game-testing/runs/${answer.run}`;
 				const kept = Arr.filter(
 					yield* filesOf(there),
-					(file) => Str.endsWith(".png")(file) || Str.endsWith(".sav")(file)
+					(file) => Str.endsWith(file, ".png") || Str.endsWith(file, ".sav")
 				);
 				expect(kept).toEqual([
 					"picture-1.png",

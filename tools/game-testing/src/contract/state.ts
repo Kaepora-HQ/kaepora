@@ -105,7 +105,7 @@ const isPart = (part: string) => part !== "" && part !== "." && part !== "..";
 /** A mod's name, its folder's own name: one part of a path. */
 export const ModName = Schema.String.check(
 	Schema.makeFilter((name) =>
-		isPart(name) && !Str.includes("/")(name)
+		isPart(name) && !Str.includes(name, "/")
 			? undefined
 			: "a folder's own name, with no /, and not . or .."
 	)

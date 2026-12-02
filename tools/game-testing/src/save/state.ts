@@ -85,8 +85,8 @@ const rocks = new Set([
 	"Obj_LiftRock_B_01",
 ]);
 const isCover = (actor: string) =>
-	(Str.includes("HidingHoleCover")(actor) &&
-		!Str.startsWith("FldObj_AirWall")(actor)) ||
+	(Str.includes(actor, "HidingHoleCover") &&
+		!Str.startsWith(actor, "FldObj_AirWall")) ||
 	rocks.has(actor);
 const across = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
@@ -109,7 +109,7 @@ const savedFacing = (facing: number) => {
 /** Whether a name carries a place's name, as the game spells it in either case. */
 const carries = (name: string, place: readonly string[]) =>
 	Arr.some(place, (part) =>
-		Str.includes(Str.toLowerCase(part))(Str.toLowerCase(name))
+		Str.includes(Str.toLowerCase(name), Str.toLowerCase(part))
 	);
 
 export class StartStates extends Context.Service<
@@ -445,8 +445,8 @@ const makeWords = ({
 		flows: readonly string[]
 	) => Effect.flatMap(data.named(placements, flows), kept);
 	const isStep = (name: string) =>
-		Str.startsWith("Step_")(name) &&
-		quests.has(Str.slice("Step_".length)(name));
+		Str.startsWith(name, "Step_") &&
+		quests.has(Str.slice(name, "Step_".length));
 
 	const resetPlace = Effect.fnUntraced(function* (
 		from: Origin,
@@ -855,8 +855,8 @@ const makeWords = ({
 						suggestions: nearest(
 							event,
 							Arr.flatMapNullishOr(values, (value) =>
-								Str.startsWith("HavePlayedEvent.")(value)
-									? Str.slice("HavePlayedEvent.".length)(value)
+								Str.startsWith(value, "HavePlayedEvent.")
+									? Str.slice(value, "HavePlayedEvent.".length)
 									: undefined
 							)
 						),
@@ -881,7 +881,7 @@ const makeWords = ({
 				yield* roomOf(scene, spot.room);
 			}
 			const other = ageOf(age) === "child" ? "_Adult" : "_Child";
-			if (Str.includes(other)(scene.name)) {
+			if (Str.includes(scene.name, other)) {
 				return yield* StateRefused.make({
 					reason: "contradiction",
 					detail: `A ${ageOf(age)} cannot stand in ${scene.name}.`,

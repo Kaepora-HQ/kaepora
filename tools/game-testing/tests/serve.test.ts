@@ -211,7 +211,7 @@ describe("serve", () => {
 				const refused = yield* Effect.flip(client.Hello({ contract: older }));
 				expect(refused._tag).toBe("VersionMismatch");
 				expect(refused.message).toContain(
-					`speaks contract ${Str.slice(0, 12)(contract)} and this copy speaks ${Str.slice(0, 12)(older)}`
+					`speaks contract ${Str.slice(contract, 0, 12)} and this copy speaks ${Str.slice(older, 0, 12)}`
 				);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
 		lasting

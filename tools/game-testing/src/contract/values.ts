@@ -77,7 +77,7 @@ export const newRunId = Effect.gen(function* () {
 	const millis = yield* Clock.currentTimeMillis;
 	const now =
 		Temporal.Instant.fromEpochMilliseconds(millis).toZonedDateTimeISO("UTC");
-	const two = (n: number) => Str.padStart(2, "0")(String(n));
+	const two = (n: number) => Str.padStart(String(n), 2, "0");
 	const suffix = yield* Effect.forEach(
 		Arr.range(1, 4),
 		() =>

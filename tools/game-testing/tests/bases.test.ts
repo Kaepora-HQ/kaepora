@@ -322,11 +322,11 @@ const halting = (
 			FileSystem.FileSystem.of({
 				...real,
 				writeFileString: (path, text, options) =>
-					Str.endsWith("row.json")(path)
+					Str.endsWith(path, "row.json")
 						? Effect.gen(function* () {
 								yield* real.writeFileString(
 									path,
-									Str.slice(0, 20)(text),
+									Str.slice(text, 0, 20),
 									options
 								);
 								yield* Deferred.succeed(reached, undefined);

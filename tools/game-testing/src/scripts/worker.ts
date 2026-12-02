@@ -75,7 +75,7 @@ export const work = Effect.fn("Scripts.work")(function* (options: {
 		Effect.gen(function* () {
 			const token = yield* Config.option(Config.Redacted("GAME_TESTING_TOKEN"));
 			const client = yield* Layer.build(
-				Str.startsWith("/")(options.host)
+				Str.startsWith(options.host, "/")
 					? Game.layer(options.host)
 					: Game.layerRemote(options.host, token)
 			);

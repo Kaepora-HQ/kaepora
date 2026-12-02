@@ -361,7 +361,7 @@ export const searchNames = Effect.fn("searchNames")(function* (
 		(match) =>
 			(options.kind === undefined || match.kind === options.kind) &&
 			Arr.some([match.name, match.about], (part) =>
-				Str.includes(wanted)(Str.toLowerCase(part))
+				Str.includes(Str.toLowerCase(part), wanted)
 			)
 	);
 	return Arr.take(Arr.sort([...fromGame, ...found], byLength), options.limit);

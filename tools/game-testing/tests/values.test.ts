@@ -162,7 +162,7 @@ describe("saved values by name", () => {
 		() =>
 			Effect.gen(function* () {
 				const { lichii, values } = yield* start();
-				const tooLong = Str.repeat(64)("x");
+				const tooLong = Str.repeat("x", 64);
 				const refusals = yield* Effect.forEach(
 					[
 						[entry("Fake.Count"), true],

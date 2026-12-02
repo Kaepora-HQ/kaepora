@@ -56,7 +56,7 @@ export const placeFiles = `${import.meta.dir}/../../place`;
 /** A host path podman takes into `--volume` as it stands, where a relative path names a volume and a colon splits it. */
 const HostPath = Schema.String.check(
 	Schema.makeFilter((path) =>
-		Str.startsWith("/")(path) && !Str.includes(":")(path)
+		Str.startsWith(path, "/") && !Str.includes(path, ":")
 			? undefined
 			: "an absolute path with no colon"
 	)
@@ -189,7 +189,7 @@ export class Places extends Context.Service<
 					);
 					hash.update(bytes);
 				}
-				const tag = `localhost/game-testing-place:${Str.slice(0, 12)(hash.digest("hex"))}`;
+				const tag = `localhost/game-testing-place:${Str.slice(hash.digest("hex"), 0, 12)}`;
 				const exists = yield* run(["image", "exists", tag]);
 				if (exists.code === 0) {
 					return tag;

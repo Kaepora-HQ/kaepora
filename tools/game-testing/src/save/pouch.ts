@@ -84,7 +84,7 @@ const slotsOf = (item: Item, row: PouchRow) => {
 export const slotOf = (item: Item, row: PouchRow, age: Age) =>
 	Option.orElse(Arr.head(slotsOf(item, row)), () =>
 		Arr.findFirst(buttonsOf(row), (button) =>
-			Str.endsWith(age === "child" ? "Child" : "Adult")(button.value)
+			Str.endsWith(button.value, age === "child" ? "Child" : "Adult")
 		)
 	);
 

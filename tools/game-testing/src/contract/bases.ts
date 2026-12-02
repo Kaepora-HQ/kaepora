@@ -16,7 +16,7 @@ const lineBreakOrTab = /[\t\n\r]/u;
 /** A line on what a base or a start holds, with no tab or line break, which would break its table. */
 export const About = Schema.String.check(
 	Schema.makeFilter((about) =>
-		Str.isNonEmpty(Str.trim(about)) && !lineBreakOrTab.test(about)
+		Str.hasNonWhitespace(about) && !lineBreakOrTab.test(about)
 			? undefined
 			: "a line of text, with no tab or line break"
 	)

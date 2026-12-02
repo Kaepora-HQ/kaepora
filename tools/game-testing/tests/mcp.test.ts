@@ -40,7 +40,7 @@ const endTalk = (lichii: FakeLichii) => {
 };
 const fakePng = new TextEncoder().encode("fake png");
 /** A note of a hundred letters, so a few hundred of them make a long record. */
-const long = Str.repeat(100)("x");
+const long = Str.repeat("x", 100);
 const lasting = { timeout: 60_000 };
 
 const Json = Schema.fromJsonString(Schema.Unknown);

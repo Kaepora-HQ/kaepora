@@ -267,7 +267,7 @@ const declaredIn = Effect.fnUntraced(function* (
 ) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	if (Str.endsWith(".json")(file)) {
+	if (Str.endsWith(file, ".json")) {
 		const text = yield* Effect.orDie(fs.readFileString(file));
 		const state = yield* Effect.orDie(
 			Schema.decodeEffect(Schema.fromJsonString(StartState))(text)
@@ -530,7 +530,7 @@ const spots = Command.make("spots", {}, () =>
 						}
 						for (const spot of chest.spots) {
 							yield* Console.log(
-								`  ${Str.padEnd(10)(spot.kind)}  ${chest.name}  ${spot.age}: ${spot.about}`
+								`  ${Str.padEnd(spot.kind, 10)}  ${chest.name}  ${spot.age}: ${spot.about}`
 							);
 						}
 					}
@@ -547,7 +547,7 @@ const spots = Command.make("spots", {}, () =>
 
 /** A debug server by its address: `host:port`, or a Unix socket's path. */
 const debugServer = (address: string) => {
-	if (Str.includes("/")(address)) {
+	if (Str.includes(address, "/")) {
 		return Effect.succeed<DebugServer>({ path: address });
 	}
 	const url = URL.parse(`tcp://${address}`);
@@ -757,7 +757,7 @@ const prove = Command.make(
 					const ownFolder = yield* Effect.orDie(
 						fs.makeTempDirectoryScoped({ directory: folder })
 					);
-					const file = `${ownFolder}/${Str.replace(/[^\w]+/gu, "-")(check)}.ts`;
+					const file = `${ownFolder}/${Str.replace(check, /[^\w]+/gu, "-")}.ts`;
 					yield* Effect.orDie(
 						fs.writeFileString(file, proveScript({ check, base: from, hashes }))
 					);

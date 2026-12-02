@@ -156,9 +156,9 @@ export const readGame = Effect.fn("GameData.read")(function* (dump: Dump) {
 	const sourcePaths = Arr.filter(
 		paths,
 		(path) =>
-			(Str.startsWith("Logic/")(path) && Str.endsWith(".ainb")(path)) ||
-			(Str.startsWith("Event/EventFlow/")(path) &&
-				Str.endsWith(".bfevfl.zs")(path))
+			(Str.startsWith(path, "Logic/") && Str.endsWith(path, ".ainb")) ||
+			(Str.startsWith(path, "Event/EventFlow/") &&
+				Str.endsWith(path, ".bfevfl.zs"))
 	);
 	const challenge = yield* table(Challenge, "RSDB/Challenge");
 	const textPack = yield* newest("Mals/USen");
@@ -403,7 +403,7 @@ const bindingRows = (read: Read): Rows =>
 	);
 
 const kindOf = (path: string) =>
-	Str.startsWith("Logic/")(path) ? "module" : "flow";
+	Str.startsWith(path, "Logic/") ? "module" : "flow";
 
 const childRows = (read: Read): Rows => {
 	const modules = new Set(
@@ -447,7 +447,7 @@ export const fill = Effect.fn("GameData.fill")(function* (
 	const englishName = new Map(
 		Arr.map(read.text, (message) => [
 			message.label,
-			Str.trim(Str.replaceAll(textCode, "")(message.text)),
+			Str.trim(Str.replaceAll(message.text, textCode, "")),
 		])
 	);
 	const valueTable = yield* Effect.forEach(

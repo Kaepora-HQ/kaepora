@@ -40,9 +40,10 @@ export const declarationCommand = "script-declaration";
 
 /** The package's folder with no `..` in it: the type check finds a script by its path's text. */
 export const packageRoot = Str.slice(
+	Bun.fileURLToPath(new URL("../..", import.meta.url)),
 	0,
 	-1
-)(Bun.fileURLToPath(new URL("../..", import.meta.url)));
+);
 
 /** Where a script sent inline, by `run_script`, is written for its run. Git ignores the folder. */
 export const inlineFolder = `${packageRoot}/.cache/inline`;

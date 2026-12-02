@@ -97,7 +97,7 @@ const searchPage = 0x1_00_00_00n;
 
 /** A value's hash: its name's murmur3, or the hash itself for a name such as `0x578d41e1`. */
 const hash = (text: string) =>
-	Str.startsWith("0x")(text)
+	Str.startsWith(text, "0x")
 		? Number.parseInt(text, 16)
 		: Bun.hash.murmur32v3(text);
 const hex = (address: bigint) => `0x${address.toString(16)}`;

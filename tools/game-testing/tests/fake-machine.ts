@@ -113,17 +113,19 @@ const userFolderOf = (profiles: Uint8Array) => {
 	const view = new DataView(profiles.buffer, profiles.byteOffset);
 	const word = (at: number) =>
 		Str.padStart(
+			Str.toUpperCase(view.getBigUint64(0x10 + at, true).toString(16)),
 			16,
 			"0"
-		)(Str.toUpperCase(view.getBigUint64(0x10 + at, true).toString(16)));
+		);
 	return `${word(8)}${word(0)}`;
 };
 
 const placeFolder = (container: FakeContainer) =>
 	Str.replace(
+		Option.getOrThrow(Arr.findFirst(container.args, Str.endsWith(":/place"))),
 		":/place",
 		""
-	)(Option.getOrThrow(Arr.findFirst(container.args, Str.endsWith(":/place"))));
+	);
 
 /** An Enum's value as the game holds it, its choice's name, from the hash a save records. */
 const fakeOf = (value: FakeGame["values"][string], held: Scalar): FakeValue => {
@@ -150,7 +152,7 @@ const heldBy = (progress: Uint8Array, caption: Uint8Array) =>
 					if (value.type === "String16" || value.type === "String32") {
 						return [];
 					}
-					const hash = Str.startsWith("0x")(name)
+					const hash = Str.startsWith(name, "0x")
 						? Number.parseInt(name, 16)
 						: Bun.hash.murmur32v3(name);
 					const file = value.file ?? 0;
@@ -263,7 +265,7 @@ export const fakeMachine = (options?: {
 					hash: Bun.hash.murmur32v3(name),
 					value,
 				}));
-			const next = Str.replace("slot_00", "slot_01")(slot);
+			const next = Str.replace(slot, "slot_00", "slot_01");
 			yield* fs.makeDirectory(next, { recursive: true });
 			yield* fs.writeFile(
 				`${next}/progress.sav`,
@@ -338,7 +340,7 @@ export const fakeMachine = (options?: {
 				path: `${folder}/debug.sock`,
 				presents: 1,
 				instantText:
-					Str.includes("+Text Speed Instant (built-in)")(settings) &&
+					Str.includes(settings, "+Text Speed Instant (built-in)") &&
 					options?.textBytesTaken !== true,
 				values: {
 					...values,

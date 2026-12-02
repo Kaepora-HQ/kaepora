@@ -449,7 +449,7 @@ describe("the command line", () => {
 				);
 				expect(succeeded).toBe(true);
 				expect(
-					Arr.filter(lines, (line) => Str.startsWith("passed  ")(line)).length
+					Arr.filter(lines, (line) => Str.startsWith(line, "passed  ")).length
 				).toBe(2);
 			}),
 		lasting

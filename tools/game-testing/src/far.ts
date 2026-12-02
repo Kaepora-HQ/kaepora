@@ -37,7 +37,7 @@ export const farUrl = Effect.gen(function* () {
 	if (url.username !== "" || url.password !== "") {
 		return yield* UrlRefused.make({ reason: "secret" });
 	}
-	return Option.some(Str.replace(trailingSlash, "")(url.href));
+	return Option.some(Str.replace(url.href, trailingSlash, ""));
 });
 
 const trailingSlash = /\/$/u;
@@ -105,7 +105,7 @@ export const connection = (
 ) =>
 	RpcClient.layerProtocolSocket({ retryPolicy: Schedule.recurs(0) }).pipe(
 		Layer.provide(
-			BunSocket.layerWebSocket(Str.replace(httpScheme, "ws")(`${url}/rpc`), {
+			BunSocket.layerWebSocket(Str.replace(`${url}/rpc`, httpScheme, "ws"), {
 				headers: bearer(secret),
 			})
 		),

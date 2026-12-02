@@ -344,7 +344,7 @@ const serve = Effect.fn("GameData.open")(function* (
 	const find = Effect.fn("GameData.find")(function* (name: string) {
 		const hash = valueHash(name);
 		const [row] = yield* valueRows(hash);
-		const raw = Str.startsWith("0x")(name);
+		const raw = Str.startsWith(name, "0x");
 		// A name whose hash the game's files give to another name is a chance match, not this value.
 		return Option.map(
 			Option.filter(
@@ -380,7 +380,7 @@ const serve = Effect.fn("GameData.open")(function* (
 					.run("open", file)
 					.pipe(
 						Effect.catchTag("DumpFailed", (failed) =>
-							unreadable(Str.trim(Str.replaceAll(file, where)(failed.stderr)))
+							unreadable(Str.trim(Str.replaceAll(failed.stderr, file, where)))
 						)
 					);
 			})
@@ -536,7 +536,7 @@ const serve = Effect.fn("GameData.open")(function* (
 
 /** A saved value's hash: its name's murmur3, or `0x` and the hash itself. */
 export const valueHash = (name: string) =>
-	Str.startsWith("0x")(name)
+	Str.startsWith(name, "0x")
 		? Number.parseInt(name, 16)
 		: Bun.hash.murmur32v3(name);
 

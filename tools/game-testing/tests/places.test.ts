@@ -101,9 +101,10 @@ const clockRuns = Effect.forever(
 
 const placeFolder = (container: FakeContainer) =>
 	Str.replace(
+		Option.getOrThrow(Arr.findFirst(container.args, Str.endsWith(":/place"))),
 		":/place",
 		""
-	)(Option.getOrThrow(Arr.findFirst(container.args, Str.endsWith(":/place"))));
+	);
 
 const flagged = (container: FakeContainer, name: string) =>
 	Arr.flatMap(container.args, (arg, at) =>
@@ -296,7 +297,7 @@ describe("places", () => {
 					Effect.provide(yield* machine(podman, { places: 1 }))
 				);
 				const container = yield* created(podman);
-				const root = Str.replace("/data/places/1", "")(place.folder);
+				const root = Str.replace(place.folder, "/data/places/1", "");
 				expect(flagged(container, "--network")).toEqual(["none"]);
 				expect(flagged(container, "--volume")).toEqual([
 					`${place.folder}:/place`,

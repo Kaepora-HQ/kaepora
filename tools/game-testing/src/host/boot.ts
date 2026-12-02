@@ -95,9 +95,10 @@ const userFolder = () => {
 	const view = new DataView(user.buffer);
 	const word = (at: number) =>
 		Str.padStart(
+			Str.toUpperCase(view.getBigUint64(at, true).toString(16)),
 			16,
 			"0"
-		)(Str.toUpperCase(view.getBigUint64(at, true).toString(16)));
+		);
 	return `${word(8)}${word(0)}`;
 };
 
