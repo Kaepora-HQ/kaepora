@@ -6,6 +6,7 @@ Link can ever collect what is at one location. Names are SoH's English names.
 """
 
 import csv
+import json
 import pathlib
 import subprocess
 import sys
@@ -13,6 +14,8 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import reach  # noqa: E402
+
+FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures"
 
 # SoH counts the Spirit Temple's keys for the worst order a player can spend them in, so the search reaches the
 # temple's Silver Gauntlets, and the Golden ones after them, only with one key at the start.
@@ -41,6 +44,11 @@ NO_BOOMERANG = ("Jabu Jabus Belly Boomerang Chest", "Green Rupee")
 NO_RANGED = (NO_BOOMERANG, NO_HOOKSHOT, ("Water Temple Longshot Chest", "Green Rupee"))
 # The Deku Tree's chest gives the slingshot, and the Forest Temple's chest gives the bow.
 NO_SLINGSHOT_OR_BOW = (("Deku Tree Slingshot Chest", "Green Rupee"), ("Forest Temple Bow Chest", "Green Rupee"))
+NO_BOW = ("Forest Temple Bow Chest", "Green Rupee")
+MAGIC_ARROWS = ("Fire Arrows", "Ice Arrows", "Light Arrows")
+LIGHT_ARROWS = ("KF Mido Top Left Chest", "Light Arrows")
+# The shooting gallery in Kakariko and horseback archery give the only bigger quivers, and both want the Fairy Bow.
+BIG_QUIVER = ("KF Mido Top Right Chest", "Big Quiver")
 # A child with no shield, Boomerang, slingshot, Din's Fire or Bomb Bag. The forest's shop sells the only Deku Shield,
 # and the market's bazaar and the shield grave hold a child's Hylian Shield. Saria teaches him the Song of Storms, which
 # opens the forest's storms grotto.
@@ -765,6 +773,31 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("LH Sun"))
         self.assertFalse(self.reachable("LH Sun", ("Ice Cavern Iron Boots Chest", "Green Rupee"),
                                         ("Link's Pocket", "Progressive Hookshot")))
+
+    def test_a_magic_arrow_shoots_without_the_fairy_bow(self):
+        self.assertFalse(self.reachable("LH Sun", NO_BOW, BIG_QUIVER))
+        for arrow in MAGIC_ARROWS:
+            with self.subTest(arrow=arrow):
+                self.assertTrue(self.reachable("LH Sun", NO_BOW, ("KF Mido Top Left Chest", arrow), BIG_QUIVER))
+
+    def test_a_magic_arrow_shoots_only_from_a_bigger_quiver(self):
+        self.assertFalse(self.reachable("LH Sun", NO_BOW, LIGHT_ARROWS))
+        self.assertTrue(self.reachable("LH Sun", NO_BOW, LIGHT_ARROWS, ("KF Mido Top Right Chest", "Biggest Quiver")))
+
+    def test_the_kakariko_gallery_and_horseback_archery_want_the_fairy_bow_itself(self):
+        for location in ("Kak Shooting Gallery Reward", "GF HBA 1000 Points", "GF HBA 1500 Points"):
+            with self.subTest(location=location):
+                self.assertTrue(self.reachable(location))
+                self.assertFalse(self.reachable(location, NO_BOW, LIGHT_ARROWS, BIG_QUIVER))
+
+    def test_a_light_arrow_beats_ganondorf_without_the_fairy_bow(self):
+        self.assertTrue(self.reachable("Ganon", NO_BOW, LIGHT_ARROWS, BIG_QUIVER, SPIRIT_KEY_AT_START,
+                                       settings=BRIDGE_OPEN | NO_TRIALS))
+
+    def test_seed_6719819605_needs_no_bow_from_the_fire_temples_scarecrow_chest(self):
+        log = json.loads((FIXTURES / "spoiler-6719819605.json").read_text())
+        world = log["locations"] | {"Fire Temple Scarecrow Chest": "Green Rupee"}
+        self.assertTrue(self.reachable("Ganon", *world.items(), settings=log["settings"]))
 
     def test_the_boomerang_fetches_no_heart_piece(self):
         self.assertTrue(self.reachable("Kak Windmill Freestanding PoH"))

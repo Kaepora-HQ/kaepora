@@ -164,11 +164,11 @@ class MakeSeedTest(unittest.TestCase):
 
     def test_an_adult_seed_with_a_piece_of_heart_at_raurus_place_is_patched(self):
         # An adult start passes Rauru's film and gives what his place holds at the start. With the rewards shuffled
-        # among every item, seed 7 puts a Piece of Heart there.
+        # among every item, seed 13 puts a Piece of Heart there.
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
         settings = json.dumps({"Door of Time": "Open", "Kokiri Forest": "Open", "Age": "Adult",
                                "Dungeon rewards": "Shuffled"})
-        result = subprocess.run([SEEDGEN, "7", spoiler, plan, settings], capture_output=True, text=True)
+        result = subprocess.run([SEEDGEN, "13", spoiler, plan, settings], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(plan.read_text())["start_items"], ["Weapon_Sword_Master", "Obj_Heart_Piece"])
         result = subprocess.run([PATCH, NUP, plan, mod], capture_output=True, text=True)

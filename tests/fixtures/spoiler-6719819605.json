@@ -1,0 +1,721 @@
+{
+    "kaepora": "0.9.1",
+    "seed": "6719819605",
+    "settings": {
+        "Shuffled dungeons": [
+            "Great Deku Tree",
+            "Dodongo Cavern",
+            "Lord Jabu-Jabu's Belly",
+            "Forest Temple",
+            "Fire Temple",
+            "Water Temple",
+            "Shadow Temple",
+            "Spirit Temple",
+            "Bottom of the Well",
+            "Ice Cavern",
+            "Gerudo Proving Grounds",
+            "Inside Ganondorf's Castle"
+        ],
+        "Small keys": "Own dungeon",
+        "Boss keys": "Not needed",
+        "Ganon's boss key": "Not needed",
+        "Maps and compasses": "Given at the start",
+        "Kokiri Forest": "Open",
+        "Door of Time": "Closed",
+        "Rainbow Bridge": "Vanilla",
+        "Ganon's trials": "All six",
+        "Age": "Child",
+        "Skip": [
+            "Opening movie",
+            "New area scenes",
+            "Tutorial messages",
+            "Saria's greeting"
+        ],
+        "Start with": [
+            "Kokiri Sword"
+        ],
+        "Hearts": 3,
+        "Tokens": 0,
+        "Shop goods": "Four per shop shuffled",
+        "Shop prices": "Balanced",
+        "Gold Skulltulas": "Vanilla",
+        "Gifts": [
+            "Minigames",
+            "Characters",
+            "Great Fairies",
+            "Story gifts",
+            "Gerudo Pass",
+            "Malon's Egg",
+            "Zelda's Letter",
+            "Ocarinas"
+        ],
+        "Songs": "Anywhere",
+        "Loose items": "Shuffled",
+        "Dungeon rewards": "Shuffled",
+        "Kokiri Sword": "Shuffled",
+        "Lens of Truth": "Needed",
+        "All checks reachable": "Off",
+        "Gossip stones": "Give hints",
+        "Hints from characters": "Give hints"
+    },
+    "locations": {
+        "KF Kokiri Sword Chest": "Blue Rupee",
+        "KF Mido Top Left Chest": "Light Arrows",
+        "KF Mido Top Right Chest": "Blue Rupee",
+        "KF Mido Bottom Left Chest": "Heart Container",
+        "KF Mido Bottom Right Chest": "Progressive Bomb Bag",
+        "KF Storms Grotto Chest": "Double Defense",
+        "LW Bridge Chest": "Red Rupee",
+        "SFM Wolfos Grotto Chest": "Purple Rupee",
+        "SFM Song of Time Grotto Chest": "Purple Rupee",
+        "HF Southwest Poe Chest": "Business Scrub Seed",
+        "HF South Poe Chest": "Epona's Song",
+        "HF North Poe Chest": "Red Rupee",
+        "HF Tower Chest": "Gerudo Membership Card",
+        "HF Redead Grotto Chest": "Red Rupee",
+        "HF Fairy Thought Chest": "Red Rupee",
+        "LH Grotto Chest": "Lens of Truth",
+        "GV Chest": "Red Rupee",
+        "GV Storms Grotto Chest": "Red Rupee",
+        "GV Storms Grotto Visible Chest": "Progressive Hookshot",
+        "GV Octorok Grotto Chest": "Blue Rupee",
+        "GV Crate Freestanding PoH": "Empty Bottle",
+        "GF Chest": "Water Medallion",
+        "GF Grotto Chest": "Red Rupee",
+        "Wasteland Chest": "Piece of Heart",
+        "Colossus Grotto Chest": "Purple Rupee",
+        "Market Treasure Chest Game Reward": "Deku Nuts (3)",
+        "Kak Open Grotto Chest": "Red Rupee",
+        "Kak Lookout Chest": "Farore's Wind",
+        "Graveyard Shield Grave Chest": "Boomerang",
+        "Graveyard Heart Piece Grave Chest": "Red Rupee",
+        "Graveyard Hookshot Chest": "Blue Rupee",
+        "Graveyard Dampe Race Freestanding PoH": "Red Rupee",
+        "DMT Chest": "Piece of Heart",
+        "GC Maze Left Chest": "Big Quiver",
+        "GC Maze Right Chest": "Bombchus (5)",
+        "GC Maze Center Chest": "Red Rupee",
+        "GC Maze Center Side Chest": "Silver Gauntlets",
+        "GC Grotto Chest": "Fire Medallion",
+        "DMC Upper Grotto Chest": "Bottle with Ruto's Letter",
+        "DMC Hammer Grotto Chest": "Iron Boots",
+        "ZR Open Grotto Chest": "Bombs (5)",
+        "ZD Chest": "Red Rupee",
+        "ZF Scarecrow Chest": "Piece of Heart",
+        "Deku Tree Map Chest": "Red Rupee",
+        "Deku Tree Compass Chest": "Red Rupee",
+        "Deku Tree Compass Room Side Chest": "Business Scrub Seed",
+        "Deku Tree Basement Chest": "Zelda's Lullaby",
+        "Deku Tree Slingshot Chest": "Song of Time",
+        "Deku Tree Slingshot Room Side Chest": "Purple Rupee",
+        "Dodongos Cavern Map Chest": "Red Rupee",
+        "Dodongos Cavern Lobby Alcove Chest": "Red Rupee",
+        "Dodongos Cavern Stairs Niche Chest": "Red Rupee",
+        "Dodongos Cavern Lower Lizalfos Chest": "Shadow Medallion",
+        "Dodongos Cavern Upper Lizalfos Chest": "Piece of Heart",
+        "Dodongos Cavern Compass Chest": "Progressive Slingshot",
+        "Dodongos Cavern Bomb Flower Platform Chest": "Progressive Ocarina",
+        "Dodongos Cavern Bomb Bag Chest": "Progressive Magic Meter",
+        "Dodongos Cavern End Of Bridge Chest": "Piece of Heart",
+        "Jabu Jabus Belly Map Chest": "Zora's Sapphire",
+        "Jabu Jabus Belly Compass Chest": "Red Rupee",
+        "Jabu Jabus Belly Boomerang Chest": "Fire Arrows",
+        "Jabu Jabus Belly Pot Island Chest": "Piece of Heart",
+        "Forest Temple First Room Chest": "Forest Temple Small Key",
+        "Forest Temple First Stalfos Chest": "Forest Temple Small Key",
+        "Forest Temple Raised Island Courtyard Chest": "Forest Temple Small Key",
+        "Forest Temple Well Chest": "Forest Temple Small Key",
+        "Forest Temple Falling Ceiling Room Chest": "Green Rupee",
+        "Forest Temple Eye Switch Chest": "Red Rupee",
+        "Forest Temple Boss Key Chest": "Heart Container",
+        "Forest Temple Floormaster Chest": "Green Rupee",
+        "Forest Temple Bow Chest": "Forest Temple Small Key",
+        "Forest Temple Red Poe Chest": "Red Rupee",
+        "Forest Temple Blue Poe Chest": "Red Rupee",
+        "Forest Temple Basement Chest": "Red Rupee",
+        "Fire Temple Near Boss Chest": "Fire Temple Small Key",
+        "Fire Temple Flare Dancer Chest": "Fire Temple Small Key",
+        "Fire Temple Boss Key Chest": "Big Bomb Bag",
+        "Fire Temple Big Lava Room Blocked Door Chest": "Piece of Heart",
+        "Fire Temple Big Lava Room Lower Open Door Chest": "Red Rupee",
+        "Fire Temple Boulder Maze Lower Chest": "Red Rupee",
+        "Fire Temple Boulder Maze Upper Chest": "Fire Temple Small Key",
+        "Fire Temple Boulder Maze Side Room Chest": "Fire Temple Small Key",
+        "Fire Temple Boulder Maze Shortcut Chest": "Red Rupee",
+        "Fire Temple Scarecrow Chest": "Progressive Bow",
+        "Fire Temple Scarecrow Ledge Left Chest": "Fire Temple Small Key",
+        "Fire Temple Scarecrow Ledge Right Chest": "Blue Rupee",
+        "Fire Temple Map Chest": "Business Scrub Seed",
+        "Fire Temple Compass Chest": "Bombchus (5)",
+        "Fire Temple Highest Goron Chest": "Fire Temple Small Key",
+        "Fire Temple Megaton Hammer Chest": "Fire Temple Small Key",
+        "Water Temple Map Chest": "Water Temple Small Key",
+        "Water Temple Compass Chest": "Red Rupee",
+        "Water Temple Like Like Chest": "Business Scrub Seed",
+        "Water Temple Torches Chest": "Red Rupee",
+        "Water Temple Dragon Chest": "Deku Shield",
+        "Water Temple Central Bow Target Chest": "Water Temple Small Key",
+        "Water Temple Central Pillar Chest": "Water Temple Small Key",
+        "Water Temple Boss Key Chest": "Piece of Heart",
+        "Water Temple Longshot Chest": "Piece of Heart",
+        "Spirit Temple Silver Gauntlets Chest": "Din's Fire",
+        "Spirit Temple Mirror Shield Chest": "Zelda's Letter",
+        "Spirit Temple Child Bridge Chest": "Spirit Temple Small Key",
+        "Spirit Temple Child Early Torches Chest": "Nayru's Love",
+        "Spirit Temple Compass Chest": "Bombs (5)",
+        "Spirit Temple Early Adult Right Chest": "Spirit Temple Small Key",
+        "Spirit Temple First Mirror Left Chest": "Spirit Temple Small Key",
+        "Spirit Temple Map Chest": "Progressive Magic Meter",
+        "Spirit Temple Child Climb North Chest": "Spirit Temple Small Key",
+        "Spirit Temple Sun Block Room Chest": "Spirit Temple Small Key",
+        "Spirit Temple Statue Room Hand Chest": "Purple Rupee",
+        "Spirit Temple Near Four Armos Chest": "Red Rupee",
+        "Spirit Temple Hallway Right Invisible Chest": "Red Rupee",
+        "Spirit Temple Hallway Left Invisible Chest": "Deku Nuts (3)",
+        "Spirit Temple Boss Key Chest": "Red Rupee",
+        "Spirit Temple Topmost Chest": "Red Rupee",
+        "Shadow Temple Map Chest": "Piece of Heart",
+        "Shadow Temple Hover Boots Chest": "Shadow Temple Small Key",
+        "Shadow Temple Compass Chest": "Blue Rupee",
+        "Shadow Temple Early Silver Rupee Chest": "Purple Rupee",
+        "Shadow Temple Invisible Blades Visible Chest": "Piece of Heart",
+        "Shadow Temple Invisible Blades Invisible Chest": "Shadow Temple Small Key",
+        "Shadow Temple Falling Spikes Lower Chest": "Shadow Temple Small Key",
+        "Shadow Temple Falling Spikes Upper Chest": "Arrows (5)",
+        "Shadow Temple Wind Hint Chest": "Purple Rupee",
+        "Shadow Temple After Wind Enemy Chest": "Prelude of Light",
+        "Shadow Temple After Wind Hidden Chest": "Red Rupee",
+        "Shadow Temple Spike Walls Left Chest": "Business Scrub Seed",
+        "Shadow Temple Boss Key Chest": "Blue Rupee",
+        "Shadow Temple Invisible Floormaster Chest": "Blue Rupee",
+        "Bottom of the Well Front Left Fake Wall Chest": "Business Scrub Seed",
+        "Bottom of the Well Front Center Bombable Chest": "Zora Tunic",
+        "Bottom of the Well Right Bottom Fake Wall Chest": "Bottom of the Well Small Key",
+        "Bottom of the Well Compass Chest": "Red Rupee",
+        "Bottom of the Well Center Skulltula Chest": "Business Scrub Seed",
+        "Bottom of the Well Back Left Bombable Chest": "Business Scrub Seed",
+        "Bottom of the Well Lens of Truth Chest": "Bottom of the Well Small Key",
+        "Bottom of the Well Invisible Chest": "Red Rupee",
+        "Bottom of the Well Before Dead Hand Chest": "Red Rupee",
+        "Bottom of the Well Underwater Front Chest": "Heart Container",
+        "Bottom of the Well Map Chest": "Red Rupee",
+        "Bottom of the Well Fire Keese Chest": "Bottle with Milk",
+        "Ice Cavern Map Chest": "Goron Tunic",
+        "Ice Cavern Compass Chest": "Piece of Heart",
+        "Ice Cavern Iron Boots Chest": "Red Rupee",
+        "Ice Cavern Block Ledge Chest": "Piece of Heart",
+        "Gerudo Training Ground Lobby Left Chest": "Progressive Ocarina",
+        "Gerudo Training Ground Lobby Right Chest": "Bombchus (5)",
+        "Gerudo Training Ground Stalfos Chest": "Heart Container",
+        "Gerudo Training Ground Beamos Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Hidden Ceiling Chest": "Heart Container",
+        "Gerudo Training Ground Maze Path First Chest": "Purple Rupee",
+        "Gerudo Training Ground Maze Path Second Chest": "Green Rupee",
+        "Gerudo Training Ground Maze Path Third Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Maze Path Final Chest": "Blue Rupee",
+        "Gerudo Training Ground Maze Right Central Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Maze Right Side Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Underwater Silver Rupee Chest": "Piece of Heart",
+        "Gerudo Training Ground Hammer Room Clear Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Hammer Room Switch Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Eye Statue Chest": "Progressive Scale",
+        "Gerudo Training Ground Near Scarecrow Chest": "Red Rupee",
+        "Gerudo Training Ground Before Heavy Block Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Heavy Block First Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Heavy Block Second Chest": "Red Rupee",
+        "Gerudo Training Ground Heavy Block Third Chest": "Training Ground Small Key",
+        "Gerudo Training Ground Heavy Block Cracked Wall Chest": "Red Rupee",
+        "Gerudo Training Ground Freestanding Key": "Piece of Heart",
+        "Ganon's Castle Tower Boss Key Chest": "Red Rupee",
+        "Ganon's Castle Forest Trial Chest": "Bombs (5)",
+        "Ganon's Castle Water Trial Right Chest": "Red Rupee",
+        "Ganon's Castle Shadow Trial Front Chest": "Red Rupee",
+        "Ganon's Castle Shadow Trial Golden Gauntlets Chest": "Red Rupee",
+        "Ganon's Castle Spirit Trial Crystal Switch Chest": "Sun's Song",
+        "Ganon's Castle Light Trial First Left Chest": "Ganon's Castle Small Key",
+        "Ganon's Castle Light Trial Third Left Chest": "Red Rupee",
+        "Ganon's Castle Light Trial Second Right Chest": "Purple Rupee",
+        "Ganon's Castle Light Trial Invisible Enemies Chest": "Biggest Bomb Bag",
+        "Ganon's Castle Light Trial Lullaby Chest": "Piece of Heart",
+        "Ganon's Castle Light Trial Triforce Room Invisible Chest": "Arrows (10)",
+        "LH Sun": "Large Magic Jar",
+        "LH Freestanding PoH": "Red Rupee",
+        "GV Waterfall Freestanding PoH": "Heart Container",
+        "Colossus Freestanding PoH": "Piece of Heart",
+        "Kak Impas House Freestanding PoH": "Piece of Heart",
+        "Kak Windmill Freestanding PoH": "Deku Shield",
+        "Graveyard Freestanding PoH": "Red Rupee",
+        "DMT Freestanding PoH": "Red Rupee",
+        "DMC Wall Freestanding PoH": "Heart Container",
+        "DMC Volcano Freestanding PoH": "Red Rupee",
+        "ZR Near Open Grotto Freestanding PoH": "Red Rupee",
+        "ZR Near Domain Freestanding PoH": "Red Rupee",
+        "ZF Iceberg Freestanding PoH": "Piece of Heart",
+        "ZF Bottom Freestanding PoH": "Business Scrub Seed",
+        "LLR Freestanding PoH": "Red Rupee",
+        "Shadow Temple Freestanding Key": "Shadow Temple Small Key",
+        "Bottom of the Well Freestanding Key": "Empty Bottle",
+        "Deku Tree Queen Gohma Heart Container": "Deku Sticks (3)",
+        "Dodongos Cavern King Dodongo Heart Container": "Red Rupee",
+        "Jabu Jabus Belly Barinade Heart Container": "Piece of Heart",
+        "Forest Temple Phantom Ganon Heart Container": "Business Scrub Seed",
+        "Fire Temple Volvagia Heart Container": "Fire Temple Small Key",
+        "Water Temple Morpha Heart Container": "Water Temple Small Key",
+        "Spirit Temple Twinrova Heart Container": "Megaton Hammer",
+        "Shadow Temple Bongo Bongo Heart Container": "Shadow Temple Small Key",
+        "LH Underwater Item": "Piece of Heart",
+        "KF Shop Item 5": {
+            "item": "Piece of Heart",
+            "price": 200
+        },
+        "KF Shop Item 6": {
+            "item": "Red Rupee",
+            "price": 135
+        },
+        "KF Shop Item 7": {
+            "item": "Serenade of Water",
+            "price": 30
+        },
+        "KF Shop Item 8": {
+            "item": "Red Rupee",
+            "price": 120
+        },
+        "Market Bazaar Item 5": {
+            "item": "Ice Arrows",
+            "price": 280
+        },
+        "Market Bazaar Item 6": {
+            "item": "Red Rupee",
+            "price": 130
+        },
+        "Market Bazaar Item 7": {
+            "item": "Red Rupee",
+            "price": 15
+        },
+        "Market Bazaar Item 8": {
+            "item": "Red Rupee",
+            "price": 60
+        },
+        "Market Potion Shop Item 5": {
+            "item": "Hylian Shield",
+            "price": 190
+        },
+        "Market Potion Shop Item 6": {
+            "item": "Red Rupee",
+            "price": 70
+        },
+        "Market Potion Shop Item 7": {
+            "item": "Red Rupee",
+            "price": 40
+        },
+        "Market Potion Shop Item 8": {
+            "item": "Hover Boots",
+            "price": 100
+        },
+        "Market Bombchu Shop Item 5": {
+            "item": "Saria's Song",
+            "price": 85
+        },
+        "Market Bombchu Shop Item 6": {
+            "item": "Red Rupee",
+            "price": 95
+        },
+        "Market Bombchu Shop Item 7": {
+            "item": "Red Rupee",
+            "price": 30
+        },
+        "Market Bombchu Shop Item 8": {
+            "item": "Red Rupee",
+            "price": 220
+        },
+        "Kak Bazaar Item 5": {
+            "item": "Red Rupee",
+            "price": 45
+        },
+        "Kak Bazaar Item 6": {
+            "item": "Red Rupee",
+            "price": 25
+        },
+        "Kak Bazaar Item 7": {
+            "item": "Blue Rupee",
+            "price": 260
+        },
+        "Kak Bazaar Item 8": {
+            "item": "Piece of Heart",
+            "price": 270
+        },
+        "Kak Potion Shop Item 5": {
+            "item": "Large Magic Jar",
+            "price": 65
+        },
+        "Kak Potion Shop Item 6": {
+            "item": "Red Rupee",
+            "price": 30
+        },
+        "Kak Potion Shop Item 7": {
+            "item": "Purple Rupee",
+            "price": 85
+        },
+        "Kak Potion Shop Item 8": {
+            "item": "Purple Rupee",
+            "price": 35
+        },
+        "GC Shop Item 5": {
+            "item": "Piece of Heart",
+            "price": 210
+        },
+        "GC Shop Item 6": {
+            "item": "Red Rupee",
+            "price": 100
+        },
+        "GC Shop Item 7": {
+            "item": "Red Rupee",
+            "price": 250
+        },
+        "GC Shop Item 8": {
+            "item": "Red Rupee",
+            "price": 235
+        },
+        "ZD Shop Item 5": {
+            "item": "Red Rupee",
+            "price": 120
+        },
+        "ZD Shop Item 6": {
+            "item": "Piece of Heart",
+            "price": 95
+        },
+        "ZD Shop Item 7": {
+            "item": "Requiem of Spirit",
+            "price": 20
+        },
+        "ZD Shop Item 8": {
+            "item": "Red Rupee",
+            "price": 295
+        },
+        "KF Shop Item 1": {
+            "item": "Buy Bottle Bug",
+            "price": 30
+        },
+        "KF Shop Item 2": {
+            "item": "Buy Fairy's Spirit",
+            "price": 50
+        },
+        "KF Shop Item 3": {
+            "item": "Buy Arrows (10)",
+            "price": 20
+        },
+        "KF Shop Item 4": {
+            "item": "Buy Bombs (10)",
+            "price": 45
+        },
+        "Market Bazaar Item 1": {
+            "item": "Buy Deku Nut (10)",
+            "price": 30
+        },
+        "Market Bazaar Item 2": {
+            "item": "Buy Deku Stick (1)",
+            "price": 10
+        },
+        "Market Bazaar Item 3": {
+            "item": "Buy Bombchu (10)",
+            "price": 140
+        },
+        "Market Bazaar Item 4": {
+            "item": "Buy Arrows (30)",
+            "price": 50
+        },
+        "Market Potion Shop Item 1": {
+            "item": "Buy Hylian Shield",
+            "price": 80
+        },
+        "Market Potion Shop Item 2": {
+            "item": "Buy Goron Tunic",
+            "price": 600
+        },
+        "Market Potion Shop Item 3": {
+            "item": "Buy Arrows (50)",
+            "price": 70
+        },
+        "Market Potion Shop Item 4": {
+            "item": "Buy Green Potion",
+            "price": 30
+        },
+        "Market Bombchu Shop Item 1": {
+            "item": "Buy Blue Fire",
+            "price": 200
+        },
+        "Market Bombchu Shop Item 2": {
+            "item": "Buy Deku Nut (5)",
+            "price": 20
+        },
+        "Market Bombchu Shop Item 3": {
+            "item": "Buy Bombs (5)",
+            "price": 35
+        },
+        "Market Bombchu Shop Item 4": {
+            "item": "Buy Bombchu (20)",
+            "price": 240
+        },
+        "Kak Bazaar Item 1": {
+            "item": "Buy Bombs (5)",
+            "price": 35
+        },
+        "Kak Bazaar Item 2": {
+            "item": "Buy Arrows (10)",
+            "price": 20
+        },
+        "Kak Bazaar Item 3": {
+            "item": "Buy Deku Stick (1)",
+            "price": 10
+        },
+        "Kak Bazaar Item 4": {
+            "item": "Buy Red Potion",
+            "price": 30
+        },
+        "Kak Potion Shop Item 1": {
+            "item": "Buy Deku Stick (1)",
+            "price": 10
+        },
+        "Kak Potion Shop Item 2": {
+            "item": "Buy Fairy's Spirit",
+            "price": 50
+        },
+        "Kak Potion Shop Item 3": {
+            "item": "Buy Zora Tunic",
+            "price": 600
+        },
+        "Kak Potion Shop Item 4": {
+            "item": "Buy Hylian Shield",
+            "price": 80
+        },
+        "GC Shop Item 1": {
+            "item": "Buy Bottle Bug",
+            "price": 30
+        },
+        "GC Shop Item 2": {
+            "item": "Buy Bombchu (10)",
+            "price": 140
+        },
+        "GC Shop Item 3": {
+            "item": "Buy Fish",
+            "price": 50
+        },
+        "GC Shop Item 4": {
+            "item": "Buy Deku Nut (5)",
+            "price": 20
+        },
+        "ZD Shop Item 1": {
+            "item": "Buy Deku Seeds (30)",
+            "price": 30
+        },
+        "ZD Shop Item 2": {
+            "item": "Buy Deku Shield",
+            "price": 40
+        },
+        "ZD Shop Item 3": {
+            "item": "Buy Bombs (20)",
+            "price": 80
+        },
+        "ZD Shop Item 4": {
+            "item": "Buy Bombchu (10)",
+            "price": 140
+        },
+        "LW Skull Kid": "Bolero of Fire",
+        "LW Ocarina Memory Game": "Deku Shield",
+        "LW Target in Woods": "Mirror Shield",
+        "LW Gift From Saria": "Red Rupee",
+        "LH Child Fishing": "Biggest Deku Seed Bullet Bag",
+        "LH Adult Fishing": "Business Scrub Seed",
+        "LH Lab Dive": "Blue Rupee",
+        "GF HBA 1000 Points": "Progressive Scale",
+        "GF HBA 1500 Points": "Red Rupee",
+        "GF Freed All Carpenters": "Green Rupee",
+        "HF Ocarina of Time Item": "Large Magic Jar",
+        "Market Bombchu Bowling Second Prize": "Red Rupee",
+        "Market Bombchu Bowling First Prize": "Biggest Quiver",
+        "Market Shooting Gallery": "Piece of Heart",
+        "Market Lost Dog": "Blue Rupee",
+        "Market 10 Big Poes": "Arrows (5)",
+        "Market ToT Light Arrow Cutscene": "Red Rupee",
+        "HC Malon Egg": "Red Rupee",
+        "HC Zeldas Letter": "Bombs (5)",
+        "Kak Man on Roof": "Business Scrub Seed",
+        "Kak Shooting Gallery Reward": "Red Rupee",
+        "Kak Anju as Child": "Forest Medallion",
+        "Graveyard Dampe Gravedigging Tour": "Kokiri's Emerald",
+        "GC Rolling Goron as Child": "Purple Rupee",
+        "GC Darunias Joy": "Red Rupee",
+        "GC Rolling Goron as Adult": "Piece of Heart",
+        "ZR Frogs in the Rain": "Red Rupee",
+        "ZR Frogs Ocarina Game": "Piece of Heart",
+        "ZD Diving Minigame": "Business Scrub Seed",
+        "ZD King Zora Thawed": "Golden Gauntlets",
+        "LLR Talons Chickens": "Red Rupee",
+        "HC Great Fairy Reward": "Heart Container",
+        "DMT Great Fairy Din's Fire": "Weird Egg",
+        "DMC Great Fairy Reward": "Green Rupee",
+        "OGC Great Fairy Reward": "Piece of Heart",
+        "ZF Great Fairy Reward": "Red Rupee",
+        "Colossus Great Fairy Reward": "Red Rupee",
+        "Queen Gohma": "Nocturne of Shadow",
+        "King Dodongo": "Spirit Medallion",
+        "Barinade": "Goron's Ruby",
+        "Phantom Ganon": "Piece of Heart",
+        "Volvagia": "Piece of Heart",
+        "Morpha": "Red Rupee",
+        "Twinrova": "Blue Rupee",
+        "Bongo Bongo": "Purple Rupee",
+        "Gift from Rauru": "Goron's Bracelet",
+        "Song from Impa": "Light Medallion",
+        "Song from Malon": "Minuet of Forest",
+        "Song from Saria": "Piece of Heart",
+        "Song from Royal Family's Tomb": "Red Rupee",
+        "Song from Ocarina of Time": "Blue Rupee",
+        "Song from Windmill": "Blue Rupee",
+        "Sheik in Forest": "Song of Storms",
+        "Sheik in Crater": "Progressive Hookshot",
+        "Sheik in Ice Cavern": "Big Deku Seed Bullet Bag",
+        "Sheik at Colossus": "Deku Shield",
+        "Sheik in Kakariko": "Red Rupee",
+        "Sheik at Temple": "Red Rupee"
+    },
+    "playthrough": {
+        "sphere 00": {
+            "KF Mido Top Left Chest": "Light Arrows",
+            "KF Mido Bottom Right Chest": "Progressive Bomb Bag",
+            "Deku Tree Basement Chest": "Zelda's Lullaby",
+            "GV Crate Freestanding PoH": "Empty Bottle",
+            "HC Malon Egg": "Red Rupee",
+            "Market Potion Shop Item 1": "Buy Hylian Shield",
+            "Market Potion Shop Item 8": "Hover Boots",
+            "Graveyard Shield Grave Chest": "Boomerang"
+        },
+        "sphere 01": {
+            "Deku Tree Slingshot Chest": "Song of Time",
+            "LW Target in Woods": "Mirror Shield",
+            "DMC Upper Grotto Chest": "Bottle with Ruto's Letter",
+            "GC Maze Center Side Chest": "Silver Gauntlets",
+            "Queen Gohma": "Nocturne of Shadow"
+        },
+        "sphere 02": {
+            "Dodongos Cavern Bomb Flower Platform Chest": "Progressive Ocarina",
+            "Dodongos Cavern Compass Chest": "Progressive Slingshot"
+        },
+        "sphere 03": {
+            "DMT Great Fairy Din's Fire": "Weird Egg",
+            "ZD Shop Item 7": "Requiem of Spirit",
+            "King Dodongo": "Spirit Medallion",
+            "Barinade": "Goron's Ruby"
+        },
+        "sphere 04": {
+            "HC Zeldas Letter": "Bombs (5)",
+            "Song from Malon": "Minuet of Forest"
+        },
+        "sphere 05": {
+            "HF Ocarina of Time Item": "Large Magic Jar"
+        },
+        "sphere 06": {
+            "Ice Cavern Map Chest": "Goron Tunic",
+            "HF South Poe Chest": "Epona's Song",
+            "Market ToT Master Sword": "Master Sword",
+            "Sheik in Forest": "Song of Storms",
+            "ZD King Zora Thawed": "Golden Gauntlets"
+        },
+        "sphere 07": {
+            "GF Dead End Carpenter": "Gerudo Fortress Small Key",
+            "GF Double Cell Carpenter": "Gerudo Fortress Small Key",
+            "GF Steep Slope Carpenter": "Gerudo Fortress Small Key",
+            "GF 1 Torch Carpenter": "Gerudo Fortress Small Key",
+            "GV Storms Grotto Visible Chest": "Progressive Hookshot",
+            "Sheik in Crater": "Progressive Hookshot",
+            "Fire Temple Near Boss Chest": "Fire Temple Small Key"
+        },
+        "sphere 08": {
+            "GF Freed All Carpenters": "Green Rupee"
+        },
+        "sphere 09": {
+            "Spirit Temple Child Bridge Chest": "Spirit Temple Small Key",
+            "Spirit Temple Early Adult Right Chest": "Spirit Temple Small Key"
+        },
+        "sphere 10": {
+            "Spirit Temple Child Climb North Chest": "Spirit Temple Small Key"
+        },
+        "sphere 11": {
+            "Spirit Temple Silver Gauntlets Chest": "Din's Fire",
+            "Spirit Temple First Mirror Left Chest": "Spirit Temple Small Key"
+        },
+        "sphere 12": {
+            "LH Grotto Chest": "Lens of Truth",
+            "Shadow Temple Hover Boots Chest": "Shadow Temple Small Key",
+            "Spirit Temple Sun Block Room Chest": "Spirit Temple Small Key"
+        },
+        "sphere 13": {
+            "Shadow Temple Falling Spikes Lower Chest": "Shadow Temple Small Key",
+            "Spirit Temple Twinrova Heart Container": "Megaton Hammer",
+            "Twinrova": "Blue Rupee"
+        },
+        "sphere 14": {
+            "Fire Temple Flare Dancer Chest": "Fire Temple Small Key",
+            "Fire Temple Volvagia Heart Container": "Fire Temple Small Key",
+            "Shadow Temple Invisible Blades Invisible Chest": "Shadow Temple Small Key",
+            "Shadow Temple Freestanding Key": "Shadow Temple Small Key"
+        },
+        "sphere 15": {
+            "Fire Temple Boulder Maze Side Room Chest": "Fire Temple Small Key",
+            "Bongo Bongo": "Purple Rupee"
+        },
+        "sphere 16": {
+            "Market ToT Light Arrow Cutscene": "Red Rupee",
+            "Fire Temple Scarecrow Chest": "Progressive Bow"
+        },
+        "sphere 17": {
+            "Ganon's Castle Light Trial First Left Chest": "Ganon's Castle Small Key"
+        },
+        "sphere 18": {
+            "Ganon": "Triforce"
+        }
+    },
+    "hints": {
+        "KF Gossip Stone": "They say that the Gerudo Proving Grounds hoards a Heart Container.",
+        "KF Deku Tree Right Gossip Stone": "They say that a child shopkeeper sells a Piece of Heart.",
+        "KF Deku Tree Left Gossip Stone": "They say that quest guidance can be found at a talking rock.",
+        "LW Gossip Stone": "They say that Death Mountain Crater is on the way of the hero.",
+        "SFM Maze Upper Gossip Stone": "They say that a muddy wall in Dodongo Cavern hides a Red Rupee.",
+        "SFM Maze Lower Gossip Stone": "They say that the Forest Temple hoards a Red Rupee.",
+        "SFM Saria Gossip Stone": "They say that the Hover Boots can be found at Hyrule Castle Town.",
+        "SFM Song of Time Grotto Gossip Stone": "They say that the Gerudo Proving Grounds hoards a Golden Scale.",
+        "HF Cow Grotto Gossip Stone": "They say that plundering the Mirage Desert is a foolish choice.",
+        "HF East Grotto Gossip Stone": "They say that in a ranch silo lies a Red Rupee.",
+        "HF South Grotto Gossip Stone": "They say that the Serenade of Water can be found at Kokiri Forest.",
+        "LH Southeast Gossip Stone": "They say that the Water Temple hoards a Deku Shield.",
+        "LH Southwest Gossip Stone": "They say that a Purple Rupee can be found at the Evil Desert Colossus.",
+        "LH Lab Gossip Stone": "They say that the Kakariko Village Potion Shop offers a Red Rupee.",
+        "Market ToT Left Gossip Stone": "They say that a Like Like behind a cracked wall in the Water Temple guards a Business Scrub Seed.",
+        "Market ToT Left Center Gossip Stone": "They say that Saria's Gift is a Red Rupee.",
+        "Market ToT Right Center Gossip Stone": "They say that the Song of Storms can be found at the Sacred Grove.",
+        "Market ToT Right Gossip Stone": "They say that Dodongo Cavern hoards the Gift of Improved Spin.",
+        "HC Malon Gossip Stone": "They say that fishing in maturity bestows a Business Scrub Seed.",
+        "HC Rock Wall Gossip Stone": "They say that plundering the Evil Desert Colossus is a foolish choice.",
+        "HC Storms Grotto Gossip Stone": "These hints can be quite useful. This is an exception.",
+        "Kak Open Grotto Gossip Stone": "They say that the Great Deku Tree is on the way of the hero.",
+        "Kak Beehive Grotto Gossip Stone": "They say that a Deku Shield can be found at the Lost Woods.",
+        "Graveyard Gossip Stone": "They say that a spider guarding a cage in the well protects a Business Scrub Seed.",
+        "DMT Gossip Stone": "They say that a Red Rupee can be found at Goron City.",
+        "DMT Cow Grotto Gossip Stone": "They say that the final gift of a princess is a Red Rupee.",
+        "GC Medigoron Gossip Stone": "They say that a Hylian Shield can be found at Hyrule Castle Town.",
+        "GC Maze Gossip Stone": "They say that a Zora shopkeeper sells the Requiem of Spirit.",
+        "DMC Gossip Stone": "They say that a Red Rupee can be found at Kakariko Village.",
+        "DMC Upper Grotto Gossip Stone": "They say that a Piece of Heart can be found at Lake Hylia.",
+        "Dodongos Cavern Gossip Stone": "They say Ganondorf's bolts can be reflected with glass or steel.",
+        "ZR Near Grottos Gossip Stone": "They say that a Piece of Heart can be found at Kakariko Village.",
+        "ZR Open Grotto Gossip Stone": "They say that plundering Zora Fountain is a foolish choice.",
+        "ZR Near Domain Gossip Stone": "They say that the Goron Bracelet can be found at Hyrule Castle Town.",
+        "ZR Storms Grotto Gossip Stone": "They say that the Spirit Temple is on the way of the hero.",
+        "ZD Gossip Stone": "They say that Kokiri Forest is on the way of the hero.",
+        "ZF Jabu Gossip Stone": "They say that the Boomerang can be found at the Graveyard.",
+        "ZF Fairy Gossip Stone": "They say that the Golden Gauntlets can be found at Zora Domain.",
+        "GV Gossip Stone": "They say that a red ghost guards a Red Rupee.",
+        "Colossus Gossip Stone": "They say that a Red Rupee can be found at Hyrule Castle."
+    },
+    "hints from characters": {}
+}

@@ -195,6 +195,8 @@ bool Logic::HasItem(RandomizerGet itemName) {
         case RG_ZORAS_RIVER_BEAN_SOUL:
         case RG_SKELETON_KEY:
         case RG_RUTOS_LETTER:
+        case RG_BIG_QUIVER:
+        case RG_BIGGEST_QUIVER:
             return CheckRandoInf(StaticData::RandoGetToRandInf[itemName]);
             // Boss Souls
         case RG_GOHMA_SOUL:
@@ -547,6 +549,12 @@ bool Logic::CanUse(RandomizerGet itemName) {
     if (itemName == RG_LENS_OF_TRUTH && !LensNeeded) {
         return true;
     }
+    // Adult Link draws a bow with a magic arrow on his button and shoots the arrows his quiver holds.
+    if (itemName == RG_FAIRY_BOW) {
+        const bool magicArrow = HasItem(RG_FIRE_ARROWS) || HasItem(RG_ICE_ARROWS) || HasItem(RG_LIGHT_ARROWS);
+        const bool biggerQuiver = HasItem(RG_BIG_QUIVER) || HasItem(RG_BIGGEST_QUIVER);
+        return IsAdult && ItemUseAllowed(RG_FAIRY_BOW) && (HasItem(RG_FAIRY_BOW) || (magicArrow && biggerQuiver));
+    }
     if (!HasItem(itemName))
         return false;
 
@@ -574,8 +582,6 @@ bool Logic::CanUse(RandomizerGet itemName) {
 
         // Adult items
         // TODO: Uncomment those if we ever implement more item usability settings
-        case RG_FAIRY_BOW:
-            return IsAdult; // || BowAsChild && (AmmoCanDrop || Get(LOGIC_BUY_ARROW));
         case RG_MEGATON_HAMMER:
             return IsAdult; // || HammerAsChild;
         case RG_IRON_BOOTS:
@@ -2181,6 +2187,8 @@ static constexpr std::pair<RandomizerGet, uint32_t> randInfTable[] = {
     { RG_GORONS_BRACELET, RAND_INF_HAS_GORONS_BRACELET },
     { RG_SILVER_GAUNTLETS, RAND_INF_HAS_SILVER_GAUNTLETS },
     { RG_GOLDEN_GAUNTLETS, RAND_INF_HAS_GOLDEN_GAUNTLETS },
+    { RG_BIG_QUIVER, RAND_INF_HAS_BIG_QUIVER },
+    { RG_BIGGEST_QUIVER, RAND_INF_HAS_BIGGEST_QUIVER },
 };
 const std::array<uint32_t, RG_MAX> StaticData::RandoGetToRandInf = ToRandoGetArray(randInfTable, RAND_INF_MAX);
 
@@ -2652,6 +2660,8 @@ void Logic::ApplyItemEffect(Item& item, bool state) {
                 case RG_GORONS_BRACELET:
                 case RG_SILVER_GAUNTLETS:
                 case RG_GOLDEN_GAUNTLETS:
+                case RG_BIG_QUIVER:
+                case RG_BIGGEST_QUIVER:
                     SetRandoInf(StaticData::RandoGetToRandInf[randoGet], state);
                     break;
                 case RG_TRIFORCE_PIECE:
