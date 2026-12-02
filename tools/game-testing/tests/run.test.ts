@@ -13,6 +13,7 @@ import {
 	String as Str,
 } from "effect";
 import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { RunId } from "../src/contract/values.ts";
@@ -36,16 +37,41 @@ const swapPath = (path: string | undefined) => {
 	return before;
 };
 
+/** The machine's processes, but each child whose arguments hold `arg` gives `parts` in place of its own. */
+const changed = (
+	arg: string,
+	parts: Partial<Parameters<typeof ChildProcessSpawner.makeHandle>[0]>
+) =>
+	Layer.effect(
+		ChildProcessSpawner.ChildProcessSpawner,
+		Effect.map(ChildProcessSpawner.ChildProcessSpawner, (spawner) =>
+			ChildProcessSpawner.make((started) =>
+				Effect.map(spawner.spawn(started), (handle) =>
+					started._tag === "StandardCommand" && Arr.contains(started.args, arg)
+						? ChildProcessSpawner.makeHandle({ ...handle, ...parts })
+						: handle
+				)
+			)
+		)
+	);
+
 /** Runs the command line on a fake machine and gives what it printed, whether it succeeded, and the records it left. */
 const command = (
 	args: readonly string[],
 	options?: {
 		readonly places?: number;
 		readonly onA?: (lichii: FakeLichii) => void;
+		/** The machine's processes in place of its own, given the machine's. */
+		readonly processes?: Layer.Layer<
+			ChildProcessSpawner.ChildProcessSpawner,
+			never,
+			ChildProcessSpawner.ChildProcessSpawner
+		>;
 	}
 ) =>
 	Effect.gen(function* () {
 		const machine = yield* fakeMachine(options);
+		const platform = Runs.layer.pipe(Layer.provideMerge(machine.platform));
 		return yield* Effect.gen(function* () {
 			const exit = yield* Effect.exit(
 				Command.runWith(cli, { version: "test" })(args)
@@ -83,7 +109,9 @@ const command = (
 			};
 		}).pipe(
 			Effect.provide([
-				Runs.layer.pipe(Layer.provideMerge(machine.platform)),
+				options?.processes === undefined
+					? platform
+					: options.processes.pipe(Layer.provideMerge(platform)),
 				TestConsole.layer,
 			])
 		);
@@ -196,12 +224,38 @@ describe("the command line", () => {
 					`${scripts}/ends-itself.ts`,
 				]);
 				expect(lines[0]).toStartWith("broken  ");
+				expect(lines[2]).toStartWith(
+					"    its process ended by SIGKILL before it finished"
+				);
 				expect(freed).toBe(true);
 				expect(records[0]?.outcome).toEqual({
 					_tag: "broken",
 					reason: "its caller went away before the script finished",
 					error: "",
 				});
+			}),
+		lasting
+	);
+
+	it.live(
+		"a type check that a signal ends is reported as ended by a signal, not as a type error",
+		() =>
+			Effect.gen(function* () {
+				const { succeeded, lines } = yield* command(
+					["run", `${scripts}/hands-over.ts`],
+					{
+						processes: changed("tsc", {
+							exitStatus: Effect.succeed({
+								_tag: "Signaled",
+								signal: "SIGKILL",
+							}),
+						}),
+					}
+				);
+				expect(succeeded).toBe(false);
+				expect(lines[0]).toBe(`broken  ${scripts}/hands-over.ts`);
+				expect(lines[1]).toBe("    the script failed (exited)");
+				expect(lines[2]).toBe("    a signal ended its type check");
 			}),
 		lasting
 	);

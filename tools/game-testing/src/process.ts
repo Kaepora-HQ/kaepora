@@ -6,8 +6,6 @@ import type { ChildProcess, ChildProcessSpawner } from "effect/process";
 export interface Ran {
 	/** Its exit status, absent when a signal ended it. */
 	readonly code: number | undefined;
-	/** How it ended, for a message: `with status 1`, or the signal that ended it. */
-	readonly ended: string;
 	readonly stderr: string;
 	readonly stdout: string;
 }
@@ -26,19 +24,14 @@ export const ran = (
 	Effect.scoped(
 		Effect.gen(function* () {
 			const handle = yield* spawner.spawn(command);
-			const ending = handle.exitCode.pipe(
-				Effect.map((code) => ({ code, ended: `with status ${code}` })),
-				Effect.catch((error) =>
-					Effect.succeed({
-						code: undefined,
-						ended: `by ${error.cause instanceof Error ? error.cause.message : error.message}`,
-					})
-				)
-			);
-			const [stdout, stderr, how] = yield* Effect.all(
-				[text(handle.stdout), text(handle.stderr), ending],
+			const [stdout, stderr, status] = yield* Effect.all(
+				[text(handle.stdout), text(handle.stderr), handle.exitStatus],
 				{ concurrency: "unbounded" }
 			);
-			return { ...how, stdout, stderr };
+			return {
+				code: status._tag === "Exited" ? status.code : undefined,
+				stdout,
+				stderr,
+			};
 		})
 	).pipe(Effect.orDie);

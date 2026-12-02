@@ -128,13 +128,10 @@ const childOf = Effect.fnUntraced(function* (
 	const stderr = yield* Effect.forkScoped(
 		Effect.orElseSucceed(text(handle.stderr), () => "")
 	);
-	const ending = handle.exitCode.pipe(
-		Effect.map((code) => `with status ${code}`),
-		Effect.catch((error) =>
-			Effect.succeed(
-				`by ${error.cause instanceof Error ? error.cause.message : error.message}`
-			)
-		)
+	const ending = Effect.map(Effect.orDie(handle.exitStatus), (status) =>
+		status._tag === "Exited"
+			? `with status ${status.code}`
+			: `by ${status.signal}`
 	);
 	const child: Child = {
 		next: Queue.take(events),
@@ -216,6 +213,12 @@ const typecheck = Effect.fn("Scripts.typecheck")(function* (
 		typecheckLimit,
 		(limit) => `the type check did not end within ${limit} and was stopped`
 	);
+	if (checked.code === undefined) {
+		return yield* ScriptFailed.make({
+			reason: "exited",
+			detail: "a signal ended its type check",
+		});
+	}
 	if (checked.code !== 0) {
 		return yield* ScriptFailed.make({
 			reason: "typecheck",
