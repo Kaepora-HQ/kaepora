@@ -12,7 +12,6 @@ import {
 	FileSystem,
 	Formatter,
 	Layer,
-	Option,
 	Order,
 	Queue,
 	Schedule,
@@ -41,6 +40,7 @@ import {
 	served,
 	token,
 } from "./fake-machine.ts";
+import { onLiveClock } from "./test-clock.ts";
 
 /** `IsTreasureBoxOpen.5005` of the fake game, by its hash. */
 const chest = "0x1d2a8fff";
@@ -219,15 +219,14 @@ const agentServer = (options: {
 		};
 	});
 
+/** Waits until the machine holds `count` places. */
 const held = (machine: Machine, count: number) =>
 	machine.podman.containers.pipe(
 		Effect.repeat({
 			schedule: Schedule.spaced("50 millis"),
 			until: (containers) => containers.size === count,
 		}),
-		Effect.timeout("20 seconds"),
-		Effect.option,
-		Effect.map(Option.isSome)
+		onLiveClock
 	);
 
 /** A run's record once it has its outcome, in a runs folder under `home`, as the far machine or the caller keeps it. */
@@ -242,7 +241,7 @@ const endedIn = (home: string, run: RunId) =>
 					schedule: Schedule.spaced("50 millis"),
 					until: (record) => record.outcome._tag !== "running",
 				}),
-				Effect.timeoutOption("20 seconds")
+				onLiveClock
 			)
 	);
 
@@ -277,7 +276,7 @@ const filesOf = (folder: string) =>
 	);
 
 describe("the MCP tools for an agent on another machine", () => {
-	it.live(
+	it.effect(
 		"run_script plays a far game with a mod from the agent's machine, and the run's record, pictures and saves land on the agent's machine",
 		() =>
 			Effect.gen(function* () {
@@ -356,7 +355,7 @@ describe("the MCP tools for an agent on another machine", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a game started by hand on a far machine takes every by-hand tool, and stop_game ends it stopped and brings its files to the agent's machine",
 		() =>
 			Effect.gen(function* () {
@@ -457,7 +456,7 @@ describe("the MCP tools for an agent on another machine", () => {
 					outcome: { _tag: "stopped", reason: "stop_game ended it" },
 					folder,
 				});
-				expect(yield* held(far, 0)).toBe(true);
+				yield* held(far, 0);
 				const record = yield* Schema.decodeEffect(Record)(
 					yield* fs.readFileString(`${folder}/record.json`)
 				);
@@ -518,7 +517,7 @@ describe("the MCP tools for an agent on another machine", () => {
 				yield* TestClock.adjust("9 minutes");
 				expect((yield* far.podman.containers).size).toBe(1);
 				yield* TestClock.adjust("2 minutes");
-				expect(yield* TestClock.withLive(held(far, 0))).toBe(true);
+				yield* TestClock.withLive(held(far, 0));
 				const fs = yield* FileSystem.FileSystem;
 				const record = yield* TestClock.withLive(
 					Effect.flatMap(
@@ -544,7 +543,7 @@ describe("the MCP tools for an agent on another machine", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"an agent's MCP server killed mid-game gives the far place back",
 		() =>
 			Effect.gen(function* () {
@@ -555,13 +554,13 @@ describe("the MCP tools for an agent on another machine", () => {
 					state: { base: "test-base" },
 				});
 				expect(started.error).toBe(false);
-				expect(yield* held(far, 1)).toBe(true);
+				yield* held(far, 1);
 				yield* agent.kill;
-				expect(yield* held(far, 0)).toBe(true);
+				yield* held(far, 0);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a run whose client goes away, detached or not, ends broken with its caller gone, and its far place is free",
 		() =>
 			Effect.gen(function* () {
@@ -577,9 +576,9 @@ describe("the MCP tools for an agent on another machine", () => {
 				};
 				yield* Effect.forkChild(Effect.exit(agent.call("run_script", waiting)));
 				yield* agent.call("run_script", { ...waiting, detach: true });
-				expect(yield* held(far, 2)).toBe(true);
+				yield* held(far, 2);
 				yield* agent.end;
-				expect(yield* held(far, 0)).toBe(true);
+				yield* held(far, 0);
 				const runs = yield* fs.readDirectory(
 					`${far.home}/state/game-testing/runs`
 				);
@@ -588,18 +587,19 @@ describe("the MCP tools for an agent on another machine", () => {
 					(run) => endedIn(far.home, RunId.make(run)),
 					{ concurrency: 1 }
 				);
-				const gone = Option.some<Outcome>({
+				const gone: Outcome = {
 					_tag: "broken",
 					reason: "its caller went away before the script finished",
 					error: "",
-				});
-				expect(
-					Arr.map(ended, (record) => Option.map(record, (each) => each.outcome))
-				).toEqual([gone, gone]);
+				};
+				expect(Arr.map(ended, (record) => record.outcome)).toEqual([
+					gone,
+					gone,
+				]);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a wrong token answers what to do, and with none in the environment the token file is read",
 		() =>
 			Effect.gen(function* () {
@@ -635,7 +635,7 @@ describe("the MCP tools for an agent on another machine", () => {
 });
 
 describe("a far game ends once, and calls at once never fail each other", () => {
-	it.live(
+	it.effect(
 		"a server that stops in order ends its game stopped, with its reason, and gives the place back",
 		() =>
 			Effect.gen(function* () {
@@ -647,14 +647,12 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 				});
 				const { run } = yield* Schema.decodeEffect(Started)(started.text);
 				yield* Scope.close(server, Exit.void);
-				expect(yield* held(far, 0)).toBe(true);
+				yield* held(far, 0);
 				const record = yield* endedIn(far.home, run);
-				expect(Option.map(record, (each) => each.outcome)).toEqual(
-					Option.some({
-						_tag: "stopped",
-						reason: "the MCP server that started it stopped",
-					})
-				);
+				expect(record.outcome).toEqual({
+					_tag: "stopped",
+					reason: "the MCP server that started it stopped",
+				});
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
@@ -678,15 +676,16 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 				// The place takes a second to stop, so the call is cancelled while the game is still ending.
 				yield* Effect.sleep("200 millis");
 				yield* Fiber.interrupt(stopping);
-				expect(yield* held(far, 0)).toBe(true);
+				yield* held(far, 0);
 				const copied = yield* endedIn(caller.home, run);
-				expect(Option.map(copied, (each) => each.outcome)).toEqual(
-					Option.some({ _tag: "stopped", reason: "stop_game ended it" })
-				);
+				expect(copied.outcome).toEqual({
+					_tag: "stopped",
+					reason: "stop_game ended it",
+				});
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live("runs at once on a far machine each get its names", () =>
+	it.effect("runs at once on a far machine each get its names", () =>
 		Effect.gen(function* () {
 			const { tools } = yield* farTools({ places: 2 });
 			const machine = Context.get(tools, GameMachine);
@@ -730,7 +729,7 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far run whose copy fails answers its outcome and why its files are not here",
 		() =>
 			Effect.gen(function* () {

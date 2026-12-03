@@ -23,6 +23,8 @@ export interface ClockWatch {
 	readonly layer: Layer.Layer<never>;
 	/** Waits until a noted fiber sleeps `timer`, the code's own value for it, and moves the clock to that sleep's end. */
 	readonly passes: (timer: Duration.Duration) => Effect.Effect<void>;
+	/** Waits until a noted fiber sleeps `timer`, the code's own value for it. */
+	readonly sleeps: (timer: Duration.Duration) => Effect.Effect<void>;
 }
 
 /** Each watch, by the test clock and by the noting clock its layer gives, so a fake made under the layer finds it. */
@@ -91,6 +93,7 @@ const watchOf = Effect.fnUntraced(function* (clock: TestClock.TestClock) {
 					})
 				)
 			),
+		sleeps: (timer) => Effect.asVoid(sleepsUntil(timer)),
 	};
 	watches.set(clock, watch);
 	watches.set(noting, watch);
@@ -101,6 +104,7 @@ const watchOf = Effect.fnUntraced(function* (clock: TestClock.TestClock) {
 const unwatched: ClockWatch = {
 	layer: Layer.empty,
 	passes: () => Effect.never,
+	sleeps: () => Effect.never,
 };
 
 const isTestClock = (clock: Clock.Clock): clock is TestClock.TestClock =>

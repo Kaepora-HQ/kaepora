@@ -6,7 +6,6 @@ import {
 	Exit,
 	FileSystem,
 	Layer,
-	Option,
 	Order,
 	PlatformError,
 	Result,
@@ -24,6 +23,7 @@ import { Runs } from "../src/host/runs.ts";
 import { packageRoot, workerCommand } from "../src/scripts/runner.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { fakeMachine } from "./fake-machine.ts";
+import { onLiveClock } from "./test-clock.ts";
 
 const scripts = `${import.meta.dir}/scripts`;
 
@@ -87,14 +87,13 @@ const command = (
 			);
 			const lines = Arr.map(yield* TestConsole.logLines, String);
 			const errors = Arr.map(yield* TestConsole.errorLines, String);
-			// A game whose child died is ended by the host when it sees the socket close.
-			const freed = yield* machine.podman.containers.pipe(
+			// A game whose child died is ended by the host when it sees the socket close, and its place given back.
+			yield* machine.podman.containers.pipe(
 				Effect.repeat({
 					schedule: Schedule.spaced("20 millis"),
 					until: (held) => held.size === 0,
 				}),
-				Effect.timeout("10 seconds"),
-				Effect.option
+				onLiveClock
 			);
 			const runs = yield* Runs;
 			const ids = Arr.flatMap(lines, (line) =>
@@ -111,7 +110,6 @@ const command = (
 				lines,
 				errors,
 				records,
-				freed: Option.isSome(freed),
 				creates: Arr.filter(
 					yield* machine.podman.calls,
 					(call) => call[0] === "create"
@@ -122,13 +120,14 @@ const command = (
 				options?.processes === undefined
 					? platform
 					: options.processes.pipe(Layer.provideMerge(platform)),
-				TestConsole.layer,
+				// Each command prints to a console of its own, not the one the test's commands share.
+				Layer.fresh(TestConsole.layer),
 			])
 		);
 	}).pipe(Effect.provide(BunServices.layer));
 
 describe("the command line", () => {
-	it.live(
+	it.effect(
 		"prove marks a chest's spot proven when A opens it, and says a look from it failed when A does not",
 		() =>
 			Effect.gen(function* () {
@@ -146,7 +145,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"run of a kept script ends passed, and its record holds each step and its picture",
 		() =>
 			Effect.gen(function* () {
@@ -172,7 +171,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a check that does not hold ends the run failed, and run exits 1",
 		() =>
 			Effect.gen(function* () {
@@ -186,7 +185,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a run whose Lichii dies is broken, and --rerun-broken runs it once more as an attempt of the first",
 		() =>
 			Effect.gen(function* () {
@@ -204,19 +203,15 @@ describe("the command line", () => {
 
 	it.live("a script past its limit is stopped, and its game with it", () =>
 		Effect.gen(function* () {
-			const { lines, freed } = yield* command([
-				"run",
-				`${scripts}/waits-forever.ts`,
-			]);
+			const { lines } = yield* command(["run", `${scripts}/waits-forever.ts`]);
 			expect(lines[0]).toStartWith("broken  ");
 			expect(lines[2]).toBe("    it ran past its limit of 4s and was stopped");
-			expect(freed).toBe(true);
 		})
 	);
 
-	it.live("a script whose process dies gives its place back", () =>
+	it.effect("a script whose process dies gives its place back", () =>
 		Effect.gen(function* () {
-			const { lines, freed, records } = yield* command([
+			const { lines, records } = yield* command([
 				"run",
 				`${scripts}/ends-itself.ts`,
 			]);
@@ -224,7 +219,6 @@ describe("the command line", () => {
 			expect(lines[2]).toStartWith(
 				"    its process ended by SIGKILL before it finished"
 			);
-			expect(freed).toBe(true);
 			expect(records[0]?.outcome).toEqual({
 				_tag: "broken",
 				reason: "its caller went away before the script finished",
@@ -233,7 +227,7 @@ describe("the command line", () => {
 		})
 	);
 
-	it.live(
+	it.effect(
 		"a type check that a signal ends is reported as ended by a signal, not as a type error",
 		() =>
 			Effect.gen(function* () {
@@ -255,7 +249,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live("a line a script prints is not read as an event of its run", () =>
+	it.effect("a line a script prints is not read as an event of its run", () =>
 		Effect.gen(function* () {
 			const { succeeded, lines } = yield* command(
 				["run", `${scripts}/logs-a-line.ts`],
@@ -266,18 +260,20 @@ describe("the command line", () => {
 		})
 	);
 
-	it.live("a script whose output cannot be read ends run with that fault", () =>
-		Effect.gen(function* () {
-			const { exit } = yield* command(["run", `${scripts}/hands-over.ts`], {
-				processes: changed(workerCommand, {
-					stdout: Stream.fail(unreadable),
-				}),
-			});
-			expect(Exit.findDefect(exit)).toEqual(Result.succeed(unreadable));
-		})
+	it.effect(
+		"a script whose output cannot be read ends run with that fault",
+		() =>
+			Effect.gen(function* () {
+				const { exit } = yield* command(["run", `${scripts}/hands-over.ts`], {
+					processes: changed(workerCommand, {
+						stdout: Stream.fail(unreadable),
+					}),
+				});
+				expect(Exit.findDefect(exit)).toEqual(Result.succeed(unreadable));
+			})
 	);
 
-	it.live("a script runs on a machine with Bun and no Node", () =>
+	it.effect("a script runs on a machine with Bun and no Node", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const folder = `${packageRoot}/.cache/test-scripts`;
@@ -295,30 +291,32 @@ describe("the command line", () => {
 		}).pipe(Effect.provide(BunServices.layer))
 	);
 
-	it.live("a misspelled name fails the type check before any game starts", () =>
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const folder = `${packageRoot}/.cache/test-scripts`;
-			yield* fs.makeDirectory(folder, { recursive: true });
-			const scratch = yield* fs.makeTempDirectoryScoped({
-				directory: folder,
-			});
-			yield* fs.writeFileString(
-				`${scratch}/misspelled.ts`,
-				`import { script } from "../../../src/script.ts";\n\nexport default script({\n\tabout: "A press of a button whose name is misspelled.",\n\tstate: { base: "test-base" },\n\trun: (game) => game.press("Plsu"),\n});\n`
-			);
-			const { lines, creates } = yield* command([
-				"run",
-				`${scratch}/misspelled.ts`,
-			]);
-			expect(lines[0]).toStartWith("broken  ");
-			expect(lines[1]).toBe("    the script failed (typecheck)");
-			expect(lines[2]).toContain('"Plsu"');
-			expect(creates).toBe(0);
-		}).pipe(Effect.provide(BunServices.layer))
+	it.effect(
+		"a misspelled name fails the type check before any game starts",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const folder = `${packageRoot}/.cache/test-scripts`;
+				yield* fs.makeDirectory(folder, { recursive: true });
+				const scratch = yield* fs.makeTempDirectoryScoped({
+					directory: folder,
+				});
+				yield* fs.writeFileString(
+					`${scratch}/misspelled.ts`,
+					`import { script } from "../../../src/script.ts";\n\nexport default script({\n\tabout: "A press of a button whose name is misspelled.",\n\tstate: { base: "test-base" },\n\trun: (game) => game.press("Plsu"),\n});\n`
+				);
+				const { lines, creates } = yield* command([
+					"run",
+					`${scratch}/misspelled.ts`,
+				]);
+				expect(lines[0]).toStartWith("broken  ");
+				expect(lines[1]).toBe("    the script failed (typecheck)");
+				expect(lines[2]).toContain('"Plsu"');
+				expect(creates).toBe(0);
+			}).pipe(Effect.provide(BunServices.layer))
 	);
 
-	it.live("a script given by a path that holds .. runs", () =>
+	it.effect("a script given by a path that holds .. runs", () =>
 		Effect.gen(function* () {
 			const { succeeded, lines } = yield* command(
 				["run", `${scripts}/../scripts/opens-chest.ts`],
@@ -329,7 +327,7 @@ describe("the command line", () => {
 		})
 	);
 
-	it.live("the type check reads the generated names", () =>
+	it.effect("the type check reads the generated names", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const folder = `${packageRoot}/.cache/test-scripts`;
@@ -360,7 +358,7 @@ describe("the command line", () => {
 		}).pipe(Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a script that hands over to a person is skipped, and run exits 0",
 		() =>
 			Effect.gen(function* () {
@@ -398,7 +396,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"plan prints each value a state writes and the word it came from",
 		() =>
 			Effect.gen(function* () {
@@ -456,7 +454,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live("a run with no check ends unchecked, and run exits 1", () =>
+	it.effect("a run with no check ends unchecked, and run exits 1", () =>
 		Effect.gen(function* () {
 			const { succeeded, lines } = yield* command([
 				"run",

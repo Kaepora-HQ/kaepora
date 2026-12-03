@@ -9,7 +9,6 @@ import {
 	FileSystem,
 	Formatter,
 	Layer,
-	Option,
 	Record as Rec,
 	Schedule,
 	Schema,
@@ -29,6 +28,7 @@ import { packageRoot, Scripts } from "../src/scripts/runner.ts";
 import { modList, startList } from "./fake-game.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { game as fakeGame, fakeMachine } from "./fake-machine.ts";
+import { onLiveClock } from "./test-clock.ts";
 
 /** `IsTreasureBoxOpen.5005` of the fake game, by its hash. */
 const chest = "0x1d2a8fff";
@@ -114,15 +114,14 @@ const recordOf = (machine: Machine, run: RunId) =>
 		return yield* runs.get(run);
 	}).pipe(Effect.provide(Runs.layer.pipe(Layer.provide(machine.platform))));
 
+/** Waits until the machine holds no place. */
 const freed = (machine: Machine) =>
 	machine.podman.containers.pipe(
 		Effect.repeat({
 			schedule: Schedule.spaced("20 millis"),
 			until: (held) => held.size === 0,
 		}),
-		Effect.timeout("10 seconds"),
-		Effect.option,
-		Effect.map(Option.isSome)
+		onLiveClock
 	);
 
 /** A kept script's name no other test or kept script uses, and the file it would be. */
@@ -130,7 +129,7 @@ const keptName = Effect.map(newRunId, (run) => `zz-test-${run}`);
 const keptFile = (name: string) => `${packageRoot}/scripts/${name}.ts`;
 
 describe("the MCP tools", () => {
-	it.live(
+	it.effect(
 		"run_script runs the body in a timed child and answers its outcome, its result and its picture as an image",
 		() =>
 			Effect.gen(function* () {
@@ -160,7 +159,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a body that fails its type check comes back with the compiler's lines, numbered in the body, and no game starts",
 		() =>
 			Effect.gen(function* () {
@@ -241,7 +240,7 @@ describe("the MCP tools", () => {
 					outcome: { _tag: "stopped", reason: "stop_game ended it" },
 					folder: `${machine.home}/state/game-testing/runs/${run}`,
 				});
-				expect(yield* freed(machine)).toBe(true);
+				yield* freed(machine);
 				const record = yield* recordOf(machine, run);
 				expect(record.outcome).toEqual({
 					_tag: "stopped",
@@ -258,7 +257,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"plan_state plans a state with the mod it names, each value the mod starts from the mod",
 		() =>
 			Effect.gen(function* () {
@@ -293,7 +292,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"complete_dialog answers its presses, four of its pictures as images, and where the rest are",
 		() =>
 			Effect.gen(function* () {
@@ -404,7 +403,7 @@ describe("the MCP tools", () => {
 				yield* TestClock.adjust("9 minutes");
 				expect((yield* machine.podman.containers).size).toBe(1);
 				yield* TestClock.adjust("2 minutes");
-				expect(yield* TestClock.withLive(freed(machine))).toBe(true);
+				yield* TestClock.withLive(freed(machine));
 				const record = yield* recordOf(machine, run);
 				expect(record.outcome).toEqual({
 					_tag: "stopped",
@@ -417,7 +416,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"get_run answers a long record's outcome first, and its later steps a part at a time",
 		() =>
 			Effect.gen(function* () {
@@ -451,7 +450,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"search_names finds a check by its spoiler log name, a spot and a base",
 		() =>
 			Effect.gen(function* () {
@@ -485,7 +484,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"keep refuses a name a kept script holds, and leaves the file as it was",
 		() =>
 			Effect.gen(function* () {
@@ -517,7 +516,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live("a broken run is not kept, and the answer says so", () =>
+	it.effect("a broken run is not kept, and the answer says so", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const name = yield* keptName;
@@ -542,7 +541,7 @@ describe("the MCP tools", () => {
 		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"start_game refuses a mod folder that names no folder of its own, and stages nothing",
 		() =>
 			Effect.gen(function* () {
@@ -564,7 +563,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"every tool lists each parameter with a type of its own, so a client sends a start state as an object",
 		() =>
 			Effect.gen(function* () {
@@ -584,7 +583,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live("a failure answers its message, which says what to do next", () =>
+	it.effect("a failure answers its message, which says what to do next", () =>
 		Effect.gen(function* () {
 			const machine = yield* fakeMachine();
 			const client = yield* toolsOn(machine);
@@ -599,7 +598,7 @@ describe("the MCP tools", () => {
 		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a script's hand over asks the caller's user through the client, and a client that refuses leaves the run broken",
 		() =>
 			Effect.gen(function* () {
@@ -625,7 +624,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a hand over is done only when the user answers yes; no, a decline and a cancel find nobody",
 		() =>
 			Effect.gen(function* () {

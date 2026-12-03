@@ -69,7 +69,7 @@ const connectionIdle = Duration.seconds(30);
 
 /** How long a run's record may still say running once its game is gone, and how often it is read meanwhile. */
 const finalLimit = Duration.minutes(1);
-const lookAgain = Duration.millis(500);
+export const lookAgain = Duration.millis(500);
 
 /** How many far runs' copies a caller remembers, so each is made once whoever asks. */
 const copiesKept = 200;

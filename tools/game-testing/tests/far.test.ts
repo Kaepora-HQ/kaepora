@@ -16,11 +16,11 @@ import {
 import { Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { Rpc, RpcClient, RpcGroup } from "effect/rpc";
-import { TestConsole } from "effect/testing";
+import { TestClock, TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { RunRecord } from "../src/contract/record.ts";
 import { StartState } from "../src/contract/state.ts";
-import { newRunId, SessionId } from "../src/contract/values.ts";
+import { newRunId, RunId, SessionId } from "../src/contract/values.ts";
 import { connection } from "../src/far.ts";
 import { Runs } from "../src/host/runs.ts";
 import { packageRoot } from "../src/scripts/runner.ts";
@@ -83,7 +83,10 @@ const farAndCaller = (options?: {
 				const lines = Arr.map(yield* TestConsole.logLines, String);
 				const errors = Arr.map(yield* TestConsole.errorLines, String);
 				return { succeeded: Exit.isSuccess(exit), lines, errors };
-			}).pipe(Effect.provide([caller.platform, TestConsole.layer]));
+			}).pipe(
+				// Each command prints to a console of its own, not the one the test's commands share.
+				Effect.provide([caller.platform, Layer.fresh(TestConsole.layer)])
+			);
 		return { far, caller, scratch, command };
 	});
 
@@ -94,7 +97,7 @@ const creates = (machine: Machine) =>
 	);
 
 describe("a caller on another machine, with no game", () => {
-	it.live("a far run with a mod puts the mod's files in the place", () =>
+	it.effect("a far run with a mod puts the mod's files in the place", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const { far, scratch, command } = yield* farAndCaller({
@@ -124,7 +127,7 @@ describe("a caller on another machine, with no game", () => {
 		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a mod file whose name climbs out of the mod's folder is refused, and nothing is written or started",
 		() =>
 			Effect.gen(function* () {
@@ -175,7 +178,7 @@ describe("a caller on another machine, with no game", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far run leaves its record and pictures on the caller's machine, and says where",
 		() =>
 			Effect.gen(function* () {
@@ -189,7 +192,7 @@ describe("a caller on another machine, with no game", () => {
 				]);
 				expect(lines[0]).toStartWith("passed  ");
 				const run = Option.getOrThrow(
-					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Str.startsWith("20"))
+					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Schema.is(RunId))
 				);
 				const folder = `${caller.home}/state/game-testing/runs/${run}`;
 				expect(lines).toContain(`    record and pictures: ${folder}`);
@@ -206,7 +209,7 @@ describe("a caller on another machine, with no game", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far run's kept saves come to the caller's machine with its record",
 		() =>
 			Effect.gen(function* () {
@@ -220,7 +223,7 @@ describe("a caller on another machine, with no game", () => {
 					`${import.meta.dir}/scripts/opens-chest.ts`,
 				]);
 				const run = Option.getOrThrow(
-					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Str.startsWith("20"))
+					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Schema.is(RunId))
 				);
 				const here = `${caller.home}/state/game-testing/runs/${run}`;
 				const record = yield* Schema.decodeEffect(
@@ -241,34 +244,36 @@ describe("a caller on another machine, with no game", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live("plan, search, places and names answer through the far machine", () =>
-		Effect.gen(function* () {
-			const fs = yield* FileSystem.FileSystem;
-			const { caller, scratch, command } = yield* farAndCaller();
-			yield* fs.writeFileString(
-				`${scratch}/state.json`,
-				'{ "base": "test-base", "set": { "PlayerStatus.CurrentRupee": 50 } }'
-			);
-			const planned = yield* command(["plan", `${scratch}/state.json`]);
-			expect(planned.lines[0]).toStartWith("From test-base: ");
-			expect(planned.lines).toContainEqual(
-				expect.stringMatching(rupeesPlanned)
-			);
-			const found = yield* command(["search", "test-ba"]);
-			expect(found.lines).toContainEqual(expect.stringMatching(baseFound));
-			const listed = yield* command(["places"]);
-			expect(listed.lines).toEqual(["1  free"]);
-			const named = yield* command(["names"]);
-			expect(named.succeeded).toBe(true);
-			const folder = `${caller.home}/cache/game-testing/names`;
-			const [file] = yield* fs.readDirectory(folder);
-			expect(yield* fs.readFileString(`${folder}/${file}`)).toContain(
-				'"IsTreasureBoxOpen.5005": boolean;'
-			);
-		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
+	it.effect(
+		"plan, search, places and names answer through the far machine",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const { caller, scratch, command } = yield* farAndCaller();
+				yield* fs.writeFileString(
+					`${scratch}/state.json`,
+					'{ "base": "test-base", "set": { "PlayerStatus.CurrentRupee": 50 } }'
+				);
+				const planned = yield* command(["plan", `${scratch}/state.json`]);
+				expect(planned.lines[0]).toStartWith("From test-base: ");
+				expect(planned.lines).toContainEqual(
+					expect.stringMatching(rupeesPlanned)
+				);
+				const found = yield* command(["search", "test-ba"]);
+				expect(found.lines).toContainEqual(expect.stringMatching(baseFound));
+				const listed = yield* command(["places"]);
+				expect(listed.lines).toEqual(["1  free"]);
+				const named = yield* command(["names"]);
+				expect(named.succeeded).toBe(true);
+				const folder = `${caller.home}/cache/game-testing/names`;
+				const [file] = yield* fs.readDirectory(folder);
+				expect(yield* fs.readFileString(`${folder}/${file}`)).toContain(
+					'"IsTreasureBoxOpen.5005": boolean;'
+				);
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a run killed outright takes its script with it, and the far game stops",
 		() =>
 			Effect.gen(function* () {
@@ -304,22 +309,23 @@ export default script({
 						}
 					)
 				);
+				/** Waits until the far machine holds `count` places. */
 				const held = (count: number) =>
 					far.podman.containers.pipe(
 						Effect.repeat({
 							schedule: Schedule.spaced("50 millis"),
 							until: (containers) => containers.size === count,
 						}),
-						Effect.timeout("20 seconds"),
-						Effect.option
+						TestClock.withLive
 					);
-				expect(Option.isSome(yield* held(1))).toBe(true);
+				yield* held(1);
 				yield* run.kill({ killSignal: "SIGKILL" });
-				expect(Option.isSome(yield* held(0))).toBe(true);
+				yield* held(0);
+				expect(yield* far.podman.removed).toHaveLength(1);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far run's type check catches a misspelled name before any game starts",
 		() =>
 			Effect.gen(function* () {
@@ -342,7 +348,7 @@ export default script({
 });
 
 describe("what a far run promises its caller", () => {
-	it.live(
+	it.effect(
 		"a mod the size table refuses is refused through the start, with what is too large, and no place is taken",
 		() =>
 			Effect.gen(function* () {
@@ -371,7 +377,7 @@ describe("what a far run promises its caller", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a mod file whose size the game's table cannot measure is named in the record, and the start goes on",
 		() =>
 			Effect.gen(function* () {
@@ -413,7 +419,7 @@ describe("what a far run promises its caller", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a mod too large to send is refused before anything is sent, with its size and the limit",
 		() =>
 			Effect.gen(function* () {
@@ -442,7 +448,7 @@ describe("what a far run promises its caller", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far run whose copy fails says so under its line, with the run's name there, and exits as its outcome",
 		() =>
 			Effect.gen(function* () {
@@ -478,7 +484,7 @@ export default script({
 				expect(lines[0]).toStartWith("passed  ");
 				expect(succeeded).toBe(true);
 				const run = Option.getOrThrow(
-					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Str.startsWith("20"))
+					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Schema.is(RunId))
 				);
 				expect(lines[1]).toBe(
 					`    The record, pictures and saves were not copied here: the game machine has no file picture-1.png. The game machine keeps them as run ${run}, which game-testing runs lists there.`
@@ -486,7 +492,7 @@ export default script({
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a copy refuses a file name that is no picture's or save's, with a sentence",
 		() =>
 			Effect.gen(function* () {
@@ -544,7 +550,7 @@ export default script({
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"runs lists the records it can read and says how many it could not",
 		() =>
 			Effect.gen(function* () {
@@ -568,7 +574,7 @@ export default script({
 });
 
 describe("a place's game", () => {
-	it.live(
+	it.effect(
 		"runs with instant text and the machine's mod that skips, unless the script asks for the game itself",
 		() =>
 			Effect.gen(function* () {
@@ -594,7 +600,7 @@ describe("a place's game", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a look starts with every value its mod's new game starts with, unless its state keeps the base's, and plan shows them apart",
 		() =>
 			Effect.gen(function* () {
@@ -653,7 +659,7 @@ describe("a place's game", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a look with a mod that adds a value to the game's list starts, and its plan says the mod added it",
 		() =>
 			Effect.gen(function* () {
@@ -698,7 +704,7 @@ describe("a place's game", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a machine with no mod that skips refuses a start that names no mod, and says what to do",
 		() =>
 			Effect.gen(function* () {
@@ -712,7 +718,10 @@ describe("a place's game", () => {
 						])
 					);
 					return { lines: Arr.map(yield* TestConsole.logLines, String) };
-				}).pipe(Effect.provide([caller.platform, TestConsole.layer]));
+				}).pipe(
+					// Each command prints to a console of its own, not the one the test's commands share.
+					Effect.provide([caller.platform, Layer.fresh(TestConsole.layer)])
+				);
 				expect(lines[0]).toStartWith("broken  ");
 				expect(Arr.join(lines, "\n")).toContain('mod: "none"');
 				expect(yield* creates(far)).toBe(0);

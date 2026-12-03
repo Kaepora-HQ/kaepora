@@ -21,16 +21,20 @@ import {
 	Record as Rec,
 	Redacted,
 	Ref,
+	Schedule,
+	Schema,
 	String as Str,
 } from "effect";
 import { HttpServer } from "effect/http";
 import { NetAddress } from "effect/net";
 import { UserDirectories } from "effect/persistence";
 import { ChildProcessSpawner } from "effect/process";
+import { TestClock } from "effect/testing";
 import type { Value } from "../src/contract/values.ts";
 import { Game } from "../src/game.ts";
 import { pressSpacing } from "../src/host/boot.ts";
 import { HostSocket, host } from "../src/host/host.ts";
+import { lookAgain as finalLook } from "../src/machine.ts";
 import type { Scalar } from "../src/save/codec.ts";
 import { decode, encode, read, write } from "../src/save/codec.ts";
 import type { Check } from "../src/save/tables.ts";
@@ -169,6 +173,10 @@ const heldBy = (progress: Uint8Array, caption: Uint8Array) =>
 			)
 	);
 
+const Ending = Schema.fromJsonString(
+	Schema.Struct({ outcome: Schema.Struct({ _tag: Schema.String }) })
+);
+
 export const fakeMachine = (options?: {
 	readonly places?: number;
 	/** What A does once Link can move. */
@@ -204,6 +212,45 @@ export const fakeMachine = (options?: {
 		const run = Effect.runSyncWith(yield* Effect.context<never>());
 		// The boot waits between its presses at the title's menus for a menu to open, and the fake's open at once.
 		yield* Effect.forkScoped(Effect.forever(clock.passes(pressSpacing)));
+		const runsFolder = `${home}/state/game-testing/runs`;
+		/** Whether every run the host recorded has ended, as its record says. */
+		const runsEnded = Effect.gen(function* () {
+			const folders = (yield* fs.exists(runsFolder))
+				? yield* fs.readDirectory(runsFolder)
+				: [];
+			const ended = yield* Effect.forEach(
+				folders,
+				(folder) =>
+					fs.readFileString(`${runsFolder}/${folder}/record.json`).pipe(
+						Effect.flatMap(Schema.decodeEffect(Ending)),
+						Effect.map((ending) => ending.outcome._tag !== "running"),
+						// A run's folder is made before its first record is written.
+						Effect.catchReason("PlatformError", "NotFound", () =>
+							Effect.succeed(false)
+						)
+					),
+				{ concurrency: 1 }
+			);
+			return Arr.every(ended, (each) => each);
+		}).pipe(Effect.orDie);
+		// A caller reads a run's record until it says how the run ended, which the host writes once it has seen the run's
+		// caller go. The look passes once every record says so.
+		yield* Effect.forkScoped(
+			Effect.forever(
+				clock.sleeps(finalLook).pipe(
+					Effect.andThen(
+						runsEnded.pipe(
+							Effect.repeat({
+								schedule: Schedule.spaced("10 millis"),
+								until: (ended) => ended,
+							}),
+							TestClock.withLive
+						)
+					),
+					Effect.andThen(clock.passes(finalLook))
+				)
+			)
+		);
 		const nup = `${home}/game.nup`;
 		yield* fs.writeFileString(nup, "");
 		const blank = yield* decode("progress.sav", yield* fakeSave(game, 0));
