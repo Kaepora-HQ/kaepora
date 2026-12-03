@@ -125,11 +125,11 @@ class MakeSeedTest(unittest.TestCase):
         self.assertEqual(len(json.loads(plan.read_text())["event_numbers"]), 26)
 
     def test_a_seed_with_the_songs_anywhere_is_patched(self):
-        # Seed 6 puts a song in a chest, at a loose spot, on a shelf and at a Gold Skulltula. Each shows the song's note.
+        # Seed 1 puts a song in a chest, at a loose spot, on a shelf and at a Gold Skulltula. Each shows the song's note.
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
         settings = json.dumps({"Songs": "Anywhere", "Kokiri Forest": "Open", "Shop goods": "Four per shop shuffled",
                                "Gold Skulltulas": "All"})
-        result = subprocess.run([SEEDGEN, "6", spoiler, plan, settings], capture_output=True, text=True)
+        result = subprocess.run([SEEDGEN, "1", spoiler, plan, settings], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         result = subprocess.run([PATCH, NUP, plan, mod], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

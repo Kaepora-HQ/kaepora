@@ -1925,6 +1925,29 @@ second color has no part of her own: her glow follows her body (seen).
 What moves outside these bands with seed 7, as above (measured): under 1% of the texels outside them on every texture
 but three, the Gossip Stone's 1,452 of 39,529, the White Iron Knuckle's 1,276 of 59,201 and the Black's 331 of 31,783.
 
+## The heart piece above Dodongo's Cavern
+
+The trail's Piece of Heart (`715147239509454487`, at (-39.66, 122.21, -26.00) in both ages'
+`Banc/DeathMountainTrail/DeathMountainTrail_*_Static`) lies in a rock nook above the cavern's mouth. The nook's one open
+side faces the bomb flower's ledge across the drop to the mouth, and a walk out of it falls about 13 units to the mouth
+(seen). The way in is the leaf of the trail's magic bean. Seen in the game by an agent: an adult whose soil held a
+planted bean rode the leaf up from the mouth, stepped off at its first stop in the nook and took the heart, and the leaf
+goes on to the bomb flower's ledge; with no bean planted the soil stood bare. Adults and children alike stayed on the
+ledge when they walked into its fence, and the child's trail has nine invisible walls,
+`FldObj_AirWall_Player_Unridable`, three along that fence and six along a lower one beside it, which the adult's trail
+does not have (read).
+
+So the logic asks for adult Link and the planted bean. SoH's rule let a child in whenever he could take a hit, or with
+the Bunny Hood, and an adult with nothing more, so a seed could put the Silver Scale there for a child who never reaches
+it (issue #227).
+
+The rock at the cavern's mouth covers the soil for a child (seen by an agent), and only the bomb flower's fruit breaks
+it: bombs from the bag and bombchus left it standing (seen). So in the logic, planting this bean and bringing the soil's
+Gold Skulltula with a child's bugs both ask for the bracelet's strength. SoH's rules also let bombs open the soil.
+
+Unseen: the Hover Boots, a drop into the nook from the trail above, a child on a leaf, and a bean planted in play rather
+than set in the save.
+
 ## Dodongo's Cavern's Lizalfos
 
 Each of the cavern's two Lizalfos rooms has a front door that plays a scene and a back door that plays none (read from

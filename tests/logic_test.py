@@ -545,6 +545,21 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("DMC Volcano Freestanding PoH"))
         self.assertFalse(self.reachable("DMC Volcano Freestanding PoH", ("ZR Magic Bean Salesman", "Green Rupee")))
 
+    def test_only_adult_link_on_the_trails_bean_leaf_reaches_the_heart_piece_above_dodongos_cavern(self):
+        self.assertTrue(self.reachable("DMT Freestanding PoH"))
+        self.assertFalse(self.reachable("DMT Freestanding PoH", NEVER_ADULT))
+        self.assertFalse(self.reachable("DMT Freestanding PoH", ("ZR Magic Bean Salesman", "Green Rupee")))
+
+    def test_bombs_do_not_open_the_trails_bean_soil(self):
+        # The rock at Dodongo's Cavern's mouth covers the soil for a child, and only the bomb flower's fruit breaks it.
+        # Without the bracelet, no gauntlets are in reach either. The bean's leaf leads to the heart piece, and the
+        # soil's skulltula comes to a child's bugs.
+        bombs = ("KF Mido Top Left Chest", "Progressive Bomb Bag")
+        for location in ("DMT Freestanding PoH", "DMT GS Bean Patch"):
+            self.assertTrue(self.reachable(location, bombs, settings=DOOR_OPEN), location)
+            self.assertFalse(self.reachable(location, bombs, ("GC Darunias Joy", "Green Rupee"), settings=DOOR_OPEN),
+                             location)
+
     def test_bombchu_shop_opens_after_dodongos_cavern(self):
         # Without Goron's Bracelet, child Link cannot open Dodongo's Cavern, so he never beats King Dodongo and never
         # becomes adult.
