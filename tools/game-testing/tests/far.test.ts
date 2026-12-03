@@ -41,7 +41,6 @@ const baseFound = /^base {2}test-base {2}/u;
 const openChest = (lichii: FakeLichii) => {
 	Effect.runSync(lichii.put("IsTreasureBoxOpen.5005", true));
 };
-const lasting = { timeout: 60_000 };
 
 /** A look as an agent writes it in its own scratch, outside the repository, importing the package by its path. */
 const look = (options: {
@@ -95,37 +94,34 @@ const creates = (machine: Machine) =>
 	);
 
 describe("a caller on another machine, with no game", () => {
-	it.live(
-		"a far run with a mod puts the mod's files in the place",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const { far, scratch, command } = yield* farAndCaller({
-					onA: openChest,
-				});
-				yield* fs.makeDirectory(`${scratch}/Test Mod/romfs/Banc`, {
-					recursive: true,
-				});
-				yield* fs.writeFile(
-					`${scratch}/Test Mod/romfs/Banc/Field.bcett.byml.zs`,
-					new Uint8Array([1, 2, 3])
-				);
-				yield* fs.writeFileString(
-					`${scratch}/look.ts`,
-					look({ declares: 'mod: { folder: "./Test Mod" },' })
-				);
-				const { succeeded, lines } = yield* command([
-					"run",
-					`${scratch}/look.ts`,
-				]);
-				expect(lines[0]).toStartWith("passed  ");
-				expect(succeeded).toBe(true);
-				const [started] = yield* far.starts;
-				expect(started?.mods).toEqual({
-					"Test Mod/romfs/Banc/Field.bcett.byml.zs": new Uint8Array([1, 2, 3]),
-				});
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.live("a far run with a mod puts the mod's files in the place", () =>
+		Effect.gen(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const { far, scratch, command } = yield* farAndCaller({
+				onA: openChest,
+			});
+			yield* fs.makeDirectory(`${scratch}/Test Mod/romfs/Banc`, {
+				recursive: true,
+			});
+			yield* fs.writeFile(
+				`${scratch}/Test Mod/romfs/Banc/Field.bcett.byml.zs`,
+				new Uint8Array([1, 2, 3])
+			);
+			yield* fs.writeFileString(
+				`${scratch}/look.ts`,
+				look({ declares: 'mod: { folder: "./Test Mod" },' })
+			);
+			const { succeeded, lines } = yield* command([
+				"run",
+				`${scratch}/look.ts`,
+			]);
+			expect(lines[0]).toStartWith("passed  ");
+			expect(succeeded).toBe(true);
+			const [started] = yield* far.starts;
+			expect(started?.mods).toEqual({
+				"Test Mod/romfs/Banc/Field.bcett.byml.zs": new Uint8Array([1, 2, 3]),
+			});
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -176,8 +172,7 @@ describe("a caller on another machine, with no game", () => {
 				const written = yield* fs.readDirectory(far.home, { recursive: true });
 				expect(Arr.filter(written, Str.endsWith("escape.txt"))).toEqual([]);
 				expect(yield* creates(far)).toBe(0);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -208,8 +203,7 @@ describe("a caller on another machine, with no game", () => {
 					)
 				);
 				expect(yield* creates(far)).toBe(1);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -244,38 +238,34 @@ describe("a caller on another machine, with no game", () => {
 						)
 					);
 				}
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
-		"plan, search, places and names answer through the far machine",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const { caller, scratch, command } = yield* farAndCaller();
-				yield* fs.writeFileString(
-					`${scratch}/state.json`,
-					'{ "base": "test-base", "set": { "PlayerStatus.CurrentRupee": 50 } }'
-				);
-				const planned = yield* command(["plan", `${scratch}/state.json`]);
-				expect(planned.lines[0]).toStartWith("From test-base: ");
-				expect(planned.lines).toContainEqual(
-					expect.stringMatching(rupeesPlanned)
-				);
-				const found = yield* command(["search", "test-ba"]);
-				expect(found.lines).toContainEqual(expect.stringMatching(baseFound));
-				const listed = yield* command(["places"]);
-				expect(listed.lines).toEqual(["1  free"]);
-				const named = yield* command(["names"]);
-				expect(named.succeeded).toBe(true);
-				const folder = `${caller.home}/cache/game-testing/names`;
-				const [file] = yield* fs.readDirectory(folder);
-				expect(yield* fs.readFileString(`${folder}/${file}`)).toContain(
-					'"IsTreasureBoxOpen.5005": boolean;'
-				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.live("plan, search, places and names answer through the far machine", () =>
+		Effect.gen(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const { caller, scratch, command } = yield* farAndCaller();
+			yield* fs.writeFileString(
+				`${scratch}/state.json`,
+				'{ "base": "test-base", "set": { "PlayerStatus.CurrentRupee": 50 } }'
+			);
+			const planned = yield* command(["plan", `${scratch}/state.json`]);
+			expect(planned.lines[0]).toStartWith("From test-base: ");
+			expect(planned.lines).toContainEqual(
+				expect.stringMatching(rupeesPlanned)
+			);
+			const found = yield* command(["search", "test-ba"]);
+			expect(found.lines).toContainEqual(expect.stringMatching(baseFound));
+			const listed = yield* command(["places"]);
+			expect(listed.lines).toEqual(["1  free"]);
+			const named = yield* command(["names"]);
+			expect(named.succeeded).toBe(true);
+			const folder = `${caller.home}/cache/game-testing/names`;
+			const [file] = yield* fs.readDirectory(folder);
+			expect(yield* fs.readFileString(`${folder}/${file}`)).toContain(
+				'"IsTreasureBoxOpen.5005": boolean;'
+			);
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -326,8 +316,7 @@ export default script({
 				expect(Option.isSome(yield* held(1))).toBe(true);
 				yield* run.kill({ killSignal: "SIGKILL" });
 				expect(Option.isSome(yield* held(0))).toBe(true);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -348,8 +337,7 @@ export default script({
 				expect(lines[0]).toStartWith("broken  ");
 				expect(Arr.join(lines, "\n")).toContain("IsTreasureBoxOpen.5050");
 				expect(yield* creates(far)).toBe(0);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });
 
@@ -380,8 +368,7 @@ describe("what a far run promises its caller", () => {
 					"romfs/Fake/Big.byml.zs needs 4096 bytes in the size table, which gives it 2048."
 				);
 				expect(yield* creates(far)).toBe(0);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -423,8 +410,7 @@ describe("what a far run promises its caller", () => {
 							"the game's own size table gives files of its kind no one overhead, so what a larger one needs is not known",
 					},
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -453,8 +439,7 @@ describe("what a far run promises its caller", () => {
 					"is 65.3 MiB as the start sends it, over the 63 MiB a start can carry"
 				);
 				expect(yield* creates(far)).toBe(0);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -498,8 +483,7 @@ export default script({
 				expect(lines[1]).toBe(
 					`    The record, pictures and saves were not copied here: the game machine has no file picture-1.png. The game machine keeps them as run ${run}, which game-testing runs lists there.`
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -532,8 +516,7 @@ export default script({
 				expect(refused.message).toContain(
 					"the game machine named a file ../escape.png, which is no picture's or save's name"
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -558,8 +541,7 @@ export default script({
 					)
 				);
 				expect(record.outcome._tag).toBe("broken");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -581,8 +563,7 @@ export default script({
 				expect(lines).toContain(
 					"1 more records could not be read: a record written by another version of the tool, or one being written."
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });
 
@@ -610,8 +591,7 @@ describe("a place's game", () => {
 				);
 				expect(game?.mods).toEqual({});
 				expect(game?.settings).not.toContain("Text Speed");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -670,8 +650,7 @@ describe("a place's game", () => {
 					"From the mod skips, as its new game starts:",
 					"IsTreasureBoxOpen.6006 = true    was false",
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -716,8 +695,7 @@ describe("a place's game", () => {
 						from: { _tag: "mod", mod: "skips" },
 					})
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -738,7 +716,6 @@ describe("a place's game", () => {
 				expect(lines[0]).toStartWith("broken  ");
 				expect(Arr.join(lines, "\n")).toContain('mod: "none"');
 				expect(yield* creates(far)).toBe(0);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });

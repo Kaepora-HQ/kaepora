@@ -1,4 +1,3 @@
-import { setDefaultTimeout } from "bun:test";
 import { BunFileSystem, BunServices } from "@effect/platform-bun";
 import { describe, expect, it } from "@voila.dev/effect-bun-test";
 import {
@@ -17,7 +16,7 @@ import {
 import { Command } from "effect/cli";
 import { UserDirectories } from "effect/persistence";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { TestConsole } from "effect/testing";
+import { TestClock, TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { Base } from "../src/contract/bases.ts";
 import { StartState } from "../src/contract/state.ts";
@@ -38,9 +37,6 @@ import type { FakeGame } from "./fake-game.ts";
 import { fakeSave } from "./fake-game.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { fakeMachine } from "./fake-machine.ts";
-
-// Every game boots through the title's three menus, one press a second, as the game's own do.
-setDefaultTimeout(60_000);
 
 /** `IsTreasureBoxOpen.5005` by its hash, so the test type-checks whatever names a machine generated. */
 const chest = "0x1d2a8fff";
@@ -72,12 +68,12 @@ const look = (
 				schedule: Schedule.spaced("20 millis"),
 				until: (kept) => kept.outcome._tag !== "running",
 			}),
-			Effect.timeout("5 seconds")
+			TestClock.withLive
 		);
 	});
 
 describe("the bases", () => {
-	it.live(
+	it.effect(
 		"a run's last save starts a look, and a name makes it a base found by search and checked by its hashes",
 		() =>
 			Effect.gen(function* () {
@@ -141,7 +137,7 @@ describe("the bases", () => {
 			}).pipe(Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a save from a folder becomes a base, and the list shows each base and start with its age, hour and where Link stands",
 		() =>
 			Effect.gen(function* () {
@@ -219,7 +215,7 @@ describe("the bases", () => {
 			}).pipe(Effect.provide(BunServices.layer))
 	);
 
-	it.live("plan names the named start and the base it stands on", () =>
+	it.effect("plan names the named start and the base it stands on", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const machine = yield* fakeMachine();
@@ -347,7 +343,7 @@ const fromPlay = (save: {
 });
 
 describe("a base on a machine", () => {
-	it.live(
+	it.effect(
 		"a reader beside a naming sees the base whole or not at all, and a naming cut short leaves the name free",
 		() =>
 			Effect.gen(function* () {
@@ -378,7 +374,7 @@ describe("a base on a machine", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a recorded row that cannot be read stops its own base with a sentence naming its file, and the others work",
 		() =>
 			Effect.gen(function* () {
@@ -402,7 +398,7 @@ describe("a base on a machine", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"{ run, save } takes that save of the run, and refuses a save it lacks, save 0, a run not kept and a record this build cannot read",
 		() =>
 			Effect.gen(function* () {
@@ -511,7 +507,7 @@ const packageCopy = Effect.gen(function* () {
 });
 
 describe("the tables in git", () => {
-	it.live(
+	it.effect(
 		"move-bases adds to the package's table each recorded row it lacks, leaves a row it has, and prints the table's path",
 		() =>
 			Effect.gen(function* () {
@@ -550,7 +546,7 @@ describe("the tables in git", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a wrong tables/starts.json or row of tables/bases.tsv stops the tool with a sentence naming the file and the row",
 		() =>
 			Effect.gen(function* () {

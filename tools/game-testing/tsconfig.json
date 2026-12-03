@@ -86,8 +86,12 @@
 					"effect/sql",
 					"@effect/sql-sqlite-bun"
 				],
-				// A real MCP client over HTTP, in serve's test.
-				"allowedExperimentalApis": ["effect/ai/McpClient"],
+				"allowedExperimentalApis": [
+					// A real MCP client over HTTP, in serve's test.
+					"effect/ai/McpClient",
+					// The fakes' test clock (tests/test-clock.ts) sees a fiber start a sleep, so a test can move the clock through it.
+					"effect/Supervisor"
+				],
 				"diagnosticSeverity": {
 					"abortControllerInEffect": "error",
 					"acquireReleaseDisposable": "error",

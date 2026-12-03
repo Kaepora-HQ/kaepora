@@ -423,22 +423,19 @@ describe("the launcher", () => {
 				const podman = yield* fakePodman({
 					devices: [gpu],
 					onStart: (container) =>
-						Effect.scoped(
-							Effect.gen(function* () {
-								const folder = placeFolder(container);
-								yield* Deferred.succeed(
-									written,
-									yield* fs.readFileString(
-										`${folder}/config/lichii/qt-config.ini`
-									)
-								);
-								yield* fakeLichii({
-									path: `${folder}/debug.sock`,
-									presents: 3,
-								});
-								yield* Deferred.await(container.exit);
-							})
-						).pipe(Effect.orDie),
+						Effect.gen(function* () {
+							const folder = placeFolder(container);
+							yield* Deferred.succeed(
+								written,
+								yield* fs.readFileString(
+									`${folder}/config/lichii/qt-config.ini`
+								)
+							);
+							yield* fakeLichii({
+								path: `${folder}/debug.sock`,
+								presents: 3,
+							});
+						}).pipe(Effect.orDie),
 				});
 				const emulator = yield* launched.pipe(
 					Effect.raceFirst(clockRuns),

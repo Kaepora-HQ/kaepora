@@ -73,7 +73,7 @@ const menuLimit = Duration.minutes(1);
 const loadLimit = Duration.minutes(2);
 const lookAgain = Duration.millis(250);
 /** Long enough for a menu to open between presses. */
-const pressSpacing = Duration.seconds(1);
+export const pressSpacing = Duration.seconds(1);
 const pressFrames = 4;
 
 /**

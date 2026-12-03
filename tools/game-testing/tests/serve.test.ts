@@ -17,7 +17,7 @@ import { McpClient, McpProtocol } from "effect/ai";
 import { Command } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { RpcClient } from "effect/rpc";
-import { TestConsole } from "effect/testing";
+import { TestClock, TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { contract, contractOf, GameRpcs } from "../src/contract/rpc.ts";
 import { StartState } from "../src/contract/state.ts";
@@ -26,8 +26,6 @@ import { connection } from "../src/far.ts";
 import { Game } from "../src/game.ts";
 import { Runs } from "../src/host/runs.ts";
 import { fakeMachine, listening, served, token } from "./fake-machine.ts";
-
-const lasting = { timeout: 60_000 };
 
 const secret = Option.some(Redacted.make(token));
 
@@ -66,7 +64,7 @@ const initialize = {
 };
 
 describe("serve", () => {
-	it.live(
+	it.effect(
 		"a request or an upgrade without the token gets 401, and a request with it reaches the tools",
 		() =>
 			Effect.gen(function* () {
@@ -93,84 +91,72 @@ describe("serve", () => {
 			}).pipe(
 				Effect.scoped,
 				Effect.provide([BunServices.layer, FetchHttpClient.layer])
-			),
-		lasting
+			)
 	);
 
-	it.live(
-		"serve listens on 127.0.0.1 and on no other address",
-		() =>
-			Effect.gen(function* () {
-				const machine = yield* fakeMachine();
-				expect((yield* listening(machine)).host).toBe("127.0.0.1");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.effect("serve listens on 127.0.0.1 and on no other address", () =>
+		Effect.gen(function* () {
+			const machine = yield* fakeMachine();
+			expect((yield* listening(machine)).host).toBe("127.0.0.1");
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
-		"a tool called over /mcp with the token answers",
-		() =>
-			Effect.gen(function* () {
-				const machine = yield* fakeMachine();
-				const url = yield* served(machine);
-				const client = Context.get(
-					yield* Layer.build(
-						Layer.effect(McpClient.McpClient)(
-							McpClient.make({ name: "serve.test.ts", version: "1" })
-						).pipe(
-							Layer.provide(
-								Layer.effect(McpClient.Transport)(
-									McpClient.http({
-										url: `${url}/mcp`,
-										protocol: McpProtocol.v2025_11_25,
-										headers: { authorization: `Bearer ${token}` },
-									})
-								)
+	it.effect("a tool called over /mcp with the token answers", () =>
+		Effect.gen(function* () {
+			const machine = yield* fakeMachine();
+			const url = yield* served(machine);
+			const client = Context.get(
+				yield* Layer.build(
+					Layer.effect(McpClient.McpClient)(
+						McpClient.make({ name: "serve.test.ts", version: "1" })
+					).pipe(
+						Layer.provide(
+							Layer.effect(McpClient.Transport)(
+								McpClient.http({
+									url: `${url}/mcp`,
+									protocol: McpProtocol.v2025_11_25,
+									headers: { authorization: `Bearer ${token}` },
+								})
 							)
 						)
-					),
-					McpClient.McpClient
-				);
-				const search = Arr.findFirst(
-					yield* client.listTools(),
-					(tool) => tool.name === "search_names"
-				);
-				const found = yield* client.callTool({
-					tool: Option.getOrThrow(search),
-					arguments: { text: "test-ba" },
-				});
-				expect(found.isError).not.toBe(true);
-				expect(found.content).toContainEqual(
-					expect.objectContaining({
-						type: "text",
-						text: expect.stringContaining('"name":"test-base"'),
-					})
-				);
-			}).pipe(
-				Effect.scoped,
-				Effect.provide([BunServices.layer, FetchHttpClient.layer])
-			),
-		lasting
+					)
+				),
+				McpClient.McpClient
+			);
+			const search = Arr.findFirst(
+				yield* client.listTools(),
+				(tool) => tool.name === "search_names"
+			);
+			const found = yield* client.callTool({
+				tool: Option.getOrThrow(search),
+				arguments: { text: "test-ba" },
+			});
+			expect(found.isError).not.toBe(true);
+			expect(found.content).toContainEqual(
+				expect.objectContaining({
+					type: "text",
+					text: expect.stringContaining('"name":"test-base"'),
+				})
+			);
+		}).pipe(
+			Effect.scoped,
+			Effect.provide([BunServices.layer, FetchHttpClient.layer])
+		)
 	);
 
-	it.live(
-		"a far caller with a wrong token is told the token is wrong",
-		() =>
-			Effect.gen(function* () {
-				const machine = yield* fakeMachine();
-				const url = yield* served(machine);
-				const refused = yield* Effect.flip(
-					Layer.build(
-						Game.layerRemote(url, Option.some(Redacted.make("wrong")))
-					)
-				);
-				expect(refused).toMatchObject({
-					_tag: "RemoteUnavailable",
-					reason: "token",
-				});
-				expect(refused.message).toContain("GAME_TESTING_TOKEN");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.effect("a far caller with a wrong token is told the token is wrong", () =>
+		Effect.gen(function* () {
+			const machine = yield* fakeMachine();
+			const url = yield* served(machine);
+			const refused = yield* Effect.flip(
+				Layer.build(Game.layerRemote(url, Option.some(Redacted.make("wrong"))))
+			);
+			expect(refused).toMatchObject({
+				_tag: "RemoteUnavailable",
+				reason: "token",
+			});
+			expect(refused.message).toContain("GAME_TESTING_TOKEN");
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -193,11 +179,10 @@ describe("serve", () => {
 					.press("A")
 					.pipe(Effect.flip, Effect.timeout("10 seconds"));
 				expect(lost._tag).toBe("RemoteUnavailable");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"Hello over the WebSocket refuses a caller whose commands differ in one, with nothing raised by hand",
 		() =>
 			Effect.gen(function* () {
@@ -213,11 +198,10 @@ describe("serve", () => {
 				expect(refused.message).toContain(
 					`speaks contract ${Str.slice(contract, 0, 12)} and this copy speaks ${Str.slice(older, 0, 12)}`
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"RunFile serves a run's pictures and saves by name and refuses any other name",
 		() =>
 			Effect.gen(function* () {
@@ -248,11 +232,10 @@ describe("serve", () => {
 					const refused = yield* Effect.flip(client.RunFile({ run, path }));
 					expect(refused._tag).toBe("RunNotFound");
 				}
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far caller that goes away ends its run broken and frees its place",
 		() =>
 			Effect.gen(function* () {
@@ -272,19 +255,23 @@ describe("serve", () => {
 						});
 					})
 				);
-				const freed = yield* machine.podman.containers.pipe(
+				yield* machine.podman.containers.pipe(
 					Effect.repeat({
 						schedule: Schedule.spaced("20 millis"),
 						until: (held) => held.size === 0,
 					}),
-					Effect.timeout("10 seconds"),
-					Effect.option
+					TestClock.withLive
 				);
-				expect(Option.isSome(freed)).toBe(true);
+				// The host writes the run's end last, after its place is free.
 				const record = yield* Effect.gen(function* () {
 					const runs = yield* Runs;
 					return yield* runs.get(run);
 				}).pipe(
+					Effect.repeat({
+						schedule: Schedule.spaced("20 millis"),
+						until: (kept) => kept.outcome._tag !== "running",
+					}),
+					TestClock.withLive,
 					Effect.provide(Runs.layer.pipe(Layer.provide(machine.platform)))
 				);
 				expect(record.outcome).toEqual({
@@ -292,11 +279,10 @@ describe("serve", () => {
 					reason: "its caller went away before the script finished",
 					error: "",
 				});
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a GAME_TESTING_URL with a password in it is refused, and the password is printed nowhere",
 		() =>
 			Effect.gen(function* () {
@@ -331,11 +317,10 @@ describe("serve", () => {
 			}).pipe(
 				Effect.scoped,
 				Effect.provide([BunServices.layer, TestConsole.layer])
-			),
-		lasting
+			)
 	);
 
-	it.live("serve without a token does not start", () =>
+	it.effect("serve without a token does not start", () =>
 		Effect.gen(function* () {
 			const machine = yield* fakeMachine();
 			const exit = yield* Effect.exit(

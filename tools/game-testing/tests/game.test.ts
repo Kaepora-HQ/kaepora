@@ -1,4 +1,3 @@
-import { setDefaultTimeout } from "bun:test";
 import { BunServices } from "@effect/platform-bun";
 import { describe, expect, it } from "@voila.dev/effect-bun-test";
 import {
@@ -28,11 +27,9 @@ import type { ScriptError } from "../src/script.ts";
 import { sha256 } from "../src/sha256.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { fakeMachine } from "./fake-machine.ts";
+import { onLiveClock } from "./test-clock.ts";
 
 type Words = Omit<Parameters<typeof StartState.make>[0], "base">;
-
-// Every game boots through the title's three menus, one press a second, as the game's own do.
-setDefaultTimeout(30_000);
 
 /**
  * The fake game's values by their hashes, `IsTreasureBoxOpen.5005`, `IsTreasureBoxOpen.6006` and `Fake_Lamp_Lit`, so
@@ -50,7 +47,7 @@ const endTalk = (lichii: FakeLichii) => {
 
 /**
  * Starts a game on a fake machine, runs `body` in it, and gives the run's outcome, why its start failed if it did, and
- * its record.
+ * its record, once its place is given back.
  */
 const played = (
 	body: (game: RunningGame) => Effect.Effect<unknown, ScriptError>,
@@ -96,21 +93,20 @@ const played = (
 					})
 				)
 			);
-			// The host ends a game whose caller has gone when it sees the connection close.
-			const freed = yield* machine.podman.containers.pipe(
+			// The host gives the place back, and then writes the run's end, once it sees its caller's connection close.
+			yield* machine.podman.containers.pipe(
 				Effect.repeat({
 					schedule: Schedule.spaced("20 millis"),
 					until: (held) => held.size === 0,
 				}),
-				Effect.timeout("5 seconds"),
-				Effect.option
+				onLiveClock
 			);
 			const record = yield* runs.get(run).pipe(
 				Effect.repeat({
 					schedule: Schedule.spaced("20 millis"),
 					until: (kept) => kept.outcome._tag !== "running",
 				}),
-				Effect.timeout("5 seconds")
+				onLiveClock
 			);
 			return {
 				folder: runs.folder(run),
@@ -119,7 +115,6 @@ const played = (
 					? Cause.squash(ended.cause)
 					: undefined,
 				record,
-				freed: Option.isSome(freed),
 			};
 		}).pipe(Effect.provide(machine.layer));
 	}).pipe(Effect.provide(BunServices.layer));
@@ -128,7 +123,7 @@ const brokenWith = (outcome: Outcome | undefined) =>
 	outcome?._tag === "broken" ? outcome.error : "";
 
 describe("a game on the host", () => {
-	it.live(
+	it.effect(
 		"a check holds when the value holds what it expects and did not at the start, and the record keeps each step",
 		() =>
 			Effect.gen(function* () {
@@ -168,7 +163,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"the boot presses nothing once the save's load has begun, so a chest A opens stands closed at control",
 		() =>
 			Effect.gen(function* () {
@@ -179,7 +174,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a check whose start already held the answer breaks the run, naming the value and the word that takes it away",
 		() =>
 			Effect.gen(function* () {
@@ -193,7 +188,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"still holds when the value held what it expects at the start and holds it still",
 		() =>
 			Effect.gen(function* () {
@@ -217,7 +212,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a value no save holds has no known start, so its check counts as an effect",
 		() =>
 			Effect.gen(function* () {
@@ -236,7 +231,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live("a check that does not hold fails the run", () =>
+	it.effect("a check that does not hold fails the run", () =>
 		Effect.gen(function* () {
 			const { outcome } = yield* played((game) => game.check(chest, true));
 			expect(outcome).toEqual({
@@ -246,11 +241,11 @@ describe("a game on the host", () => {
 		})
 	);
 
-	it.live(
+	it.effect(
 		"a game whose Lichii dies breaks the run at its next command, and its place is given back",
 		() =>
 			Effect.gen(function* () {
-				const { outcome, freed } = yield* played((game) => game.press("A"), {
+				const { outcome } = yield* played((game) => game.press("A"), {
 					during: (games) =>
 						Effect.forEach(games, (lichii) => lichii.exit, {
 							discard: true,
@@ -261,7 +256,6 @@ describe("a game on the host", () => {
 				expect(brokenWith(outcome)).toContain(
 					"Lichii's debug server did not answer input_sequence"
 				);
-				expect(freed).toBe(true);
 			})
 	);
 
@@ -269,7 +263,7 @@ describe("a game on the host", () => {
 		"a caller that goes away without finishing breaks its run, and its place is given back",
 		() =>
 			Effect.gen(function* () {
-				const { record, freed } = yield* played(
+				const { record } = yield* played(
 					(game) => Effect.andThen(game.press("A"), Effect.sleep("300 millis")),
 					{
 						finish: false,
@@ -282,14 +276,13 @@ describe("a game on the host", () => {
 					reason: "its caller went away before the script finished",
 					error: "",
 				});
-				expect(freed).toBe(true);
 				expect(Arr.map(record.saves ?? [], (save) => save.kind)).toEqual([
 					"built",
 					"autosave",
 				]);
 			})
 	);
-	it.live("a run that ends with no check is unchecked", () =>
+	it.effect("a run that ends with no check is unchecked", () =>
 		Effect.gen(function* () {
 			const { outcome, record } = yield* played((game) => game.press("A"));
 			expect(outcome).toEqual({ _tag: "unchecked" });
@@ -297,7 +290,7 @@ describe("a game on the host", () => {
 		})
 	);
 
-	it.live(
+	it.effect(
 		"still on a value no save holds is refused, since nothing shows its start",
 		() =>
 			Effect.gen(function* () {
@@ -309,7 +302,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live("a still whose value differed at the start does not hold", () =>
+	it.effect("a still whose value differed at the start does not hold", () =>
 		Effect.gen(function* () {
 			const { outcome } = yield* played((game) => game.still(chest, false), {
 				base: { "IsTreasureBoxOpen.5005": true },
@@ -333,7 +326,7 @@ describe("a game on the host", () => {
 		})
 	);
 
-	it.live(
+	it.effect(
 		"pressUntil presses until the value holds, answers how many presses it took, and its step lists what each press read",
 		() =>
 			Effect.gen(function* () {
@@ -369,7 +362,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live("pressUntil on a value that already holds presses nothing", () =>
+	it.effect("pressUntil on a value that already holds presses nothing", () =>
 		Effect.gen(function* () {
 			let presses = 0;
 			const { record } = yield* played(
@@ -390,7 +383,7 @@ describe("a game on the host", () => {
 		})
 	);
 
-	it.live(
+	it.effect(
 		"pressUntil whose presses run out ends the run failed, as a wait that ran out",
 		() =>
 			Effect.gen(function* () {
@@ -406,7 +399,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"completeDialog takes a picture before each press until the dialog is over, each press a step with its picture",
 		() =>
 			Effect.gen(function* () {
@@ -466,7 +459,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"completeDialog whose presses run out before the dialog ends ends the run failed",
 		() =>
 			Effect.gen(function* () {
@@ -487,7 +480,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a start whose values the game does not hold as written ends broken, naming each one",
 		() =>
 			Effect.gen(function* () {
@@ -505,7 +498,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a start reads Link's saved place back: one the game moved a hair across the floor or set 0.09 lower is taken, and one many units off is not",
 		() =>
 			Effect.gen(function* () {
@@ -536,7 +529,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a start whose facing the game recomputed by a few float steps, or across half a turn, counts as taken, and any other Float holds exactly",
 		() =>
 			Effect.gen(function* () {
@@ -562,7 +555,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a start whose map facing the game recomputed from Link's, or held across half a turn, counts as taken",
 		() =>
 			Effect.gen(function* () {
@@ -581,7 +574,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"every save of a run is kept with it in order: the one built for the start, then each the game wrote, after its step",
 		() =>
 			Effect.gen(function* () {
@@ -621,7 +614,7 @@ describe("a game on the host", () => {
 			}).pipe(Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a save the game writes during pressUntil names the press it followed",
 		() =>
 			Effect.gen(function* () {
@@ -651,7 +644,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a run that ends broken keeps the save the game wrote in its last step",
 		() =>
 			Effect.gen(function* () {
@@ -668,7 +661,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a record states the mod and the text speed the game had, which is the game's own when a mod took the add-on's bytes",
 		() =>
 			Effect.gen(function* () {
@@ -682,7 +675,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a start refused before any place is taken leaves a broken record",
 		() =>
 			Effect.gen(function* () {
@@ -695,14 +688,13 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a start that fails after its place is taken leaves a broken record that names the place",
 		() =>
 			Effect.gen(function* () {
-				const { startFailure, record, freed } = yield* played(
-					() => Effect.void,
-					{ crashes: true }
-				);
+				const { startFailure, record } = yield* played(() => Effect.void, {
+					crashes: true,
+				});
 				expect(startFailure).toBeInstanceOf(LaunchFailed);
 				expect(record.outcome).toEqual({
 					_tag: "broken",
@@ -711,7 +703,6 @@ describe("a game on the host", () => {
 						"The game in place 1 stopped short of debug-server: the container exited with status 1",
 				});
 				expect(record.place).toBe(PlaceId.make(1));
-				expect(freed).toBe(true);
 			})
 	);
 
@@ -754,7 +745,6 @@ describe("a game on the host", () => {
 				}).pipe(Effect.provide(machine.layer));
 				expect(seen.reads).toBeGreaterThan(1000);
 				expect(seen.cut).toBe(0);
-			}).pipe(Effect.provide(BunServices.layer)),
-		{ timeout: 30_000 }
+			}).pipe(Effect.provide(BunServices.layer))
 	);
 });

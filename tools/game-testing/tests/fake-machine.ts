@@ -29,6 +29,7 @@ import { UserDirectories } from "effect/persistence";
 import { ChildProcessSpawner } from "effect/process";
 import type { Value } from "../src/contract/values.ts";
 import { Game } from "../src/game.ts";
+import { pressSpacing } from "../src/host/boot.ts";
 import { HostSocket, host } from "../src/host/host.ts";
 import type { Scalar } from "../src/save/codec.ts";
 import { decode, encode, read, write } from "../src/save/codec.ts";
@@ -43,6 +44,7 @@ import type { FakeLichii, FakeValue } from "./fake-lichii.ts";
 import { fakeLichii } from "./fake-lichii.ts";
 import type { FakeContainer } from "./fake-podman.ts";
 import { fakePodman } from "./fake-podman.ts";
+import { clockWatch } from "./test-clock.ts";
 
 /** What a place held when its game started: each file under its mods folder, by path, and its settings. */
 export interface Started {
@@ -197,7 +199,11 @@ export const fakeMachine = (options?: {
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem;
 		const real = yield* ChildProcessSpawner.ChildProcessSpawner;
+		const clock = yield* clockWatch;
 		const home = yield* fs.makeTempDirectoryScoped();
+		const run = Effect.runSyncWith(yield* Effect.context<never>());
+		// The boot waits between its presses at the title's menus for a menu to open, and the fake's open at once.
+		yield* Effect.forkScoped(Effect.forever(clock.passes(pressSpacing)));
 		const nup = `${home}/game.nup`;
 		yield* fs.writeFileString(nup, "");
 		const blank = yield* decode("progress.sav", yield* fakeSave(game, 0));
@@ -362,7 +368,7 @@ export const fakeMachine = (options?: {
 					}
 					if (menu === "title") {
 						menu = "list";
-						fork(lichii.put("0x578d41e1", "Load"));
+						run(lichii.put("0x578d41e1", "Load"));
 						return;
 					}
 					if (menu === "list") {
@@ -370,21 +376,17 @@ export const fakeMachine = (options?: {
 						return;
 					}
 					menu = "play";
-					// The title's flag stays set through the load and in play.
-					fork(
-						Effect.gen(function* () {
-							yield* lichii.put("0x578d41e1", "Loading");
-							yield* lichii.put("Sequence_IsLoadingBanc", true);
-							yield* Effect.sleep("30 millis");
-							yield* lichii.put("Sequence_CurrentBanc", scene);
-							yield* Effect.forEach(
-								Rec.toEntries(options?.rewrites ?? {}),
-								([name, value]) => lichii.put(name, value),
-								{ concurrency: 1, discard: true }
-							);
-							yield* lichii.put("Sequence_IsLoadingBanc", false);
-							yield* lichii.put("0x578d41e1", "None");
-						})
+					// The load is over by the time the boot looks again. The title's flag stays set through it and in play.
+					run(
+						Effect.forEach(
+							Rec.toEntries({
+								Sequence_CurrentBanc: scene,
+								...options?.rewrites,
+								"0x578d41e1": "None",
+							}),
+							([name, value]) => lichii.put(name, value),
+							{ concurrency: 1, discard: true }
+						)
 					);
 				},
 			});
@@ -400,9 +402,7 @@ export const fakeMachine = (options?: {
 			onStart: (container) =>
 				options?.crashes === true
 					? Deferred.succeed(container.exit, 1).pipe(Effect.asVoid)
-					: Effect.scoped(
-							Effect.andThen(play(container), Deferred.await(container.exit))
-						).pipe(Effect.orDie),
+					: Effect.orDie(play(container)),
 			otherwise: ChildProcessSpawner.make((command) =>
 				command._tag === "StandardCommand" && command.command === "kaepora-dump"
 					? dump.spawner.spawn(command)
@@ -470,7 +470,8 @@ export const fakeMachine = (options?: {
 		const platform = Layer.mergeAll(
 			own,
 			UserDirectories.layer,
-			Layer.succeed(Logger.LogToStderr, true)
+			Layer.succeed(Logger.LogToStderr, true),
+			clock.layer
 		).pipe(
 			Layer.provideMerge(Layer.merge(BunServices.layer, podman.layer)),
 			Layer.provideMerge(config)
@@ -528,6 +529,7 @@ export const served = (machine: Machine) =>
 export const fakeCaller = (url: string) =>
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem;
+		const clock = yield* clockWatch;
 		const home = yield* fs.makeTempDirectoryScoped();
 		const config = ConfigProvider.layer(
 			ConfigProvider.fromUnknown({
@@ -543,7 +545,8 @@ export const fakeCaller = (url: string) =>
 		const platform = Layer.mergeAll(
 			OwnTables.layer,
 			UserDirectories.layer,
-			Layer.succeed(Logger.LogToStderr, true)
+			Layer.succeed(Logger.LogToStderr, true),
+			clock.layer
 		).pipe(Layer.provideMerge(BunServices.layer), Layer.provideMerge(config));
 		return { home, platform };
 	});

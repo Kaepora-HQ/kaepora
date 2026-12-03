@@ -58,7 +58,6 @@ const talkOfTwo = () => {
 	};
 };
 const fakePng = new TextEncoder().encode("fake png");
-const lasting = { timeout: 90_000 };
 
 const Json = Schema.fromJsonString(Schema.Unknown);
 const Started = Schema.fromJsonString(
@@ -354,8 +353,7 @@ describe("the MCP tools for an agent on another machine", () => {
 					]),
 				});
 				expect(part.images).toHaveLength(1);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -482,8 +480,7 @@ describe("the MCP tools for an agent on another machine", () => {
 					"save-0-option.sav",
 					"save-0-progress.sav",
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.effect(
@@ -544,8 +541,7 @@ describe("the MCP tools for an agent on another machine", () => {
 					)
 				);
 				expect(copied.outcome).toEqual(record.outcome);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -562,8 +558,7 @@ describe("the MCP tools for an agent on another machine", () => {
 				expect(yield* held(far, 1)).toBe(true);
 				yield* agent.kill;
 				expect(yield* held(far, 0)).toBe(true);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -601,8 +596,7 @@ describe("the MCP tools for an agent on another machine", () => {
 				expect(
 					Arr.map(ended, (record) => Option.map(record, (each) => each.outcome))
 				).toEqual([gone, gone]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -636,8 +630,7 @@ describe("the MCP tools for an agent on another machine", () => {
 				expect(yield* Schema.decodeEffect(Json)(places.text)).toEqual([
 					{ place: 1 },
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });
 
@@ -662,8 +655,7 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 						reason: "the MCP server that started it stopped",
 					})
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -691,25 +683,21 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 				expect(Option.map(copied, (each) => each.outcome)).toEqual(
 					Option.some({ _tag: "stopped", reason: "stop_game ended it" })
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
-		"runs at once on a far machine each get its names",
-		() =>
-			Effect.gen(function* () {
-				const { tools } = yield* farTools({ places: 2 });
-				const machine = Context.get(tools, GameMachine);
-				// Each run asks for the names before its type check.
-				const exits = yield* Effect.forEach(
-					Arr.range(1, 6),
-					() => Effect.exit(machine.names),
-					{ concurrency: "unbounded" }
-				);
-				expect(Arr.filter(exits, Exit.isFailure)).toEqual([]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.live("runs at once on a far machine each get its names", () =>
+		Effect.gen(function* () {
+			const { tools } = yield* farTools({ places: 2 });
+			const machine = Context.get(tools, GameMachine);
+			// Each run asks for the names before its type check.
+			const exits = yield* Effect.forEach(
+				Arr.range(1, 6),
+				() => Effect.exit(machine.names),
+				{ concurrency: "unbounded" }
+			);
+			expect(Arr.filter(exits, Exit.isFailure)).toEqual([]);
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -739,8 +727,7 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 					});
 					expect(waited.images).toHaveLength(1);
 				}
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -762,8 +749,7 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 				expect(answer.notCopied).toContain(
 					"the game machine has no file picture-1.png"
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.effect(
@@ -817,7 +803,6 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 					WebSocket.CLOSED,
 					WebSocket.OPEN,
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });

@@ -73,7 +73,6 @@ describe("on the real game", () => {
 						["PlayerStatus.AssignableItem.Adult", "Empty"],
 					])
 				);
-			}).pipe(Effect.provide(layer)),
-		{ timeout: 60_000 }
+			}).pipe(Effect.provide(layer))
 	);
 });

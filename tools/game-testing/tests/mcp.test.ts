@@ -41,7 +41,6 @@ const endTalk = (lichii: FakeLichii) => {
 const fakePng = new TextEncoder().encode("fake png");
 /** A note of a hundred letters, so a few hundred of them make a long record. */
 const long = Str.repeat("x", 100);
-const lasting = { timeout: 60_000 };
 
 const Json = Schema.fromJsonString(Schema.Unknown);
 const Started = Schema.Struct({
@@ -158,8 +157,7 @@ describe("the MCP tools", () => {
 				const record = yield* recordOf(machine, answer.run);
 				expect(record.script?.path).toBeUndefined();
 				expect(record.script?.source).toContain('game.press("A")');
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -183,8 +181,7 @@ describe("the MCP tools", () => {
 					(args) => args[0] === "create"
 				);
 				expect(creates).toEqual([]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -213,8 +210,7 @@ describe("the MCP tools", () => {
 				expect(ended.images).toEqual([
 					expect.objectContaining({ type: "image", data: fakePng }),
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -259,8 +255,7 @@ describe("the MCP tools", () => {
 					"built",
 					"autosave",
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -295,8 +290,7 @@ describe("the MCP tools", () => {
 						from: { _tag: "mod", mod: "Test Mod" },
 					})
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -348,34 +342,30 @@ describe("the MCP tools", () => {
 				expect(until.error).toBe(true);
 				expect(until.text).toContain("after 2 presses");
 				yield* call(client, "stop_game", { session });
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
-		"wait_run waits for a game started by hand to end",
-		() =>
-			Effect.gen(function* () {
-				const machine = yield* fakeMachine();
-				const client = yield* toolsOn(machine);
-				const started = yield* call(client, "start_game", {
-					state: { base: "test-base" },
-				});
-				const { session, run } = yield* Schema.decodeEffect(
-					Schema.fromJsonString(Started)
-				)(started.text);
-				const waiting = yield* Effect.forkChild(
-					call(client, "wait_run", { run })
-				);
-				yield* Effect.sleep("2 seconds");
-				yield* call(client, "stop_game", { session });
-				const ended = yield* Fiber.join(waiting);
-				expect(
-					(yield* Schema.decodeEffect(Schema.fromJsonString(Ran))(ended.text))
-						.outcome
-				).toEqual({ _tag: "stopped", reason: "stop_game ended it" });
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.live("wait_run waits for a game started by hand to end", () =>
+		Effect.gen(function* () {
+			const machine = yield* fakeMachine();
+			const client = yield* toolsOn(machine);
+			const started = yield* call(client, "start_game", {
+				state: { base: "test-base" },
+			});
+			const { session, run } = yield* Schema.decodeEffect(
+				Schema.fromJsonString(Started)
+			)(started.text);
+			const waiting = yield* Effect.forkChild(
+				call(client, "wait_run", { run })
+			);
+			yield* Effect.sleep("2 seconds");
+			yield* call(client, "stop_game", { session });
+			const ended = yield* Fiber.join(waiting);
+			expect(
+				(yield* Schema.decodeEffect(Schema.fromJsonString(Ran))(ended.text))
+					.outcome
+			).toEqual({ _tag: "stopped", reason: "stop_game ended it" });
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.effect(
@@ -424,8 +414,7 @@ describe("the MCP tools", () => {
 					"built",
 					"autosave",
 				]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -459,8 +448,7 @@ describe("the MCP tools", () => {
 				expect(second.steps[0]?.input).toEqual({
 					text: `note ${part.part.count}: ${long}`,
 				});
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -494,8 +482,7 @@ describe("the MCP tools", () => {
 					kind: "base",
 					name: "test-base",
 				});
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -527,36 +514,32 @@ describe("the MCP tools", () => {
 						(args) => args[0] === "create"
 					)
 				).toEqual([]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
-		"a broken run is not kept, and the answer says so",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const name = yield* keptName;
-				yield* Effect.addFinalizer(() =>
-					Effect.ignore(fs.remove(keptFile(name)))
-				);
-				const machine = yield* fakeMachine();
-				const client = yield* toolsOn(machine);
-				const { text } = yield* call(client, "run_script", {
-					about: "A read of a value the game does not hold.",
-					state: { base: "test-base" },
-					body: 'return yield* game.read("0x0badf00d");',
-					keep: name,
-				});
-				const answer = yield* Schema.decodeEffect(Schema.fromJsonString(Ran))(
-					text
-				);
-				expect(answer.outcome).toMatchObject({ _tag: "broken" });
-				expect(answer.kept).toBeUndefined();
-				expect(answer.notKept).toContain("broken");
-				expect(yield* fs.exists(keptFile(name))).toBe(false);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.live("a broken run is not kept, and the answer says so", () =>
+		Effect.gen(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const name = yield* keptName;
+			yield* Effect.addFinalizer(() =>
+				Effect.ignore(fs.remove(keptFile(name)))
+			);
+			const machine = yield* fakeMachine();
+			const client = yield* toolsOn(machine);
+			const { text } = yield* call(client, "run_script", {
+				about: "A read of a value the game does not hold.",
+				state: { base: "test-base" },
+				body: 'return yield* game.read("0x0badf00d");',
+				keep: name,
+			});
+			const answer = yield* Schema.decodeEffect(Schema.fromJsonString(Ran))(
+				text
+			);
+			expect(answer.outcome).toMatchObject({ _tag: "broken" });
+			expect(answer.kept).toBeUndefined();
+			expect(answer.notKept).toContain("broken");
+			expect(yield* fs.exists(keptFile(name))).toBe(false);
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -578,8 +561,7 @@ describe("the MCP tools", () => {
 				expect(yield* machine.podman.calls).not.toContainEqual(
 					expect.arrayContaining(["create"])
 				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -599,26 +581,22 @@ describe("the MCP tools", () => {
 						properties: { state: { type: "object", required: ["base"] } },
 					});
 				}
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
-		"a failure answers its message, which says what to do next",
-		() =>
-			Effect.gen(function* () {
-				const machine = yield* fakeMachine();
-				const client = yield* toolsOn(machine);
-				const { error, text } = yield* call(client, "press", {
-					session: "gone",
-					buttons: ["A"],
-				});
-				expect(error).toBe(true);
-				expect(text).toBe(
-					"No game with session gone runs on the game machine: it was stopped, its caller went away, or no call named it for 10 minutes. start_game starts another."
-				);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+	it.live("a failure answers its message, which says what to do next", () =>
+		Effect.gen(function* () {
+			const machine = yield* fakeMachine();
+			const client = yield* toolsOn(machine);
+			const { error, text } = yield* call(client, "press", {
+				session: "gone",
+				buttons: ["A"],
+			});
+			expect(error).toBe(true);
+			expect(text).toBe(
+				"No game with session gone runs on the game machine: it was stopped, its caller went away, or no call named it for 10 minutes. start_game starts another."
+			);
+		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -644,8 +622,7 @@ describe("the MCP tools", () => {
 					},
 				});
 				expect(text).toContain("declined");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -715,8 +692,7 @@ describe("the MCP tools", () => {
 				for (const answer of Arr.drop(answers, 1)) {
 					expect(answer).toContain("The hand over was declined");
 				}
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
 	it.live(
@@ -738,11 +714,10 @@ describe("the MCP tools", () => {
 							env: { PATH: path, HOME: home, XDG_RUNTIME_DIR: home },
 						}
 					)
-				).pipe(Effect.timeout("30 seconds"));
+				);
 				expect(started.stdout).toBe("");
 				expect(started.code).not.toBe(0);
 				expect(started.stderr).toContain("GAME_TESTING_");
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		lasting
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });

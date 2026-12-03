@@ -3,7 +3,7 @@
  * containers are records in memory, and nothing runs. A name is held until its container is removed, and of several
  * creates of one name only one wins, as measured with eight at once. A test can answer any command its own way.
  */
-import type { Duration } from "effect";
+import type { Duration, Scope } from "effect";
 import {
 	Array as Arr,
 	Deferred,
@@ -98,8 +98,13 @@ export const fakePodman = (options: {
 	readonly answer?: (args: readonly string[]) => Option.Option<Answer>;
 	/** The devices podman discovers: `nvidia.com/gpu=all` when NVIDIA's Container Toolkit wrote its list. */
 	readonly devices: readonly string[];
-	/** What a container's command does once `podman start` has run, such as write its log and exit. */
-	readonly onStart?: (container: FakeContainer) => Effect.Effect<void>;
+	/**
+	 * What a container's command sets up once `podman start` has run, such as a debug server, or a log and an exit. It
+	 * runs in a scope that lasts until the container exits, and `start` answers once it has returned.
+	 */
+	readonly onStart?: (
+		container: FakeContainer
+	) => Effect.Effect<void, never, Scope.Scope>;
 	/** Runs every command that is not podman's. */
 	readonly otherwise?: ChildProcessSpawner.ChildProcessSpawner["Service"];
 	/** How long `rm` takes to stop a container, as a real one takes seconds. */
@@ -177,7 +182,16 @@ export const fakePodman = (options: {
 				}
 				case "start": {
 					const container = yield* byId(last);
-					yield* Effect.forkDetach(options.onStart?.(container) ?? Effect.void);
+					const up = yield* Deferred.make<void>();
+					yield* Effect.forkDetach(
+						Effect.scoped(
+							(options.onStart?.(container) ?? Effect.void).pipe(
+								Effect.ensuring(Deferred.succeed(up, undefined)),
+								Effect.andThen(Deferred.await(container.exit))
+							)
+						)
+					);
+					yield* Deferred.await(up);
 					return { code: 0, stdout: `${container.id}\n` };
 				}
 				case "wait": {

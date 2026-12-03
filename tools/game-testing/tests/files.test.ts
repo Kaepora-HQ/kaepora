@@ -65,7 +65,6 @@ describe("a whole file", () => {
 					yield* fs.readFileString(`${folder}/names.d.ts`)
 				);
 				expect(yield* fs.readDirectory(folder)).toEqual(["names.d.ts"]);
-			}).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
-		{ timeout: 60_000 }
+			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 });
