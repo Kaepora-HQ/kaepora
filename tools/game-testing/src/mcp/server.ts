@@ -84,7 +84,7 @@ const picturesPerAnswer = 4;
 const waitLimit = Duration.seconds(45);
 
 /** How often `wait_run` and a detached `run_script` read a run's record, which may cross to a far machine. */
-const recordSpacing = Duration.seconds(1);
+export const recordSpacing = Duration.seconds(1);
 
 const running: Outcome = { _tag: "running" };
 

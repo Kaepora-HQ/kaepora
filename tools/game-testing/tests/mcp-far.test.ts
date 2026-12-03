@@ -28,7 +28,7 @@ import { RunRecord } from "../src/contract/record.ts";
 import { PlaceId, RunId } from "../src/contract/values.ts";
 import { Runs } from "../src/host/runs.ts";
 import { Machine as GameMachine } from "../src/machine.ts";
-import { registrations } from "../src/mcp/server.ts";
+import { recordSpacing, registrations } from "../src/mcp/server.ts";
 import { packageRoot, Scripts } from "../src/scripts/runner.ts";
 import { modList, startList } from "./fake-game.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
@@ -250,6 +250,7 @@ const farTools = (options?: {
 	readonly onA?: (lichii: FakeLichii) => void;
 	readonly places?: number;
 	readonly stopWaits?: boolean;
+	readonly aWaits?: boolean;
 }) =>
 	Effect.gen(function* () {
 		const far = yield* fakeMachine(options);
@@ -698,11 +699,14 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a detached far run and the wait_run calls after it all answer the run, copied here",
 		() =>
 			Effect.gen(function* () {
-				const { caller, client } = yield* farTools({ onA: openChest });
+				const { far, caller, client } = yield* farTools({
+					onA: openChest,
+					aWaits: true,
+				});
 				const call = yield* client;
 				const detached = yield* call("run_script", {
 					about: "The chest Link stands before opens to A.",
@@ -711,10 +715,22 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 					detach: true,
 				});
 				const { run } = yield* Schema.decodeEffect(Ran)(detached.text);
-				const waits = yield* Effect.forEach(
-					Arr.range(1, 4),
-					() => call("wait_run", { run }),
-					{ concurrency: "unbounded" }
+				// The run's game answers its press only once the calls wait on it, so they find the run running.
+				const waiting = yield* Effect.forkChild(
+					Effect.forEach(Arr.range(1, 4), () => call("wait_run", { run }), {
+						concurrency: "unbounded",
+					})
+				);
+				// Each call waits while the run's game holds its answer, unless it answers at once.
+				yield* Effect.raceFirst(
+					far.sleeps(recordSpacing),
+					Effect.asVoid(Fiber.await(waiting))
+				);
+				yield* far.answerA;
+				// wait_run reads the record once a second, and its first read after the run's end answers.
+				yield* endedIn(far.home, run);
+				const waits = yield* Fiber.join(waiting).pipe(
+					Effect.raceFirst(Effect.forever(far.passes(recordSpacing)))
 				);
 				for (const waited of waits) {
 					expect(waited.error).toBe(false);

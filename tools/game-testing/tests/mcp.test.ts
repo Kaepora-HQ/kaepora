@@ -22,7 +22,7 @@ import { newRunId, PlaceId, RunId } from "../src/contract/values.ts";
 import { Game } from "../src/game.ts";
 import { Runs } from "../src/host/runs.ts";
 import { Sessions } from "../src/host/sessions.ts";
-import { personOf, registrations } from "../src/mcp/server.ts";
+import { personOf, recordSpacing, registrations } from "../src/mcp/server.ts";
 import { ran } from "../src/process.ts";
 import { packageRoot, Scripts } from "../src/scripts/runner.ts";
 import { modList, startList } from "./fake-game.ts";
@@ -114,6 +114,16 @@ const recordOf = (machine: Machine, run: RunId) =>
 		return yield* runs.get(run);
 	}).pipe(Effect.provide(Runs.layer.pipe(Layer.provide(machine.platform))));
 
+/** Waits for the run to end, as its record says. */
+const ranOut = (machine: Machine, run: RunId) =>
+	recordOf(machine, run).pipe(
+		Effect.repeat({
+			schedule: Schedule.spaced("20 millis"),
+			until: (record) => record.outcome._tag !== "running",
+		}),
+		TestClock.withLive
+	);
+
 /** Waits until the machine holds no place. */
 const freed = (machine: Machine) =>
 	machine.podman.containers.pipe(
@@ -183,7 +193,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"detach answers once the run has its record, and wait_run in another session reads its end from the record",
 		() =>
 			Effect.gen(function* () {
@@ -201,6 +211,7 @@ describe("the MCP tools", () => {
 					detached.text
 				);
 				expect((yield* recordOf(machine, run)).id).toBe(run);
+				yield* ranOut(machine, run);
 				const ended = yield* call(waiting, "wait_run", { run });
 				const answer = yield* Schema.decodeEffect(Schema.fromJsonString(Ran))(
 					ended.text
@@ -342,7 +353,7 @@ describe("the MCP tools", () => {
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live("wait_run waits for a game started by hand to end", () =>
+	it.effect("wait_run waits for a game started by hand to end", () =>
 		Effect.gen(function* () {
 			const machine = yield* fakeMachine();
 			const client = yield* toolsOn(machine);
@@ -355,8 +366,10 @@ describe("the MCP tools", () => {
 			const waiting = yield* Effect.forkChild(
 				call(client, "wait_run", { run })
 			);
-			yield* Effect.sleep("2 seconds");
+			// wait_run reads the record once a second, so it is waiting once it sleeps.
+			yield* machine.sleeps(recordSpacing);
 			yield* call(client, "stop_game", { session });
+			yield* machine.passes(recordSpacing);
 			const ended = yield* Fiber.join(waiting);
 			expect(
 				(yield* Schema.decodeEffect(Schema.fromJsonString(Ran))(ended.text))
