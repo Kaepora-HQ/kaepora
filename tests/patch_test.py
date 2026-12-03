@@ -27,7 +27,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
-           loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|goods-and-copies| \
+           loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|redefined-expressions| \
+           goods-and-copies| \
            weapons-bring-containers|bombs-bring-no-bag|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
            gift-songs|presence|lichii-built-ins|small-keys-fit-any-lock| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
@@ -2748,6 +2749,22 @@ def expressions(patch, game):
     assert string_parameter(flow, DANCE_QUESTION[1], DANCE_QUESTION[2])[1] == "Kaepora_Test_Burning_Exp"
 
 
+def redefined_expressions(patch, game):
+    """An expression of the plan that redefines one of the game's replaces what that entry reads, under the game's hash.
+    Every other entry of the game data list, and the saves' layout, stay the game's."""
+    reacts, opened = "Market_Child_TimeTempleDoor_OcarinaReacts", "Market_Child_TimeTempleDoor_Opened"
+    mod = patched(patch, game, plan([]) | {"expressions": [{"name": reacts, "all_of": [opened], "redefines": True}]})
+    theirs = game.game_data_list(game.read(GAME_DATA_LIST))
+    ours = game.game_data_list(mod[GAME_DATA_LIST])
+    reads_opened = [[(UINT64, 0), (UINT64, murmur3(opened))]]
+    assert ours["Data"]["BoolExp"] == [entry | {"Values": reads_opened} if entry["Hash"] == (UINT, murmur3(reacts))
+                                       else entry for entry in theirs["Data"]["BoolExp"]]
+    assert ours["Data"]["BoolExp"] != theirs["Data"]["BoolExp"]
+    assert {table: values for table, values in ours["Data"].items() if table != "BoolExp"} == {
+        table: values for table, values in theirs["Data"].items() if table != "BoolExp"}
+    assert save_layout(ours) == save_layout(theirs)
+
+
 def flow_reach(flow, blocked=(), roots=None):
     """The events of a parsed flow that the entry points named in roots reach without passing an event of blocked,
     following each call into another entry of the same flow. With none named, its entry points. A scene's cuts,
@@ -5458,6 +5475,8 @@ def bad_input(patch, game):
     plans["expression named as a value of the list"] = (
         good | {"expressions": [dict(reads_dance, name=PAST_SPIRIT_STEP02)]},
         [PAST_SPIRIT_STEP02, "has the hash of a value in BoolExp"])
+    plans["expression redefines none of the game's"] = (
+        good | {"expressions": [dict(reads_dance, redefines=True)]}, [ours, "no expression of the game"])
     plans["expression listed twice"] = (
         good | {"expressions": [reads_dance, reads_dance]}, ["plan.json", "expressions", ours, "twice"])
     plans["no expressions"] = (
@@ -5698,6 +5717,7 @@ def main():
         "loose-spot-keys": loose_spot_keys,
         "claims": claims,
         "expressions": expressions,
+        "redefined-expressions": redefined_expressions,
         "event-nexts": event_nexts,
         "module-texts": module_texts,
         "module-copies": module_copies,

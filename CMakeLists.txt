@@ -260,7 +260,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_stones_the_route_takes_the_three_stones_before_the_moat
                      with_stones_a_child_reaches_the_three_stones
                      with_stones_zelda_flees_once_link_holds_the_three_stones_in_the_game
-                     a_choice_that_reads_the_rewards_rewrites_its_lines_alone
+                     a_door_or_bridge_choice_rewrites_its_lines_alone
                      with_stones_a_hint_may_name_a_stone_and_no_medallion
                      with_medallions_or_all_nine_the_route_takes_each_reward_before_zelda
                      with_medallions_or_all_nine_zelda_waits_for_the_rewards_in_the_game
@@ -287,6 +287,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_dungeon_left_out_keeps_its_chests keys_stay_in_their_own_chests
                      keys_not_needed forest_open forest_closed_deku only_closed_deku_removes_midos_castle_entry
                      an_open_door_of_time_opens_the_door_and_the_first_pull_and_keeps_the_quest
+                     with_song_only_the_song_opens_the_door_and_keeps_the_quest
                      an_adult_start_needs_the_door_open_and_the_forest_not_closed
                      an_adult_start_has_no_opening an_adult_start_begins_by_the_pedestal_with_the_sword_and_raurus_gift
                      an_adult_starts_route_is_in_reach_in_its_sphere
@@ -434,7 +435,7 @@ if(Qt6Test_FOUND)
                      defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
                      theRainbowBridgeRowSaysWhatTheBridgeNeeds rainbowBridgeOffersFiveChoices aBridgeChoiceIsRemembered
-                     doorOfTimeOffersThreeChoices theDoorOfTimeRowSaysWhatTheDoorNeeds
+                     doorOfTimeOffersFourChoices theDoorOfTimeRowSaysWhatTheDoorNeeds
                      aGiftGroupSaysWhatItShuffles
                      theSummaryNamesUpToThreeDungeonsLeftOut dungeonRewardsOffersThreeChoices
                      ganonsBossKeyAnywhereInACastleLeftOutIsNotInTheSummary
@@ -626,7 +627,7 @@ if(KAEPORA_GAME_NUP)
                  dive-depth skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
                  boss-key-copies small-key-copies small-keys-fit-any-lock
-                 loose-item-table loose-spot-keys claims expressions weapons-bring-containers
+                 loose-item-table loose-spot-keys claims expressions redefined-expressions weapons-bring-containers
                  bigger-containers-bring-the-small-one bombs-bring-no-bag
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
                  held-copies held-copy-items

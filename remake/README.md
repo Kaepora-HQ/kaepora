@@ -2865,6 +2865,27 @@ A mod also rests on a step in these places, where no write changes:
   first. Seen in the game: his win plays the child's two films, `Dm_DeathMtTrail_0020` and `Dm_DeathMtTrail_0025`,
   with adult Link at a child's size, the place gives inside the second, `Get_StoneOfFire` goes to `Complete`, and the
   stone check runs.
+- With "Door of Time" at "Song only", the Song of Time at the altar opens the door at any step of `DoorOfTime`, and
+  the quest keeps its step. The altar's ocarina point (`Obj_TimeTemple_SpiritStoneBase_A_01`'s `ReplaceEventParam`)
+  starts the door's scene unless `Market_Child_TimeTempleDoor_OcarinaReacts` holds, which in the game is any step but
+  Step05, or the door's flag `Market_Child_TimeTempleDoor_Opened` set. The plan redefines that expression as the flag
+  alone. The scene, `DoorOfTime_OpenDoor`, goes on from `Event92` to `Event69`, past its question of the quest past
+  Step04 (`Event60`), and ends at `Event145`, before its write of Step06 (`Event57`). The door's module still opens the
+  door at Step06, so the door in `Market_Child_Static` and `Market_Adult_Static` stands only while the flag is false.
+  The first pull and Rauru's write are "Open"'s. The quest never reaches Step06, so its log page stays at the step it
+  had (read). Seen in the game: a child who had never met Zelda, and a child after Impa's send-off with King Dodongo and
+  Barinade unbeaten, played the song on the Fairy Ocarina at the altar, and the door opened with `DoorOfTime` at
+  NotReady and at Step02. After a menu save and a reload the doorway stood open, the child walked through, drew the
+  sword and grew up, with the quest where it was. The adult walked out through the doorway, and a child who had put the
+  sword back walked in again after a reload and drew it again. With the door opened so, Zelda's courtyard scene moved
+  the quest to Step01, and with both stone quests complete Impa's send-off and Zelda's escape brought Step03 and Step04.
+  Without the Song of Time, its notes and Zelda's Lullaby at the altar opened nothing. After the scene and after a
+  reload the altar showed no Spiritual Stones. The lines that say the door needs the three stones and the Ocarina of
+  Time, or that it is shut when Link may have opened it, say instead that the song alone opens it: Zelda's first talk
+  in the courtyard (`Dm_HrlCastle_0050_0006`, `_0007`, `_0008`, `_0010`, and the second and third boxes of `_0016`),
+  her talk after it (`Npc_Hylia_Zelda_Child` `Talk_06`, and the second and third boxes of `Talk_09`), and the quest
+  log's page on her (`Info_Goto_HyruleCastle` `Complete`). Seen in the game: each showed as written, within its box or
+  its page.
 - With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
   `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled or any warp song started,
   `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of Time plays only while `AllSage` stands at

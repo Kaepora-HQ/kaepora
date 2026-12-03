@@ -157,6 +157,8 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     }
     if (settings.doorOfTime == DoorOfTime::Stones) {
         changed << "door by the stones";
+    } else if (settings.doorOfTime == DoorOfTime::SongOnly) {
+        changed << "door by the song alone";
     } else if (settings.doorOfTime == DoorOfTime::Open) {
         changed << "Door of Time open";
     }
@@ -768,6 +770,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { DoorOfTime::Stones, "the door opens when you play the Song of Time at the altar, once Zelda "
                                              "has met you at the castle's moat, which she does when you hold all "
                                              "three Spiritual Stones." },
+                       { DoorOfTime::SongOnly, "the door opens when you play the Song of Time at the altar, and "
+                                               "asks for nothing else." },
                        { DoorOfTime::Open, "the door stands open from the start, so you can draw the Master Sword and "
                                            "grow up at any time." } }));
     AddRow(worldForm, BridgeSetting, bridge,

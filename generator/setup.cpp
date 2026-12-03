@@ -383,7 +383,9 @@ void SetOptions(const SeedSettings& settings) {
     } else if (settings.forest == Forest::Open) {
         ctx->GetOption(RSK_FOREST).Set(RO_CLOSED_FOREST_OFF);
     }
-    if (settings.doorOfTime == DoorOfTime::Open) {
+    if (settings.doorOfTime == DoorOfTime::SongOnly) {
+        ctx->GetOption(RSK_DOOR_OF_TIME).Set(RO_DOOROFTIME_SONGONLY);
+    } else if (settings.doorOfTime == DoorOfTime::Open) {
         ctx->GetOption(RSK_DOOR_OF_TIME).Set(RO_DOOROFTIME_OPEN);
     }
     if (settings.age != Age::Child) {

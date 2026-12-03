@@ -36,6 +36,8 @@ NO_RESCUE = ("GF 1 Torch Carpenter", "Green Rupee")
 # Only Dodongo's Cavern holds a bomb bag, and bombchus count only with a bag, so without it Link holds no explosive.
 # King Dodongo falls only to explosives, so Link never becomes adult either.
 NO_BOMB_BAG = (("Dodongos Cavern Bomb Bag Chest", "Green Rupee"),)
+# Without the bomb bag King Dodongo stands, and without Ruto's Letter no child reaches Barinade.
+STONE_BOSSES_UNBEATEN = (*NO_BOMB_BAG, ("LH Underwater Item", "Green Rupee"))
 # The Boomerang, the Hookshot and the Longshot each fetch a Gold Skulltula's token from afar.
 NO_BOOMERANG = ("Jabu Jabus Belly Boomerang Chest", "Green Rupee")
 NO_RANGED = (NO_BOOMERANG, NO_HOOKSHOT, ("Water Temple Longshot Chest", "Green Rupee"))
@@ -67,6 +69,7 @@ KEYS_NOT_NEEDED = {"Small keys": "Not needed", "Boss keys": "Not needed", "Ganon
 FOREST_OPEN = {"Kokiri Forest": "Open"}
 DOOR_OPEN = {"Door of Time": "Open"}
 STONES_DOOR = {"Door of Time": "Stones"}
+SONG_ONLY = {"Door of Time": "Song only"}
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 BRIDGE_OPEN = {"Rainbow Bridge": "Always open"}
 ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
@@ -132,13 +135,28 @@ class LogicTest(unittest.TestCase):
 
     def test_with_stones_zelda_meets_link_at_the_moat_once_he_holds_the_three_stones(self):
         # With "Stones" Zelda's escape waits for the three stones held, wherever they lie, and not for King Dodongo and
-        # Barinade. Without the bomb bag King Dodongo stands, and without Ruto's Letter no child reaches Barinade.
-        unbeaten = (*NO_BOMB_BAG, ("LH Underwater Item", "Green Rupee"))
+        # Barinade.
         ruby, sapphire = ("KF Mido Top Left Chest", "Goron's Ruby"), ("KF Mido Top Right Chest", "Zora's Sapphire")
         for location in ("HF Ocarina of Time Item", "Song from Ocarina of Time", "Gift from Rauru"):
-            self.assertTrue(self.reachable(location, *unbeaten, ruby, sapphire, settings=STONES_DOOR), location)
-            self.assertFalse(self.reachable(location, *unbeaten, ruby, settings=STONES_DOOR), location)
+            self.assertTrue(self.reachable(location, *STONE_BOSSES_UNBEATEN, ruby, sapphire, settings=STONES_DOOR),
+                            location)
+            self.assertFalse(self.reachable(location, *STONE_BOSSES_UNBEATEN, ruby, settings=STONES_DOOR), location)
             self.assertFalse(self.reachable(location, ("King Dodongo", "Green Rupee"), settings=STONES_DOOR), location)
+
+    def test_with_song_only_the_song_of_time_alone_opens_the_door(self):
+        # Saria's Fairy Ocarina plays the song Mido's chest gives.
+        song = ("KF Mido Top Left Chest", "Song of Time")
+        for location in ("Gift from Rauru", "Sheik in Forest"):
+            self.assertTrue(self.reachable(location, song, *STONE_BOSSES_UNBEATEN, settings=SONG_ONLY), location)
+            self.assertFalse(self.reachable(location, song, *STONE_BOSSES_UNBEATEN), location)
+            self.assertFalse(self.reachable(location, NEVER_ADULT, settings=SONG_ONLY), location)
+
+    def test_with_song_only_the_moat_waits_for_king_dodongo_and_barinade(self):
+        song = ("KF Mido Top Left Chest", "Song of Time")
+        stones = (("KF Mido Top Right Chest", "Goron's Ruby"), ("KF Mido Bottom Left Chest", "Zora's Sapphire"))
+        for location in ("HF Ocarina of Time Item", "Song from Ocarina of Time"):
+            self.assertTrue(self.reachable(location, song, settings=SONG_ONLY), location)
+            self.assertFalse(self.reachable(location, song, *stones, *NO_BOMB_BAG, settings=SONG_ONLY), location)
 
     def test_sarias_gift_waits_for_a_child(self):
         # Saria's request on the bridge is placed in the child's forest alone. With the forest closed, a child leaves

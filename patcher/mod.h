@@ -134,11 +134,13 @@ struct PlannedPresence {
     bool negated = false;
 };
 
-// An expression of the mod's own, true while every Bool and expression it names is: each one of the game data
-// list or a claim of the plan. An expression query can name it, and none can name a Bool.
+// An expression of the mod's own, or one of the game's that it redefines, true while every Bool and expression it
+// names is: each one of the game data list or a claim of the plan. An expression query can name it, and none can
+// name a Bool. A redefined expression keeps the game's entry and hash, so whatever names it reads the plan's.
 struct PlannedExpression {
     std::string name;
     std::vector<std::string> allOf;
+    bool redefines = false;
 };
 
 // The entry of an NPC's schedule that holds on a flag in the game, made to hold on another and to start another

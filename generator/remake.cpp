@@ -1388,8 +1388,27 @@ static constexpr std::string_view allSageQuest = "Work/Challenge/AllSage.game__c
 static constexpr ModuleText doorOpen[] = {
     { "Logic/Market_Common_f252.logic.module.ainb", doorOfTimeQuest, allSageQuest },
     { "Logic/Market_Common_f252.logic.module.ainb", "Step06", "Ready" },
+};
+static constexpr ModuleText firstPullAtReady[] = {
     { "Logic/Market_Child_Prefab_e700.logic.module.ainb", doorOfTimeQuest, allSageQuest },
     { "Logic/Market_Child_Prefab_e700.logic.module.ainb", "Step06", "Ready" },
+};
+// With "Song only" the Song of Time at the altar opens the door at any step of the Door of Time's quest, and the quest
+// keeps its step. The altar takes the song unless altarIgnoresTheSong holds, which in the game is at every step but
+// Step05 or once the door's scene has played. The scene asks for the quest past Step04 (Event60) before it plays and
+// writes Step06 (Event57) after, so it goes on past the question and ends before the write. Nothing else writes Step06,
+// which the door's module and the child's pedestal wait for, so the door stands in each temple only until the scene
+// has played and the first pull is "Open"'s.
+static constexpr std::string_view doorOfTimeFlow = "Event/EventFlow/DoorOfTime.bfevfl.zs";
+static constexpr std::string_view doorScenePlayed = "Market_Child_TimeTempleDoor_Opened";
+static constexpr std::string_view altarIgnoresTheSong = "Market_Child_TimeTempleDoor_OcarinaReacts";
+static const EventNext sceneAsksNoStep[] = {
+    { std::string(doorOfTimeFlow), "Event92", "Event69" },
+    { std::string(doorOfTimeFlow), "Event145", std::nullopt },
+};
+static constexpr Presence doorsUntilTheScene[] = {
+    { "Banc/Market/Market_Child_Static.bcett.byml.zs", "6160701382657199989", doorScenePlayed },
+    { "Banc/Market/Market_Adult_Static.bcett.byml.zs", "1938092608882373604", doorScenePlayed },
 };
 // With "All dungeons" Zelda's scene in the Temple of Time waits for all eight bosses, and with "Medallions" or "Stones
 // and medallions" for the rewards the bridge waits for, held. The game requests it from her module while AllSage stands
@@ -1553,6 +1572,48 @@ static const MessageText stonesLines[] = {
     { .file = "EventFlowMsg/Dm_DeathMtTrail_0025.msbt", .label = "Dm_DeathMtTrail_0025_0014", .tagged = backToZelda },
     { .file = "EventFlowMsg/Dm_ZoraFountain_0030.msbt", .label = "Dm_ZoraFountain_0030_0009", .tagged = returnToZelda },
     { .file = "EventFlowMsg/Dm_ZoraFountain_0030.msbt", .label = "Dm_ZoraFountain_0030_0010", .tagged = returnToZelda },
+};
+
+// With "Song only" these lines would say the door needs the three stones and the Ocarina of Time, or that it is shut
+// when Link may have opened it.
+static constexpr char zeldasFirstTalk[] = "EventFlowMsg/Dm_HrlCastle_0050.msbt";
+static const MessageText songOnlyLines[] = {
+    { .file = zeldasFirstTalk, .label = "Dm_HrlCastle_0050_0006", .tagged = "Only one song opens the Door of Time." },
+    { .file = zeldasFirstTalk,
+      .label = "Dm_HrlCastle_0050_0007",
+      .tagged =
+          "The {color:0}three\nSpiritual Stones{color:65535} are treasures of this land.{page}The Spiritual Stone "
+          "of the Forest—the Kokiri\nEmerald you hold—is one of them.{page}"
+          "{4:0:0f0054616c6b506f7369746976655f303200}The other two are the {color:0}Spiritual Stone\nof Fire "
+          "{color:65535}and the {color:0}Spiritual Stone of Water{color:65535}. Certain\npeoples in each region "
+          "keep watch over them." },
+    { .file = zeldasFirstTalk,
+      .label = "Dm_HrlCastle_0050_0008",
+      .tagged = "There is also a secret treasure bestowed\nupon the royal family of Hyrule by the sage." },
+    { .file = zeldasFirstTalk,
+      .label = "Dm_HrlCastle_0050_0010",
+      .tagged = "If you want to open the Door of Time, you\nmust play the Song of Time at its altar." },
+    { .file = zeldasFirstTalk,
+      .label = "Dm_HrlCastle_0050_0016",
+      .tagged = "The Door of Time is in the Temple of Time.{page}It was made to protect the\nSacred Realm and the "
+                "Triforce.{page}The Song of Time, played at its altar, is the\nonly means of opening the door." },
+    { .file = zeldaInTheCourtyard,
+      .label = "Talk_06",
+      .tagged = "There is much to tell about the Door of Time...{5:0:}\nWhich part are you wondering about?" },
+    { .file = zeldaInTheCourtyard,
+      .label = "Talk_09",
+      .tagged = "The Door of Time stands in the Temple of Time.{page}The door protects the Triforce\nwithin the Sacred "
+                "Realm.{page}{4:0:0f0054616c6b506f7369746976655f303300}To open the Door of Time, one must play the\n"
+                "Song of Time at its altar.{page}We must ensure that Ganondorf doesn't lay\nclaim to any of the "
+                "stones." },
+    { .file = "ChallengeMsg/Info_Goto_HyruleCastle.msbt",
+      .label = "Complete",
+      .tagged = "Heeding the Deku Tree's last words, Link carefully made\nhis way to Hyrule Castle to find \"the "
+                "princess chosen by\ndivine powers.\" \n\nHe avoided the guards and finally met Princess Zelda. "
+                "She\ntold him that Ganondorf seeks the Triforce because it grants\nthe wish of whoever touches it. "
+                "The Triforce lies in the\nSacred Realm. One can access the Sacred Realm through\nthe Temple of Time, "
+                "but only by playing the Song\nof Time at its altar.\n\nTo stop Ganondorf from getting the "
+                "Triforce, Link would\nneed to find the two remaining Spiritual Stones." },
 };
 
 static nlohmann::ordered_json AllHeld(std::string_view name, std::span<const RandomizerGet> rewards) {
@@ -1890,6 +1951,13 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["presences"].push_back(
             { { "file", escapeArea.file }, { "hash", escapeArea.hash }, { "flag", escapeArea.flag } });
     }
+    const bool songOnly = settings.doorOfTime == DoorOfTime::SongOnly;
+    if (songOnly) {
+        for (const Presence& door : doorsUntilTheScene) {
+            plan["presences"].push_back(
+                { { "file", door.file }, { "hash", door.hash }, { "flag", door.flag }, { "negated", true } });
+        }
+    }
     const std::optional<std::string_view> zeldasExpression = ZeldasExpression(settings.bridge);
     if (zeldasExpression) {
         plan["presences"].push_back({ { "file", zeldasArea.file },
@@ -1946,7 +2014,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         }
     }
     const bool doorOpened = settings.doorOfTime == DoorOfTime::Open;
-    if (doorOpened) {
+    if (doorOpened || songOnly) {
         addText(rauruCompletesTheDoor.flow, rauruCompletesTheDoor.event, rauruCompletesTheDoor.param,
                 rauruCompletesTheDoor.text);
     }
@@ -2017,6 +2085,11 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (!moatRewards.empty()) {
         addNext(stoneCheckWritesNoStep);
     }
+    if (songOnly) {
+        for (const EventNext& next : sceneAsksNoStep) {
+            addNext(next);
+        }
+    }
     plan["module_texts"] = nlohmann::ordered_json::array();
     const auto addModuleTexts = [&](std::span<const ModuleText> texts) {
         for (const auto& [file, from, to] : texts) {
@@ -2025,6 +2098,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     };
     if (doorOpened) {
         addModuleTexts(doorOpen);
+    }
+    if (doorOpened || songOnly) {
+        addModuleTexts(firstPullAtReady);
     }
     if (!moatRewards.empty()) {
         addModuleTexts(escapeAtTheSendOff);
@@ -2094,6 +2170,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     std::ranges::for_each(messages, addMessage);
     if (!moatRewards.empty()) {
         std::ranges::for_each(stonesLines, addMessage);
+    }
+    if (songOnly) {
+        std::ranges::for_each(songOnlyLines, addMessage);
     }
     if (!templeRewards.empty()) {
         std::ranges::for_each(medallionsLines, addMessage);
@@ -2217,6 +2296,11 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     if (!moatRewards.empty()) {
         plan["expressions"].push_back(AllHeld(moatRewardsHeld, moatRewards));
+    }
+    if (songOnly) {
+        plan["expressions"].push_back({ { "name", altarIgnoresTheSong },
+                                        { "all_of", nlohmann::ordered_json::array({ doorScenePlayed }) },
+                                        { "redefines", true } });
     }
     if (biggoron) {
         plan["claims"].push_back(biggoronClaim);

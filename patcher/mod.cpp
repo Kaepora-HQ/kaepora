@@ -353,7 +353,8 @@ Plan ParsePlan(const nlohmann::json& json) {
     const auto expressions = json.at("expressions").get<std::vector<nlohmann::json>>();
     for (size_t i = 0; i < expressions.size(); ++i) {
         const PlannedExpression& expression = plan.expressions.emplace_back(
-            expressions[i].at("name").get<std::string>(), expressions[i].at("all_of").get<std::vector<std::string>>());
+            expressions[i].at("name").get<std::string>(), expressions[i].at("all_of").get<std::vector<std::string>>(),
+            expressions[i].value("redefines", false));
         if (expression.allOf.empty()) {
             throw std::runtime_error(std::format("expressions[{}]: {} names nothing", i, expression.name));
         }
@@ -1229,7 +1230,7 @@ constexpr uint64_t ReadBool = 0;
 constexpr uint64_t And = 3;
 constexpr uint64_t ReadExpression = 10;
 
-// An expression of the mod's own, unsaved and in the shape of the game's own that join Bools and expressions.
+// An expression, unsaved and in the shape of the game's own that join Bools and expressions.
 // SageOfShadow_Kakariko_Burning joins three expressions so, and HappyMaskShop_AppearMask_Keaton reads one Bool.
 static byml::Node AndExpression(uint32_t hash, const std::vector<std::pair<uint64_t, uint32_t>>& reads) {
     byml::Node entry{ .type = byml::Type::Dict };
@@ -1314,8 +1315,13 @@ static std::optional<std::string> GameDataList(GameFile& game, const std::string
         // An expression is no value of a save, so the saves keep their layout.
         for (const PlannedExpression& expression : expressions) {
             const uint32_t hash = Murmur3(expression.name);
+            byml::Node* redefined = expression.redefines ? FindHash(Value(*data, "BoolExp"), hash) : nullptr;
+            if (expression.redefines && redefined == nullptr) {
+                throw std::runtime_error(
+                    std::format("expression \"{}\" is no expression of the game", expression.name));
+            }
             for (byml::Entry& table : data->dict) {
-                if (FindHash(table.value, hash) != nullptr) {
+                if (!expression.redefines && FindHash(table.value, hash) != nullptr) {
                     throw std::runtime_error(
                         std::format("expression \"{}\" has the hash of a value in {}", expression.name, table.key));
                 }
@@ -1333,7 +1339,12 @@ static std::optional<std::string> GameDataList(GameFile& game, const std::string
                                     expression.name, name));
                 }
             }
-            Value(*data, "BoolExp").array.push_back(AndExpression(hash, reads));
+            byml::Node defined = AndExpression(hash, reads);
+            if (redefined != nullptr) {
+                Value(*redefined, "Values") = std::move(Value(defined, "Values"));
+            } else {
+                Value(*data, "BoolExp").array.push_back(std::move(defined));
+            }
         }
         if (values.empty() && soldOnce.empty() && !keyed && claims.empty() && expressions.empty()) {
             return std::nullopt;

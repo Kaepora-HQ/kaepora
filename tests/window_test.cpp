@@ -1407,13 +1407,13 @@ private slots:
                  (QStringList{ "Vanilla", "All dungeons", "Medallions", "Stones and medallions", "Always open" }));
     }
 
-    void doorOfTimeOffersThreeChoices() {
+    void doorOfTimeOffersFourChoices() {
         button("Settings…")->click();
         QStringList offered;
         for (int index = 0; index < choice("Door of Time")->count(); ++index) {
             offered << choice("Door of Time")->itemText(index);
         }
-        QCOMPARE(offered, (QStringList{ "Closed", "Stones", "Open" }));
+        QCOMPARE(offered, (QStringList{ "Closed", "Stones", "Song only", "Open" }));
     }
 
     void theDoorOfTimeRowSaysWhatTheDoorNeeds() {
@@ -1422,6 +1422,8 @@ private slots:
         QVERIFY(tip.split('\n').contains("Stones: the door opens when you play the Song of Time at the altar, once "
                                          "Zelda has met you at the castle's moat, which she does when you hold all "
                                          "three Spiritual Stones."));
+        QVERIFY(tip.split('\n').contains("Song only: the door opens when you play the Song of Time at the altar, and "
+                                         "asks for nothing else."));
         QCOMPARE(TipText(rowLabel("Door of Time")->toolTip()), tip);
     }
 
@@ -2231,6 +2233,7 @@ private slots:
         QTest::newRow("forest") << "Kokiri Forest" << "Open" << "Forest open";
         QTest::newRow("door") << "Door of Time" << "Open" << "Door of Time open";
         QTest::newRow("door by the stones") << "Door of Time" << "Stones" << "Door by the stones";
+        QTest::newRow("door by the song alone") << "Door of Time" << "Song only" << "Door by the song alone";
         QTest::newRow("bridge") << "Rainbow Bridge" << "Always open" << "Bridge always open";
         QTest::newRow("bridge after two dungeons")
             << "Rainbow Bridge" << "Vanilla" << "Bridge after Bongo Bongo and Twinrova";

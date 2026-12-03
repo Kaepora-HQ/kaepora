@@ -337,6 +337,17 @@ ESCAPE_AT_THE_SEND_OFF = {"file": "Logic/HyruleField_Child_Prefab_0ce5.logic.mod
 ESCAPE_AREA = {"file": "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs", "hash": "5374506228817442823",
                "flag": THREE_STONES["name"]}
 STONE_CHECK_WRITES_NO_STEP = {"flow": "Event/EventFlow/DoorOfTime.bfevfl.zs", "event": "Event38", "next": "Event4"}
+SONG_ONLY = {"Door of Time": "Song only"}
+DOOR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
+DOOR_OPENED = "Market_Child_TimeTempleDoor_Opened"
+ALTAR_IGNORES_THE_SONG = {"name": "Market_Child_TimeTempleDoor_OcarinaReacts", "all_of": [DOOR_OPENED],
+                          "redefines": True}
+SCENE_KEEPS_THE_QUEST = [{"flow": DOOR_FLOW, "event": "Event92", "next": "Event69"},
+                         {"flow": DOOR_FLOW, "event": "Event145", "next": None}]
+DOORS_UNTIL_OPENED = [{"file": f"Banc/Market/Market_{age}_Static.bcett.byml.zs", "hash": hash, "flag": DOOR_OPENED,
+                       "negated": True}
+                      for age, hash in (("Child", "6160701382657199989"), ("Adult", "1938092608882373604"))]
+RAURU_NAMES_THE_LIGHT_SAGE = {"flow": DOOR_FLOW, "event": "Event93", "param": "ChallengeName", "text": "SageOfLight"}
 # The lines that with "Stones" would send Link to the Gorons or the Zora for a stone that may lie elsewhere, or tell him
 # how many stones he holds, which the game counts by the bosses beaten: Impa's send-off, Saria's talk on her song,
 # Zelda's in the courtyard, Impa's and Navi's outside Kakariko, Navi's after King Dodongo, and the pages of the Goron
@@ -358,6 +369,12 @@ STONES_LINES = {*(("EventFlowMsg/Dm_HrlField_0020.msbt", f"Dm_HrlField_0020_{num
 # before: her words in the scene and the quest log's page on it.
 MEDALLIONS_LINES = {("EventFlowMsg/Dm_TimeTemple_0090.msbt", "Dm_TimeTemple_0090_Text_001_b"),
                     ("ChallengeMsg/Info_AllSage.msbt", "Complete")}
+# The lines that say the door needs the three stones and the Ocarina of Time, or that it is shut.
+SONG_ONLY_LINES = {*(("EventFlowMsg/Dm_HrlCastle_0050.msbt", f"Dm_HrlCastle_0050_{number}")
+                     for number in ("0006", "0007", "0008", "0010", "0016")),
+                   ("EventFlowMsg/Npc_Hylia_Zelda_Child.msbt", "Talk_06"),
+                   ("EventFlowMsg/Npc_Hylia_Zelda_Child.msbt", "Talk_09"),
+                   ("ChallengeMsg/Info_Goto_HyruleCastle.msbt", "Complete")}
 # The expressions of every plan's own that Darunia's son's entries for the Fire quest complete ask: each holds while
 # the entry's own flag and his door's flag both do.
 SON_EXPRESSIONS = [{"name": f"Kaepora_{flag.removesuffix('_Exp')}_AND_DoorOpen_Exp",
@@ -572,10 +589,10 @@ DOOR_MODULE = "Logic/Market_Common_f252.logic.module.ainb"
 FIRST_PULL_MODULE = "Logic/Market_Child_Prefab_e700.logic.module.ainb"
 DOOR_OF_TIME_QUEST = "Work/Challenge/DoorOfTime.game__challenge__Challenge.gyml"
 ALL_SAGE_QUEST = "Work/Challenge/AllSage.game__challenge__Challenge.gyml"
+FIRST_PULL_AT_READY = [{"file": FIRST_PULL_MODULE, "from": DOOR_OF_TIME_QUEST, "to": ALL_SAGE_QUEST},
+                       {"file": FIRST_PULL_MODULE, "from": "Step06", "to": "Ready"}]
 DOOR_OPEN = [{"file": DOOR_MODULE, "from": DOOR_OF_TIME_QUEST, "to": ALL_SAGE_QUEST},
-             {"file": DOOR_MODULE, "from": "Step06", "to": "Ready"},
-             {"file": FIRST_PULL_MODULE, "from": DOOR_OF_TIME_QUEST, "to": ALL_SAGE_QUEST},
-             {"file": FIRST_PULL_MODULE, "from": "Step06", "to": "Ready"}]
+             {"file": DOOR_MODULE, "from": "Step06", "to": "Ready"}, *FIRST_PULL_AT_READY]
 # An adult start: the door open and the forest's exit open.
 ADULT_START = {"Door of Time": "Open", "Kokiri Forest": "Closed Deku", "Age": "Adult"}
 # A new game begins in the Chamber of Sages with Rauru's scene, which goes on past his two films to the move to the
@@ -981,15 +998,17 @@ class SeedgenTest(unittest.TestCase):
             self.assertNotIn(ESCAPE_AREA, other["presences"], door)
             self.assertNotIn(STONE_CHECK_WRITES_NO_STEP, other["event_nexts"], door)
 
-    def test_a_choice_that_reads_the_rewards_rewrites_its_lines_alone(self):
-        lines = {"Stones": STONES_LINES, "Medallions": MEDALLIONS_LINES, "Stones and medallions": MEDALLIONS_LINES}
-        for setting, choices in (("Door of Time", ("Closed", "Stones", "Open")),
+    def test_a_door_or_bridge_choice_rewrites_its_lines_alone(self):
+        lines = {"Stones": STONES_LINES, "Song only": SONG_ONLY_LINES, "Medallions": MEDALLIONS_LINES,
+                 "Stones and medallions": MEDALLIONS_LINES}
+        for setting, choices in (("Door of Time", ("Closed", "Stones", "Song only", "Open")),
                                  ("Rainbow Bridge", ("Vanilla", "All dungeons", "Medallions", "Stones and medallions",
                                                      "Always open"))):
             for choice in choices:
                 _, plan = self.generate("12", CHESTS_ALONE | {setting: choice})
                 written = {(entry["file"], entry["label"]) for entry in plan["message_texts"]}
-                self.assertEqual(written & (STONES_LINES | MEDALLIONS_LINES), lines.get(choice, set()), choice)
+                self.assertEqual(written & (STONES_LINES | SONG_ONLY_LINES | MEDALLIONS_LINES), lines.get(choice, set()),
+                                 choice)
 
     def test_with_stones_a_hint_may_name_a_stone_and_no_medallion(self):
         stones = {ITEM_NAMES[item] for item in SPIRITUAL_STONES}
@@ -1448,16 +1467,28 @@ class SeedgenTest(unittest.TestCase):
         # The door opens once AllSage is at Ready, true in every new game, and the child's first pull waits for AllSage
         # at Ready exactly, true until that pull's last scene. Rauru's write of the Door of Time's quest names the
         # Light sage's quest, which the next scene completes, so the child's story keeps its step.
-        rauru = {"flow": "Event/EventFlow/DoorOfTime.bfevfl.zs", "event": "Event93", "param": "ChallengeName",
-                 "text": "SageOfLight"}
         spoiler, plan = self.generate("21", {"Door of Time": "Open"})
         self.assertEqual(spoiler["settings"]["Door of Time"], "Open")
         self.assertEqual(plan["module_texts"], DOOR_OPEN + ZELDAS_MODULE_TEXTS)
-        self.assertIn(rauru, plan["event_texts"])
+        self.assertIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
         spoiler, plan = self.generate("21")
         self.assertEqual(spoiler["settings"]["Door of Time"], "Closed")
         self.assertEqual(plan["module_texts"], ZELDAS_MODULE_TEXTS)
-        self.assertNotIn(rauru, plan["event_texts"])
+        self.assertNotIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
+
+    def test_with_song_only_the_song_opens_the_door_and_keeps_the_quest(self):
+        spoiler, plan = self.generate("21", SONG_ONLY)
+        self.assertEqual(spoiler["settings"]["Door of Time"], "Song only")
+        edits = [("expressions", ALTAR_IGNORES_THE_SONG), *(("event_nexts", step) for step in SCENE_KEEPS_THE_QUEST),
+                 *(("presences", door) for door in DOORS_UNTIL_OPENED)]
+        for kind, edit in edits:
+            self.assertIn(edit, plan[kind])
+        self.assertEqual(plan["module_texts"], FIRST_PULL_AT_READY + ZELDAS_MODULE_TEXTS)
+        self.assertIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
+        for door in ("Closed", "Stones", "Open"):
+            _, other = self.generate("21", {"Door of Time": door})
+            for kind, edit in edits:
+                self.assertNotIn(edit, other[kind], door)
 
     def test_an_adult_start_needs_the_door_open_and_the_forest_not_closed(self):
         # SoH starts a child unless the door is open and the forest not closed.
