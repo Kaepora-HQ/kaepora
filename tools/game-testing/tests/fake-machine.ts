@@ -549,6 +549,7 @@ export const fakeMachine = (options?: {
 			/** With `aWaits`, lets the games answer A once Link can move. */
 			answerA: answerA.open,
 			passes: clock.passes,
+			sleeps: clock.sleeps,
 		};
 	});
 

@@ -24,10 +24,11 @@ import {
 	NoFreePlace,
 	NoGraphicsCard,
 } from "../src/errors.ts";
-import { Places } from "../src/host/places.ts";
+import { Places, lookAgain as placeLook } from "../src/host/places.ts";
 import { fakeLichii } from "./fake-lichii.ts";
 import type { Answer, FakeContainer, FakePodman } from "./fake-podman.ts";
 import { fakePodman } from "./fake-podman.ts";
+import { clockWatch } from "./test-clock.ts";
 
 const gpu = "nvidia.com/gpu=all";
 
@@ -129,15 +130,23 @@ describe("places", () => {
 		"takers at once never share a place, and one past the last waits its limit",
 		() =>
 			Effect.gen(function* () {
+				const clock = yield* clockWatch;
 				const podman = yield* fakePodman({ devices: [gpu] });
 				const taking = yield* Effect.forkChild(
 					Effect.all(
 						Arr.makeBy(3, () => Effect.result(take)),
 						{ concurrency: "unbounded" }
-					).pipe(Effect.provide(yield* machine(podman, { places: 2 })))
+					).pipe(
+						Effect.timed,
+						Effect.provide([yield* machine(podman, { places: 2 }), clock.layer])
+					)
 				);
-				const taken = yield* Fiber.join(taking).pipe(
-					Effect.raceFirst(clockRuns)
+				// The one past the last looks again every two seconds until its ten are over.
+				const [waited, taken] = yield* Fiber.join(taking).pipe(
+					Effect.raceFirst(Effect.forever(clock.passes(placeLook)))
+				);
+				expect(Duration.toMillis(waited)).toBeGreaterThanOrEqual(
+					Duration.toMillis(holding.waitForPlace)
 				);
 				const [places, refused] = Arr.separate(taken);
 				expect(

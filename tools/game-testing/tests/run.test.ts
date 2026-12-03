@@ -19,6 +19,7 @@ import { ChildProcessSpawner } from "effect/process";
 import { TestClock, TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { RunId } from "../src/contract/values.ts";
+import { lookAgain as placeLook } from "../src/host/places.ts";
 import { Runs } from "../src/host/runs.ts";
 import { waitSpacing } from "../src/host/sessions.ts";
 import {
@@ -29,7 +30,6 @@ import {
 import type { FakeLichii } from "./fake-lichii.ts";
 import type { Machine } from "./fake-machine.ts";
 import { fakeMachine } from "./fake-machine.ts";
-import { onLiveClock } from "./test-clock.ts";
 
 const scripts = `${import.meta.dir}/scripts`;
 
@@ -103,7 +103,7 @@ const command = (
 					schedule: Schedule.spaced("20 millis"),
 					until: (held) => held.size === 0,
 				}),
-				onLiveClock
+				TestClock.withLive
 			);
 			const runs = yield* Runs;
 			const ids = Arr.flatMap(lines, (line) =>
@@ -461,7 +461,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a script that waits for a place longer than its own limit still runs to its end",
 		() =>
 			Effect.gen(function* () {
@@ -470,10 +470,29 @@ describe("the command line", () => {
 						"run",
 						"--parallel",
 						"2",
-						`${scripts}/takes-two-seconds.ts`,
-						`${scripts}/takes-two-seconds.ts`,
+						`${scripts}/three-second-limit.ts`,
+						`${scripts}/three-second-limit.ts`,
 					],
-					{ onA: openChest }
+					{
+						onA: openChest,
+						// The game of the script that has the place answers its press once the other waits for a place, which
+						// it takes once the first has given it back.
+						aWaits: true,
+						during: (machine) =>
+							machine.sleeps(placeLook).pipe(
+								Effect.andThen(machine.answerA),
+								Effect.andThen(
+									machine.podman.containers.pipe(
+										Effect.repeat({
+											schedule: Schedule.spaced("10 millis"),
+											until: (held) => held.size === 0,
+										}),
+										TestClock.withLive
+									)
+								),
+								Effect.andThen(machine.passes(placeLook))
+							),
+					}
 				);
 				expect(succeeded).toBe(true);
 				expect(

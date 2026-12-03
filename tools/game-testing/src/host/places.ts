@@ -35,7 +35,7 @@ import type { Ran } from "../process.ts";
 import { lastLines } from "../process.ts";
 import { podman } from "./podman.ts";
 
-const lookAgain = Duration.seconds(2);
+export const lookAgain = Duration.seconds(2);
 
 /** How long a stopping container has between SIGTERM and SIGKILL. Lichii's clean exit takes 4 to 5 seconds. */
 const stopGrace = 20;
