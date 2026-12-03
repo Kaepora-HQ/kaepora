@@ -2,10 +2,15 @@ import { describe, expect, it } from "@voila.dev/effect-bun-test";
 import { Array as Arr, Effect, Queue, Ref, String as Str } from "effect";
 import type { PlayedSpot, Spot } from "../src/contract/spots.ts";
 import type { Keep } from "../src/emulator/recorder.ts";
-import { recordHere, watchChests } from "../src/emulator/recorder.ts";
+import {
+	readSpacing,
+	recordHere,
+	watchChests,
+} from "../src/emulator/recorder.ts";
 import { RemoteUnavailable } from "../src/errors.ts";
 import type { FakeLichii, FakeValue } from "./fake-lichii.ts";
 import { fakeLichii } from "./fake-lichii.ts";
+import { clockWatch } from "./test-clock.ts";
 
 const closed: FakeValue = { type: "Bool", value: false };
 
@@ -64,19 +69,21 @@ const keeper = (unanswered = 0) =>
 	});
 
 /**
- * Starts the watcher on the live clock, and gives what it says as it says it. It has taken its first look at the
- * chests once it says it watches, so a chest opened after that is new to it.
+ * Starts the watcher, and gives what it says as it says it, and `looks`, which moves the test clock to its next read.
+ * It has taken its first look at the chests once it says it watches, so a chest opened after that is new to it.
  */
 const watching = (lichii: FakeLichii, keep: Keep<RemoteUnavailable>) =>
 	Effect.gen(function* () {
+		const clock = yield* clockWatch;
 		const said = yield* Queue.unbounded<string>();
+		// The Supervisor sees the fibers forked under it, so the fork itself goes under it.
 		yield* Effect.forkScoped(
 			watchChests({ path: lichii.path }, chests, keep, (line) =>
 				Effect.asVoid(Queue.offer(said, line))
 			)
-		);
+		).pipe(Effect.provide(clock.layer));
 		yield* heard(said, "watching ");
-		return said;
+		return { said, looks: clock.passes(readSpacing) };
 	});
 
 /** The next line the watcher says that starts with `start`, after the ones it says before it. */
@@ -115,24 +122,23 @@ describe("the recorder", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"the watcher sends the chest Link opened, nothing for a load that opens several at once, and only reads",
 		() =>
 			Effect.gen(function* () {
 				const lichii = yield* fakeLichii({ values: game });
 				const { kept, keep } = yield* keeper();
-				const said = yield* watching(lichii, keep);
+				const { said, looks } = yield* watching(lichii, keep);
 				yield* lichii.put("IsTreasureBoxOpen.6006", true);
+				yield* looks;
 				const opened = yield* Queue.take(kept);
 				// Both in one step, as a load writes them before the watcher reads again.
-				yield* Effect.uninterruptible(
-					Effect.andThen(
-						lichii.put("IsTreasureBoxOpen.2002", true),
-						lichii.put("IsTreasureBoxOpen.3003", true)
-					)
-				);
+				yield* lichii.put("IsTreasureBoxOpen.2002", true);
+				yield* lichii.put("IsTreasureBoxOpen.3003", true);
+				yield* looks;
 				yield* heard(said, "2 chests opened at once");
 				yield* lichii.put("IsTreasureBoxOpen.5005", true);
+				yield* looks;
 				const next = yield* Queue.take(kept);
 				const methods = Arr.dedupe(
 					Arr.map(yield* lichii.requests, (request) => request.method)
@@ -148,23 +154,22 @@ describe("the recorder", () => {
 					{ name: "Fake Grotto Chest", ...here, chest: "6006" },
 					{ name: "Fake Bow Chest", ...here, chest: "5005" },
 				]);
-			}),
-		{ timeout: 20_000 }
+			})
 	);
 
-	it.live(
+	it.effect(
 		"the watcher holds a spot the keeping machine cannot take, and sends it again until it is kept",
 		() =>
 			Effect.gen(function* () {
 				const lichii = yield* fakeLichii({ values: game });
 				const { tries, kept, keep } = yield* keeper(1);
-				const said = yield* watching(lichii, keep);
+				const { said, looks } = yield* watching(lichii, keep);
 				yield* lichii.put("IsTreasureBoxOpen.5005", true);
+				yield* looks;
 				yield* heard(said, "held Fake Bow Chest");
 				const sent = yield* Queue.take(kept);
 				expect(sent.name).toBe("Fake Bow Chest");
 				expect(yield* Ref.get(tries)).toBe(2);
-			}),
-		{ timeout: 20_000 }
+			})
 	);
 });

@@ -6,7 +6,7 @@
  * faces, a unit vector across the floor. A chest's `IsTreasureBoxOpen` turns true once the last page of its item's
  * text closes.
  */
-import { Array as Arr, Effect, Ref, Schedule } from "effect";
+import { Array as Arr, Duration, Effect, Ref, Schedule } from "effect";
 import type { PlayedSpot, Spot } from "../contract/spots.ts";
 import { failureOf, GameStarting } from "../errors.ts";
 import { degrees } from "../save/held.ts";
@@ -24,7 +24,8 @@ export interface Chest {
 /** Where a spot goes: the recorded spots of the machine that plans looks, here or far. */
 export type Keep<E> = (played: PlayedSpot) => Effect.Effect<Spot, E>;
 
-const every = "500 millis";
+/** How often the watcher reads the chests. */
+export const readSpacing = Duration.millis(500);
 const waitForGame = "2 seconds";
 
 const entry = (name: string, type: "Int" | "String64"): ValueEntry => ({
@@ -206,7 +207,7 @@ export const watchChests = <
 					}
 					const here = yield* standing(values);
 					yield* Effect.forkIn(send({ name, ...here, chest }), sending);
-				}).pipe(Effect.repeat(Schedule.spaced(every)));
+				}).pipe(Effect.repeat(Schedule.spaced(readSpacing)));
 			});
 			return yield* Effect.scoped(watch).pipe(
 				Effect.catchCause((cause) =>
