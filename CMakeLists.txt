@@ -522,6 +522,8 @@ if(Qt6Test_FOUND)
                           aCountShowsItsNumber aSmallKeyLightsFromTheFirstFoundAndCountsTheFoundOfItsDungeonsTotal
                           aBossLightsAloneOnceBeaten aBossFallenBeforeItsWarpOutShowsDark
                           aNewGameShowsEveryBossDark theQuestGroupHoldsItsCellsInPlace
+                          theRewardsTakeTheBossMarksPlaces aRewardLightsAloneOnceHeld
+                          withTheBossMarksARewardHeldLightsNothing theQuestGroupChangesEitherWay
                           aCellWithNothingHeldShowsItsFirstPictureUnlit nothingShowsFromTheTitleUntilPlay
                           aNewGameShowsWhatLinkHolds nothingShowsWhileTheGameBootsBeforeTheTitle)
         add_test(NAME tracker_${TEST} COMMAND kaepora-tracker-test ${TEST})
@@ -538,6 +540,8 @@ if(Qt6Test_FOUND)
                           aPictureFillsACellOfTheLooksSide theBackgroundFillsTheGrid
                           aSeeThroughBackgroundLeavesSeeThroughPixels aWindowLightsWhatTheGameHolds
                           theBossesBeatenLightInTheWindowAndOnThePage ganonAloneLightsInTheWindowAndOnThePage
+                          theRewardsHeldLightInTheWindowAndOnThePageAtTheSameSize
+                          theWindowAndThePageFollowTheQuestGroup
                           aWindowSaysWhatItDoesUntilItCloses
                           iconSizeChangesTheCells showHidesABlock
                           backgroundColorSetsTheColor aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName

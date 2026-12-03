@@ -7,6 +7,7 @@
 #include "game_values.h"
 #include "generator/overloaded.h"
 #include "generator/seed_code.h"
+#include "generator/setup.h"
 #include "mod.h"
 #include "new_version.h"
 #include "pictures.h"
@@ -211,6 +212,11 @@ static LoggedSettings SettingsOf(const QString& folder) {
              logged.at(std::string(GiftsSetting)) == "Shuffled" ? LoggedGifts::ShuffledByARelease
                                                                 : LoggedGifts::AsGroups,
              log.at("kaepora").get<std::string>() };
+}
+
+static QuestGroup QuestGroupOf(const SeedSettings& settings) {
+    return RewardsAwaited(settings.doorOfTime).empty() && RewardsAwaited(settings.bridge).empty() ? QuestGroup::Bosses
+                                                                                                  : QuestGroup::Rewards;
 }
 
 static bool IsTheGame(const QString& folder, const SeedSettings& settings) {
@@ -739,6 +745,7 @@ void Window::openTracker() {
         }
         trackerStatus->clear();
         tracker = new TrackerWindow(DebugServerPort, TrackerPagePort, std::move(*pictures));
+        tracker->setQuestGroup(questGroup);
         tracker->setAttribute(Qt::WA_DeleteOnClose);
         connect(tracker, &TrackerWindow::statusChanged, trackerStatus, &QLabel::setText);
         connect(tracker, &QObject::destroyed, trackerStatus, &QLabel::hide);
@@ -761,6 +768,7 @@ void Window::refresh(QString select) {
         std::filesystem::remove_all(Path(QDir(modsFolder->text()).filePath(ModName)), ignored);
     }
     inUse = seedNamedBy(SeedFile);
+    questGroup = QuestGroup::Bosses;
     showColors();
     seeds->clear();
     for (const QFileInfo& folder : QDir(library).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -771,6 +779,9 @@ void Window::refresh(QString select) {
         auto* item = new QTreeWidgetItem(seeds, { seed == inUse ? seed + " (in use)" : seed });
         try {
             const LoggedSettings made = SettingsOf(folder.filePath());
+            if (seed == inUse) {
+                questGroup = QuestGroupOf(made.settings);
+            }
             item->setText(1, Summary(made.settings, made.gifts));
             item->setToolTip(1, Details(made.settings, made.gifts));
             if (made.version == KAEPORA_VERSION) {
@@ -784,6 +795,9 @@ void Window::refresh(QString select) {
         if (seed == select) {
             seeds->setCurrentItem(item);
         }
+    }
+    if (tracker != nullptr) {
+        tracker->setQuestGroup(questGroup);
     }
     seeds->resizeColumnToContents(0);
     seeds->setColumnWidth(0, seeds->columnWidth(0) + seeds->fontMetrics().horizontalAdvance("MM"));

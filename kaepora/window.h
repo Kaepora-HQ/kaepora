@@ -19,6 +19,7 @@ class QPushButton;
 class QThread;
 class QTreeWidget;
 class TrackerWindow;
+enum class QuestGroup;
 
 class Window : public QWidget {
 public:
@@ -51,6 +52,7 @@ private:
 
     const QString library; // holds a folder for each seed made
     QString inUse;         // the seed in the mods folder, as of the last refresh
+    QuestGroup questGroup; // the tracker's quest group for the seed in use, as of the last refresh
     QThread* making = nullptr;
     QThread* putting = nullptr;
     QThread* readingColors = nullptr;

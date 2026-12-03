@@ -83,14 +83,22 @@ static QHash<QString, QImage> Pictures(const Tracker& tracker) {
     return pictures;
 }
 
-static QPoint CenterOf(const std::string& name) {
-    const std::vector<CellView> cells = Tracker().cells();
+static QPoint CenterOf(const std::string& name, QuestGroup group = QuestGroup::Bosses) {
+    Tracker tracker;
+    tracker.setQuestGroup(group);
+    const std::vector<CellView> cells = tracker.cells();
     const auto cell = std::ranges::find(cells, name, &CellView::name);
     return TrackerBoxes(FirstLook, cells).at(cell - cells.begin()).center();
 }
 
-static QColor ColorAt(const QImage& shot, const std::string& name) {
-    return shot.pixelColor(CenterOf(name) * shot.devicePixelRatio());
+static QColor ColorAt(const QImage& shot, const std::string& name, QuestGroup group = QuestGroup::Bosses) {
+    return shot.pixelColor(CenterOf(name, group) * shot.devicePixelRatio());
+}
+
+static QString NameAt(QWidget& window, const QPoint& point) {
+    QHelpEvent help(QEvent::ToolTip, point, window.mapToGlobal(point));
+    QApplication::sendEvent(&window, &help);
+    return QToolTip::text();
 }
 
 static quint16 ClosedPort() {
@@ -362,6 +370,61 @@ private slots:
             QVERIFY2((ColorAt(grid, boss) == mark) == (boss == "Ganon"), boss.c_str());
             QVERIFY2((page.pixelColor(CenterOf(boss)) == mark) == (boss == "Ganon"), boss.c_str());
         }
+    }
+
+    void theRewardsHeldLightInTheWindowAndOnThePageAtTheSameSize() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
+                                                 { "PouchData.Item_Stone_Fire.StockNum", 1 },
+                                                 { "PouchData.Item_Medal_Shadow.StockNum", 1 } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.setQuestGroup(QuestGroup::Rewards);
+        window.show();
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Goron Ruby", QuestGroup::Rewards),
+                     ColorOf("DataFileImportantIcon_01"));
+        const QImage grid = window.grab().toImage();
+        const QImage page = Served(port);
+        QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
+        QCOMPARE(page.size(), grid.size());
+        const std::pair<std::string, std::string> rewards[] = {
+            { "Kokiri Emerald", "DataFileImportantIcon_00" },   { "Goron Ruby", "DataFileImportantIcon_01" },
+            { "Zora Sapphire", "DataFileImportantIcon_02" },    { "Forest Medallion", "DataFileImportantIcon_04" },
+            { "Fire Medallion", "DataFileImportantIcon_05" },   { "Water Medallion", "DataFileImportantIcon_06" },
+            { "Spirit Medallion", "DataFileImportantIcon_07" }, { "Shadow Medallion", "DataFileImportantIcon_08" },
+            { "Light Medallion", "DataFileImportantIcon_03" },
+        };
+        for (const auto& [reward, picture] : rewards) {
+            const bool held = reward == "Goron Ruby" || reward == "Shadow Medallion";
+            QVERIFY2((ColorAt(grid, reward, QuestGroup::Rewards) == ColorOf(picture)) == held, reward.c_str());
+            QVERIFY2((page.pixelColor(CenterOf(reward, QuestGroup::Rewards)) == ColorOf(picture)) == held, reward.c_str());
+        }
+    }
+
+    void theWindowAndThePageFollowTheQuestGroup() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
+                                                 { "Step_Get_StoneOfForest", Murmur3("Complete") },
+                                                 { "PouchData.Item_Stone_Forest.StockNum", 1 } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.show();
+        const QPoint place = CenterOf("Gohma");
+        const QColor mark = ColorOf("MapIconBoss_01");
+        const QColor emerald = ColorOf("DataFileImportantIcon_00");
+        QTRY_COMPARE(window.grab().toImage().pixelColor(place), mark);
+        QCOMPARE(Served(port).pixelColor(place), mark);
+
+        window.setQuestGroup(QuestGroup::Rewards);
+        QCOMPARE(window.grab().toImage().pixelColor(place), emerald);
+        QCOMPARE(Served(port).pixelColor(place), emerald);
+        QTRY_COMPARE(NameAt(window, place), "Kokiri Emerald");
+        QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
+
+        window.setQuestGroup(QuestGroup::Bosses);
+        QCOMPARE(window.grab().toImage().pixelColor(place), mark);
+        QCOMPARE(Served(port).pixelColor(place), mark);
+        QTRY_COMPARE(NameAt(window, place), "Gohma");
     }
 
     void aWindowSaysWhatItDoesUntilItCloses() {

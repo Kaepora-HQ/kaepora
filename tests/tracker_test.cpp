@@ -80,6 +80,58 @@ static QStringList BossesLit(const std::set<QString>& lit) {
     return shown;
 }
 
+struct Reward {
+    QString name;
+    QString picture;
+    std::string value;
+};
+static const Reward Rewards[] = {
+    { "Kokiri Emerald", "DataFileImportantIcon_00", "PouchData.Item_Stone_Forest.StockNum" },
+    { "Goron Ruby", "DataFileImportantIcon_01", "PouchData.Item_Stone_Fire.StockNum" },
+    { "Zora Sapphire", "DataFileImportantIcon_02", "PouchData.Item_Stone_Water.StockNum" },
+    { "Forest Medallion", "DataFileImportantIcon_04", "PouchData.Item_Medal_Forest.StockNum" },
+    { "Fire Medallion", "DataFileImportantIcon_05", "PouchData.Item_Medal_Fire.StockNum" },
+    { "Water Medallion", "DataFileImportantIcon_06", "PouchData.Item_Medal_Water.StockNum" },
+    { "Spirit Medallion", "DataFileImportantIcon_07", "PouchData.Item_Medal_Spirit.StockNum" },
+    { "Shadow Medallion", "DataFileImportantIcon_08", "PouchData.Item_Medal_Shadow.StockNum" },
+    { "Light Medallion", "DataFileImportantIcon_03", "PouchData.Item_Medal_Light.StockNum" },
+};
+
+static QStringList RewardsShown(const Tracker& tracker) {
+    QStringList names;
+    for (const Reward& reward : Rewards) {
+        names.append(reward.name);
+    }
+    return Shown(tracker, names);
+}
+
+static QStringList RewardsLit(const std::set<QString>& lit) {
+    QStringList shown;
+    for (const auto& [name, picture, value] : Rewards) {
+        shown.append(QString("%1: %2 %3").arg(name, picture, lit.contains(name) ? "lit" : "unlit"));
+    }
+    return shown;
+}
+
+static std::map<std::string, quint32> EveryRewardHeld() {
+    std::map<std::string, quint32> held;
+    for (const Reward& reward : Rewards) {
+        held.emplace(reward.value, 1);
+    }
+    return held;
+}
+
+static QStringList QuestPlaces(const Tracker& tracker) {
+    QStringList places;
+    for (const CellView& cell : tracker.cells()) {
+        if (cell.block == "quest") {
+            places.append(QString("%1 %2: %3").arg(cell.row).arg(cell.column).arg(QString::fromStdString(cell.name)));
+        }
+    }
+    places.sort();
+    return places;
+}
+
 class TrackerTest : public QObject {
     Q_OBJECT
 
@@ -191,18 +243,51 @@ private slots:
     }
 
     void theQuestGroupHoldsItsCellsInPlace() {
-        QStringList places;
-        for (const CellView& cell : Tracker().cells()) {
-            if (cell.block == "quest") {
-                places.append(
-                    QString("%1 %2: %3").arg(cell.row).arg(cell.column).arg(QString::fromStdString(cell.name)));
-            }
-        }
-        places.sort();
-        QCOMPARE(places,
+        QCOMPARE(QuestPlaces(Tracker()),
                  QStringList({ "0 0: Gold Skulltula Tokens", "0 1: Hearts", "0 2: Pieces of Heart", "0 3: Gohma",
                                "0 4: King Dodongo", "0 5: Barinade", "1 0: Phantom Ganon", "1 1: Volvagia",
                                "1 2: Morpha", "1 3: Twinrova", "1 4: Bongo Bongo", "1 5: Ganon" }));
+    }
+
+    void theRewardsTakeTheBossMarksPlaces() {
+        Tracker tracker;
+        tracker.setQuestGroup(QuestGroup::Rewards);
+        QCOMPARE(QuestPlaces(tracker),
+                 QStringList({ "0 0: Gold Skulltula Tokens", "0 1: Hearts", "0 2: Pieces of Heart",
+                               "0 3: Kokiri Emerald", "0 4: Goron Ruby", "0 5: Zora Sapphire", "1 0: Forest Medallion",
+                               "1 1: Fire Medallion", "1 2: Water Medallion", "1 3: Spirit Medallion",
+                               "1 4: Shadow Medallion", "1 5: Light Medallion" }));
+    }
+
+    void aRewardLightsAloneOnceHeld() {
+        for (const auto& [name, picture, value] : Rewards) {
+            Tracker tracker;
+            tracker.setQuestGroup(QuestGroup::Rewards);
+            tracker.take(Read(tracker, "None", { { value, 1 } }));
+            QCOMPARE(RewardsShown(tracker), RewardsLit({ name }));
+        }
+    }
+
+    void withTheBossMarksARewardHeldLightsNothing() {
+        Tracker tracker;
+        tracker.take(Read(tracker, "None", EveryRewardHeld()));
+        QCOMPARE(BossesShown(tracker), BossesLit({}));
+        QCOMPARE(Shown(tracker, { "Forest Medallion" }), QStringList{ "Forest Medallion: no such cell" });
+    }
+
+    void theQuestGroupChangesEitherWay() {
+        std::map<std::string, quint32> held = EveryRewardHeld();
+        held.emplace("Step_Get_StoneOfForest", Murmur3("Complete"));
+        Tracker tracker;
+        tracker.take(Read(tracker, "None", held));
+        tracker.setQuestGroup(QuestGroup::Rewards);
+        QCOMPARE(RewardsShown(tracker),
+                 RewardsLit({ "Kokiri Emerald", "Goron Ruby", "Zora Sapphire", "Forest Medallion", "Fire Medallion",
+                              "Water Medallion", "Spirit Medallion", "Shadow Medallion", "Light Medallion" }));
+        QCOMPARE(Shown(tracker, { "Gohma" }), QStringList{ "Gohma: no such cell" });
+        tracker.setQuestGroup(QuestGroup::Bosses);
+        QCOMPARE(BossesShown(tracker), BossesLit({ "Gohma" }));
+        QCOMPARE(Shown(tracker, { "Kokiri Emerald" }), QStringList{ "Kokiri Emerald: no such cell" });
     }
 
     void aCellWithNothingHeldShowsItsFirstPictureUnlit() {

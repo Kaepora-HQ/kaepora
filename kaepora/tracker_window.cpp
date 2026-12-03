@@ -149,6 +149,13 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
     watch.start();
 }
 
+void TrackerWindow::setQuestGroup(QuestGroup group) {
+    tracker.setQuestGroup(group);
+    cells = tracker.cells();
+    update();
+    showOnPage();
+}
+
 bool TrackerWindow::event(QEvent* event) {
     if (event->type() != QEvent::ToolTip) {
         return QWidget::event(event);

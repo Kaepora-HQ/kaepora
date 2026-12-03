@@ -22,6 +22,8 @@ struct CellView {
     bool operator==(const CellView&) const = default;
 };
 
+enum class QuestGroup { Bosses, Rewards };
+
 inline const SavedValue MenuState{ "0x578d41e1", ValueType::Enum };
 // Empty from the boot until a game's first scene, while the menu state already reads None.
 inline const SavedValue Scene{ "Sequence_CurrentBanc", ValueType::String64 };
@@ -37,6 +39,7 @@ public:
     bool take(std::span<const quint32> read);
     // Whether a game is in play, as of the last read.
     bool inPlay() const;
+    void setQuestGroup(QuestGroup group);
     std::vector<CellView> cells() const;
 
 private:
@@ -53,9 +56,11 @@ private:
         CellView view;
         std::vector<Stage> stages;
         std::optional<Count> count;
+        std::optional<QuestGroup> group;
     };
 
     std::vector<SavedValue> saved;
     std::vector<Cell> table;
     std::optional<std::vector<quint32>> playing;
+    QuestGroup group = QuestGroup::Bosses;
 };

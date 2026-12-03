@@ -25,6 +25,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QHelpEvent>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -54,6 +55,7 @@
 #include <QTemporaryDir>
 #include <QTextDocument>
 #include <QTest>
+#include <QToolTip>
 #include <QTreeWidget>
 
 #include <algorithm>
@@ -2755,6 +2757,30 @@ private slots:
             }
         }
         QVERIFY2(drawn >= shot.width() * 3 / 4, qPrintable(QString("%1 of %2 columns").arg(drawn).arg(shot.width())));
+    }
+
+    void theTrackerShowsTheRewardsWhileTheSeedInUseWaitsForThem() {
+        SeedSettings stones;
+        stones.doorOfTime = DoorOfTime::Stones;
+        putInLibrary("7", KAEPORA_VERSION, stones);
+        putInLibrary("8", KAEPORA_VERSION, {});
+        QVERIFY(QDir().mkpath(library + "/8/exefs"));
+        openWithSeedInUse("7");
+        button("Tracker")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
+        const std::vector<CellView> cells = Tracker().cells();
+        const auto gohma = std::ranges::find(cells, "Gohma", &CellView::name);
+        const QPoint place =
+            TrackerBoxes({ .cell = 48, .background = {}, .hidden = {} }, cells)[gohma - cells.begin()].center();
+        const auto nameAt = [&] {
+            QHelpEvent help(QEvent::ToolTip, place, trackerWindow()->mapToGlobal(place));
+            QApplication::sendEvent(trackerWindow(), &help);
+            return QToolTip::text();
+        };
+        QTRY_COMPARE(nameAt(), QString("Kokiri Emerald"));
+        select("8");
+        QVERIFY(use());
+        QTRY_COMPARE(nameAt(), QString("Gohma"));
     }
 
     // On macOS the emulator is an app, a folder, and Play starts the program its Info.plist names.

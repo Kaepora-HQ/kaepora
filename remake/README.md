@@ -1639,9 +1639,10 @@ sets and node definitions. No cutscene timeline names a step write, a step's sav
   one, and in hex where none does.
 
 `tracker.tsv` has the cells of the tracker window, a grid of item pictures that light up as the player finds items, and
-of marks that light up as the player beats the dungeons' bosses. The window reads the saved values of the running game,
-and each cell shows what this table makes of them. A row is one stage of a cell. A cell's rows come together, in the
-order of its stages, and only its first row fills the columns before `picture` and after `when`.
+of marks that light up as the player beats the dungeons' bosses or, with some seeds, of the stones and medallions in the
+marks' places. The window reads the saved values of the running game, and each cell shows what this table makes of them.
+A row is one stage of a cell. A cell's rows come together, in the order of its stages, and only its first row fills the
+columns before `picture` and after `when`.
 
 - `block`, `row` and `column`: where the cell stands. A block is a group of cells drawn apart from the others: `items`,
   `equipment`, `quest` and `songs`, six across, and `dungeons`, eight across. `row` and `column` count from 0 within
@@ -1654,7 +1655,10 @@ order of its stages, and only its first row fills the columns before `picture` a
   `per`, or by 1 where `per` is empty. `PlayerStatus.MaxLife` counts quarter hearts, so the hearts' `per` is 4.
 - `total`: where the cell shows its count out of a number, that number, as the `5` of `2/5`.
 - `tint`: the color a song's white symbol is drawn in, as `#rrggbb`, for the six warp songs.
-- `label`: a dungeon's short name, drawn above its small keys and above its boss's mark.
+- `label`: a dungeon's short name, drawn above its small keys and above its boss's mark, or the first word of a stone's
+  or a medallion's name, drawn above it.
+- `quest_group`: `rewards` for a cell shown only with a seed whose Door of Time or Rainbow Bridge waits for stones or
+  medallions held, `bosses` for a cell shown only with any other seed, and empty for a cell every seed shows.
 
 A cell shows the picture of its last stage that holds, lit, and its first picture unlit when none holds. While no game
 is in play, every cell shows its first picture unlit and no count. The game's menu state tells it, an Enum whose name is
@@ -1704,14 +1708,24 @@ The saves keep the count, so the mark stays lit when a cleared game is loaded: i
 made from the one cleared game, and 0 in every other. That the count rises at the fall is read from the game's files,
 not seen: no testing tool can beat Ganon.
 
+The window reads the Door of Time and Rainbow Bridge choices from the spoiler log of the seed in use each time it lists
+the seeds, and asks the generator's `RewardsAwaited` about them. With a Door of Time at "Stones", or a Rainbow Bridge at
+"Medallions" or "Stones and medallions", the quest group shows the three Spiritual Stones and the six medallions in the
+marks' places. Each stands where the mark of the boss that gives it in the game stands. The Light Medallion stands in
+Ganon's place. His mark has no place then, since it lights only once the game is won. A stone or a medallion lights
+while Link holds it, `PouchData.<item>.StockNum` at 1 or more. The door's and the bridge's checks read `IsGet.<item>`,
+which the first get sets. The two records agree for all nine items in each of 2,239 kept saves (measured). Each stone
+and medallion has a label, so the window keeps its size. With no seed in use, or with a spoiler log the window cannot
+read, the tracker shows the marks.
+
 A boss's mark is the dungeon map's, `MapIconBoss_01`. It stands in the middle of a picture made for the map, 128 pixels
-square, so the window cuts it to its drawn part. A song's picture is `OcarinaMelodyIcon_` and its `MelodyType`, plus one
-from the Minuet on, as `_06` is the Scarecrow's Song. `CollectHeartPiece_00` to `_02` hold one to three quarters of a
-heart. A heart container has no picture of its own, so the hearts show the screen's heart, `HeartW_00_ASTC4x4`.
+square, so the window cuts it to its drawn part. Stones and medallions have flat pictures only on the save file screen,
+`DataFileImportantIcon_00` to `_08`. A song's picture is `OcarinaMelodyIcon_` and its `MelodyType`, plus one from the
+Minuet on, as `_06` is the Scarecrow's Song. `CollectHeartPiece_00` to `_02` hold one to three quarters of a heart. A
+heart container has no picture of its own, so the hearts show the screen's heart, `HeartW_00_ASTC4x4`.
 
 The maps and compasses tell little and are left out, as are the Gerudo Fortress's keys, which no seed shuffles, the
-Kokiri Tunic and the Kokiri Boots, which Link always owns, the stones and medallions, which open nothing, and the
-rupees.
+Kokiri Tunic and the Kokiri Boots, which Link always owns, and the rupees.
 
 `colors.tsv` lists what a seed can color, as SoH's cosmetics editor lists it, in SoH's order. A row is one texture of
 the game that holds part of an entry's color. An entry's rows come together, and only its first row fills the columns
@@ -2227,8 +2241,8 @@ found a small key!" (seen; the English packs hold no other line that says a key 
 use it to unlock a door in any dungeon / or a cell in Gerudo Fortress." in both English packs; the other languages keep
 the game's line. The tracker's dungeon block has one more cell, under the Bottom of the Well's small keys, for
 `DungeonInfo.FinalBattleField.SmallKeyTotalNum` out of 45: the 39 keys of the dungeons, the fortress's 4 and the 2 a
-new game starts with. The tracker reads no settings, so the cell is in every seed and stays dark outside this choice,
-and the eight dungeons' small key cells stay dark in it. The Treasure Chest Game's keys keep their own count.
+new game starts with. The cell is in every seed's tracker and stays dark outside this choice, and the eight dungeons'
+small key cells stay dark in it. The Treasure Chest Game's keys keep their own count.
 
 How often some order of spending strands a player was measured on a model of the worst player, from the design of this
 choice, with the fortress added (scripts kept outside the repository). A player's state is the keys spent at each of the
