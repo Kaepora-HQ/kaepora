@@ -1838,20 +1838,6 @@ constexpr std::string_view StoneMessage = "Event18";
 constexpr std::pair<std::string_view, std::string_view> StoneFlowNext[] = { { MaskHeldQuery, StoneTalkOpening },
                                                                             { StoneTalkOpening, StoneMessage } };
 
-// Zora's River's waterfall entrance runs this flow's Goto_ZoraDomain while the domain's intro has not played. After the
-// intro, Event48, the entry sets the Water quest to Step03 or Step03_Impa with no check of the step. Lake Hylia's
-// tunnel leads into the domain without the intro, so by the first walk in from the river the quest can be past Step03.
-// Event551 follows both writes. King Zora's first talk takes the quest on from Ready, Step01 or Step02.
-constexpr std::string_view ArrivalFlow = "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs";
-constexpr std::string_view ZoraDomainIntro = "Event48";
-constexpr std::string_view AfterWaterStep = "Event551";
-// A first walk from Hyrule Field into the Market plays the Market's scene, sets its depth of field, and calls the
-// castle quest's entry that writes Step02_01 with no test. A child who reached the castle from the Temple of Time
-// stands at Step03 or Step04 by then, and the write would set him back. The arrival ends with a wait of its flow
-// instead. The Market's own request at Step02 still calls the write, and nothing tells Step02 from Step02_01.
-constexpr std::string_view MarketDepthOfField = "Event65";
-constexpr std::string_view ArrivalWait = "Event268";
-
 // Each change of age runs this flow. Going back to childhood, the weapon stored when Link last grew up goes into his
 // hand. When nothing is stored, Event11 stores a Kokiri Sword first, though his pouch may hold none. Storing nothing
 // there brings back a child who pulled the Master Sword with no sword in hand as he left.
@@ -2353,13 +2339,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         } catch (const std::exception& e) {
             throw std::runtime_error(
                 std::format("cast {} in {}, shown as {}: {}", cast.actor, cast.flow, cast.name, e.what()));
-        }
-    }
-    const std::string arrival(ArrivalFlow);
-    for (const auto& [event, next] :
-         { std::pair{ ZoraDomainIntro, AfterWaterStep }, std::pair{ MarketDepthOfField, ArrivalWait } }) {
-        if (bfevfl::SetNext(flowAt(arrival), event, next)) {
-            changedFlows.insert(arrival);
         }
     }
     const std::string eraChange(EraChangeFlow);

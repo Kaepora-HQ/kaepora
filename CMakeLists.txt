@@ -283,6 +283,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      dampes_first_chest_holds_what_the_seed_places_there
                      dins_fire_comes_from_the_summit_great_fairy
                      spoiler_log_records_the_settings a_dungeon_s_released_name_loads_as_the_game_s_name
+                     the_released_new_area_scenes_skip_is_read_and_dropped
                      default_settings_are_the_settings_left_out
                      an_unknown_setting_is_refused a_price_a_box_cannot_hold_or_a_range_upside_down_is_refused
                      a_price_setting_nothing_applies_is_refused the_spoiler_log_holds_only_the_prices_in_effect
@@ -373,11 +374,10 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      mido_names_where_the_kokiri_sword_lies a_place_a_character_names_is_not_named_again_by_a_stone
                      mido_gives_no_hint_with_the_forest_open characters_give_no_hints_at_vanilla
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not
-                     with_songs_shuffled_the_courtyard_scene_starts_played
                      a_seed_starts_with_what_is_chosen
                      a_seed_that_starts_with_the_kokiri_sword_starts_sarias_run_up_played
                      the_opening_movie_is_skipped_while_listed player_skippable_scenes_are_skipped_while_listed
-                     new_area_scenes_are_cut_while_listed tutorial_messages_are_skipped_while_listed
+                     tutorial_messages_are_skipped_while_listed
                      sarias_greeting_is_skipped_while_listed
                      a_seed_starts_with_each_item_that_comes_in_steps_at_its_highest_step
                      a_started_strength_step_leaves_darunias_bracelet_out a_started_tunic_leaves_the_gifts
@@ -405,7 +405,6 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      songs_on_dungeon_rewards_need_the_forest_open_loose_items_and_the_dungeons_of_their_places
                      with_the_songs_anywhere_a_song_is_found_wherever_a_seed_puts_an_item
                      songs_anywhere_need_a_forest_that_lets_young_link_back_in
-                     a_started_warp_song_starts_the_courtyard_scene_played
                      a_started_requiem_keeps_the_colossus_shut_until_its_ways_open
                      any_dungeon_puts_maps_and_compasses_in_dungeons_not_always_their_own
                      overworld_puts_no_map_or_compass_in_a_dungeon
@@ -645,7 +644,7 @@ if(KAEPORA_GAME_NUP)
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
                  held-copies held-copy-items
                  module-texts module-copies event-expressions song-table
-                 river-arrival-writes-no-step market-arrival-writes-no-step fairies-and-summit-owl-without-dins-fire
+                 fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire kakariko-gate
                  schedule-entry presence lichii-built-ins opening-skipped cutscenes-skipped kakariko-arrival-movie-plays
@@ -703,11 +702,17 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-every-area-is-visited-from-the-start
         COMMAND ${PATCH_TEST} every-area-is-visited-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-the-field-owls-amiibo-is-held-from-the-start
+        COMMAND ${PATCH_TEST} the-field-owls-amiibo-is-held-from-the-start $<TARGET_FILE:kaepora-patch>
+                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-sarias-farewell-leaves-the-fields-light
+        COMMAND ${PATCH_TEST} sarias-farewell-leaves-the-fields-light $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-first-visit-scenes COMMAND ${PATCH_TEST} first-visit-scenes $<TARGET_FILE:kaepora-patch>
+                                                     "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-started-songs COMMAND ${PATCH_TEST} started-songs $<TARGET_FILE:kaepora-patch>
                                               "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-sarias-greeting COMMAND ${PATCH_TEST} sarias-greeting $<TARGET_FILE:kaepora-patch>
-                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
-    add_test(NAME patch-new-area-scenes COMMAND ${PATCH_TEST} new-area-scenes $<TARGET_FILE:kaepora-patch>
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-tutorial-messages COMMAND ${PATCH_TEST} tutorial-messages $<TARGET_FILE:kaepora-patch>
                                                   "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)

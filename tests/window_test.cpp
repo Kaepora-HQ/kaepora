@@ -1007,7 +1007,7 @@ private slots:
                               .bridge = Bridge::AlwaysOpen,
                               .trials = Trials::None,
                               .age = Age::Adult,
-                              .skips = { Skip::OpeningMovie, Skip::NewAreaScenes, Skip::SariasGreeting },
+                              .skips = { Skip::OpeningMovie, Skip::SariasGreeting },
                               .startWith = { step("Biggoron Sword"), step("Fairy Bow (50 arrows)"), step("Longshot"),
                                              step("Gift of Doubled Magic"), step("Fairy Ocarina"),
                                              step("Empty Bottles (3)"), step("Bolero of Fire") },
@@ -1167,8 +1167,7 @@ private slots:
                                 "Rainbow Bridge: All dungeons\n"
                                 "Ganon's trials: All six\n"
                                 "Age: Child\n"
-                                "Skip: Opening movie, Player skippable scenes, New area scenes, Tutorial messages and "
-                                "Saria's greeting\n"
+                                "Skip: Opening movie, Player skippable scenes, Tutorial messages and Saria's greeting\n"
                                 "Start with: None\n"
                                 "Hearts: 3\n"
                                 "Tokens: 0\n"
@@ -1332,10 +1331,10 @@ private slots:
         QVERIFY(create("7"));
         const QJsonObject settings = ReadJson(library + "/7/spoiler.json")["settings"].toObject();
         QCOMPARE(settings["Skip"].toArray(),
-                 (QJsonArray{ "Player skippable scenes", "New area scenes", "Tutorial messages", "Saria's greeting" }));
+                 (QJsonArray{ "Player skippable scenes", "Tutorial messages", "Saria's greeting" }));
         QCOMPARE(listed(1), QStringList{ "Opening movie played" });
         QVERIFY(entry("7")->toolTip(1).split('\n').contains(
-            "Skip: Player skippable scenes, New area scenes, Tutorial messages and Saria's greeting"));
+            "Skip: Player skippable scenes, Tutorial messages and Saria's greeting"));
     }
 
     void cancelChangesNothing() {
@@ -1685,29 +1684,22 @@ private slots:
             QCOMPARE(box->x(), skipBoxes().front()->x());
             QVERIFY(box == skipBoxes().front() || box->y() > skipBoxes()[names.size() - 2]->y());
         }
-        QCOMPARE(names, (QStringList{ "Opening movie", "Player skippable scenes", "New area scenes",
-                                      "Tutorial messages", "Saria's greeting 😢" }));
+        QCOMPARE(names, (QStringList{ "Opening movie", "Player skippable scenes", "Tutorial messages",
+                                      "Saria's greeting 😢" }));
     }
 
     void anUncheckedSkipShowsInTheSummary_data() {
         QTest::addColumn<QString>("skip");
         QTest::addColumn<QString>("summary");
         QTest::addColumn<QString>("details");
-        QTest::newRow("opening movie")
-            << "Opening movie" << "Opening movie played"
-            << "Skip: Player skippable scenes, New area scenes, Tutorial messages and Saria's greeting";
-        QTest::newRow("skippable scenes")
-            << "Player skippable scenes" << "Player skippable scenes played"
-            << "Skip: Opening movie, New area scenes, Tutorial messages and Saria's greeting";
-        QTest::newRow("new area scenes")
-            << "New area scenes" << "New area scenes played"
-            << "Skip: Opening movie, Player skippable scenes, Tutorial messages and Saria's greeting";
-        QTest::newRow("tutorial messages")
-            << "Tutorial messages" << "Tutorial messages played"
-            << "Skip: Opening movie, Player skippable scenes, New area scenes and Saria's greeting";
-        QTest::newRow("Saria's greeting")
-            << "Saria's greeting 😢" << "Saria's greeting played"
-            << "Skip: Opening movie, Player skippable scenes, New area scenes and Tutorial messages";
+        QTest::newRow("opening movie") << "Opening movie" << "Opening movie played"
+                                       << "Skip: Player skippable scenes, Tutorial messages and Saria's greeting";
+        QTest::newRow("skippable scenes") << "Player skippable scenes" << "Player skippable scenes played"
+                                          << "Skip: Opening movie, Tutorial messages and Saria's greeting";
+        QTest::newRow("tutorial messages") << "Tutorial messages" << "Tutorial messages played"
+                                           << "Skip: Opening movie, Player skippable scenes and Saria's greeting";
+        QTest::newRow("Saria's greeting") << "Saria's greeting 😢" << "Saria's greeting played"
+                                          << "Skip: Opening movie, Player skippable scenes and Tutorial messages";
     }
 
     void anUncheckedSkipShowsInTheSummary() {
@@ -2318,7 +2310,7 @@ private slots:
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, player "
-                                         "skippable scenes played, new area scenes played, tutorial messages "
+                                         "skippable scenes played, tutorial messages "
                                          "played, Saria's greeting played, no gifts shuffled, songs not shuffled, "
                                          "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
                                          "shuffled, no hints from characters" });
@@ -2348,7 +2340,7 @@ private slots:
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, player "
-                                         "skippable scenes played, new area scenes played, tutorial messages "
+                                         "skippable scenes played, tutorial messages "
                                          "played, Saria's greeting played, no gifts shuffled, songs not shuffled, "
                                          "loose items not shuffled, dungeon rewards not shuffled, Kokiri Sword "
                                          "shuffled" });
@@ -2372,7 +2364,7 @@ private slots:
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, player skippable scenes played, "
-                                         "new area scenes played, tutorial messages played, Saria's greeting "
+                                         "tutorial messages played, Saria's greeting "
                                          "played, no gifts shuffled, songs not shuffled, loose items not shuffled, "
                                          "dungeon rewards not shuffled, Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: Opening movie"));
@@ -2395,8 +2387,8 @@ private slots:
         window = std::make_unique<Window>();
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
-                                         "Twinrova, opening movie played, new area "
-                                         "scenes played, tutorial messages played, Saria's greeting played, no "
+                                         "Twinrova, opening movie played, "
+                                         "tutorial messages played, Saria's greeting played, no "
                                          "gifts shuffled, songs not shuffled, loose items not shuffled, dungeon "
                                          "rewards not shuffled, Kokiri Sword shuffled" });
         QVERIFY(entry("OWL")->toolTip(1).split('\n').contains("Skip: Player skippable scenes"));
@@ -2421,7 +2413,7 @@ private slots:
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, player "
-                                         "skippable scenes played, new area scenes played, tutorial messages "
+                                         "skippable scenes played, tutorial messages "
                                          "played, Saria's greeting played, shop goods shuffled, Gold Skulltulas "
                                          "shuffled, 21 gifts shuffled, dungeon rewards not shuffled, Kokiri Sword "
                                          "shuffled" });
@@ -2509,7 +2501,6 @@ private slots:
         button("Settings…")->click();
         QVERIFY(!skipBox("Opening movie")->isChecked());
         QVERIFY(skipBox("Player skippable scenes")->isChecked());
-        QVERIFY(skipBox("New area scenes")->isChecked());
         QVERIFY(skipBox("Tutorial messages")->isChecked());
         QVERIFY(skipBox("Saria's greeting 😢")->isChecked());
     }

@@ -81,9 +81,6 @@ static constexpr unsigned char looseItemTable[] = {
 static constexpr unsigned char songTable[] = {
 #embed "../remake/songs.tsv"
 };
-static constexpr unsigned char areaSceneTable[] = {
-#embed "../remake/area_scenes.tsv"
-};
 static constexpr unsigned char lessonCutTable[] = {
 #embed "../remake/lesson_cuts.tsv"
 };
@@ -1050,9 +1047,8 @@ static constexpr const char* startFlags[] = {
     // night.
     "HyruleField_ArriveEntrance",
     "HavePlayedEvent.Dm_HrlField_0020",
-    // The quest log stays shut until the owl's talk on the child's first walk out of Kokiri Forest sets this value. The
-    // field takes his place away once the castle quest is past Step01, as Malon's talk at the castle leaves it, so a
-    // seed can lead a child past him for good.
+    // The quest log stays shut until the owl's talk on the child's first walk out of Kokiri Forest sets this value, and
+    // every seed starts that talk played.
     "UI_IsFinishChallengeMenuOpenEvent",
     // Each of Dodongo's Cavern's Lizalfos rooms creates its pair only on its front door's scene or on this value, and
     // the back door plays no scene. Set from the start, the value creates the pair, and every mod places it with no
@@ -1117,7 +1113,71 @@ static constexpr const char* startFlags[] = {
     "IsVisitLocation.ZoraDomain",
     "IsVisitLocation.ZoraFountain",
     "IsVisitLocation.ZoraRiver",
+    // The scenes the game plays the first time Link arrives in a place, the camera's first look over it, by their
+    // played flags. Kokiri Forest's waits for Link's house door, which "Saria's greeting" decides, and every plan edits
+    // Dodongo's Cavern's and Jabu-Jabu's Belly's instead.
+    "HavePlayedEvent.Dm_HrlField_0000",
+    // While the owl's talk has not played, the field starts his entry on the child's first walk into it, which plays
+    // the field's scene and the sunrise before the talk with no test of their flags.
+    "HavePlayedEvent.Dm_HrlField_0010",
+    "HavePlayedEvent.Dm_HrlCastle_0005",
+    "HavePlayedEvent.Dm_TimeTemple_0000",
+    "HavePlayedEvent.Dm_HrlCastle_0000",
+    "HavePlayedEvent.Dm_LonLon_0010",
+    // The field starts this arrival at the ranch only while the ranch's scene has not played, and Malon's module at the
+    // ranch reads its flag.
+    "HavePlayedEvent.Entry_LonLonRanch",
+    "HavePlayedEvent.Dm_Kakariko_0000",
+    "HavePlayedEvent.Dm_Graveyard_0000",
+    "HavePlayedEvent.Dm_DeathMtTrail_0000",
+    "HavePlayedEvent.Dm_Goron_0000",
+    // Goron City's adult arrival scene alone sets the flag that creates Darunia's rolling son.
+    "HavePlayedEvent.SageOfFire_CityIn",
+    "SageOfFire_GenerateDaruniaJr",
+    "HavePlayedEvent.Dm_DeathMtCrater_0000_FromTop",
+    "HavePlayedEvent.Dm_DeathMtCrater_0000",
+    "HavePlayedEvent.Goto_ZoraRiver",
+    "HavePlayedEvent.Dm_Zora_0000",
+    "HavePlayedEvent.Dm_ZoraFountain_0000",
+    "HavePlayedEvent.Dm_LakeHrl_0000",
+    "HavePlayedEvent.Dm_LakeHrl_0003",
+    "HavePlayedEvent.Dm_LakeHrl_0005",
+    "HavePlayedEvent.Dm_GerudoValley_0000",
+    "HavePlayedEvent.Dm_Gerudo_0000",
+    "HavePlayedEvent.Goto_GerudoTrainingGround",
+    "HavePlayedEvent.Dm_DesertColossus_0000",
+    "HavePlayedEvent.Goto_SpritTemple",
+    "HavePlayedEvent.Goto_SacredForest",
+    "HavePlayedEvent.Dm_Deku_0000",
+    // Navi's guide after the Deku Tree's scene is the only writer of this value, and her call waits for it all game.
+    "ActionGuide_IsEnd.Navi",
+    "HavePlayedEvent.Dm_ForestTemple_0000",
+    "HavePlayedEvent.Goto_FireTemple",
+    "HavePlayedEvent.Goto_WaterTemple",
+    "HavePlayedEvent.Goto_IceCave",
+    "HavePlayedEvent.Goto_KakarikoWells",
+    "HavePlayedEvent.Goto_ShadowTemple",
+    "HavePlayedEvent.Dm_GanonCastle_0000",
+    "HavePlayedEvent.Dm_InsideGanonCastle_0003",
+    // The lobby's shutter plays the lobby's scene, with no test of its flag, while this value is false, and sets it
+    // after.
+    "HavePlayedEvent.GanonCastle_Dungeon_SeeTowerBarrier",
+    "HavePlayedEvent.Dm_TimeTemple_0065",
 };
+
+// Jabu-Jabu swallows Link in this flow's entry StoneOfWater_ArriveJabuJabuBelly, which goes from its music on to the
+// belly's first scene with no test of a played flag.
+static const EventNext pastJabusScene = { "Event/EventFlow/Get_StoneOfWater.bfevfl.zs", "Event147", "Event197" };
+// Saria's farewell on the forest's bridge goes from its last scene (Event44) to a write of HyruleField_ChangeENV, which
+// gives Hyrule Field the palette MainField_Bluesky_First, and on to the scene change (Event42). Only the owl's talk in
+// the field clears the value, and every seed starts that talk played.
+static const EventNext pastTheFieldsFirstLight = { "Event/EventFlow/Goto_HyruleCastle.bfevfl.zs", "Event44",
+                                                   "Event42" };
+// Dodongo's Cavern's first scene plays as Link walks past its first cracked wall once the wall is broken, and its
+// played flag also keeps that wall gone (Logic/Gimmick_DodongoCavern_FirstDemo_5e49), so it does not start played. Its
+// first part calls its part C01, whose Event11 opens the name banner.
+static const EventNext dodongosBannerAlone = { "Event/EventFlow/Dm_DodongoCave_0000.bfevfl.zs", "Event11",
+                                               std::nullopt };
 
 struct EventText {
     std::string_view flow;
@@ -1328,11 +1388,6 @@ static constexpr Presence colossusGates[] = {
     { colossusChild, "18409754566529742762", gateOpen },
     { colossusChild, "15448624735210695325", pastSpiritStep01 },
 };
-// The first walk into the Colossus from the Wasteland plays the Colossus's scene (Event82) and then writes Step04 with
-// no test. With the temple open before the Wasteland, that walk can come after the temple has moved the quest on, so
-// the scene ends its branch.
-static const EventNext colossusArrivalKeepsTheStep = { "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs", "Event82",
-                                                       std::nullopt };
 // Her talked flag (Event6) goes on past her write of Step02 (Event61), which tests no step. After the rescue it writes
 // Step02 onto Step02, and before it or after the temple, which a pass found first or an early temple brings, it would
 // move the quest the wrong way.
@@ -1783,10 +1838,6 @@ static bool StartsWith(const SeedSettings& settings, std::string_view actor) {
     return std::ranges::find(settings.startWith, actor, &StartStep::actor) != settings.startWith.end();
 }
 
-static constexpr std::string_view warpSongs[] = { "Item_Melody_ForestMinuet",  "Item_Melody_FireBolero",
-                                                  "Item_Melody_WaterSerenade", "Item_Melody_SpiritRequiem",
-                                                  "Item_Melody_ShadowNocturne", "Item_Melody_LightPrelude" };
-
 // Link can warp to the Desert Colossus before the Gerudo Fortress: with the songs shuffled any place may hold the
 // Requiem, or the seed starts with it.
 static bool EarlyColossus(const SeedSettings& settings) {
@@ -1824,6 +1875,10 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
     for (const char* flag : startFlags) {
         values[flag] = true;
     }
+    // The owl's talk in Hyrule Field, which every seed starts played, gives the amiibo item. The Items tab shows it
+    // only while one is held, and a shop offers Zelda Notes only once it is.
+    values["IsGet.Pouch_Amiibo"] = true;
+    values["PouchData.Pouch_Amiibo.StockNum"] = 1;
     if (adultStart) {
         for (const auto& [name, value] : adultStartValues) {
             values[name] = value;
@@ -1856,14 +1911,6 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         for (const char* played : { "Dm_Kokiri_0045", "Dm_Kokiri_0050", "Dm_Kokiri_0060" }) {
             values[std::format("HavePlayedEvent.{}", played)] = true;
         }
-    }
-    if (settings.songs != Songs::Vanilla || !RewardsAwaited(settings.bridge).empty() ||
-        std::ranges::any_of(warpSongs, [&](std::string_view song) { return StartsWith(settings, song); })) {
-        // The scene at the Temple of Time's door plays only while AllSage stands at Step01, and the adult's world map
-        // waits for it. A child can learn a warp song, or start with one, and, grown up, warp out of the temple before
-        // he walks through its door. A Link who holds the Forest Medallion at his first pull, with a bridge that reads
-        // the medallions, takes the Prelude lesson there, which moves AllSage on.
-        values["HavePlayedEvent.Dm_TimeTemple_0065"] = true;
     }
     if (StartsWith(settings, "Item_ZeldaLetter")) {
         // As SoH's game, a started letter counts as shown to Kakariko's gate guard: the gate stands open, and the Happy
@@ -1979,11 +2026,6 @@ static std::vector<SceneCut> ReadSceneCuts(const std::string& name, std::span<co
     return cuts;
 }
 
-static const std::vector<SceneCut>& AreaSceneCuts() {
-    static const std::vector<SceneCut> cuts = ReadSceneCuts("remake/area_scenes.tsv", areaSceneTable, "area");
-    return cuts;
-}
-
 static const std::map<RandomizerCheck, std::vector<SceneCut>>& LessonCuts() {
     static const std::map<RandomizerCheck, std::vector<SceneCut>> cuts = [] {
         std::map<RandomizerCheck, std::vector<SceneCut>> read;
@@ -2020,14 +2062,11 @@ static const std::vector<std::pair<std::string, bool>>& TutorialValues() {
     return values;
 }
 
-// The two lessons no start value stops, each as the event that goes on past it. The first walk into the Deku Tree goes
-// on from the scene to the camera's reset, past Navi's talk and her guide screen, which opens with no check that it
-// has opened before. The castle Great Fairy's gift ends its cut at the get, past the spin attack's guide, which opens
-// the same way and is the cut's last event in the game.
-static const EventNext tutorialNexts[] = {
-    { "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs", "Event9", "Event10" },
-    { "Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs", "Event141", std::nullopt },
-};
+// The one lesson no start value stops, as the event that goes on past it. The castle Great Fairy's gift ends its cut at
+// the get, past the spin attack's guide, which opens with no check that it has opened before and is the cut's last
+// event in the game.
+static const EventNext spinAttackGuideLeftOut = { "Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs", "Event141",
+                                                  std::nullopt };
 
 nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<RemakeChest>& chests,
                                   const std::vector<RemakeChest>& looseItems, const RemakeShops& shops,
@@ -2194,9 +2233,6 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (passShuffled || EarlyColossus(settings)) {
         addNext(gatekeeperKeepsTheStep);
     }
-    if (EarlyColossus(settings)) {
-        addNext(colossusArrivalKeepsTheStep);
-    }
     if (zeldasExpression) {
         for (const EventNext& next : pastTheLastSageCheck) {
             addNext(next);
@@ -2321,13 +2357,11 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                                           { "text", "You can use it to unlock a door in any dungeon\n"
                                                     "or a cell in Gerudo Fortress." } });
     }
-    if (settings.skips.contains(Skip::NewAreaScenes)) {
-        // Each scene still runs as an event, so the game writes its played flag as it ends, and its banner marks the
-        // area visited.
-        for (const SceneCut& cut : AreaSceneCuts()) {
-            plan[cut.list].push_back(cut.edit);
-        }
-    }
+    addNext(pastJabusScene);
+    addNext(pastTheFieldsFirstLight);
+    plan["event_entries"].push_back(
+        { { "flow", dodongosBannerAlone.flow }, { "entry", "C01" }, { "event", dodongosBannerAlone.event } });
+    addNext(dodongosBannerAlone);
     for (const SceneCut& cut : lessonCuts) {
         plan[cut.list].push_back(cut.edit);
     }
@@ -2335,9 +2369,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         for (const auto& [name, value] : TutorialValues()) {
             plan["start_values"][name] = value;
         }
-        for (const EventNext& next : tutorialNexts) {
-            addNext(next);
-        }
+        addNext(spinAttackGuideLeftOut);
     }
     plan["shops"] = nlohmann::ordered_json::array();
     const auto shopSlot = [](const RemakeShopSlot& slot) {

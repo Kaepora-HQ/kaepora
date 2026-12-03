@@ -164,11 +164,10 @@ inline constexpr std::pair<Age, std::string_view> AgeChoices[] = {
     { Age::Random, "Random" },
 };
 
-enum class Skip { OpeningMovie, SkippableScenes, NewAreaScenes, TutorialMessages, SariasGreeting };
+enum class Skip { OpeningMovie, SkippableScenes, TutorialMessages, SariasGreeting };
 inline constexpr std::pair<Skip, std::string_view> SkipChoices[] = {
     { Skip::OpeningMovie, "Opening movie" },
     { Skip::SkippableScenes, "Player skippable scenes" },
-    { Skip::NewAreaScenes, "New area scenes" },
     { Skip::TutorialMessages, "Tutorial messages" },
     { Skip::SariasGreeting, "Saria's greeting" },
 };

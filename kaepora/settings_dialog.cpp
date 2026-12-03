@@ -850,7 +850,6 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         { { Skip::OpeningMovie, "the narrated movie and Navi waking Link. A new game starts in Link's house. An adult "
                                 "start has no opening, so this box stays checked for one." },
           { Skip::SkippableScenes, "every scene the game lets you skip ends the moment it starts." },
-          { Skip::NewAreaScenes, "the camera's first look over a place." },
           { Skip::TutorialMessages,
             "the lessons the game stops you for, such as targeting and the shield at the Kokiri Shop." },
           { Skip::SariasGreeting, "Saria's welcome outside Link's house. An adult start has no greeting from Saria, so "

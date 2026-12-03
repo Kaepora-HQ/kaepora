@@ -116,6 +116,7 @@ static void RefuseUnless(bool applies, std::string_view setting, std::string_vie
 }
 
 static constexpr std::pair<bool, std::string_view> ReleasedSkipChoices[] = { { true, "Skipped" }, { false, "Played" } };
+static constexpr std::string_view ReleasedNewAreaScenes = "New area scenes";
 
 // The words the settings of released seeds have for the Vanilla bridge and the Vanilla door.
 static constexpr std::string_view ReleasedVanillaBridge = "After the Light Arrows";
@@ -376,7 +377,9 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
         } else if (setting == SkipSetting) {
             settings.skips.clear();
             for (const nlohmann::json& name : value) {
-                settings.skips.insert(Parse(SkipChoices, setting, name));
+                if (name != nlohmann::json(ReleasedNewAreaScenes)) {
+                    settings.skips.insert(Parse(SkipChoices, setting, name));
+                }
             }
         } else if (const auto released =
                        std::ranges::find(ReleasedSkipSettings, setting, &std::pair<std::string_view, Skip>::first);

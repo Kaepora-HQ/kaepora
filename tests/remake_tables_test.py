@@ -5,7 +5,6 @@ Usage: python3 -I -B tests/remake_tables_test.py <game.nup> <kaepora-patch> [tes
 
 import csv
 import functools
-import itertools
 import pathlib
 import re
 import struct
@@ -84,24 +83,6 @@ def without_grammar_codes(text):
 
 
 SAVE_WRITERS = {"GameDataActor", "ChallengeSystemActor"}
-BANNER = "EventTriggerOpenLocationUI"
-CLOCK_SETS = {"EventTrigger_SetTime", "Event_SetTimeForFlowchart"}
-MUSIC_STARTS = {"EventTriggerStartBgmSimple"}
-
-
-def scene_effect(actor, action, given):
-    if actor in SAVE_WRITERS or action in {BANNER, *CLOCK_SETS, *MUSIC_STARTS}:
-        return actor, action, repr(given)
-    return None
-
-
-def what_a_way_leaves(flow, entry, cases):
-    """The saved writes and banners of the way through the entry point that takes these cases, with the last clock set
-    and the last music start on it."""
-    (effects, _), = patch_test.ways_through(flow, entry, cases, scene_effect)
-    last = [next((effect for effect in reversed(effects) if effect[1] in names), None)
-            for names in (CLOCK_SETS, MUSIC_STARTS)]
-    return {effect for effect in effects if effect[1] not in CLOCK_SETS | MUSIC_STARTS}, *last
 
 
 def sub_flow_calls(flow, reached):
@@ -119,14 +100,6 @@ def lesson_calls_writes_and_calls(flow, reached):
               or kind == 0 and flow["actors"][actor][0] in SAVE_WRITERS):
             kept.add(index)
     return lessons, kept
-
-
-def every_answer(flow):
-    """Each way to answer the questions of a parsed flow, as the case each switch takes, by the switch's name."""
-    switches = {event[0]: [struct.unpack_from("<I", event[3], 8 * case)[0]
-                           for case in range(struct.unpack_from("<H", event[1], 2)[0])]
-                for event in flow["events"] if event[1][0] == 1}
-    return [dict(zip(switches, answers)) for answers in itertools.product(*switches.values())]
 
 
 def played_in(flow, entries):
@@ -204,14 +177,6 @@ def scene_change_starts(game):
             if flow["events"][index][1][0] == 0 and flow["actors"][actor][5][action] == "EventTransition":
                 todo.append(parameters(flow, index)["EventName"])
     return starts
-
-
-def holds_the_event(actor, action, given):
-    """A wait or a fade in, which hold the event for a moment at least. Seen in the game: an arrival after a scene
-    change whose event is all instant actions leaves the loading screen up for good."""
-    if action == "EventWait" and given["Frames"] != bytes(4) or action == "EventEventFadeIn":
-        return action
-    return None
 
 
 MOVIE = patch_test.murmur3("Movie")
@@ -393,43 +358,6 @@ class RemakeTablesTest(unittest.TestCase):
                 self.assertEqual(list(csv.reader(f, delimiter="\t")), rows,
                                  f"{name}: python3 -I -B tests/quests.py <game.nup> remake writes it again")
 
-    def test_every_area_scene_cut_leaves_what_its_scene_leaves_and_reaches_no_unlisted_call(self):
-        rows = read_tsv("area_scenes.tsv")
-        settings = event_settings(self.game)
-        held = set()
-        for path in dict.fromkeys(row["flow"] for row in rows):
-            game = self.game.event_flow(self.game.read(path))
-            cut = patch_test.area_scene_cuts(self.game.event_flow(self.game.read(path)),
-                                             [row for row in rows if row["flow"] == path])
-            self.assertNotEqual(cut, game, path)
-            held |= {name for actor in game["actors"] for name in (actor[0], *actor[5])}
-            names = [name for _, name in game["entry points"][0][1:]]
-            runs = played_in(cut, {entry or names[0] for flow, entry in settings.values() if flow == path})
-            for entry, listed in zip(names, game["entry points"][1]):
-                for cases in every_answer(game) if entry in runs else ():
-                    kept, clock, _ = what_a_way_leaves(game, entry, cases)
-                    kept_cut, clock_cut, music_cut = what_a_way_leaves(cut, entry, cases)
-                    self.assertLessEqual(kept, kept_cut, (path, entry, cases))
-                    self.assertEqual((clock_cut, music_cut), (clock, None), (path, entry, cases))
-                calls = sub_flow_calls(game, patch_test.flow_reach(game, roots=[entry]))
-                calls_cut = sub_flow_calls(cut, patch_test.flow_reach(cut, roots=[entry]))
-                self.assertLessEqual(calls_cut - calls, set(struct.unpack(f"<{len(listed[1]) // 2}H", listed[1])),
-                                     (path, entry))
-        self.assertLessEqual(SAVE_WRITERS | {BANNER} | CLOCK_SETS | MUSIC_STARTS, held)
-
-    def test_every_area_scene_cut_a_scene_change_plays_holds_the_event_on_every_way(self):
-        starts = scene_change_starts(self.game)
-        rows = read_tsv("area_scenes.tsv")
-        instant = []
-        for path in dict.fromkeys(row["flow"] for row in rows):
-            cut = patch_test.area_scene_cuts(self.game.event_flow(self.game.read(path)),
-                                             [row for row in rows if row["flow"] == path])
-            for entry in sorted(starts.get(path, ())):
-                for cases in every_answer(cut):
-                    instant += [(path, entry, cases) for held, _ in
-                                patch_test.ways_through(cut, entry, cases, holds_the_event) if not held]
-        self.assertEqual(instant, [])
-
     def test_with_skippable_scenes_skipped_every_event_a_scene_change_starts_takes_time_on_every_way(self):
         mod = patch_test.mod_files(PATCH, self.game, patch_test.plan([], cutscenes_skipped=True))
         skippable = skippable_movies(self.game, mod)
@@ -443,7 +371,7 @@ class RemakeTablesTest(unittest.TestCase):
             cuts = [row for row in rows if row["location"] == place["location"]]
             self.assertEqual({row["flow"] for row in cuts}, {path}, place["location"])
             game = self.game.event_flow(self.game.read(path))
-            cut = patch_test.area_scene_cuts(self.game.event_flow(self.game.read(path)), cuts)
+            cut = patch_test.scene_cuts(self.game.event_flow(self.game.read(path)), cuts)
             first = game["entry points"][0][1][1]
             starts = {entry or first for flow, entry in settings.values() if flow == path}
             was = patch_test.flow_reach(game, roots=played_in(game, starts))

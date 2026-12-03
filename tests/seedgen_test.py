@@ -45,7 +45,7 @@ RELEASED_DUNGEON_NAMES = {"Deku Tree": "Great Deku Tree", "Dodongo's Cavern": "D
                           "Jabu-Jabu's Belly": "Lord Jabu-Jabu's Belly",
                           "Gerudo Training Ground": "Gerudo Proving Grounds",
                           "Ganon's Castle": "Inside Ganondorf's Castle"}
-SKIPS = ["Opening movie", "Player skippable scenes", "New area scenes", "Tutorial messages", "Saria's greeting"]
+SKIPS = ["Opening movie", "Player skippable scenes", "Tutorial messages", "Saria's greeting"]
 DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small keys": "Own dungeon", "Boss keys": "Own dungeon",
                     "Ganon's boss key": "Vanilla", "Maps and compasses": "Own dungeon",
                     "Kokiri Forest": "Closed",
@@ -94,18 +94,33 @@ AREAS = ["BottomOfTheWell", "DeathMountainCrater", "DeathMountainTrail", "Desert
          "InsideGanonCastle", "InsideJabuJabuBelly", "InsideTheDekuTree", "KakarikoVillage", "KokiriForest", "LakeHylia",
          "LonLonRanch", "LostWood", "Market", "SacredForestMeadow", "ShadowTemple", "SpiritTemple", "TimeTemple",
          "WaterTemple", "ZoraDomain", "ZoraFountain", "ZoraRiver"]
+# Every scene the game plays on a first arrival starts played in every seed but Kokiri Forest's, which "Saria's
+# greeting" decides, Dodongo's Cavern's, whose flag also keeps its first wall gone, and Jabu-Jabu's Belly's, which asks
+# no flag. Beside them start the flags of the field owl's talk and of the lobby's shutter, which play a scene with no
+# test of its own flag, and of the ranch's arrival, which Malon reads.
+FIRST_VISITS_PLAYED = ["Dm_HrlField_0000", "Dm_HrlField_0010", "Dm_HrlCastle_0005", "Dm_TimeTemple_0000",
+                       "Dm_HrlCastle_0000", "Dm_LonLon_0010", "Entry_LonLonRanch", "Dm_Kakariko_0000",
+                       "Dm_Graveyard_0000", "Dm_DeathMtTrail_0000", "Dm_Goron_0000", "Dm_DeathMtCrater_0000_FromTop",
+                       "Dm_DeathMtCrater_0000", "Goto_ZoraRiver", "Dm_Zora_0000", "Dm_ZoraFountain_0000",
+                       "Dm_LakeHrl_0000", "Dm_LakeHrl_0003", "Dm_LakeHrl_0005", "Dm_GerudoValley_0000",
+                       "Dm_Gerudo_0000", "Goto_GerudoTrainingGround", "Dm_DesertColossus_0000", "Goto_SpritTemple",
+                       "Goto_SacredForest", "Dm_Deku_0000", "Dm_ForestTemple_0000", "Goto_FireTemple",
+                       "Goto_WaterTemple", "Goto_IceCave", "Goto_KakarikoWells", "Goto_ShadowTemple",
+                       "Dm_GanonCastle_0000", "Dm_InsideGanonCastle_0003", "GanonCastle_Dungeon_SeeTowerBarrier",
+                       "Dm_TimeTemple_0065", "SageOfFire_CityIn"]
 EVERY_SEED = {"IsChainLockDoorOpen.4189300454150217955": True, "IsChainLockDoorOpen.2202807660383340401": True,
               "Gimmick_DefeatEnemy_Open_ForestTemple_03": True, "SpiritTemple_Room07_Unlocked": True,
               "HyruleField_ArriveEntrance": True, "HavePlayedEvent.Dm_HrlField_0020": True,
               "UI_IsFinishChallengeMenuOpenEvent": True, "DodongoCavern_AppearLizalfos_1F": True,
               "DodongoCavern_AppearLizalfos_2F": True,
               **{f"Appear_SCARECROW_{spot}": True for spot in PIERRES_SPOTS},
-              **{f"IsVisitLocation.{area}": True for area in AREAS}}
+              **{f"IsVisitLocation.{area}": True for area in AREAS},
+              **{f"HavePlayedEvent.{event}": True for event in FIRST_VISITS_PLAYED}, "ActionGuide_IsEnd.Navi": True,
+              "SageOfFire_GenerateDaruniaJr": True, "IsGet.Pouch_Amiibo": True, "PouchData.Pouch_Amiibo.StockNum": 1}
 SARIAS_GREETING = {"HavePlayedEvent.Dm_Kokiri_0045": True, "HavePlayedEvent.Dm_Kokiri_0050": True,
                    "HavePlayedEvent.Dm_Kokiri_0060": True}
 TUTORIALS = {row["value"]: row["start"] == "true" for row in read_tsv("tutorials.tsv")}
-TUTORIAL_NEXTS = [{"flow": "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs", "event": "Event9", "next": "Event10"},
-                  {"flow": "Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs", "event": "Event141", "next": None}]
+TUTORIAL_NEXTS = [{"flow": "Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs", "event": "Event141", "next": None}]
 # The default bridge, "All dungeons", counts Rauru's scene after the last sage as played.
 DEFAULT_START_VALUES = EVERY_SEED | TUTORIALS | SARIAS_GREETING | {"HavePlayedEvent.Dm_SageRoom_0010": True}
 SHOP_SLOTS = read_tsv("shops.tsv")
@@ -435,10 +450,9 @@ COLOSSUS_GATES = [{"file": f"Banc/DesertColossus/DesertColossus_{age}_Static.bce
                                           ("Adult", "13187812046230253833", "SageOfSpirit_IsAfter_Step01_Exp"),
                                           ("Child", "18409754566529742762", "Gerudo_phantomdesert_gate"),
                                           ("Child", "15448624735210695325", "SageOfSpirit_IsAfter_Step01_Exp"))]
-# With the temple open before the desert, the gatekeeper's first talk writes no Step02 and the first walk into the
-# Colossus from the Wasteland no Step04, in every seed that shuffles the songs.
-SPIRIT_STEPS_KEPT = [{"flow": "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs", "event": "Event6", "next": "Event59"},
-                     {"flow": "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs", "event": "Event82", "next": None}]
+# With the temple open before the desert, the gatekeeper's first talk writes no Step02, in every seed that shuffles the
+# songs.
+SPIRIT_STEPS_KEPT = [{"flow": "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs", "event": "Event6", "next": "Event59"}]
 # The windmill man starts his lesson while it has not played, and the Bolero's scene marks itself played, not the
 # Bolero known, in every seed that shuffles the songs.
 SONG_FIXES = [
@@ -1104,8 +1118,6 @@ class SeedgenTest(unittest.TestCase):
             lessons = [expression for expression in plan["expressions"]
                        if expression["name"] in (FOREST_MEDALLION_HELD["name"], KAKARIKO_BURNS_BY_THE_MEDALLIONS["name"])]
             self.assertEqual(lessons, [FOREST_MEDALLION_HELD, KAKARIKO_BURNS_BY_THE_MEDALLIONS] if reads else [], bridge)
-            self.assertEqual(plan["start_values"].get("HavePlayedEvent.Dm_TimeTemple_0065"), True if reads else None,
-                             bridge)
 
     def test_with_medallions_sheiks_two_places_teach_their_songs_or_hand_over_with_no_lesson(self):
         places = ("Sheik at Temple", "Sheik in Kakariko")
@@ -1390,6 +1402,11 @@ class SeedgenTest(unittest.TestCase):
                          self.run_seedgen("23", {"Shuffled dungeons": list(RELEASED_DUNGEON_NAMES.values())}))
         self.assertEqual(json.loads(released[0])["settings"]["Shuffled dungeons"],
                          list(RELEASED_DUNGEON_NAMES.values()))
+
+    def test_the_released_new_area_scenes_skip_is_read_and_dropped(self):
+        released = self.run_seedgen("24", {"Skip": ["Opening movie", "New area scenes", "Tutorial messages"]})
+        self.assertEqual(released, self.run_seedgen("24", {"Skip": ["Opening movie", "Tutorial messages"]}))
+        self.assertEqual(json.loads(released[0])["settings"]["Skip"], ["Opening movie", "Tutorial messages"])
 
     def test_default_settings_are_the_settings_left_out(self):
         self.assertEqual(self.run_seedgen("10", DEFAULT_SETTINGS), self.run_seedgen("10"))
@@ -1689,15 +1706,6 @@ class SeedgenTest(unittest.TestCase):
 
     def test_player_skippable_scenes_are_skipped_while_listed(self):
         self.assert_skip_adds_only_its_parts("Player skippable scenes", lambda plan: plan | {"cutscenes_skipped": True})
-
-    def test_new_area_scenes_are_cut_while_listed(self):
-        rows = read_tsv("area_scenes.tsv")
-        entries = [{"flow": row["flow"], "entry": row["from"], "event": row["to"]}
-                   for row in rows if row["kind"] == "entry"]
-        nexts = [{"flow": row["flow"], "event": row["from"], "next": row["to"] or None}
-                 for row in rows if row["kind"] == "next"]
-        self.assert_skip_adds_only_its_parts("New area scenes", lambda plan: plan | {
-            "event_entries": plan["event_entries"] + entries, "event_nexts": plan["event_nexts"] + nexts})
 
     def test_tutorial_messages_are_skipped_while_listed(self):
         self.assert_skip_adds_only_its_parts("Tutorial messages", lambda plan: plan | {
@@ -2773,7 +2781,6 @@ class SeedgenTest(unittest.TestCase):
         self.assertFalse({spoiler_item(spoiler["locations"][location]) for location in others} & SONGS.keys())
         self.assertEqual(plan["presences"],
                          [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES + [ZELDAS_AREA])
-        self.assertIs(plan["start_values"]["HavePlayedEvent.Dm_TimeTemple_0065"], True)
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
     def test_with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool(self):
@@ -2854,25 +2861,6 @@ class SeedgenTest(unittest.TestCase):
             self.assertTrue(reach.reachable(boss, *early), boss)
         for place in ("HF Ocarina of Time Item", "Song from Ocarina of Time"):
             self.assertFalse(reach.reachable(place, *early), place)
-
-    def test_with_songs_shuffled_the_courtyard_scene_starts_played(self):
-        # With the songs shuffled, a child can learn a warp song and, grown up, warp out of the Temple of Time before he
-        # walks through its door. The scene there plays only while AllSage stands at Step01, and the adult's world map
-        # waits for it.
-        _, shuffled = self.generate("21", CHESTS_ALONE | SONGS_SHUFFLED)
-        _, vanilla = self.generate("21", CHESTS_ALONE)
-        self.assertIs(shuffled["start_values"]["HavePlayedEvent.Dm_TimeTemple_0065"], True)
-        self.assertNotIn("HavePlayedEvent.Dm_TimeTemple_0065", vanilla["start_values"])
-
-    def test_a_started_warp_song_starts_the_courtyard_scene_played(self):
-        # With a warp song from the start, an adult can warp out of the Temple of Time before he walks through its door,
-        # as with the songs shuffled. Five of the six land outside the forest, so its way out stands open.
-        for song in ("Minuet of the Forest", "Bolero of Fire", "Serenade of Water", "Requiem of Spirit",
-                     "Nocturne of Shadow", "Prelude of Light"):
-            _, plan = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": [song]})
-            self.assertIs(plan["start_values"].get("HavePlayedEvent.Dm_TimeTemple_0065"), True, song)
-        _, plan = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Sun's Song"]})
-        self.assertNotIn("HavePlayedEvent.Dm_TimeTemple_0065", plan["start_values"])
 
     def test_a_started_requiem_keeps_the_colossus_shut_until_its_ways_open(self):
         # With the Requiem from the start, Link can warp to the Colossus before the fortress, as with the songs

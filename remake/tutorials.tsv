@@ -5,7 +5,6 @@ Shop girl: shield lesson	KokiriForest_Meet_DekuTree_BoughtDekuShield	true
 Shop girl: shield lesson	ActionGuide_IsEnd.LockOnShield	true
 First movement prompt (Move / Change View)	KokiriForest_Tutorial_BasicGuide	true
 Attack prompt (Swing Sword)	KokiriForest_Tutorial_AttackGuide	false
-Navi's dungeon talk and the Talk to Navi guide	ActionGuide_IsEnd.Navi	true
 Navi's first-call practice (Hint_Trial)	HavePlayedEvent.NaviHint_Trial	true
 Navi's Hylian Shield talk	HavePlayedEvent.NaviHint_Shield_Hylian	true
 Navi's Hylian Shield talk	HavePlayedEvent.NaviHint_Shield_Hylian_BuyShop	true

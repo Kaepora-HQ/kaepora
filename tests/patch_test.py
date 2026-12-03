@@ -2973,7 +2973,7 @@ def mido_hint_every_talk(patch, game, seedgen):
                 assert end[MIDO_QUESTIONS[2]] or sword or not shield, (state, said)
 
 
-SKIPS = ["Opening movie", "Player skippable scenes", "New area scenes", "Tutorial messages", "Saria's greeting"]
+SKIPS = ["Opening movie", "Player skippable scenes", "Tutorial messages", "Saria's greeting"]
 
 
 def skip_mods(patch, game, seedgen, skip):
@@ -2992,23 +2992,13 @@ def skip_starts(patch, game, seedgen, skip, started):
     assert not values and skipped == played
 
 
-def area_scene_cuts(flow, rows):
+def scene_cuts(flow, rows):
     for row in rows:
         if row["kind"] == "entry":
             entered_at(flow, row["from"], row["to"])
         else:
             sent_on(flow, row["from"], row["to"] or None)
     return flow
-
-
-def new_area_scenes(patch, game, seedgen):
-    rows = remake_table("area_scenes.tsv")
-    cut, played = skip_mods(patch, game, seedgen, "New area scenes")
-    flows = dict.fromkeys(row["flow"] for row in rows)
-    for path in flows:
-        expected = area_scene_cuts(game.event_flow(game.read(path)), [row for row in rows if row["flow"] == path])
-        assert game.event_flow(cut[path]) == expected, path
-    assert not flows.keys() & played.keys(), sorted(flows.keys() & played.keys())
 
 
 def sarias_greeting(patch, game, seedgen):
@@ -3022,10 +3012,9 @@ def tutorial_messages(patch, game, seedgen):
     skip_starts(patch, game, seedgen, "Tutorial messages", values)
     skipped, played = skip_mods(patch, game, seedgen, "Tutorial messages")
     every = every_mod(patch, game)
-    for flow, event, next_event in ((ARRIVAL_FLOW, "Event9", "Event10"),
-                                    ("Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs", "Event141", None)):
-        expected = sent_on(game.event_flow(played.get(flow) or every.get(flow) or game.read(flow)), event, next_event)
-        assert game.event_flow(skipped[flow]) == expected, flow
+    flow = "Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs"
+    expected = sent_on(game.event_flow(played.get(flow) or every.get(flow) or game.read(flow)), "Event141", None)
+    assert game.event_flow(skipped[flow]) == expected
 
 
 def biggoron_place(patch, game, seedgen):
@@ -3204,15 +3193,12 @@ def gatekeeper(patch, game, seedgen):
     Pass, with the carpenters free from the start too. In the mod, every way through her talk for a Link without it says
     her refusal alone, in its own words, and writes nothing. For a Link with it whom she has not talked to, every way
     opens the gate and marks her talked, and after that no way writes anything or says that he has mastered the desert.
-    No way writes the Spirit quest's step, with the songs shuffled or at Vanilla, and the Colossus's arrival from the
-    Wasteland still writes Step04 with the songs at Vanilla. With the place left out, every way through her talk says
-    what the game's does and sets the same flags, and the refusal keeps the game's words."""
+    No way writes the Spirit quest's step, with the songs shuffled or at Vanilla. With the place left out, every way
+    through her talk says what the game's does and sets the same flags, and the refusal keeps the game's words."""
     refusal = f"{GATEKEEPER_MESSAGES.removesuffix('.msbt')}:{REFUSAL}"
     states = [{PASS_HELD: held, GATEKEEPER_TALKED: talked, GATE_OPEN: talked, PAST_THE_DESERT: crossed}
               for held, talked, crossed in itertools.product((False, True), repeat=3)]
     pack = ENGLISH_PACKS[1]
-    arrival = game.event_flow(game.read(ARRIVAL_FLOW))
-    arrival_ends = [named[0] for named in arrival["events"]].index("Event82")
     for songs, fortress in (("Shuffled among themselves", "Vanilla"), ("Vanilla", "Vanilla"),
                             ("Shuffled among themselves", "Free")):
         shuffled = patched(patch, game, generated_plan(seedgen, "1", {"Songs": songs, "Gerudo Fortress": fortress,
@@ -3238,9 +3224,6 @@ def gatekeeper(patch, game, seedgen):
                     assert end == state | {asked: True}, (songs, state, said)
         told = msbt(game.text_pack(shuffled[pack])[GATEKEEPER_MESSAGES])[1][REFUSAL]
         assert words(told) == REFUSAL_WORDS, told
-        cut = game.event_flow(shuffled[ARRIVAL_FLOW])["events"][arrival_ends]
-        assert (cut[1][2:4] == b"\xff\xff") == (songs != "Vanilla"), songs
-        assert songs != "Vanilla" or cut == arrival["events"][arrival_ends], songs
     left_out = patched(patch, game, generated_plan(seedgen, "1", {"Gifts": []}))
     theirs = game.event_flow(game.read(GATEKEEPER_FLOW))
     ours = game.event_flow(left_out[GATEKEEPER_FLOW])
@@ -3308,8 +3291,8 @@ ADULT_START = {"Age": "Adult", "Door of Time": "Open", "Kokiri Forest": "Open"}
 
 
 def the_quest_log_is_open_from_the_start(patch, game, seedgen):
-    """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and a seed
-    can lead a child past him for good: Malon's talk takes his place away. So every new game has the log open."""
+    """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and every
+    seed starts that talk played. So every new game has the log open."""
     for settings in ({}, ADULT_START):
         mod = patched(patch, game, generated_plan(seedgen, "1", settings))
         data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
@@ -3319,6 +3302,8 @@ def the_quest_log_is_open_from_the_start(patch, game, seedgen):
 
 
 LOCATIONS = "RSDB/Location.Product.111.rstbl.byml.zs"
+JABU_FLOW = "Event/EventFlow/Get_StoneOfWater.bfevfl.zs"
+DODONGO_SCENE_FLOW = "Event/EventFlow/Dm_DodongoCave_0000.bfevfl.zs"
 
 
 def every_area_is_visited_from_the_start(patch, game, seedgen):
@@ -3332,6 +3317,61 @@ def every_area_is_visited_from_the_start(patch, game, seedgen):
         started = {entry["Hash"][1]: entry["DefaultValue"] for entry in data["Data"]["Bool"]}
         unvisited = [area for area in areas if started[murmur3(f"IsVisitLocation.{area}")] != (BOOL, 1)]
         assert not unvisited, (settings, unvisited)
+
+
+def the_field_owls_amiibo_is_held_from_the_start(patch, game, seedgen):
+    """The owl's talk on the child's first walk into Hyrule Field gives the amiibo item, Pouch_Amiibo, which the Items
+    tab shows only while it is held and a shop asks for before it offers Zelda Notes. Every seed starts that talk
+    played, so a child's and an adult's new game hold the item as after the talk."""
+    for settings in ({}, ADULT_START):
+        data = game.game_data_list(patched(patch, game, generated_plan(seedgen, "1", settings))[GAME_DATA_LIST])
+        started = {entry["Hash"][1]: entry["DefaultValue"] for kind in ("Bool", "Int") for entry in data["Data"][kind]}
+        held = {name: started[murmur3(name)] for name in ("IsGet.Pouch_Amiibo", "PouchData.Pouch_Amiibo.StockNum")}
+        assert held == {"IsGet.Pouch_Amiibo": (BOOL, 1), "PouchData.Pouch_Amiibo.StockNum": (INT, 1)}, (settings, held)
+
+
+CASTLE_QUEST_FLOW = "Event/EventFlow/Goto_HyruleCastle.bfevfl.zs"
+FIELDS_FIRST_LIGHT = "HyruleField_ChangeENV"
+FIELD_FROM_THE_BRIDGE = "Event42"
+
+
+def written_values(flow, entry):
+    written = []
+    for index in sorted(reached(flow, entry)):
+        _, header, *rest = flow["events"][index]
+        if header[0] == 0 and rest[0]:
+            names, values = rest[0]
+            given = {name: value[1] for (_, name), value in zip(names[1:], values)}
+            written += [given["GameDataName"]] if "GameDataName" in given else []
+    return written
+
+
+def sarias_farewell_leaves_the_fields_light(patch, game, seedgen):
+    """Saria's farewell on the forest's bridge sets HyruleField_ChangeENV, which gives Hyrule Field the palette
+    MainField_Bluesky_First, and only the field owl's talk clears it. Every seed starts that talk played, so in every
+    seed the farewell leaves the value alone, and plays its scenes and sends Link to the field as in the game."""
+    farewell = "KokiriForest_ArriveLostWood"
+    theirs = game.event_flow(game.read(CASTLE_QUEST_FLOW))
+    assert FIELDS_FIRST_LIGHT in written_values(theirs, farewell)
+    for settings in ({}, {"Skip": []}):
+        mod = patched(patch, game, generated_plan(seedgen, "1", settings))
+        ours = game.event_flow(mod.get(CASTLE_QUEST_FLOW) or game.read(CASTLE_QUEST_FLOW))
+        assert FIELDS_FIRST_LIGHT not in written_values(ours, farewell), settings
+        assert transitions(ours, farewell) == transitions(theirs, farewell), settings
+        assert FIELD_FROM_THE_BRIDGE in {ours["events"][i][0] for i in reached(ours, farewell)}, settings
+
+
+def first_visit_scenes(patch, game, seedgen):
+    """Jabu-Jabu's swallow plays the belly's first scene with no test of a flag, and in every seed it goes on past the
+    scene. Dodongo's Cavern's played flag also keeps its first cracked wall gone, so it starts unplayed, and in every
+    seed its first scene plays its banner alone."""
+    swallow = "StoneOfWater_ArriveJabuJabuBelly"
+    assert "Dm_InsideJabu_Jabu_0000" in transitions(game.event_flow(game.read(JABU_FLOW)), swallow)
+    for settings in ({}, {"Skip": []}):
+        mod = patched(patch, game, generated_plan(seedgen, "1", settings))
+        assert "Dm_InsideJabu_Jabu_0000" not in transitions(game.event_flow(mod[JABU_FLOW]), swallow), settings
+        scene = game.event_flow(mod[DODONGO_SCENE_FLOW])
+        assert [scene["events"][i][0] for i in reached(scene, "C01")] == ["Event11"], settings
 
 
 def started_songs(patch, game, seedgen):
@@ -4448,7 +4488,6 @@ def event_numbers(patch, game):
     assert game.event_flow(mod[IMPA_LESSON_FLOW]) == expected
 
 
-ARRIVAL_FLOW = "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs"
 BIGGORON_FLOW = "Event/EventFlow/Npc_Goron_Biggoron_Adult.bfevfl.zs"
 GET_IN_FLOW = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs"
 
@@ -4857,38 +4896,6 @@ def event_expressions(patch, game):
                            PRELUDE_ARRIVAL)
 
 
-# The arrival flow's next events every mod changes: the event that each sends on, the game's next and the mod's.
-ARRIVAL_NEXTS = [("Event48", "Event46", "Event551"), ("Event65", "Event11", "Event268")]
-
-
-def arrival_flow(patch, game):
-    """The arrival flow of every mod, which is the game's but for the ARRIVAL_NEXTS, both in its model and byte for
-    byte."""
-    mod = every_mod(patch, game)
-    assert ARRIVAL_FLOW in mod, sorted(mod)
-    expected = game.event_flow(game.read(ARRIVAL_FLOW))
-    index = {event[0]: i for i, event in enumerate(expected["events"])}
-    changed_bytes = 0
-    for event, now, then in ARRIVAL_NEXTS:
-        assert struct.unpack_from("<H", expected["events"][index[event]][1], 2)[0] == index[now], event
-        sent_on(expected, event, then)
-        changed_bytes += sum(a != b for a, b in zip(struct.pack("<H", index[now]), struct.pack("<H", index[then])))
-    flow = game.event_flow(mod[ARRIVAL_FLOW])
-    assert flow == expected, [ours[0] for ours, theirs in zip(flow["events"], expected["events"]) if ours != theirs]
-    ours = zstd.decompress(mod[ARRIVAL_FLOW], zstd_dict=game.zs_dictionary)
-    theirs = zstd.decompress(game.read(ARRIVAL_FLOW), zstd_dict=game.zs_dictionary)
-    changed = [at for at, (a, b) in enumerate(zip(ours, theirs)) if a != b]
-    assert len(ours) == len(theirs) and len(changed) == changed_bytes, changed
-    return flow
-
-
-def river_arrival_writes_no_step(patch, game):
-    """In every mod a first walk into Zora's Domain from Zora's River plays the domain's intro and leaves the Water
-    quest where it is. Entry point Goto_ZoraDomain goes on from the intro, Event48, to Event551, past the Bool that
-    picks Step03 or Step03_Impa and past both writes."""
-    assert transitions(arrival_flow(patch, game), "Goto_ZoraDomain") == ["Dm_Zora_0000"]
-
-
 ERA_CHANGE_FLOW = "Event/EventFlow/ReplaceEquipmentForEraChange.bfevfl.zs"
 
 
@@ -4954,21 +4961,6 @@ def a_potion_shop_sells_a_first_blue_fire(patch, game):
         blue_fire.update(PriceOffset=(INT, 0), Release={"IsCheckReleaseGameData": (BOOL, 0), "ReleaseGameData": ""})
         expected["GoodsList"][4] = dict(sorted(blue_fire.items()))  # a BYML dict holds its keys sorted
         assert ordered(byml(ours[POTION_GOODS])) == ordered(expected), path
-
-
-def market_arrival_writes_no_step(patch, game):
-    """In every mod a first walk from Hyrule Field into the Market plays the Market's scene, Dm_HrlCastle_0005, and
-    leaves the castle quest where it is. The entry goes on from the scene's depth of field, Event65, to a wait that
-    ends it, past Event11, its call of the castle quest's entry that writes Step02_01 with no test. That write would
-    set a quest at Step03 or Step04 back, for a child who reached the castle from the Temple of Time. The Market's own
-    request, at Step02 exactly, still calls the write."""
-    entry = "Dm_SY_BancChangeArrive_Market"
-    game_flow = game.event_flow(game.read(ARRIVAL_FLOW))
-    assert "Event11" in [game_flow["events"][i][0] for i in reached(game_flow, entry)]
-    flow = arrival_flow(patch, game)
-    assert transitions(flow, entry) == ["Dm_HrlCastle_0005"]
-    assert [flow["events"][i][0] for i in sorted(reached(flow, entry))] == ["Event200", "Event203", "Event268",
-                                                                             "Event65"]
 
 
 TRIFORCE_MARK_FLOW = "Event/EventFlow/TriForcePoint.bfevfl.zs"
@@ -5812,9 +5804,11 @@ def main():
         "pierre-stands-from-the-start": pierre_stands_from_the_start,
         "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
         "every-area-is-visited-from-the-start": every_area_is_visited_from_the_start,
+        "the-field-owls-amiibo-is-held-from-the-start": the_field_owls_amiibo_is_held_from_the_start,
+        "sarias-farewell-leaves-the-fields-light": sarias_farewell_leaves_the_fields_light,
+        "first-visit-scenes": first_visit_scenes,
         "started-songs": started_songs,
         "sarias-greeting": sarias_greeting,
-        "new-area-scenes": new_area_scenes,
         "tutorial-messages": tutorial_messages,
         "fountain-claims": fountain_claims,
         "tested-song-mod": tested_song_mod,
@@ -5823,8 +5817,6 @@ def main():
         "vine-hatch": vine_hatch,
         "tested-colossus-mod": tested_colossus_mod,
         "event-numbers": event_numbers,
-        "river-arrival-writes-no-step": river_arrival_writes_no_step,
-        "market-arrival-writes-no-step": market_arrival_writes_no_step,
         "fairies-and-summit-owl-without-dins-fire": fairies_and_summit_owl_without_dins_fire,
         "a-child-comes-back-with-the-sword-he-left-with": a_child_comes_back_with_the_sword_he_left_with,
         "a-child-buys-a-tunic": a_child_buys_a_tunic,

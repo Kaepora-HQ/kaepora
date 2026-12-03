@@ -657,12 +657,12 @@ place holds whatever the seed puts there. Of the two places that hold an ocarina
   its last call writes Step05. The plan writes the placed item at both events, and the moat and Zelda's hand still
   show the ocarina's model. The altar opens the door to the Song of Time at Step05, so the door's rule asks for her
   scene, an event the moat's place sets whatever it gives, as Malon's place sets her talk.
-- "Saria's greeting" starts her talk outside Link's house played, and "New area scenes" cuts no scene of the forest, of
-  the castle quest or of the moat (read from the greeting's start values and `area_scenes.tsv`). "Player skippable
-  scenes" skips Saria's farewell, a timeline. Her request's skipped branch then fades the screen out before
-  `Dm_Kokiri_0155`, a flowchart the skip never ends, whose fade-in answers only its own fade-out (read). So her gift
-  scene runs on a black screen (inferred). `Dm_MelodyGet_Time` is a flowchart with no skip window, and the skip does
-  not end it (read).
+- "Saria's greeting" starts her talk outside Link's house played, and of the first-visit scenes that every seed starts
+  played none is of the castle quest or of the moat (read from the greeting's start values and the generator's list).
+  "Player skippable scenes" skips Saria's farewell, a timeline. Her request's skipped branch then fades the screen out
+  before `Dm_Kokiri_0155`, a flowchart the skip never ends, whose fade-in answers only its own fade-out (read). So her
+  gift scene runs on a black screen (inferred). `Dm_MelodyGet_Time` is a flowchart with no skip window, and the skip
+  does not end it (read).
 - The ocarinas go only to a chest, a gift or a reward's place, as the eggs do. No shelf, Gold Skulltula or loose spot
   has been seen to give an ocarina.
 - A seed that starts with the Fairy Ocarina leaves Saria's out of the pool, with a Red Rupee in its stead, keeps the
@@ -1122,8 +1122,15 @@ scene in the Temple of Time, which has handed over items other than its own ther
 window to the actor it is given, opens it, adds the actor to the pouch and saves when the actor's row asks. It asks
 nothing of what the actor is (read).
 
-`lesson_cuts.tsv` has the cut of each place's lesson, in the columns of `area_scenes.tsv` (below) with `location`, the
-SoH location, first: 16 rows, one for most places, two for the windmill and four for the royal tomb, two for each age.
+`lesson_cuts.tsv` has the cut of each place's lesson: 16 rows, one for most places, two for the windmill and four for
+the royal tomb, two for each age. Each row is one edit:
+
+- `location`: the SoH location.
+- `flow`: the romfs path of the lesson's flow.
+- `kind`: `entry` for an entry point that starts at another event, or `next` for an event that goes on to another.
+- `from`: the entry point or the event.
+- `to`: the event it starts at or goes on to. Empty ends the branch.
+
 Each lesson's flow starts at its first entry point, which calls the flow's own entry points in turn. The lesson's three
 calls into `Dm_SY_Ocarina` (the example, the follow and the silent add) lie in a run of those entry points, with the
 teacher's instrument, Link's ocarina poses and the cameras. A cut sends the event before that run on to the event after
@@ -1257,10 +1264,11 @@ hand chest, Iron Knuckle and Twinrova move the Spirit quest on with no test of i
 carpenters no longer call for help, no thief comes, and what the rescue gives is lost. So the Spirit Temple's front
 entrance stands only once the quest is past Step01, which the rescue's scene writes, and the way into the Wasteland only
 once the gatekeeper has set the gate's flag, so that the way back through the desert never ends outside a shut gate.
-With the temple open before the desert, two writes that come before the temple in the game can come after it here and
-would set the quest back: the gatekeeper's Step02 and the first walk into the Colossus from the Wasteland, which plays
-its scene (`Dm_SY_BancChangeArrive` `Event82`) and then writes Step04 with no test. Her talked flag goes on to
-`Event59`, past her write, and the scene ends its branch, so neither writes. Nothing reads Step04 exactly, and of the
+With the temple open before the desert, the gatekeeper's Step02, which comes before the temple in the game, can come
+after it here and would set the quest back. Her talked flag goes on to `Event59`, past her write. The first walk into
+the Colossus from the Wasteland writes Step04 with no test after the Colossus's scene (`Dm_SY_BancChangeArrive`
+`Event82`), but the Wasteland's two doors play that walk only while the scene's played flag is false, and every seed
+starts it true (see "What a new game starts with"), so no seed writes Step04. Nothing reads Step04 exactly, and of the
 game's readers only four lines, hers and others', tell Step03 from a later step (`quest_reads.tsv`), so the quest
 resting at Step03 after the desert changes only those lines. The rules ask the same: the temple from the Colossus waits
 for the rescue, and the Wasteland from the Colossus for the gate.
@@ -1472,60 +1480,10 @@ loose spot has been seen to give one, so the fill places the rewards before thos
 reward opens nothing in the remake, so it is no major item: no hint names one as an item to find, and none keeps its
 area from being called foolish. The place after a boss, or Rauru's, keeps its area from being foolish whatever it holds.
 
-`area_scenes.tsv` has the cuts that "New area scenes" makes to the scenes the game plays the first time Link arrives in
-an area: 34 scenes, each in a flow of its own. A cut scene still runs as an event, so the game writes its played flag as
-it ends, and its name banner, `UISystemActor.EventTriggerOpenLocationUI`, still marks the area visited, which nothing
-else does for most areas. Every cut keeps the scene's banner, its saved writes and the clock the scene leaves, and then
-ends. Six cuts also keep the triggers that set how Link starts the event, three a music ducking and its release, and the
-inside of Ganon's Castle its sound occlusion setting. The camera's pan, the other waits, Link's warps and walks, depth
-of field, Navi's balloon and the scene's other sounds go. Each row is one edit:
+An arrival event made of instant actions alone leaves the loading screen up for good while the game runs on under it
+(seen in the game outside Ganon's Castle and at Hyrule Castle).
 
-- `area`: the area, as the page names it.
-- `flow`: the romfs path of the scene's flow.
-- `kind`: `entry` for an entry point that starts at another event, or `next` for an event that goes on to another.
-- `from`: the entry point or the event.
-- `to`: the event it starts at or goes on to. Empty ends the branch.
-
-Hyrule Field's pan is the one scene that moves the clock. It turns it toward 7:30 over 22 seconds and sets 7:00 as it
-ends. The cut sets 7:00 at once, so Link leaves the cut at 7:00, as he leaves the scene.
-
-A cut ends at its banner and starts no track. Three scenes start a track of their own,
-`SoundSystemActor.EventTriggerStartBgmSimple`, and never stop it: Hyrule Field's pan, the outside of Ganon's Castle and
-the ruined Market. None of the three tracks loops (read). Measured in the game by an agent, reading the music system's
-state and timing each scene's end by its played flag: Hyrule Field's pan ends within 0.3 s of the end of its 18.0 s
-track, and the scene outside Ganon's Castle ends as its 16.9 s track ends, so neither leaves a track playing. The ruined
-Market's scene ends 25.2 to 25.5 s into its 35.0 s track, with about 9 s of it left. A cut that starts the track at its
-banner plays it whole after the cut, about 17 s outside Ganon's Castle and 35 s in the Market (measured). The Market's
-track plays in the first layer of `MainLayerSet` (measured), where a step can reach it (read in the program). Flows and
-timelines count their frames at 60 a second of the game's clock, however fast the game draws (read in the program, and
-measured against a track's length and a timeline's).
-
-After the field's pan the game plays the sunrise, which starts the owl's theme, and then the owl's talk, which starts it
-again and steps the playing scene track twice. The first step lowers his theme, and the second plays its ending (read).
-"Player skippable scenes" skips the sunrise, so the talk follows the cut within seconds. Heard in the game: with the cut
-starting the pan's track, two tracks played at once after the owl's talk and never stopped. Measured in the game by an
-agent on one seed: with that cut, the pan's track was still the playing one when the talk started his theme, his theme
-reached `CutState` 1 and no further, and it played on beside `BGM_HyruleField`. With the cut starting no track, and with
-"New area scenes" unchecked with or without "Player skippable scenes", his theme reached `CutState` 2 and ended, and
-`BGM_HyruleField` played on alone. Heard in the game on that seed with the cut starting no track: his theme ends as he
-flies off, and nothing sounds wrong. It stops 14 to 17 s after the second step (measured).
-
-Lake Hylia's scene from Gerudo Valley keeps its stop of the underwater music filter. The one from Zora's Domain drops
-it: kept, it would bring a sub-flow call into the entry point's reach, and the plain arrival through that entrance does
-not stop the filter either.
-
-The game plays 25 of these scenes as Link arrives after a scene change, and each of their cuts keeps one event that
-holds the event for a moment: the scene's fade in (19 cuts) or, where the scene has none, its shortest wait before the
-banner (6 cuts: 6 frames on both ways into Lake Hylia from the valley and from Zora's Domain, 20 at Hyrule Castle, 60
-on Death Mountain Trail, 85 in the Market, 155 in Goron City). Seen in the game: an arrival event of instant actions
-alone leaves the loading screen up for good while the game runs on under it, with the played flag, the visit and the
-music written and the pause menu shut. That was seen outside Ganon's Castle (with the music start kept, without it, and
-with a wait for the loading screen added after the scene in its caller) and at Hyrule Castle (with a camera reset kept).
-Each came back with the scene's fade in or its wait kept, the castle's with a fade in that does not wait for its end.
-Which part of the program waits on the event was not read. The other 9 scenes start as Link walks into an area of a
-place he is already in.
-
-"Player skippable scenes" can empty an arrival event too. Its program patch confirms a skip on the frame a scene allows
+"Player skippable scenes" can empty an arrival event. Its program patch confirms a skip on the frame a scene allows
 one. The runner of a flowchart or a timeline allows it only while the skip's fade screen is idle, and a movie's runner
 allows it with no such test (read in the program, `0x3B43244`). Volvagia's first warp lands Link in adult Kakariko on
 `Dm_SY_BancChange_EscapeDungeon` `FireTemple_SageOfFire_Kakariko`: a preload of the Chamber of Sages, a participate,
@@ -1548,33 +1506,7 @@ adds and those a Wallmaster starts, counts each movie a mod with the box checked
 that every way through each event takes time. Without the skip setting, Volvagia's arrival is the only one of 201 entry
 points that fails.
 
-A cut's banner does not always show. Seen in the game: it shows in Hyrule Field, on the way into Lake Hylia from the
-field, in the ruined Market, at the Desert Colossus and outside Ganon's Castle. It does not show at Zora's River or
-Gerudo's Fortress, whose cuts open it as soon as a fade in of length 1 or 2 ends, while in the scene seconds pass
-between them. Swimming in from Zora's Domain, the name shown is Hyrule Field's, not Lake Hylia's. The area is marked
-visited in every one of them.
-
-One cut writes a value its scene would not. Lon Lon Ranch's scene asks Link's age before its pan, and only a child's way
-writes `LonLonRanch_IsVisited_Child`. An edit sends every case of a question to the same event, so the cut cannot keep
-that question ahead of the write, and an adult who reaches the scene first writes it too. Nothing reads it: a search of
-every flow, logic module, placement, pack and table of the game's files, by name and by hash, finds no reader, and the
-program holds neither the name nor the hash.
-
-`tests/remake_tables_test.py` takes each entry point that a cut plays once for every answer to the flow's questions,
-such as Link's age or where the camera stands. The way through the cut keeps the saved writes and the banner of the way
-through the scene, ends on the same clock set, and starts no track. The test also checks that no edit brings into an
-entry point's reach a sub-flow call the entry point does not list. And it takes each entry point that the game plays as
-Link arrives after a scene change, from every entrance's and every scene change's named event and the events those
-start, and checks that every way through its cut keeps a wait or a fade in. Read from the game's files: no flow here
-holds a letterbox, HUD or control action, and each cut keeps its music ducking paired. Where a scene moved Link, the
-cut leaves him where the arrival put him: at the entrance's start position, which every later arrival through that
-entrance uses, or where he walked into the area that starts the scene. Kokiri Forest's first scene is not here:
-"Saria's greeting" leaves it out with her, as it leads into her run-up. Two scenes hold talk, and it goes with them: the
-owl's on the first walk to Hyrule Castle, and Rauru's three lines about the barriers on the first walk into Ganon's
-Castle, which are not true with "Ganon's trials" at "None". The ruined Market's scene starts played when the songs are
-shuffled or a warp song is started, so its cut changes nothing then.
-
-`tutorials.tsv` has the saved values that "Tutorial messages" starts a new game with, 61 of them, each as the lesson it
+`tutorials.tsv` has the saved values that "Tutorial messages" starts a new game with, 60 of them, each as the lesson it
 stops leaves it:
 
 - `tutorial`: the lesson or guide screen the value stops.
@@ -1585,10 +1517,10 @@ Most are the marks `ActionGuide_IsEnd.<type>` that the program sets as a guide s
 `ActionGuide` asks before it opens one. The others are the guards of the lessons a character or Navi stops Link for (the
 girl on the Kokiri Shop's roof, the girl in the shop, Navi's call practice and her Hylian Shield talk), the five Bools
 that open a menu page's guide, and the Kokiri Forest prompts that a Bool of their own holds. Two guide screens open with
-no check of their mark, so the generator sends the event before each on past it: on the first walk into the Deku Tree,
-`Dm_SY_BancChangeArrive` `Event9` goes on to `Event10`, past Navi's talk and her guide, and the castle Great Fairy's
-gift, `Dm_FairyFountain_Power` `Event141`, ends its branch, past the spin attack's guide. Navi's guide is the only
-thing that sets `ActionGuide_IsEnd.Navi`, which Link's call of Navi waits for, so the table starts it true.
+no check of their mark. Navi's, after the Deku Tree's first scene, never opens: every seed starts that scene played,
+and with it `ActionGuide_IsEnd.Navi`, which only her guide sets and Link's call of Navi waits for (see "What a new game
+starts with"). For the other the generator sends the event before it on past it: the castle Great Fairy's gift,
+`Dm_FairyFountain_Power` `Event141`, ends its branch, past the spin attack's guide.
 `tests/remake_tables_test.py` checks that each value is a Bool that a new game starts the other way. Left out (read from
 the game's files): the lessons a player asks for (the training ground's, the roll attack sign's, the amiibo guide) and
 their seven marks; the prompts that wait only on a quest step, in the Deku Tree and at three places in the forest; the
@@ -2358,8 +2290,9 @@ Some started items need more than their records, each as SoH's own game starts i
 - Zelda's Letter also starts `Npc_Hylia_Soldier_003_GateOpen`, which Kakariko's gate guard writes when he takes the
   letter, as SoH's game sets its guard's flag for a started letter. The gate, the Happy Mask Shop's keeper and door, the
   lost dog's quest and the Market's dogs read it. The guard's take also writes the Fire quest's DeathMtTrailIn, which
-  only lines and the module every mod replaces read; with the flag started the quest stays Ready until the first walk
-  up the trail writes DeathMtTrailNpc. A flag written into a save opened the shut gate without the guard's scene (seen).
+  only lines and the module every mod replaces read; with the flag started the quest stays Ready until Zelda's Lullaby
+  opens Darunia's door (read). The first walk up the trail, which writes DeathMtTrailNpc in the game, plays in no seed
+  (see "What a new game starts with"). A flag written into a save opened the shut gate without the guard's scene (seen).
 - Magic Beans are ten finds of a bean, and `Get_MagicBeans` starts at 10: the bean seller counts his sales there and
   sells one bean each, ten in all (`Npc_Hylia_047_Child`), as SoH's game marks him sold out.
 
@@ -2597,14 +2530,12 @@ on. No reader tells Step04 from Step05 (read).
 The first walk into Zora's Domain from the river, the entry `Goto_ZoraDomain` of `Dm_SY_BancChangeArrive`, plays the
 domain's intro and then sets `Get_StoneOfWater` to Step03 or Step03_Impa, in `Event44` or `Event45`, with no test. The
 tunnel from Lake Hylia has no such arrival. So a child with a scale can show the letter first and walk in from the river
-after it, and the arrival then sets the quest back from Step07 with the letter gone (read). The intro, `Event48`, goes
-on to `Event551`, the event that follows either write. The intro itself stays: its banner is the only writer of the
-domain's visited record, `IsVisitLocation.ZoraDomain`, and with the intro left out the domain was on no map (seen in the
-game). No write reaches Step03 or Step03_Impa in a mod. King Zora's first talk takes the quest on from Ready, and what
-read Step03 waits for that talk or for the letter's show: among them `Logic/ZoraRiver_Common_08f0`, which keeps seven
-invisible walls at the river's two boulders while the boulders are whole and the quest is below Step03. Seen in the
-game: a first walk in at Ready plays the intro and its banner, keeps Ready and puts the domain on the map. After a show
-through the tunnel the quest stands at Step07 before the walk in, after it and in Zora's Fountain.
+after it, and the arrival then sets the quest back from Step07 with the letter gone (read). The river's two doors play
+that entry only while the intro's played flag, `HavePlayedEvent.Dm_Zora_0000`, is false, and every seed starts it true
+(see "What a new game starts with"), so no write reaches Step03 or Step03_Impa in a seed. King Zora's first talk takes
+the quest on from Ready, and what read Step03 waits for that talk or for the letter's show: among them
+`Logic/ZoraRiver_Common_08f0`, which keeps seven invisible walls at the river's two boulders while the boulders are
+whole and the quest is below Step03.
 
 `Logic/ZoraRiver_Common_08f0` places its seven walls in the adult's river too, `Banc/ZoraRiver/ZoraRiver_Adult_Static`.
 Every adult a closed Door of Time lets out comes after both stone quests, so the walls are gone for him, but with the
@@ -2640,11 +2571,11 @@ Market's scene and then calls `Goto_HyruleCastle_EntryMarket`, whose `Event51` s
 with no test. A child who reached the castle from the Temple of Time without that walk can stand at Step03 or Step04,
 the steps Malon and Talon write, and the walk then sets him back (read). A child warped into the temple with the songs
 shuffled can take that order, and so can every child of an adult start. Seen in the game: a child who started at the
-temple held the quest at Step02_01 in place of Ready after his first walk in from the field. The scene's depth of
-field, `Event65`, goes on to `Event268`, a wait of the flow that ends it, past the call. The Market's own request,
-`Logic/Market_Child_Prefab_c061`, still calls the write at Step02 exactly, and the four readers of Step02_01 ask only
-whether the quest is past it. Seen in the game: a child at Step04 who had never walked in from the field saw the
-Market's scene on his first walk in, and the quest stayed at Step04.
+temple held the quest at Step02_01 in place of Ready after his first walk in from the field. The Market's three doors
+play that entry only while the scene's played flag, `HavePlayedEvent.Dm_HrlCastle_0005`, is false, and every seed
+starts it true, so no walk in calls the write. The Market's own request, `Logic/Market_Child_Prefab_c061`, calls it at
+Step02 exactly, which no seed reaches: the owl's talk that writes Step02 starts played (see "What a new game starts
+with"). The four readers of Step02_01 ask only whether the quest is past it.
 
 The stone check of the Door of Time, the entry `DoorOfTime_CheckStoneNum` of the flow `DoorOfTime`, runs at each stone
 dungeon's first completion, and `DoorOfTime` is `NotReady` until Link meets Zelda (`depends_on`). With both stones done
@@ -2832,15 +2763,16 @@ past SariaMelodyPlay. The scene gives in `Event127` and sets the quest to Dodong
 mouth sets DungeonStart (`Logic/DeathMountainTrail_Child_Prefab_ffa7`) and King Dodongo's warp Complete, so a Link who
 opened the cavern first lost the gift. Five writes that each run once set the quest back to SariaMelodyPlay or below:
 his first meeting, Impa's send-off, Zelda's Letter shown at Kakariko's gate, the first walk up the trail and Saria's
-lesson. After the dance each lets the next song give again (read). Seen in the game: the trail's first walk set the
-quest back from DungeonStart. `Event39` asks `Kaepora_HavePlayedEvent_Dm_Goron_0030_Exp`, an expression of the mod's own
-that reads the scene's played flag, `HavePlayedEvent.Dm_Goron_0030`, which the game sets as the scene plays (seen). So
-he gives at the first song after his meeting, at any step, and at no later one. His first meeting plays as a child walks
-into his room at any step (`Logic/GoronCity_Child_Prefab_5b76`), so a child who meets him after an adult has cleared the
-cavern gets the gift as well. The scene's write sets the quest back to DodongoCavernOpne from DungeonStart, and is
-refused on a completed quest (read). Seen in the game: with the cavern opened first, the first song gave, and a second
-song and one after the trail's first walk gave nothing; with the quest complete and Darunia never met, his meeting
-played, the first song gave, and the second gave nothing.
+lesson. After the dance each lets the next song give again (read). In a seed the trail's first walk writes nothing, as
+its scene starts played (see "What a new game starts with"). Seen in the game, with that scene unplayed: the trail's
+first walk set the quest back from DungeonStart. `Event39` asks `Kaepora_HavePlayedEvent_Dm_Goron_0030_Exp`, an
+expression of the mod's own that reads the scene's played flag, `HavePlayedEvent.Dm_Goron_0030`, which the game sets as
+the scene plays (seen). So he gives at the first song after his meeting, at any step, and at no later one. His first
+meeting plays as a child walks into his room at any step (`Logic/GoronCity_Child_Prefab_5b76`), so a child who meets him
+after an adult has cleared the cavern gets the gift as well. The scene's write sets the quest back to DodongoCavernOpne
+from DungeonStart, and is refused on a completed quest (read). Seen in the game: with the cavern opened first, the first
+song gave, and a second song and one after the trail's first walk, its scene unplayed, gave nothing; with the quest
+complete and Darunia never met, his meeting played, the first song gave, and the second gave nothing.
 
 Darunia's son gives his tunic only as a participant of `SageOfFire`, at Ready, StopDaruniaJr and TalkDaruniaJr. His
 talk at TalkDaruniaJr, `1396283892_1460050088_2425371882_C1_T`, gives it in `SageOfFire` `Event18`, and the door scene
@@ -2859,6 +2791,45 @@ at MeetSheik). The crater's arrival and the temple's first room set their steps 
 EnterTemple, GetBossKey, MeetBoss and DefeatBoss do not come again (read). `BombHit` is not saved, so in the game's
 order he takes entry [0] again from MoveStatue on. In a mod `DoorOpen` is set by then, so he takes his default entry,
 one unit from his post, with the balloon "It's up to you! Gowo!" in place of "Dad... Where are you?" (read).
+
+In the game the son rolls only once Goron City's adult arrival scene, `SageOfFire_CityIn`, has played (read). The doors
+from Death Mountain Trail add the scene to an adult's arrival while it is unplayed (`GoronCity_Adult_InitDemo`). The
+four doors from the Lost Woods ask `GoronCity_Adult_InitDemo_FromLostWood`, which also needs the passage's cracked rock
+broken, and add `GoronCity_Arrive_FromLostWood`. The cracked rock plays the scene's other form,
+`SageOfFire_CityIn_CrackWall`, as it breaks, through a request that is gone once the scene has played
+(`Logic/GoronCity_Adult_Prefab_44ad`). At the trail's door the city's first scene, `Dm_Goron_0000`, comes first and
+holds the son's scene back while `Dm_Goron_0000` is unplayed. So an adult who walks in from the trail before young Link
+has been there finds the son standing still. The scene has his lines "Who are you?", "Are you one of THEM?! One of
+Ganondorf's people?! Y-you'll never get me!" and "I'm not gonna wait for you. Bet yer mad, huh?! Good luck tryin' to
+stop me!", Navi's "Hey! Wait!" and a balloon of hers, while the camera looks at him. It sets
+`SageOfFire_GenerateDaruniaJr` (`SageOfFire` `Event462`), its own played flag and the quest's StopDaruniaJr (`Event4`).
+The only reader of `GenerateDaruniaJr` is `Logic/GoronCity_Adult_Prefab_118a`, which creates the rolling son on it. The
+same module removes the scene's two copies of him once the scene has played, and one unused arrival entry reads the
+played flag too. The crater's door plays no scene, and the crater sets the quest to MeetSheik before Link reaches the
+door (`Logic/DeathMountainCrater_Adult_Prefab_a0e2`). Seen in the game by an agent with a mod that leaves both values
+false and the quest at MeetSheik: nobody stood at his post and no talk opened.
+
+In every seed both values start true, so the scene never plays. The son rolls from an adult's first visit until
+something moves the quest past his step: the crater's area by Goron City's door, Sheik's lesson or the Fire Temple's
+first room. From then on he waits at his post and gives on the first talk (above). The quest is left at Ready, where the
+scene would set StopDaruniaJr, because nothing needs it moved. A thrown bomb writes nothing: the quest stays at Ready
+and `SageOfFire_Step01_DaruniaJr_BombHit` false until his talk, whose door scene writes MoveStatue (seen). Two readers
+tell Ready from StopDaruniaJr: his per-step schedules and the quest log, whose entry first shows at the gift (seen,
+below). The schedules in `Pack/AIScheduleParam.pack.zs` differ (read): `FeedbackTypeWhenWalk` is `DontFeedback` at Ready
+and `DoLookAndDontFeedback` at StopDaruniaJr, and `IsTurnToTerror` is false at Ready and true at StopDaruniaJr. His near
+event at Ready (`SageOfFire` `Event418`) has no once-only flag, so "Can't catch me!" shows on every pass, and his talk
+at Ready lacks the test for the roll's stop animation (`Event27`). `quest_reads.tsv` reads StopDaruniaJr only as
+IsAfter, in his six attention files, and that test is false at Ready and at StopDaruniaJr alike. Seen in the game by an
+agent with the mods of seed 2113402382: no scene played on an adult's first walk in from the trail, with "Skip" at its
+default and with "Player skippable scenes" unchecked. None played for a child's save grown up that walked in from the
+trail, or from the Lost Woods with the rock unbroken, where a bomb broke it. Link then watched from the ledge over the
+son's ring, in the same visit after each of the three walks from the trail and from a save of the Lost Woods walk. The
+son passed every 18 seconds with his balloon "Can't catch me!". From the crater the quest stood at MeetSheik as Link
+came in. At his post the son said "Dad... Where are you?". His first talk gave the seed's item and played the door
+scene, and a second talk opened his topics and gave nothing. A bomb thrown from the ledge stopped him at Ready. His talk
+then gave the seed's item, the door scene played, and the quest went on to MoveStatue. At Ready the quest log's entry
+first shows after the gift, under the banner "New Event: Disaster in Goron City". With a mod that leaves both values
+false, at StopDaruniaJr, where the scene leaves the quest, the same talk showed "Event Update" (seen).
 
 Once the Fire Temple is finished his entries [1] to [5] apply as well. Entry [1] holds on `SageOfFire_IsCompleted_Exp`,
 at `AnchorAction2` in front of Darunia's door. Entries [2] to [5] hold on `SageOfFire_FromCrater`, `_FromCrater_FarJr`,
@@ -2929,8 +2900,6 @@ A mod also rests on a step in these places, where no write changes:
   trail then wrote DeathMtTrailNpc. Down the trail from Goron City, before King Dodongo and after him, Link stood behind
   the shut gate, could neither talk to the guard nor show him the letter through it, and walked back up the trail. In
   the quarrel the guard said he shuts the gate and its scene played, but the gate stayed open and Link walked through.
-  Unseen with this mod: a first arrival from the trail with "New area scenes" unchecked, whose scene, the game's own,
-  sets a child down on the village's side.
 - With "Kokiri Forest" at "Closed Deku", Mido's schedule loses its last entry, the one on
   `Goto_HyruleCastle_IsCompleted_Exp`.
 - With "Door of Time" at "Open", the door's module, `Logic/Market_Common_f252`, asks `AllSage` at Ready or after in
@@ -3003,9 +2972,7 @@ A mod also rests on a step in these places, where no write changes:
   talk, the captain's scene and "You got a Gerudo pass!", and the quest went to Step02. Not yet seen: the fight with
   the last thief under "Fast".
 - With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
-  `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled, any warp song started, or "Rainbow Bridge" at
-  "Medallions" or "Stones and medallions", `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of
-  Time plays only while `AllSage` stands at Step01, and the adult's world map waits for it.
+  `SageOfSpirit_IsAfter_Step01_Exp` (above).
 - With "Malon's Egg" ticked, the area at the top of the castle's vines stands only for a Link who got the Weird Egg. It
   hatches the Chicken while `Goto_HyruleCastle` is at Step03, the step Malon's talk writes.
 - With "Ganon's trials" at "None", nothing writes `Defeat_Ganon` Step04, and the boss door's write of Step05 goes
@@ -3054,39 +3021,104 @@ A mod also rests on a step in these places, where no write changes:
   castle quest's end. A range of the music table waits for Gerudo Valley's visit and another for the Water Temple's;
   Navi's talk after the Song of Time picks its line by the Temple of Time's, and a balloon of hers in the field by the
   Market's.
+- In every seed the scenes the game plays the first time Link arrives in a place start played, the camera's first look
+  over it: 33 of the 36 events that open an area's large name banner (read in the game's flows). Each starts by the
+  played flag its place asks before it plays it. That is the scene's own at all but two places, which ask another flag
+  and then play the scene with no test of its own. On the child's first walk into Hyrule Field the field starts the
+  owl's entry while his talk (`Dm_HrlField_0010`) has not played, and the entry plays the field's scene and the sunrise
+  before the talk. The shutter of Ganon's Castle's lobby plays the lobby's scene while
+  `GanonCastle_Dungeon_SeeTowerBarrier` is false, and sets it after. The field's arrival at Lon Lon Ranch
+  (`Entry_LonLonRanch`), which plays the ranch's scene, starts played too, as Malon's module at the ranch reads its
+  flag. So does Goron City's adult arrival
+  scene, `SageOfFire_CityIn`, with the flag that creates Darunia's son (above). The talk that rides on these scenes
+  goes with them: the owl's in Hyrule Field with the sunrise before it, the owl's at Hyrule Castle, Rauru's lines about
+  the barriers, and Navi's first talk in the Deku Tree and her heat warning in Death Mountain Crater (read). Navi's
+  guide after the Deku Tree's scene is the only writer of `ActionGuide_IsEnd.Navi`, which her call waits for all game,
+  so it starts true too. The owl's talk in the field gives the amiibo item, `Pouch_Amiibo` (`Goto_HyruleCastle`
+  `Event205`), which the Items tab shows only while one is held and a shop asks for before it offers Zelda Notes
+  (`DisplayShop` `Event105`), so every seed starts `IsGet.Pouch_Amiibo` true and one in the pouch, as the talk leaves
+  them. What the scenes and their callers write was read for each: the visit, which every area starts with (above);
+  quest steps that would set a quest back in a seed; and three quest steps whose readers tell them from the step
+  before (`remake/quest_reads.tsv`). `Get_StoneOfFire` GoronCityDarniaroomNpcTalk01, Goron City's arrival, at which a
+  Goron's talk (`Npc_Goron_005_Child`) writes the next step, and `SageOfSpirit` Step04, the Colossus's arrival from the
+  Wasteland, which four lines of two Gerudo and the Wasteland's guide Poe ask for, gate nothing. `Get_StoneOfForest`
+  MeetBoss, which the walk into the Deku Tree writes after its scene, is asked for by a line of Link's bed
+  (`LinkSleepInBed` `Event81`) and by the Deku Nut's row of the drop rules, so the quest stays at GoInside until
+  GoToBossRoom, and until then pots, grass and crates give no Deku Nut. The castle quest, `Goto_HyruleCastle`, never
+  stands at Step02: its only writer is the owl's talk. So the Market's request at Step02
+  (`Logic/Market_Child_Prefab_c061`), which writes Step02_01, never fires, and the quest goes from Ready to Step03 at
+  Malon's talk at the castle, as the warp after Gohma writes no Step01 in a seed (below). Three more things go (read):
+  eight air walls at Lon Lon Ranch's gate in both ages' field, which stand while the ranch's scene, `Dm_LonLon_0010`, is
+  unplayed; an area of five Stalchildren in the child's field once the castle quest is complete, which
+  `Logic/HyruleField_Child_Prefab_e16a` deletes once Zora's Domain's scene has played; and an area in the Water Temple's
+  first room that forbids placed enemies, which only the walk in that plays its scene creates.
+  Kokiri Forest's first scene is left to "Saria's greeting": Link's house plays it from its door until Saria's run-up
+  has played, and the greeting starts that played (above). Dodongo's Cavern's scene plays as Link walks past the
+  cavern's first cracked wall once the wall is broken, and its played flag is also one of the two values that delete
+  that wall on every load (`Logic/Gimmick_DodongoCavern_FirstDemo_5e49`, node 7); the other is
+  `DodongoCavern_NaviHelp_00_00`, which the wall's break sets (node 6). So that scene starts unplayed, and in every
+  plan its part `C01`, which its first part calls, starts at its banner, `Event11`, and ends there. Jabu-Jabu's
+  swallow, `Get_StoneOfWater` `StoneOfWater_ArriveJabuJabuBelly`, goes on to the belly's scene with no test of a flag,
+  so in every plan `Event147`, its music, goes on to `Event197`, past the scene. Saria's farewell on the forest's
+  bridge, `Goto_HyruleCastle` `KokiriForest_ArriveLostWood`, sets `HyruleField_ChangeENV` (`Event218`), which gives
+  Hyrule Field the clear-sky palette `MainField_Bluesky_First` (`WorldMgr/WorldParam/HyruleField_Child`), and only the
+  owl's talk in the field clears it (`Event217`), so in every plan `Event44`, the farewell's last scene, goes on to
+  `Event42`, its scene change, past the write. Seen in the game by an agent on a mod of the same seed and settings
+  without that edit, standing in the field from the same start: with the value true the field turned orange after four
+  minutes of play, and with it false it stayed in daylight. Seen in the game by an agent, on a plan of 0.9.1 with these
+  start values: with Dodongo's flag true the first cracked wall was gone from a new game, and with it false the wall
+  stood. Seen in the game by an agent with mods of seed 2113402382 at five settings, each with "Player skippable scenes"
+  unchecked and without Goron City's two values (above), which only an adult's Goron City and its doors from the trail
+  and the Lost Woods read: of 67 looks at first arrivals, one never reached control at its start and 66 arrived. No
+  first-visit scene played but Kokiri Forest's, with "Saria's greeting" unchecked, and the cut of Dodongo's Cavern's.
+  The scenes that did play were the story scenes two doors carry beside the first visit, Kakariko's fire for an adult,
+  which still held Link when each of its three looks ended, and Goron City's arrival scene, `SageOfFire_CityIn`, on an
+  adult's first walk in from the trail; and the warp songs' landings. The two Goron City looks ran again with the two
+  values. On the adult's first walk in from the trail no scene played, Link stood at the trail's landing in control
+  under the small banner, and the quest stayed at Ready. Jabu-Jabu's swallow set Link down in the belly, standing and in
+  control. The Map tab drew the area in 61 of them; the others ended in Kakariko's fire or in the tower beyond the lobby
+  of Ganon's Castle, whose Map tab reads "Unavailable right now" in the game too. The lobby shows no area name with its
+  scene played. The 19 looks of the first priority, again with that box checked, as it is by default, and also without
+  the two values, gave the same verdicts: Jabu-Jabu's swallow, whose fountain film the box skips, set Link down in the
+  belly with the loading screen gone, his hearts shown and the Map tab drawn; Dodongo's Cavern's cut showed its banner;
+  and Goron City's arrival scene played on an adult's first walk in. Kakariko's fire for an adult was skipped, and
+  Sheik's talk and lesson after it held Link when the looks ended. The only quest steps written were the story scenes'
+  own, the swallow's `Get_StoneOfWater` Step09, and `SageOfWater` Step03, which the walk into the Ice Cavern writes with
+  its scene or without (read). With the cavern's scene cut, a bomb opened the first wall, the banner showed, and the
+  wall was still gone after an adult walked out of the cavern and back in, and after a child's load with the bomb's
+  value alone.
 - In every seed `HyruleField_ArriveEntrance` and `HavePlayedEvent.Dm_HrlField_0020` start true. The program holds the
   world's time until the first is true, which only the owl's scene on the child's first walk into Hyrule Field sets, and
   stops the afternoon at 15:00 until the second, the played flag of Impa's send-off film, is true (read; the stop at
   15:00 seen in the game). SoH's logic gives a child day and night from the start. Seen in the game with both values: a
-  child's new game read 06:19 in Kokiri Forest and 13:43 in Hyrule Field before the owl, the owl's scene still played
-  and moved the day on, and the time ran on to night. Nothing on the send-off's way asks the film's flag (read), and
-  Impa's lesson, her yes and the send-off's scene played with it already true, leaving `DoorOfTime` at Step02 and
-  `Get_StoneOfFire` at KakarikoVillageNpc as in the game (seen). The flag also picks the later lines of two Market
-  talks, and lets the owl at Zora's River wait for a child who has not learned Saria's Song (read).
+  child's new game read 06:19 in Kokiri Forest and 13:43 in Hyrule Field, and the time ran on to night. In a seed the
+  owl's scene, which sets the clock to 07:00 in the game, starts played (above). Nothing on the send-off's way asks the
+  film's flag (read), and Impa's lesson, her yes and the send-off's scene played with it already true, leaving
+  `DoorOfTime` at Step02 and `Get_StoneOfFire` at KakarikoVillageNpc as in the game (seen). The flag also picks the
+  later lines of two Market talks, and lets the owl at Zora's River wait for a child who has not learned Saria's Song
+  (read).
 - In every seed `UI_IsFinishChallengeMenuOpenEvent` starts true, so the quest log, "Threads of Time", is open from the
   first frame. While it is false the minus menu names that tab "???" and its page is empty (seen). Its only writer is
   the owl's talk on the child's first walk out of Kokiri Forest, `Goto_HyruleCastle_Kaepora_00`, which sets it with no
   test, gives `Pouch_Amiibo` and writes `Goto_HyruleCastle` Step02 (read). The field module asks for that talk only
-  while it is unplayed, and takes its area away once `Goto_HyruleCastle` is past Step01. So a child who talks to Malon
-  at the castle first never meets the owl: the child an adult start brings back did so, and his quest log stayed empty
-  (seen). The value and `UI_IsOpenChallengeMenuOnce` are read by name in `Sequence/ChallengeLog`, `Main` and
-  `PlusMenu`, for the tab the menu opens on and the log's first opening, and by hash in the program (read). The program
-  loads the first value's hash at `main+0x2CF1994` and `main+0x3385F68`, and the second's at five places (measured).
-  The first sits in a getter at `main+0x3385F50`, which the minus menu and the log's page call, and in a function at
-  `main+0x2CF1960` that the quest step handler calls: while the value is true it queues a step's change for the notice
-  on the screen, and while it is false it does nothing. The program writes the second value true as the log's first
-  opening ends (`main+0x33D62D8`). In every reader the false branch does less than the true one (read). In Link's
-  house the first press of minus opened on the log (seen), as it does after the owl in the game. With the value
-  already true, the owl's talk still played on the walk into the field, wrote Step02 and gave `Pouch_Amiibo`, and the
-  log then listed "Princess of Hyrule Castle" with "Head to Hyrule Castle." (seen in the game by an agent). A new game
-  begun from the title screen with the forest Open started with the value true, set `UI_IsOpenChallengeMenuOnce` at
-  the log's first opening, and met the owl with the log open, who wrote Step02 (seen, and read from the saves the game
-  wrote).
+  while it is unplayed, and takes its area away once `Goto_HyruleCastle` is past Step01. So in the game a child who
+  talks to Malon at the castle first never meets the owl: the child an adult start brings back did so, and his quest log
+  stayed empty (seen). In a seed the talk starts played (above), so no child meets him. The value and
+  `UI_IsOpenChallengeMenuOnce` are read by name in `Sequence/ChallengeLog`, `Main` and `PlusMenu`, for the tab the menu
+  opens on and the log's first opening, and by hash in the program (read). The program loads the first value's hash at
+  `main+0x2CF1994` and `main+0x3385F68`, and the second's at five places (measured). The first sits in a getter at
+  `main+0x3385F50`, which the minus menu and the log's page call, and in a function at `main+0x2CF1960` that the quest
+  step handler calls: while the value is true it queues a step's change for the notice on the screen, and while it is
+  false it does nothing. The program writes the second value true as the log's first opening ends (`main+0x33D62D8`). In
+  every reader the false branch does less than the true one (read). In Link's house the first press of minus opened on
+  the log (seen), as it does after the owl in the game. A new game begun from the title screen with the forest Open
+  started with the value true and set `UI_IsOpenChallengeMenuOnce` at the log's first opening (seen, and read from the
+  saves the game wrote).
   So the forest's step writes, which the game makes while the log is shut, now reach the notice. Seen in the game by an
   agent, by play with the forest Open: Mido's first talk wrote `Meet_DekuTree` Step02 and showed no notice. The Great
   Deku Tree's first talk showed "New Event", "The Great Deku Tree" and "Open Threads of Time" at the top right for about
-  four seconds, as the owl's talk shows for the castle quest, and Link ran while it showed. The walk into the tree
-  wrote MeetBoss and showed none. No notice read "MsgNotFound".
+  four seconds, as the owl's talk shows for the castle quest, and Link ran while it showed. With the tree's scene
+  unplayed, the walk into the tree wrote MeetBoss and showed none. No notice read "MsgNotFound".
   The log shows each quest it lists by the text of its current step in `ChallengeMsg/Info_<quest>`, and two quests
   have no text before they are done: "Link Wakes Up", `Meet_DekuTree`, and "The Great Deku Tree", `Get_StoneOfForest`,
   each hold only their name and `Complete` (read). In the game the log opens after both are complete. Opened from the
@@ -3096,10 +3128,12 @@ A mod also rests on a step in these places, where no write changes:
   agent in three states: a new game's, at the Step01 the opening wrote, and two written into the save, `Meet_DekuTree`
   Complete with `Get_StoneOfForest` at `GoInside`, and both Complete, where both read the game's text. The log was not
   seen at Step02, Step03 or the steps inside the tree, and neither text file holds a line for any of them (read). A
-  third quest, the castle's, has no text at Step01 either. Its only writer, the warp after Gohma, is rewritten in every
-  plan (above), so the castle quest goes from Ready to a step with text. The log lists no other quest a new child holds
-  (seen). A child who met the owl before Gohma, as an Open or a Closed Deku forest allows, saw the same lines in a log
-  the owl opened (inferred).
+  third quest, the castle's, has no text at Step01 either: with Step01 written into a save, the log listed "Princess of
+  Hyrule Castle" with "MsgNotFound" as its description and its open step (seen in the game by an agent). Its only
+  writer, the warp after Gohma, is rewritten in every plan (above), and the owl's talk that writes Step02 starts played,
+  so the castle quest goes from Ready to Step03, Malon's, which has text. The log lists no other quest a new child holds
+  (seen). In the game, a child who meets the owl before Gohma, as an Open or a Closed Deku forest allows, sees the same
+  lines in a log the owl opened (inferred).
 - In every seed the 16 values `Appear_SCARECROW_<place>` start true, one for each place the Scarecrow's Song calls
   Pierre: `LAKE_HYLIA_01` to `_03`, `ZORA_FOUNTAIN_01`, `SACRED_FOREST_MEADOW_01`, `DEATH_MOUNTAIN_CRATER_01` and `_02`,
   `GERUDO_FORTRESS_01`, `DODONGO_CAVERN_01`, `FOREST_TEMPLE_01`, `FIRE_TEMPLE_01`, `WATER_TEMPLE_01`, `SHADOW_TEMPLE_01`
