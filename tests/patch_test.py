@@ -33,7 +33,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            gift-songs|presence|lichii-built-ins|small-keys-fit-any-lock| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
-           a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic| \
+           a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
            a-potion-shop-sells-a-first-blue-fire|kakariko-gate|schedule-entry|module-texts|module-copies| \
            event-expressions <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
@@ -1130,6 +1130,37 @@ def cutscenes_skipped(patch, game):
     (word,) = struct.unpack("<I", skipped.pop(SKIP_PROMPT_CHOICE))
     assert word == 0x1400002E and branch_target(SKIP_PROMPT_CHOICE, word) == CONFIRMED_SKIP, hex(word)
     assert skipped == played
+
+
+COMPONENT_LISTS = "Event/EventSetting/EventSettingComponentList/"
+KAKARIKO_ARRIVAL_MOVIE = COMPONENT_LISTS + "Dm_Kakariko_0025.engine__event__EventSettingComponentList.bgyml"
+OPENING_MOVIE = COMPONENT_LISTS + "Dm_Kokiri_0000.engine__event__EventSettingComponentList.bgyml"
+
+
+def kakariko_arrival_movie_plays(patch, game):
+    """With cutscenes skipped, the mod changes only the Kakariko arrival movie's component list and its size table
+    entry: the list takes the skip setting of the game's opening movie, and the entry becomes the game's own entry for
+    component lists of the same rounded size and number of components. With cutscenes played, the mod leaves both as
+    the game has them."""
+    played = every_mod(patch, game)
+    header, entries, names = read_size_table(zstd.decompress(played[SIZE_TABLE]))
+    rows = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
+    key = size_key(KAKARIKO_ARRIVAL_MOVIE)
+    assert KAKARIKO_ARRIVAL_MOVIE not in played
+    assert dict(entries)[key] == rows[key]
+    mod = patched(patch, game, plan([], cutscenes_skipped=True))
+    assert sorted(mod) == sorted([KAKARIKO_ARRIVAL_MOVIE, SIZE_TABLE]), sorted(mod)
+    expected = byml(game.read(KAKARIKO_ARRIVAL_MOVIE))
+    expected["Components"]["SkipSetting"] = byml(game.read(OPENING_MOVIE))["Components"]["SkipSetting"]
+    assert byml(mod[KAKARIKO_ARRIVAL_MOVIE]) == expected
+
+    def shape(data):
+        return load_size(len(data), 0), len(byml(data)["Components"])
+
+    [row] = {rows[size_key(path)] for path in game.files
+             if path.startswith(COMPONENT_LISTS) and shape(game.read(path)) == shape(mod[KAKARIKO_ARRIVAL_MOVIE])}
+    raised = [(entry, row if entry == key else size) for entry, size in entries]
+    assert read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, raised, names)
 
 
 def tested_cutscenes_mod(patch, game, mod):
@@ -5195,7 +5226,8 @@ def seed_plan(patch, game, plan_file):
     assert seed["stone_texts"]
     planned_files = {STONE_MESSAGES} | {entry["file"] for entry in seed["message_texts"]}
     mod = patched(patch, game, seed)
-    written = sorted(changed + list(flows) + ENGLISH_PACKS + [STONE_FLOW] + list(schedules) + list(modules))
+    written = sorted(changed + list(flows) + ENGLISH_PACKS + [STONE_FLOW] + list(schedules) + list(modules)
+                     + [KAKARIKO_ARRIVAL_MOVIE] * seed["cutscenes_skipped"])
     assert sorted(set(mod) - {SIZE_TABLE, GAME_DATA_LIST}) == written, sorted(mod)
     for path in changed:
         assert ordered(game.placement(mod[path])) == ordered(expected[path]), path
@@ -5691,6 +5723,7 @@ def main():
         "opening-skipped": opening_skipped,
         "tested-opening-mod": tested_opening_mod,
         "cutscenes-skipped": cutscenes_skipped,
+        "kakariko-arrival-movie-plays": kakariko_arrival_movie_plays,
         "tested-cutscenes-mod": tested_cutscenes_mod,
         "sword-scene-left-out": sword_scene_left_out,
         "sword-scene-kept": sword_scene_kept,

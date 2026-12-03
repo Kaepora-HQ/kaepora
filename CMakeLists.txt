@@ -648,8 +648,8 @@ if(KAEPORA_GAME_NUP)
                  river-arrival-writes-no-step market-arrival-writes-no-step fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire kakariko-gate
-                 schedule-entry presence lichii-built-ins opening-skipped cutscenes-skipped sword-scene-left-out
-                 sword-scene-kept both-stones-before-zelda)
+                 schedule-entry presence lichii-built-ins opening-skipped cutscenes-skipped kakariko-arrival-movie-plays
+                 sword-scene-left-out sword-scene-kept both-stones-before-zelda)
         add_test(NAME patch-${test} COMMAND ${PATCH_TEST} ${test} $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")
     endforeach()
     add_test(NAME patch-fountain-claims COMMAND ${PATCH_TEST} fountain-claims $<TARGET_FILE:kaepora-patch>
@@ -709,7 +709,8 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-tutorial-messages COMMAND ${PATCH_TEST} tutorial-messages $<TARGET_FILE:kaepora-patch>
                                                   "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME remake-tables
-        COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/remake_tables_test.py "${KAEPORA_GAME_NUP}")
+        COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/remake_tables_test.py "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-patch>)
     add_test(NAME patch-vine-hatch
         COMMAND ${PATCH_TEST} vine-hatch $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)

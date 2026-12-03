@@ -1604,6 +1604,27 @@ static std::string MidoScheduleWithoutCastleEntry(GameFile& game) {
     } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", MidoSchedule, e.what())); }
 }
 
+// Volvagia's first warp lands Link in Kakariko on an event that only this movie holds. The skip patch ends a movie
+// under the loading screen, and an arrival event that nothing holds leaves the loading screen up for good.
+constexpr std::string_view KakarikoArrivalMovie =
+    "Event/EventSetting/EventSettingComponentList/Dm_Kakariko_0025.engine__event__EventSettingComponentList.bgyml";
+constexpr std::string_view DisableSkip =
+    "?Event/EventSetting/EventSettingComponent/SkipSetting/DisableSkip.engine__event__SkipSetting.bgyml";
+
+static std::string UnskippableKakarikoArrivalMovie(GameFile& game) {
+    try {
+        byml::Document list = byml::Parse(game.Read(std::string(KakarikoArrivalMovie)));
+        byml::Node* components = Find(list.root, "Components");
+        if (components == nullptr) {
+            throw std::runtime_error("the list has no components");
+        }
+        FindOrAdd(*components, "SkipSetting", byml::Type::String).string = DisableSkip;
+        return byml::Write(list);
+    } catch (const std::exception& e) {
+        throw std::runtime_error(std::format("{}: {}", KakarikoArrivalMovie, e.what()));
+    }
+}
+
 // Adult Link becomes a child by putting the Master Sword back. This logic module takes the sword's interaction away
 // while the expression it names is false, and the game names the Forest Temple's quest complete. Every adult has
 // AllSage past Ready: the first pull's last scene writes its Step01, and it never goes back.
@@ -2490,6 +2511,15 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         // The game loads a schedule into a heap sized by its own entry, whose overhead over the schedule's size differs
         // from schedule to schedule.
         tableChanged |= RaiseSize(table, path, data.size(), Overhead(gameTable, path, game.Read(path).size()));
+        addToRomfs(path, std::move(data));
+    }
+    if (plan.cutscenesSkipped) {
+        // Each of the game's 109 component lists has an overhead of 5,128, plus 48 for each component.
+        constexpr size_t ComponentOverhead = 48;
+        const std::string path(KakarikoArrivalMovie);
+        std::string data = UnskippableKakarikoArrivalMovie(game);
+        tableChanged |= RaiseSize(table, path, data.size(),
+                                  Overhead(gameTable, path, game.Read(path).size()) + ComponentOverhead);
         addToRomfs(path, std::move(data));
     }
     for (const std::string& path : changed) {

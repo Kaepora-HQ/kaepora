@@ -1,6 +1,6 @@
 """The tables in remake/ checked against the game's own files.
 
-Usage: python3 -I -B tests/remake_tables_test.py <game.nup> [test name ...]
+Usage: python3 -I -B tests/remake_tables_test.py <game.nup> <kaepora-patch> [test name ...]
 """
 
 import csv
@@ -20,6 +20,7 @@ import shop_goods  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GAME = None
+PATCH = None
 ARRIVE = "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs"
 HIT_TARGET = "Event/EventFlow/MiniGame_HitTarget.bfevfl.zs"
 ZELDA_WRITE = "AI/Npc_Hylia_Zelda_Adult_Patrol_RailEndPointSpecialAction.actionseq.root.ainb"
@@ -157,15 +158,17 @@ def event_settings(game):
 
 def arrivals(game):
     """The event settings the game starts as Link arrives after a scene change: those an entrance names for a first
-    arrival (InitEventName) or a later one (NextEventName), and the boot events a scene change names
-    (BootEventName)."""
+    arrival (InitEventName) or a later one (NextEventName) and one it adds (AddEventName), the boot events a scene
+    change names (BootEventName), and the one a Wallmaster starts to carry Link back to the dungeon's entrance
+    (Wallmaster_BootEventName)."""
     named = set()
     for path in game.files:
         if path.startswith("Banc/") and path.endswith(".bcett.byml.zs"):
             data = zstd_decompressed(game, path, game.dictionary)
             if b"EventName" in data:
                 named |= {actor["Dynamic"][key] for actor in patch_test.byml(data).get("Actors", [])
-                          for key in ("InitEventName", "NextEventName") if key in actor.get("Dynamic", {})}
+                          for key in ("InitEventName", "NextEventName", "AddEventName", "Wallmaster_BootEventName")
+                          if key in actor.get("Dynamic", {})}
         elif path.startswith("Event/EventFlow/"):
             data = zstd_decompressed(game, path, game.zs_dictionary)
             if b"BootEventName" in data:
@@ -209,6 +212,81 @@ def holds_the_event(actor, action, given):
     if action == "EventWait" and given["Frames"] != bytes(4) or action == "EventEventFadeIn":
         return action
     return None
+
+
+MOVIE = patch_test.murmur3("Movie")
+
+
+def skippable_movies(game, mod):
+    """The movies a skip ends: those whose component list and the lists it builds on name no skip setting. The game's
+    only skip setting is DisableSkip."""
+
+    def sets_skip(work):
+        path = patch_test.work_member(work)
+        listed = patch_test.byml(mod.get(path) or game.read(path))
+        return "SkipSetting" in listed["Components"] or "$parent" in listed and sets_skip(listed["$parent"])
+
+    rows = patch_test.byml(zstd_decompressed(game, patch_test.EVENT_SETTING, None))
+    return {row["__RowId"] for row in rows
+            if row.get("EventFileType") == (patch_test.UINT, MOVIE) and not sets_skip(row["EventSettingComponentList"])}
+
+
+INSTANT_ACTIONS = {"EventExecuteProgressChallengeStep", "EventReserveBancChange"}
+ACTION, SWITCH, FORK, JOIN, SUB_FLOW_CALL, SUB_FLOW_SWITCH, RETURN = range(7)
+
+
+def takes_time(action, given, skippable):
+    if action == "EventTransition":
+        return given["EventName"] not in skippable
+    if action == "EventWait":
+        return given["Frames"] != bytes(4)
+    return not action.startswith("EventTrigger") and action not in INSTANT_ACTIONS
+
+
+def instant_starts(game, starts, skippable):
+    @functools.cache
+    def flow_at(path):
+        return game.event_flow(game.read(path))
+
+    def first_event(path, entry):
+        names, entries = flow_at(path)["entry points"]
+        return struct.unpack_from("<H", entries[[name for _, name in names[1:]].index(entry)][0], 4)[0]
+
+    def passes(path, index, until, passed):
+        flow = flow_at(path)
+        while index not in (0xFFFF, until):
+            if (path, index) in passed:
+                return False
+            passed = passed | {(path, index)}
+            event = flow["events"][index]
+            kind, first, second = event[1][0], *struct.unpack_from("<HH", event[1], 2)
+            if kind == ACTION:
+                actor, call = struct.unpack_from("<HH", event[1], 4)
+                if takes_time(flow["actors"][actor][5][call], parameters(flow, index), skippable):
+                    return False
+                index = first
+            elif kind == SWITCH:
+                return any(passes(path, struct.unpack_from("<IH", event[3], 8 * case)[1], until, passed)
+                           for case in range(first))
+            elif kind == FORK:
+                if not all(passes(path, fork, second, passed) for fork in struct.unpack_from(f"<{first}H", event[2])):
+                    return False
+                index = second
+            elif kind == JOIN:
+                index = first
+            elif kind == SUB_FLOW_CALL:
+                called = path if event[-2] in ("", flow["flowchart"]) else f"Event/EventFlow/{event[-2]}.bfevfl.zs"
+                if not passes(called, first_event(called, event[-1]), 0xFFFF, passed):
+                    return False
+                index = first
+            else:
+                assert kind == RETURN, f"{event[0]}: a sub-flow switch"
+                break
+        return True
+
+    return [(path, entry) for path, entries in sorted(starts.items()) for entry in sorted(entries)
+            if passes(path, first_event(path, entry), 0xFFFF, frozenset())]
+
 
 CHILD_AND_ADULT = ("Player", "Player_Adult")
 # Each effect entry's calls: the spin's sparkles, the light on the blade, the glow on it and the
@@ -352,6 +430,11 @@ class RemakeTablesTest(unittest.TestCase):
                                 patch_test.ways_through(cut, entry, cases, holds_the_event) if not held]
         self.assertEqual(instant, [])
 
+    def test_with_skippable_scenes_skipped_every_event_a_scene_change_starts_takes_time_on_every_way(self):
+        mod = patch_test.mod_files(PATCH, self.game, patch_test.plan([], cutscenes_skipped=True))
+        skippable = skippable_movies(self.game, mod)
+        self.assertEqual(instant_starts(self.game, scene_change_starts(self.game), skippable), [])
+
     def test_every_lesson_cut_skips_its_lesson_and_keeps_the_scene_s_writes_and_calls(self):
         rows = read_tsv("lesson_cuts.tsv")
         settings = event_settings(self.game)
@@ -418,5 +501,5 @@ class RemakeTablesTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    GAME = sys.argv[1]
-    unittest.main(argv=[sys.argv[0], *sys.argv[2:]])
+    GAME, PATCH = sys.argv[1:3]
+    unittest.main(argv=[sys.argv[0], *sys.argv[3:]])

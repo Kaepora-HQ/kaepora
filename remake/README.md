@@ -1529,6 +1529,29 @@ Each came back with the scene's fade in or its wait kept, the castle's with a fa
 Which part of the program waits on the event was not read. The other 9 scenes start as Link walks into an area of a
 place he is already in.
 
+"Player skippable scenes" can empty an arrival event too. Its program patch confirms a skip on the frame a scene allows
+one. The runner of a flowchart or a timeline allows it only while the skip's fade screen is idle, and a movie's runner
+allows it with no such test (read in the program, `0x3B43244`). Volvagia's first warp lands Link in adult Kakariko on
+`Dm_SY_BancChange_EscapeDungeon` `FireTemple_SageOfFire_Kakariko`: a preload of the Chamber of Sages, a participate,
+the movie `Dm_Kakariko_0025`, and the change to the Chamber. Only the movie takes time. Seen in the game with the
+0.9.1 mod of a player's seed: the movie's played flag was written, the loading screen stayed up for good, and the
+autosave reloaded in Volvagia's room. With the box unchecked, the movie played and the chain reached the crater. So with
+the box checked a mod gives the movie's component list the skip setting of the game's opening movie,
+`SkipSetting/DisableSkip`, as `Dm_Kokiri_0000`'s list has. The list grows from 212 bytes with no component to 336 bytes
+with one, the bytes of the game's `Dm_StaffCredit_0005` list. The game's size table entry for each of its 109 component
+lists is the list's size rounded up to 32 bytes, plus 5,128, plus 48 for each component, so the mod raises the entry
+from 5,352 to 5,528, the entry `Dm_StaffCredit_0005` has. The movie keeps its place in the chain, as its played flag,
+`HavePlayedEvent.Dm_Kakariko_0025`, stops adult Death Mountain Trail's falling rocks, brings its birds and changes its
+weather (read). Seen in the game by an agent with the seed's fixed mod: Kakariko loaded, the movie played and wrote
+its flag, and the chain went on through the Chamber to the crater with `SageOfFire` Complete, the place's item given
+and an autosave. A Windows build of Lichii under Proton reached the crater in 4 runs of 4, three with that autosave
+and one stopped by its driver's time limit as Link landed, and no log had the write to address 0x10 that a size
+table entry too small for its file leaves.
+`tests/remake_tables_test.py` takes every event the game starts as Link arrives after a scene change, those an entrance
+adds and those a Wallmaster starts, counts each movie a mod with the box checked leaves skippable as instant, and checks
+that every way through each event takes time. Without the skip setting, Volvagia's arrival is the only one of 201 entry
+points that fails.
+
 A cut's banner does not always show. Seen in the game: it shows in Hyrule Field, on the way into Lake Hylia from the
 field, in the ruined Market, at the Desert Colossus and outside Ganon's Castle. It does not show at Zora's River or
 Gerudo's Fortress, whose cuts open it as soon as a fade in of length 1 or 2 ends, while in the scene seconds pass
