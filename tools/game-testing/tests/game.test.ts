@@ -3,6 +3,7 @@ import { describe, expect, it } from "@voila.dev/effect-bun-test";
 import {
 	Array as Arr,
 	Cause,
+	Clock,
 	Effect,
 	Exit,
 	FileSystem,
@@ -13,6 +14,7 @@ import {
 	Stream,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { TestClock } from "effect/testing";
 import type { Outcome } from "../src/contract/record.ts";
 import { StartState } from "../src/contract/state.ts";
 import type { Value } from "../src/contract/values.ts";
@@ -21,6 +23,7 @@ import { LaunchFailed, StartNotTaken, UnknownName } from "../src/errors.ts";
 import type { RunningGame } from "../src/game.ts";
 import { Game } from "../src/game.ts";
 import { Runs } from "../src/host/runs.ts";
+import { dialogOpening, waitSpacing } from "../src/host/sessions.ts";
 import type { Scalar } from "../src/save/codec.ts";
 import { decode, read } from "../src/save/codec.ts";
 import type { ScriptError } from "../src/script.ts";
@@ -28,7 +31,6 @@ import { sha256 } from "../src/sha256.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import type { Machine } from "./fake-machine.ts";
 import { fakeMachine } from "./fake-machine.ts";
-import { onLiveClock } from "./test-clock.ts";
 
 type Words = Omit<Parameters<typeof StartState.make>[0], "base">;
 
@@ -102,14 +104,14 @@ const played = (
 					schedule: Schedule.spaced("20 millis"),
 					until: (held) => held.size === 0,
 				}),
-				onLiveClock
+				TestClock.withLive
 			);
 			const record = yield* runs.get(run).pipe(
 				Effect.repeat({
 					schedule: Schedule.spaced("20 millis"),
 					until: (kept) => kept.outcome._tag !== "running",
 				}),
-				onLiveClock
+				TestClock.withLive
 			);
 			return {
 				folder: runs.folder(run),
@@ -318,15 +320,32 @@ describe("a game on the host", () => {
 		})
 	);
 
-	it.live("a wait that times out ends the run failed", () =>
+	it.effect("a wait that times out ends the run failed", () =>
 		Effect.gen(function* () {
-			const { outcome } = yield* played((game) =>
-				game.wait(chest, true, { within: "1 second" })
+			let waited = 0;
+			const { outcome } = yield* played((game, machine) =>
+				Effect.gen(function* () {
+					// The wait reads its value every 100 ms, and its tenth read is past its limit.
+					yield* Effect.forkChild(Effect.forever(machine.passes(waitSpacing)));
+					const began = yield* Clock.currentTimeMillis;
+					return yield* game.wait(chest, true, { within: "1 second" }).pipe(
+						Effect.ensuring(
+							Effect.flatMap(Clock.currentTimeMillis, (ended) =>
+								Effect.sync(() => {
+									waited = ended - began;
+								})
+							)
+						)
+					);
+				})
 			);
 			expect(outcome).toEqual({
 				_tag: "failed",
 				reason: `${chest} still held false after 1s; the wait expected true.`,
 			});
+			// It gave up at its limit, not at a later read.
+			expect(waited).toBeGreaterThanOrEqual(1000);
+			expect(waited).toBeLessThan(2000);
 		})
 	);
 
@@ -442,13 +461,18 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"completeDialog with no dialog to open fails as a wait that ran out, and says no dialog opened",
 		() =>
 			Effect.gen(function* () {
 				let presses = 0;
 				const { outcome } = yield* played(
-					(game) => game.completeDialog({ every: 2 }),
+					(game, machine) =>
+						Effect.andThen(
+							// The dialog the press would open gets its time to open.
+							Effect.forkChild(machine.passes(dialogOpening)),
+							game.completeDialog({ every: 2 })
+						),
 					{
 						onA: () => {
 							presses += 1;

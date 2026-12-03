@@ -93,7 +93,7 @@ const nobody: Person = (say) =>
 	Effect.fail(NobodyThere.make({ ask: say, reason: "no-person" }));
 
 /** How often a wait reads its value. */
-const waitSpacing = Duration.millis(100);
+export const waitSpacing = Duration.millis(100);
 const screenshotHeight = 720;
 /**
  * A dialog's pictures are smaller, as a talk takes dozens: about 0.56 MB each where a screenshot takes 2.4 MB (measured
@@ -104,7 +104,7 @@ const dialogHeight = 360;
  * How long the first press of `completeDialog` waits for a dialog to open. A talk, an item's text and a sign each opened
  * within 2 frames of the press (measured), so a dialog not open by then is not coming.
  */
-const dialogOpening = Duration.seconds(2);
+export const dialogOpening = Duration.seconds(2);
 
 /** What a host needs to start one game. */
 export interface Start {
