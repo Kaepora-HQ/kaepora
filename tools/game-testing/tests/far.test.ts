@@ -23,6 +23,7 @@ import { StartState } from "../src/contract/state.ts";
 import { newRunId, RunId, SessionId } from "../src/contract/values.ts";
 import { connection } from "../src/far.ts";
 import { Runs } from "../src/host/runs.ts";
+import { waitSpacing } from "../src/host/sessions.ts";
 import { packageRoot } from "../src/scripts/runner.ts";
 import { modList, startList } from "./fake-game.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
@@ -525,19 +526,21 @@ export default script({
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a run stopped at its limit leaves a copy that says how it ended",
 		() =>
 			Effect.gen(function* () {
 				const fs = yield* FileSystem.FileSystem;
-				const { caller, command } = yield* farAndCaller();
+				const { far, caller, command } = yield* farAndCaller();
+				// The script waits on a value its game reads every 100 ms, and the 40th read is past its limit.
+				yield* Effect.forkChild(Effect.forever(far.passes(waitSpacing)));
 				const { lines } = yield* command([
 					"run",
 					`${import.meta.dir}/scripts/waits-forever.ts`,
 				]);
 				expect(lines[0]).toStartWith("broken  ");
 				const run = Option.getOrThrow(
-					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Str.startsWith("20"))
+					Arr.findFirst(Str.split(lines[0] ?? "", "  "), Schema.is(RunId))
 				);
 				const record = yield* Schema.decodeEffect(
 					Schema.fromJsonString(RunRecord)

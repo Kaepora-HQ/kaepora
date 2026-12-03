@@ -20,7 +20,12 @@ import { TestClock, TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { RunId } from "../src/contract/values.ts";
 import { Runs } from "../src/host/runs.ts";
-import { packageRoot, workerCommand } from "../src/scripts/runner.ts";
+import { waitSpacing } from "../src/host/sessions.ts";
+import {
+	declarationLimit,
+	packageRoot,
+	workerCommand,
+} from "../src/scripts/runner.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import type { Machine } from "./fake-machine.ts";
 import { fakeMachine } from "./fake-machine.ts";
@@ -206,9 +211,13 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live("a script past its limit is stopped, and its game with it", () =>
+	it.effect("a script past its limit is stopped, and its game with it", () =>
 		Effect.gen(function* () {
-			const { lines } = yield* command(["run", `${scripts}/waits-forever.ts`]);
+			const { lines } = yield* command(
+				["run", `${scripts}/waits-forever.ts`],
+				// The script waits on a value its game reads every 100 ms, and the 40th read is past its limit.
+				{ during: (machine) => Effect.forever(machine.passes(waitSpacing)) }
+			);
 			expect(lines[0]).toStartWith("broken  ");
 			expect(lines[2]).toBe("    it ran past its limit of 4s and was stopped");
 		})
@@ -435,14 +444,14 @@ describe("the command line", () => {
 				);
 			}).pipe(Effect.provide(BunServices.layer))
 	);
-	it.live(
+	it.effect(
 		"a script whose module never finishes loading is stopped, and run carries on",
 		() =>
 			Effect.gen(function* () {
-				const { succeeded, lines, creates } = yield* command([
-					"run",
-					`${scripts}/hangs-at-top.ts`,
-				]);
+				const { succeeded, lines, creates } = yield* command(
+					["run", `${scripts}/hangs-at-top.ts`],
+					{ during: (machine) => machine.passes(declarationLimit) }
+				);
 				expect(succeeded).toBe(false);
 				expect(lines[0]).toBe(`broken  ${scripts}/hangs-at-top.ts`);
 				expect(lines[2]).toBe(

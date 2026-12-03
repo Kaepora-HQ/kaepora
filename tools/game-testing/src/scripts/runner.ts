@@ -54,7 +54,7 @@ const scriptLimit = Duration.minutes(5);
 const typecheckLimit = Duration.minutes(2);
 
 /** From the child's start to its script's declaration: Bun's start and the script's import. */
-const declarationLimit = Duration.seconds(15);
+export const declarationLimit = Duration.seconds(15);
 
 /** How long a child stopped at a limit has to close its game before it is killed. */
 const stopGrace = Duration.seconds(5);
