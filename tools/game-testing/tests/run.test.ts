@@ -16,12 +16,13 @@ import {
 } from "effect";
 import { Command } from "effect/cli";
 import { ChildProcessSpawner } from "effect/process";
-import { TestConsole } from "effect/testing";
+import { TestClock, TestConsole } from "effect/testing";
 import { cli } from "../src/cli.ts";
 import { RunId } from "../src/contract/values.ts";
 import { Runs } from "../src/host/runs.ts";
 import { packageRoot, workerCommand } from "../src/scripts/runner.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
+import type { Machine } from "./fake-machine.ts";
 import { fakeMachine } from "./fake-machine.ts";
 import { onLiveClock } from "./test-clock.ts";
 
@@ -70,18 +71,22 @@ const command = (
 	options?: {
 		readonly places?: number;
 		readonly onA?: (lichii: FakeLichii) => void;
+		readonly aWaits?: boolean;
 		/** The machine's processes in place of its own, given the machine's. */
 		readonly processes?: Layer.Layer<
 			ChildProcessSpawner.ChildProcessSpawner,
 			never,
 			ChildProcessSpawner.ChildProcessSpawner
 		>;
+		/** What happens on the machine while the command runs. */
+		readonly during?: (machine: Machine) => Effect.Effect<void>;
 	}
 ) =>
 	Effect.gen(function* () {
 		const machine = yield* fakeMachine(options);
 		const platform = Runs.layer.pipe(Layer.provideMerge(machine.platform));
 		return yield* Effect.gen(function* () {
+			yield* Effect.forkChild(options?.during?.(machine) ?? Effect.void);
 			const exit = yield* Effect.exit(
 				Command.runWith(cli, { version: "test" })(args)
 			);
@@ -372,7 +377,7 @@ describe("the command line", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"two scripts with --parallel 2 run at once, each in a place of its own",
 		() =>
 			Effect.gen(function* () {
@@ -384,7 +389,21 @@ describe("the command line", () => {
 						`${scripts}/opens-chest.ts`,
 						`${scripts}/opens-chest.ts`,
 					],
-					{ places: 2, onA: openChest }
+					{
+						places: 2,
+						onA: openChest,
+						// The first game answers its press once the second has started, so the two run at once.
+						aWaits: true,
+						during: (machine) =>
+							machine.games.pipe(
+								Effect.repeat({
+									schedule: Schedule.spaced("10 millis"),
+									until: (games) => games.length === 2,
+								}),
+								TestClock.withLive,
+								Effect.andThen(machine.answerA)
+							),
+					}
 				);
 				expect(succeeded).toBe(true);
 				expect(

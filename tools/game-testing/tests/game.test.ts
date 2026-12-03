@@ -26,6 +26,7 @@ import { decode, read } from "../src/save/codec.ts";
 import type { ScriptError } from "../src/script.ts";
 import { sha256 } from "../src/sha256.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
+import type { Machine } from "./fake-machine.ts";
 import { fakeMachine } from "./fake-machine.ts";
 import { onLiveClock } from "./test-clock.ts";
 
@@ -50,7 +51,10 @@ const endTalk = (lichii: FakeLichii) => {
  * its record, once its place is given back.
  */
 const played = (
-	body: (game: RunningGame) => Effect.Effect<unknown, ScriptError>,
+	body: (
+		game: RunningGame,
+		machine: Machine
+	) => Effect.Effect<unknown, ScriptError>,
 	options?: {
 		readonly base?: Readonly<Record<string, Scalar>>;
 		readonly baseName?: string;
@@ -59,7 +63,6 @@ const played = (
 		readonly finish?: boolean;
 		readonly onA?: (lichii: FakeLichii) => void;
 		readonly autosaveOnA?: Readonly<Record<string, Scalar>>;
-		readonly autosaveLate?: Readonly<Record<string, Scalar>>;
 		readonly rewrites?: Readonly<
 			Record<string, Value | readonly [number, number, number]>
 		>;
@@ -86,7 +89,7 @@ const played = (
 							}),
 						});
 						yield* options?.during?.(yield* machine.games) ?? Effect.void;
-						const exit = yield* Effect.exit(body(game));
+						const exit = yield* Effect.exit(body(game, machine));
 						return options?.finish === false
 							? undefined
 							: yield* games.finish(game, exit);
@@ -259,17 +262,18 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a caller that goes away without finishing breaks its run, and its place is given back",
 		() =>
 			Effect.gen(function* () {
 				const { record } = yield* played(
-					(game) => Effect.andThen(game.press("A"), Effect.sleep("300 millis")),
-					{
-						finish: false,
-						// The game autosaves after the press is answered, so only the look as the run ends can keep it.
-						autosaveLate: { "IsTreasureBoxOpen.5005": true },
-					}
+					(game, machine) =>
+						// The game autosaves after the press's step, so only the look as the run ends can keep it.
+						Effect.andThen(
+							game.press("A"),
+							machine.autosave({ "IsTreasureBoxOpen.5005": true })
+						),
+					{ finish: false }
 				);
 				expect(record.outcome).toEqual({
 					_tag: "broken",

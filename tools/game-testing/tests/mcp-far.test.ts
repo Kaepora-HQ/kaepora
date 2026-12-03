@@ -1,6 +1,6 @@
 import { BunServices } from "@effect/platform-bun";
 import { describe, expect, it } from "@voila.dev/effect-bun-test";
-import type { Cause, Duration } from "effect";
+import type { Cause } from "effect";
 import {
 	Array as Arr,
 	Config,
@@ -249,7 +249,7 @@ const endedIn = (home: string, run: RunId) =>
 const farTools = (options?: {
 	readonly onA?: (lichii: FakeLichii) => void;
 	readonly places?: number;
-	readonly stopTakes?: Duration.Input;
+	readonly stopWaits?: boolean;
 }) =>
 	Effect.gen(function* () {
 		const far = yield* fakeMachine(options);
@@ -656,13 +656,11 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a stop_game its client cancels still ends the game, frees the place and brings the run here",
 		() =>
 			Effect.gen(function* () {
-				const { far, caller, client } = yield* farTools({
-					stopTakes: "1 second",
-				});
+				const { far, caller, client } = yield* farTools({ stopWaits: true });
 				const call = yield* client;
 				const started = yield* call("start_game", {
 					state: { base: "test-base" },
@@ -673,9 +671,10 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 				const stopping = yield* Effect.forkChild(
 					call("stop_game", { session })
 				);
-				// The place takes a second to stop, so the call is cancelled while the game is still ending.
-				yield* Effect.sleep("200 millis");
+				// The call is cancelled while the place is still stopping.
+				yield* far.podman.stopping;
 				yield* Fiber.interrupt(stopping);
+				yield* far.podman.stop;
 				yield* held(far, 0);
 				const copied = yield* endedIn(caller.home, run);
 				expect(copied.outcome).toEqual({

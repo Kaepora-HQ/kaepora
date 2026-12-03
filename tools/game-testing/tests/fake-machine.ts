@@ -6,7 +6,6 @@
  * the type check, runs for real.
  */
 import { BunServices } from "@effect/platform-bun";
-import type { Duration } from "effect";
 import {
 	Array as Arr,
 	ConfigProvider,
@@ -14,6 +13,7 @@ import {
 	Deferred,
 	Effect,
 	FileSystem,
+	Latch,
 	Layer,
 	Logger,
 	Option,
@@ -183,8 +183,6 @@ export const fakeMachine = (options?: {
 	readonly onA?: (lichii: FakeLichii) => void;
 	/** A once Link can move autosaves, as opening a chest does: the loaded save with these values, into `slot_01`. */
 	readonly autosaveOnA?: Readonly<Record<string, Scalar>>;
-	/** As `autosaveOnA`, written 100 ms after A is answered, so no look after the step sees it. */
-	readonly autosaveLate?: Readonly<Record<string, Scalar>>;
 	/** Values the base save holds besides the game's defaults. */
 	readonly base?: Readonly<Record<string, Scalar>>;
 	/** Values no save holds, as the game holds them when it starts. */
@@ -201,8 +199,10 @@ export const fakeMachine = (options?: {
 	readonly noSkips?: boolean;
 	/** Every mod changes the bytes Lichii's instant text add-on patches, so Lichii leaves the add-on out. */
 	readonly textBytesTaken?: boolean;
-	/** How long a place's container takes to stop. */
-	readonly stopTakes?: Duration.Input;
+	/** A place's container stops only once the test calls `podman.stop`. */
+	readonly stopWaits?: boolean;
+	/** The game answers A once Link can move only after the test calls `answerA`, as a game busy with it answers late. */
+	readonly aWaits?: boolean;
 }) =>
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem;
@@ -331,9 +331,11 @@ export const fakeMachine = (options?: {
 			);
 		}, Effect.orDie);
 		const games = yield* Ref.make<readonly FakeLichii[]>([]);
+		/** The slot each game loaded its save from, in the order the games started. */
+		const slots = yield* Ref.make<readonly string[]>([]);
 		const starts = yield* Ref.make<readonly Started[]>([]);
-		const fork = Effect.runForkWith(yield* Effect.context<never>());
 		const settle = Effect.runPromiseWith(yield* Effect.context<never>());
+		const answerA = yield* Latch.make(options?.aWaits !== true);
 		const play = Effect.fnUntraced(function* (container: FakeContainer) {
 			const folder = placeFolder(container);
 			const load = `${folder}/data/lichii/load/0400486024DEC000`;
@@ -373,20 +375,17 @@ export const fakeMachine = (options?: {
 			const scene = values.Sequence_CurrentBanc?.value as Value;
 			/** As the game's title takes A: its menu, the list of saves, the question that loads one, and then play. */
 			let menu: "title" | "list" | "question" | "play" = "title";
-			/** What A does in play, answered once its autosave is written. */
+			/** What A does in play, answered once the test lets it be and its autosave is written. */
 			const played = () => {
 				options?.onA?.(lichii);
-				if (options?.autosaveLate !== undefined) {
-					fork(
-						Effect.andThen(
-							Effect.sleep("100 millis"),
-							autosave(slot, options.autosaveLate)
-						)
-					);
-				}
-				return options?.autosaveOnA === undefined
-					? undefined
-					: settle(autosave(slot, options.autosaveOnA));
+				return settle(
+					Effect.andThen(
+						answerA.await,
+						options?.autosaveOnA === undefined
+							? Effect.void
+							: autosave(slot, options.autosaveOnA)
+					)
+				);
 			};
 			const lichii: FakeLichii = yield* fakeLichii({
 				path: `${folder}/debug.sock`,
@@ -438,14 +437,15 @@ export const fakeMachine = (options?: {
 				},
 			});
 			yield* Ref.update(games, (all) => [...all, lichii]);
+			yield* Ref.update(slots, (all) => [...all, slot]);
 		});
 
 		const dump = yield* fakeDump(game);
 		const podman = yield* fakePodman({
 			devices: ["nvidia.com/gpu=all"],
-			...(options?.stopTakes === undefined
+			...(options?.stopWaits === undefined
 				? {}
-				: { stopTakes: options.stopTakes }),
+				: { stopWaits: options.stopWaits }),
 			onStart: (container) =>
 				options?.crashes === true
 					? Deferred.succeed(container.exit, 1).pipe(Effect.asVoid)
@@ -538,6 +538,16 @@ export const fakeMachine = (options?: {
 			games: Ref.get(games),
 			starts: Ref.get(starts),
 			home,
+			/**
+			 * The game started last autosaves as opening a chest does: the save it loaded with `values`, into `slot_01`. Written
+			 * after a step has looked for saves, only the run's end can keep it.
+			 */
+			autosave: (values: Readonly<Record<string, Scalar>>) =>
+				Effect.flatMap(Ref.get(slots), (all) =>
+					autosave(Option.getOrThrow(Arr.last(all)), values)
+				),
+			/** With `aWaits`, lets the games answer A once Link can move. */
+			answerA: answerA.open,
 		};
 	});
 

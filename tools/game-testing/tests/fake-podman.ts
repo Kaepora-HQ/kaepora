@@ -3,7 +3,7 @@
  * containers are records in memory, and nothing runs. A name is held until its container is removed, and of several
  * creates of one name only one wins, as measured with eight at once. A test can answer any command its own way.
  */
-import type { Duration, Scope } from "effect";
+import type { Scope } from "effect";
 import {
 	Array as Arr,
 	Deferred,
@@ -45,6 +45,10 @@ export interface FakePodman {
 	readonly removed: Effect.Effect<
 		readonly { readonly id: string; readonly grace: number }[]
 	>;
+	/** With `stopWaits`, lets every `rm` go on and stop its container. */
+	readonly stop: Effect.Effect<void>;
+	/** With `stopWaits`, waits until an `rm` is stopping a container. */
+	readonly stopping: Effect.Effect<void>;
 }
 
 export interface Answer {
@@ -107,12 +111,14 @@ export const fakePodman = (options: {
 	) => Effect.Effect<void, never, Scope.Scope>;
 	/** Runs every command that is not podman's. */
 	readonly otherwise?: ChildProcessSpawner.ChildProcessSpawner["Service"];
-	/** How long `rm` takes to stop a container, as a real one takes seconds. */
-	readonly stopTakes?: Duration.Input;
+	/** `rm` stops a container only once the test calls `stop`, as a real one takes seconds. */
+	readonly stopWaits?: boolean;
 }) =>
 	Effect.gen(function* () {
 		const containers = yield* Ref.make(new Map<string, FakeContainer>());
 		const removed = yield* Ref.make<{ id: string; grace: number }[]>([]);
+		const stopping = yield* Deferred.make<void>();
+		const stopped = yield* Deferred.make<void>();
 		const calls = yield* Ref.make<(readonly string[])[]>([]);
 		let made = 0;
 
@@ -203,8 +209,9 @@ export const fakePodman = (options: {
 					const held = [...(yield* Ref.get(containers)).values()];
 					const container = Arr.findFirst(held, (each) => each.id === last);
 					if (Option.isSome(container)) {
-						if (options.stopTakes !== undefined) {
-							yield* Effect.sleep(options.stopTakes);
+						if (options.stopWaits === true) {
+							yield* Deferred.succeed(stopping, undefined);
+							yield* Deferred.await(stopped);
 						}
 						yield* Ref.update(removed, (gone) => [
 							...gone,
@@ -267,6 +274,8 @@ export const fakePodman = (options: {
 				ChildProcessSpawner.make(spawn)
 			),
 			removed: Ref.get(removed),
+			stop: Effect.asVoid(Deferred.succeed(stopped, undefined)),
+			stopping: Deferred.await(stopping),
 		};
 		return fake;
 	});
