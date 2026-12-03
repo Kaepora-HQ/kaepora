@@ -162,6 +162,10 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     }
     if (settings.bridge == Bridge::Vanilla) {
         changed << "bridge after Bongo Bongo and Twinrova";
+    } else if (settings.bridge == Bridge::Medallions) {
+        changed << "bridge by six medallions";
+    } else if (settings.bridge == Bridge::StonesAndMedallions) {
+        changed << "bridge by all nine rewards";
     } else if (settings.bridge == Bridge::AlwaysOpen) {
         changed << "bridge always open";
     }
@@ -734,8 +738,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                          "the eight bosses and Rauru give the nine stones and medallions in a new order." },
                        { Rewards::Shuffled, "the nine join the shuffle with everything else. A boss can give the "
                                             "Hookshot, and a medallion can be in a chest." } })
-               << Paragraph{ .text = "Stones and medallions open nothing unless the Door of Time asks for them. Other "
-                                     "doors and scenes wait for the bosses." });
+               << Paragraph{ .text = "Stones and medallions open nothing unless the Door of Time or the Rainbow Bridge "
+                                     "asks for them. Other doors and scenes wait for the bosses." });
     AddRow(shuffleForm, KokiriSwordSetting, kokiriSword,
            Explained(KokiriSwordChoices,
                      { { KokiriSword::Vanilla,
@@ -774,6 +778,11 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { Bridge::AllDungeons, "the bridge appears once Zelda has met you in the Temple of Time as an "
                                               "adult, which she does only after you have beaten all eight dungeon "
                                               "bosses." },
+                       { Bridge::Medallions, "the bridge appears once Zelda has met you in the Temple of Time as an "
+                                             "adult, which she does only when you hold all six medallions." },
+                       { Bridge::StonesAndMedallions,
+                         "the bridge appears once Zelda has met you in the Temple of Time as an adult, which she does "
+                         "only when you hold all three Spiritual Stones and all six medallions." },
                        { Bridge::AlwaysOpen, "the bridge stands from the start." } }));
     AddRow(worldForm, TrialsSetting, trials,
            Explained(TrialsChoices, { { Trials::AllSix,

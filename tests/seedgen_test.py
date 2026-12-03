@@ -354,6 +354,10 @@ STONES_LINES = {*(("EventFlowMsg/Dm_HrlField_0020.msbt", f"Dm_HrlField_0020_{num
                   for flow, numbers in (("Dm_DeathMtTrail_0025", ("0013", "0014")),
                                         ("Dm_ZoraFountain_0030", ("0009", "0010")))
                   for number in numbers)}
+# The lines that say the sages were awakened, which with "Medallions" or "Stones and medallions" Zelda's scene can come
+# before: her words in the scene and the quest log's page on it.
+MEDALLIONS_LINES = {("EventFlowMsg/Dm_TimeTemple_0090.msbt", "Dm_TimeTemple_0090_Text_001_b"),
+                    ("ChallengeMsg/Info_AllSage.msbt", "Complete")}
 # The expressions of every plan's own that Darunia's son's entries for the Fire quest complete ask: each holds while
 # the entry's own flag and his door's flag both do.
 SON_EXPRESSIONS = [{"name": f"Kaepora_{flag.removesuffix('_Exp')}_AND_DoorOpen_Exp",
@@ -978,12 +982,14 @@ class SeedgenTest(unittest.TestCase):
             self.assertNotIn(STONE_CHECK_WRITES_NO_STEP, other["event_nexts"], door)
 
     def test_a_choice_that_reads_the_rewards_rewrites_its_lines_alone(self):
+        lines = {"Stones": STONES_LINES, "Medallions": MEDALLIONS_LINES, "Stones and medallions": MEDALLIONS_LINES}
         for setting, choices in (("Door of Time", ("Closed", "Stones", "Open")),
-                                 ("Rainbow Bridge", ("Vanilla", "All dungeons", "Always open"))):
+                                 ("Rainbow Bridge", ("Vanilla", "All dungeons", "Medallions", "Stones and medallions",
+                                                     "Always open"))):
             for choice in choices:
                 _, plan = self.generate("12", CHESTS_ALONE | {setting: choice})
                 written = {(entry["file"], entry["label"]) for entry in plan["message_texts"]}
-                self.assertEqual(written & STONES_LINES, STONES_LINES if choice == "Stones" else set(), choice)
+                self.assertEqual(written & (STONES_LINES | MEDALLIONS_LINES), lines.get(choice, set()), choice)
 
     def test_with_stones_a_hint_may_name_a_stone_and_no_medallion(self):
         stones = {ITEM_NAMES[item] for item in SPIRITUAL_STONES}
@@ -997,6 +1003,46 @@ class SeedgenTest(unittest.TestCase):
                     named.add(found[1])
         self.assertTrue(named & stones)
         self.assertFalse(named & medallions)
+
+    def test_with_medallions_or_all_nine_the_route_takes_each_reward_before_zelda(self):
+        for bridge, read in (("Medallions", MEDALLIONS), ("Stones and medallions", SPIRITUAL_STONES + MEDALLIONS)):
+            names = {SOH_ITEMS[reward] for reward in read}
+            for rewards in (REWARDS_SHUFFLED, REWARDS_AMONG_THEMSELVES):
+                for seed in map(str, range(1, 11)):
+                    log, _ = self.generate(seed, {"Rainbow Bridge": bridge} | rewards)
+                    self.assertEqual(log["settings"]["Rainbow Bridge"], bridge)
+                    sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
+                    held = [step for step, item in playthrough_steps(log).items() if spoiler_item(item) in names]
+                    self.assertEqual(len(held), len(read), (bridge, seed))
+                    for step in held:
+                        self.assertLess(sphere[step], sphere["Market ToT Light Arrow Cutscene"], (bridge, seed, step))
+
+    def test_with_medallions_or_all_nine_zelda_waits_for_the_rewards_in_the_game(self):
+        for bridge, read in (("Medallions", MEDALLIONS), ("Stones and medallions", SPIRITUAL_STONES + MEDALLIONS)):
+            _, plan = self.generate("12", CHESTS_ALONE | {"Rainbow Bridge": bridge})
+            held = {"name": "Kaepora_TempleRewards_Exp", "all_of": [f"IsGet.{reward}" for reward in read]}
+            self.assertEqual(plan["expressions"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, held], bridge)
+            self.assertEqual(plan["module_copies"], ZELDAS_MODULE_COPY, bridge)
+            reads = ZELDAS_MODULE_TEXTS[-1] | {"to": held["name"]}
+            self.assertEqual(plan["module_texts"], [*ZELDAS_MODULE_TEXTS[:-1], reads], bridge)
+            self.assertEqual(plan["presences"][-1], ZELDAS_AREA, bridge)
+            self.assertEqual(plan["event_expressions"], [PRELUDE_ARRIVAL | {"expression": held["name"]}], bridge)
+            for next_event in PAST_THE_LAST_SAGE_CHECK:
+                self.assertIn(next_event, plan["event_nexts"], bridge)
+            self.assertLessEqual(RAURUS_SCENE_PLAYED.items(), plan["start_values"].items(), bridge)
+
+    def test_with_medallions_a_hint_may_name_a_medallion_and_no_stone(self):
+        stones = {ITEM_NAMES[item] for item in SPIRITUAL_STONES}
+        medallions = {ITEM_NAMES[item] for item in MEDALLIONS}
+        named = set()
+        for seed in range(620, 640):
+            spoiler, _ = self.generate(str(seed), {"Rainbow Bridge": "Medallions"} | REWARDS_SHUFFLED | GIFTS_SHUFFLED)
+            for hint in spoiler["hints"].values():
+                if found := (re.fullmatch(r"They say that (.+) can be found at .+\.", hint)
+                             or re.fullmatch(r"They say that .+ hoards (.+)\.", hint)):
+                    named.add(found[1])
+        self.assertTrue(named & medallions)
+        self.assertFalse(named & stones)
 
     def test_a_route_with_the_forest_exit_open_may_never_enter_the_deku_tree(self):
         # Closed Deku opens the way out of the forest. With the Vanilla bridge Zelda waits for no child's boss but the

@@ -71,6 +71,8 @@ CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 BRIDGE_OPEN = {"Rainbow Bridge": "Always open"}
 ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
 VANILLA_BRIDGE = {"Rainbow Bridge": "Vanilla"}
+MEDALLIONS_BRIDGE = {"Rainbow Bridge": "Medallions"}
+REWARDS_BRIDGE = {"Rainbow Bridge": "Stones and medallions"}
 # An adult start reaches Lake Hylia with no child visit.
 ADULT_START = DOOR_OPEN | FOREST_OPEN | {"Age": "Adult"}
 # With neither ocarina the Water Temple, and the Longshot in it, stay out of reach.
@@ -209,6 +211,24 @@ class LogicTest(unittest.TestCase):
             self.assertFalse(self.reachable(location, *never_gohma, settings=all_dungeons), location)
             self.assertTrue(self.reachable(location, SPIRIT_KEY_AT_START, settings=all_dungeons), location)
             self.assertTrue(self.reachable(location, *never_gohma, settings=CLOSED_DEKU | VANILLA_BRIDGE), location)
+
+    def test_with_medallions_or_all_nine_zelda_and_ganon_wait_for_the_rewards_held(self):
+        # With "Medallions" Zelda waits in the Temple of Time until Link holds all six medallions, wherever they lie,
+        # and with "Stones and medallions" until he holds the three stones as well. The bridge appears after her.
+        # Rauru's place gives the Light Medallion. Without the Hover Boots Bongo Bongo stands, and a chest in Mido's
+        # house gives the Shadow Medallion. A Spirit Temple key at the start lets the search reach Twinrova.
+        one_short = (("Gift from Rauru", "Green Rupee"), SPIRIT_KEY_AT_START)
+        without_bongo_bongo = (("Shadow Temple Hover Boots Chest", "Green Rupee"), ("Bongo Bongo", "Green Rupee"),
+                               ("KF Mido Top Left Chest", "Shadow Medallion"), SPIRIT_KEY_AT_START)
+        for bridge in (MEDALLIONS_BRIDGE, REWARDS_BRIDGE):
+            settings = bridge | NO_TRIALS
+            self.assertFalse(self.reachable("Bongo Bongo", *without_bongo_bongo, settings=settings), bridge)
+            for boss in ("Queen Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha",
+                         "Bongo Bongo", "Twinrova"):
+                self.assertTrue(self.reachable(boss, *one_short, settings=settings), (bridge, boss))
+            for location in ("Market ToT Light Arrow Cutscene", "Ganon"):
+                self.assertFalse(self.reachable(location, *one_short, settings=settings), (bridge, location))
+                self.assertTrue(self.reachable(location, *without_bongo_bongo, settings=settings), (bridge, location))
 
     def test_child_comes_back_before_the_forest_temple(self):
         # Only child Link can drain the well, with the Song of Storms that only adult Link learns. With the Fairy Bow in

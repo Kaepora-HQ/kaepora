@@ -262,6 +262,9 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_stones_zelda_flees_once_link_holds_the_three_stones_in_the_game
                      a_choice_that_reads_the_rewards_rewrites_its_lines_alone
                      with_stones_a_hint_may_name_a_stone_and_no_medallion
+                     with_medallions_or_all_nine_the_route_takes_each_reward_before_zelda
+                     with_medallions_or_all_nine_zelda_waits_for_the_rewards_in_the_game
+                     with_medallions_a_hint_may_name_a_medallion_and_no_stone
                      a_route_with_the_forest_exit_open_may_never_enter_the_deku_tree
                      a_route_passes_the_deku_tree_scrubs_with_no_shield
                      a_route_opens_dodongos_cavern_with_gauntlets_a_child_holds
@@ -430,7 +433,7 @@ if(Qt6Test_FOUND)
                      theHintsChoicesShareAGroup theLogicChoicesShareAGroup aChoiceShowsInTheSummary
                      defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
-                     theRainbowBridgeRowSaysWhatTheBridgeNeeds rainbowBridgeOffersThreeChoices aBridgeChoiceIsRemembered
+                     theRainbowBridgeRowSaysWhatTheBridgeNeeds rainbowBridgeOffersFiveChoices aBridgeChoiceIsRemembered
                      doorOfTimeOffersThreeChoices theDoorOfTimeRowSaysWhatTheDoorNeeds
                      aGiftGroupSaysWhatItShuffles
                      theSummaryNamesUpToThreeDungeonsLeftOut dungeonRewardsOffersThreeChoices

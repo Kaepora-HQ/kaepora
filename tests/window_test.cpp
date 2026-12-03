@@ -1397,13 +1397,14 @@ private slots:
         QCOMPARE(offered, (QStringList{ "Vanilla", "Shuffled among themselves", "Shuffled" }));
     }
 
-    void rainbowBridgeOffersThreeChoices() {
+    void rainbowBridgeOffersFiveChoices() {
         button("Settings…")->click();
         QStringList offered;
         for (int index = 0; index < choice("Rainbow Bridge")->count(); ++index) {
             offered << choice("Rainbow Bridge")->itemText(index);
         }
-        QCOMPARE(offered, (QStringList{ "Vanilla", "All dungeons", "Always open" }));
+        QCOMPARE(offered,
+                 (QStringList{ "Vanilla", "All dungeons", "Medallions", "Stones and medallions", "Always open" }));
     }
 
     void doorOfTimeOffersThreeChoices() {
@@ -1453,6 +1454,11 @@ private slots:
                             "not count.\n"
                             "All dungeons: the bridge appears once Zelda has met you in the Temple of Time as an "
                             "adult, which she does only after you have beaten all eight dungeon bosses.\n"
+                            "Medallions: the bridge appears once Zelda has met you in the Temple of Time as an adult, "
+                            "which she does only when you hold all six medallions.\n"
+                            "Stones and medallions: the bridge appears once Zelda has met you in the Temple of Time as "
+                            "an adult, which she does only when you hold all three Spiritual Stones and all six "
+                            "medallions.\n"
                             "Always open: the bridge stands from the start.";
         QCOMPARE(TipText(choice("Rainbow Bridge")->toolTip()), tip);
         QCOMPARE(TipText(rowLabel("Rainbow Bridge")->toolTip()), tip);
@@ -2228,6 +2234,9 @@ private slots:
         QTest::newRow("bridge") << "Rainbow Bridge" << "Always open" << "Bridge always open";
         QTest::newRow("bridge after two dungeons")
             << "Rainbow Bridge" << "Vanilla" << "Bridge after Bongo Bongo and Twinrova";
+        QTest::newRow("bridge by six medallions") << "Rainbow Bridge" << "Medallions" << "Bridge by six medallions";
+        QTest::newRow("bridge by all nine rewards")
+            << "Rainbow Bridge" << "Stones and medallions" << "Bridge by all nine rewards";
         QTest::newRow("trials") << "Ganon's trials" << "None" << "No trials";
         QTest::newRow("shops") << "Shop goods" << "Four per shop shuffled" << "Shop goods shuffled";
         QTest::newRow("shops at random") << "Shop goods" << "A random number per shop" << "Shop goods shuffled";

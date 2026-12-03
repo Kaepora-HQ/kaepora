@@ -1682,8 +1682,9 @@ Eight of the nine boss marks light when the boss's quest, `Step_<quest>`, stands
 `Get_StoneOfForest`, King Dodongo's `Get_StoneOfFire`, Barinade's `Get_StoneOfWater`, Phantom Ganon's `SageOfForest`,
 Volvagia's `SageOfFire`, Morpha's `SageOfWater`, Twinrova's `SageOfSpirit` and Bongo Bongo's `SageOfShadow`. The doors
 and scenes ask these quests: the Door of Time, the Prelude of Light, the Nocturne of Shadow and the Light Arrows wait
-for them, and no door or scene of the game waits for a stone or a medallion. A seed's Door of Time at "Stones" does, as
-described below. In the game each quest turns `Complete` at one event,
+for them, and no door or scene of the game waits for a stone or a medallion. A seed's Door of Time at "Stones" and
+Rainbow Bridge at "Medallions" or "Stones and medallions" do, as described below. In the game each quest turns
+`Complete` at one event,
 in the warp out of the boss's room (`Dm_SY_BancChange_EscapeDungeon`). So the mark lights as the warp lands or the
 Chamber of Sages' scene ends, not as the boss falls: a save between the two holds Gohma's quest at `GoToWarpPoint` with
 Gohma counted beaten. Kaepora's mods make six more events write `Complete`, and the game drops each write. Two stand one
@@ -2688,6 +2689,18 @@ beaten and Queen Gohma not, Twinrova's chain went from the Spirit sage's scene t
 scene, and `AllSage` stayed at Step01_01, whose quest log page tells of Sheik's Prelude lesson and lists no sage left to
 awaken. The Prelude's arrival, a wait and a walk through her area then played nothing. Saria's absence from a later
 sage's scene in the Chamber is read, not seen.
+
+With "Medallions" or "Stones and medallions" the edits are the same, and her module, her area and the Prelude's arrival
+ask `Kaepora_TempleRewards_Exp`, an expression of the mod's own over the `IsGet` records of the six medallions, or of
+the three stones and the six medallions. Seen in the game with "Medallions": holding the six medallions with Twinrova
+unbeaten, the Prelude's arrival played her scene with Link standing still and gave the Light Arrow, and the bridge then
+appeared at the chasm. With every boss beaten and five medallions held, the arrival played nothing. After her scene,
+Twinrova's chain still played the Spirit sage's scene and its give and landed at the Desert Colossus, and `AllSage`
+stayed complete and `Defeat_Ganon` at Step01. Her words in the scene, that all six sages have been awakened, and the
+first sentence of the quest log's page on it, that Link awakened the five sages, are rewritten to say that he holds the
+medallions. Seen in the game with "Player skippable scenes" unticked: the scene showed "Link... You've overcome many
+trials to get here, and now all six medallions are in your hands.", and the page for "Awakening the Five Sages" then
+showed the new first sentence and the rest of the page as the game has it.
 
 Adult Malon, `Npc_Hylia_Malon_Adult` `Event177`, sets `Get_Epona` to GuideToLonLonRanchAdult after a lost bet race on
 another horse, whenever the switch `Event179` finds the quest not past ReadyForGetEponaSong. A Link who met child Malon

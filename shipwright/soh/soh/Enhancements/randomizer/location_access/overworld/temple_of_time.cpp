@@ -30,14 +30,12 @@ void RegionTable_Init_TempleOfTime() {
 
     areaTable[RR_TEMPLE_OF_TIME] = Region("Temple of Time", SCENE_TEMPLE_OF_TIME, {
         //Events
-        // Zelda waits once the Shadow and the Spirit sages have woken, in the scenes after their bosses. With the
-        // Dungeons bridge she waits instead for the bridge's count of beaten bosses, which the mod asks as adult Link
-        // walks in. Her scene moves the Ganon quest on, and the bridge to Ganon's Castle follows the quest, whatever
-        // her place gives.
-        EVENT_ACCESS(LOGIC_SHEIK_REVEALS_ZELDA, logic->IsAdult && (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_DUNGEONS) ? logic->DungeonCount() >= ctx->GetOption(RSK_RAINBOW_BRIDGE_DUNGEON_COUNT).Get() : logic->Get(LOGIC_SHADOW_TEMPLE_CLEAR) && logic->Get(LOGIC_SPIRIT_TEMPLE_CLEAR))),
+        // Her scene moves the Ganon quest on, and the bridge to Ganon's Castle follows the quest, whatever her place
+        // gives. Her area asks as adult Link walks in.
+        EVENT_ACCESS(LOGIC_SHEIK_REVEALS_ZELDA, logic->IsAdult && logic->ZeldaComesToTheTemple()),
     }, {
         //Locations
-        LOCATION(RC_TOT_LIGHT_ARROWS_CUTSCENE, logic->IsAdult && (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_DUNGEONS) ? logic->DungeonCount() >= ctx->GetOption(RSK_RAINBOW_BRIDGE_DUNGEON_COUNT).Get() : logic->Get(LOGIC_SHADOW_TEMPLE_CLEAR) && logic->Get(LOGIC_SPIRIT_TEMPLE_CLEAR))),
+        LOCATION(RC_TOT_LIGHT_ARROWS_CUTSCENE, logic->IsAdult && logic->ZeldaComesToTheTemple()),
         LOCATION(RC_ALTAR_HINT_CHILD,          logic->IsChild),
         LOCATION(RC_ALTAR_HINT_ADULT,          logic->IsAdult),
         LOCATION(RC_TOT_SHEIK_HINT,            logic->IsAdult && logic->HasItem(RG_SPEAK_HYLIAN)),

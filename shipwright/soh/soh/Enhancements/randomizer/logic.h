@@ -43,6 +43,7 @@ class Logic {
     bool ACProcessUndiscoveredExits = false;
     bool LensNeeded = true;
     std::vector<RandomizerGet> MoatRewards;
+    std::vector<RandomizerGet> TempleRewards;
 
     SaveContext* mSaveContext = nullptr;
     Logic();
@@ -123,6 +124,7 @@ class Logic {
     // Zelda flees with the Ocarina of Time once the blue warps after King Dodongo and Barinade have completed the Fire
     // and the Water stone quests, whatever stones Link holds, or with MoatRewards once he holds them.
     bool ZeldaCanFlee();
+    bool ZeldaComesToTheTemple();
     bool ZeldaWaitsFor(RandomizerGet reward);
     uint8_t MedallionCount();
     uint8_t DungeonCount();

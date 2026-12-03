@@ -14,8 +14,9 @@ void InitializeRandomizer();
 void SetOptions(const SeedSettings& settings);
 
 // The stones and medallions Zelda waits for, held, before her escape past the castle's moat with the Door of Time's
-// choice. None where she waits for King Dodongo and Barinade.
+// choice, and before her scene in the Temple of Time with the Rainbow Bridge's. None where she waits for bosses.
 std::span<const RandomizerGet> RewardsAwaited(DoorOfTime door);
+std::span<const RandomizerGet> RewardsAwaited(Bridge bridge);
 
 // SoH tricks whose rule is what the game asks. SoH's FinalizeSettings turns on these and no others.
 extern const std::set<RandomizerTrick> enabledTricks;

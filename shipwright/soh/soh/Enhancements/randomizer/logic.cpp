@@ -1855,8 +1855,19 @@ bool Logic::ZeldaCanFlee() {
     return std::ranges::all_of(MoatRewards, [&](RandomizerGet reward) { return HasItem(reward); });
 }
 
+bool Logic::ZeldaComesToTheTemple() {
+    if (!TempleRewards.empty()) {
+        return std::ranges::all_of(TempleRewards, [&](RandomizerGet reward) { return HasItem(reward); });
+    }
+    if (ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_DUNGEONS)) {
+        return DungeonCount() >= ctx->GetOption(RSK_RAINBOW_BRIDGE_DUNGEON_COUNT).Get();
+    }
+    return Get(LOGIC_SHADOW_TEMPLE_CLEAR) && Get(LOGIC_SPIRIT_TEMPLE_CLEAR);
+}
+
 bool Logic::ZeldaWaitsFor(RandomizerGet reward) {
-    return std::ranges::find(MoatRewards, reward) != MoatRewards.end();
+    return std::ranges::find(MoatRewards, reward) != MoatRewards.end() ||
+           std::ranges::find(TempleRewards, reward) != TempleRewards.end();
 }
 
 uint8_t Logic::MedallionCount() {
@@ -1954,8 +1965,7 @@ bool Logic::CanUseProjectile() {
 }
 
 bool Logic::CanBuildRainbowBridge() {
-    // In the remake the bridge appears after Zelda's scene in the Temple of Time, which with the Dungeons bridge waits
-    // for its count of dungeons.
+    // In the remake the bridge appears after Zelda's scene in the Temple of Time.
     return ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_ALWAYS_OPEN) ||
            ((ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_VANILLA) ||
              ctx->GetOption(RSK_RAINBOW_BRIDGE).Is(RO_BRIDGE_DUNGEONS)) &&

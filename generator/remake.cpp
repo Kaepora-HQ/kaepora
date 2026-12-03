@@ -1391,25 +1391,26 @@ static constexpr ModuleText doorOpen[] = {
     { "Logic/Market_Child_Prefab_e700.logic.module.ainb", doorOfTimeQuest, allSageQuest },
     { "Logic/Market_Child_Prefab_e700.logic.module.ainb", "Step06", "Ready" },
 };
-// With "All dungeons" Zelda's scene in the Temple of Time waits for all eight bosses. The game requests it from her
-// module while AllSage stands exactly at Step02, which only the game's check for the last sage writes. The Prelude
-// lesson's module has the same shape and reads an expression, so her module becomes a copy of it that names her own
-// area and request and reads an expression of the mod's own, true once the eight bosses' quests are complete. Its area
-// asks as Link walks into it, whichever boss was last. The area stands only until AllSage is complete, which her scene
-// writes, so she comes once.
+// With "All dungeons" Zelda's scene in the Temple of Time waits for all eight bosses, and with "Medallions" or "Stones
+// and medallions" for the rewards the bridge waits for, held. The game requests it from her module while AllSage stands
+// exactly at Step02, which only the game's check for the last sage writes. The Prelude lesson's module has the same
+// shape and reads an expression, so her module becomes a copy of it that names her own area and request and reads an
+// expression of the mod's own, true once the eight bosses' quests are complete or Link holds the rewards. Its area asks
+// as Link walks into it. The area stands only until AllSage is complete, which her scene writes, so she comes once.
 static constexpr std::string_view zeldasModule = "Logic/Market_Adult_Prefab_c668.logic.module.ainb";
 static constexpr std::string_view preludeModule = "Logic/Market_Adult_Prefab_edc2.logic.module.ainb";
+static constexpr std::string_view preludesExpression = "SageOfForest_IsCompleted_Exp";
 static constexpr std::string_view eightBosses = "Kaepora_EightBosses_Exp";
+static constexpr std::string_view templeRewardsHeld = "Kaepora_TempleRewards_Exp";
 static constexpr std::string_view eightBossesDone[] = {
     "Get_StoneOfForest_IsCompleted_Exp", "Get_StoneOfFire_IsCompleted_Exp", "Get_StoneOfWater_IsCompleted_Exp",
     "SageOfForest_IsCompleted_Exp",      "SageOfFire_IsCompleted_Exp",      "SageOfWater_IsCompleted_Exp",
     "SageOfShadow_IsCompleted_Exp",      "SageOfSpirit_IsCompleted_Exp",
 };
-static constexpr ModuleText zeldaWaitsForEightBosses[] = {
+static constexpr ModuleText zeldasOwnModule[] = {
     { zeldasModule, "Market_Adult_Prefab_edc2.logic.module", "Market_Adult_Prefab_c668.logic.module" },
     { zeldasModule, "Area_4729", "Area_a3ca" },
     { zeldasModule, "EventRequestActor_8fbc", "EventRequestActor_1b60" },
-    { zeldasModule, "SageOfForest_IsCompleted_Exp", eightBosses },
 };
 static constexpr Presence zeldasArea = { "Banc/Market/Market_Adult_Static.bcett.byml.zs", "11085071794120779663",
                                          "AllSage_IsCompleted_Exp" };
@@ -1426,6 +1427,28 @@ static constexpr std::string_view raurusScenePlayed = "HavePlayedEvent.Dm_SageRo
 static const EventNext pastTheLastSageCheck[] = {
     { std::string(escapeFlow), "Event126", "Event110" },
     { std::string(escapeFlow), "Event177", "Event267" },
+};
+
+static std::optional<std::string_view> ZeldasExpression(Bridge bridge) {
+    if (bridge == Bridge::AllDungeons) {
+        return eightBosses;
+    }
+    return RewardsAwaited(bridge).empty() ? std::nullopt : std::optional(templeRewardsHeld);
+}
+
+// With "Medallions" or "Stones and medallions" Zelda can come before a temple's sage is awakened, while her scene and
+// the quest log's page on it say that the sages were awakened.
+static const MessageText medallionsLines[] = {
+    { .file = "EventFlowMsg/Dm_TimeTemple_0090.msbt",
+      .label = "Dm_TimeTemple_0090_Text_001_b",
+      .tagged = "Link... You've overcome many trials to get here,\nand now all six medallions are in your hands." },
+    { .file = "ChallengeMsg/Info_AllSage.msbt",
+      .label = "Complete",
+      .tagged = "Link gathered the medallions and returned to the\nTemple of Time. Sheik, who had been waiting there, "
+                "\nrevealed his true identity: Zelda, princess of Hyrule.\n\nZelda said, \"We must put an end to the "
+                "Demon King's\nreign—to this dark era that he has ushered forth. I must\nask for your help once more. "
+                "It is the only way.\"\n\nJust as Link received the light arrows from Zelda,\nGanondorf's voice rang "
+                "out, and he abducted her." },
 };
 
 // With "Stones" Zelda's escape past the moat waits for the stones held, not for King Dodongo and Barinade. Her escape's
@@ -1649,7 +1672,7 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
             values[name] = value;
         }
     }
-    if (settings.bridge == Bridge::AllDungeons) {
+    if (ZeldasExpression(settings.bridge)) {
         // Rauru's scene never plays (pastTheLastSageCheck). The Chamber of Sages makes child Saria for it while the
         // Shadow and the Spirit sages' gets have played and it has not.
         values[raurusScenePlayed] = true;
@@ -1862,12 +1885,13 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         }
     }
     const std::span<const RandomizerGet> moatRewards = RewardsAwaited(settings.doorOfTime);
+    const std::span<const RandomizerGet> templeRewards = RewardsAwaited(settings.bridge);
     if (!moatRewards.empty()) {
         plan["presences"].push_back(
             { { "file", escapeArea.file }, { "hash", escapeArea.hash }, { "flag", escapeArea.flag } });
     }
-    const bool allDungeons = settings.bridge == Bridge::AllDungeons;
-    if (allDungeons) {
+    const std::optional<std::string_view> zeldasExpression = ZeldasExpression(settings.bridge);
+    if (zeldasExpression) {
         plan["presences"].push_back({ { "file", zeldasArea.file },
                                       { "hash", zeldasArea.hash },
                                       { "flag", zeldasArea.flag },
@@ -1926,10 +1950,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         addText(rauruCompletesTheDoor.flow, rauruCompletesTheDoor.event, rauruCompletesTheDoor.param,
                 rauruCompletesTheDoor.text);
     }
-    if (allDungeons) {
+    if (zeldasExpression) {
         const auto& [flow, event] = preludeArrival;
-        plan["event_expressions"] =
-            nlohmann::ordered_json::array({ { { "flow", flow }, { "event", event }, { "expression", eightBosses } } });
+        plan["event_expressions"] = nlohmann::ordered_json::array(
+            { { { "flow", flow }, { "event", event }, { "expression", *zeldasExpression } } });
     }
     plan["event_numbers"] = nlohmann::ordered_json::array();
     std::vector<SceneCut> lessonCuts;
@@ -1985,7 +2009,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (EarlyColossus(settings)) {
         addNext(colossusArrivalKeepsTheStep);
     }
-    if (allDungeons) {
+    if (zeldasExpression) {
         for (const EventNext& next : pastTheLastSageCheck) {
             addNext(next);
         }
@@ -2005,10 +2029,12 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (!moatRewards.empty()) {
         addModuleTexts(escapeAtTheSendOff);
     }
-    if (allDungeons) {
+    if (zeldasExpression) {
         plan["module_copies"] =
             nlohmann::ordered_json::array({ { { "file", zeldasModule }, { "copy_of", preludeModule } } });
-        addModuleTexts(zeldaWaitsForEightBosses);
+        addModuleTexts(zeldasOwnModule);
+        const ModuleText readsHerExpression[] = { { zeldasModule, preludesExpression, *zeldasExpression } };
+        addModuleTexts(readsHerExpression);
     }
     plan["event_entries"] = nlohmann::ordered_json::array();
     if (adultStart) {
@@ -2068,6 +2094,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     std::ranges::for_each(messages, addMessage);
     if (!moatRewards.empty()) {
         std::ranges::for_each(stonesLines, addMessage);
+    }
+    if (!templeRewards.empty()) {
+        std::ranges::for_each(medallionsLines, addMessage);
     }
     std::vector<std::string> copies;
     for (const auto& [copy, named] : NamedCopies()) {
@@ -2180,8 +2209,11 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["expressions"].push_back(
             { { "name", joined }, { "all_of", nlohmann::ordered_json::array({ flag, daruniaJrDoorOpen }) } });
     }
-    if (allDungeons) {
+    if (settings.bridge == Bridge::AllDungeons) {
         plan["expressions"].push_back({ { "name", eightBosses }, { "all_of", eightBossesDone } });
+    }
+    if (!templeRewards.empty()) {
+        plan["expressions"].push_back(AllHeld(templeRewardsHeld, templeRewards));
     }
     if (!moatRewards.empty()) {
         plan["expressions"].push_back(AllHeld(moatRewardsHeld, moatRewards));

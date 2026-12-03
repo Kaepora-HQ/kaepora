@@ -345,10 +345,22 @@ static constexpr std::pair<DungeonItems, uint8_t> GanonsBossKeyPlaces[] = {
 // The dungeons with a boss, every one of which SoH's Dungeons bridge counts.
 static constexpr uint8_t EveryDungeon = 8;
 
-static constexpr RandomizerGet SpiritualStones[] = { RG_KOKIRI_EMERALD, RG_GORON_RUBY, RG_ZORA_SAPPHIRE };
+static constexpr RandomizerGet DungeonRewards[] = {
+    RG_KOKIRI_EMERALD,  RG_GORON_RUBY,       RG_ZORA_SAPPHIRE,    RG_FOREST_MEDALLION, RG_FIRE_MEDALLION,
+    RG_WATER_MEDALLION, RG_SHADOW_MEDALLION, RG_SPIRIT_MEDALLION, RG_LIGHT_MEDALLION,
+};
+static constexpr std::span<const RandomizerGet> SpiritualStones = std::span(DungeonRewards).first<3>();
+static constexpr std::span<const RandomizerGet> Medallions = std::span(DungeonRewards).subspan<3>();
 
 std::span<const RandomizerGet> RewardsAwaited(DoorOfTime door) {
-    return door == DoorOfTime::Stones ? std::span(SpiritualStones) : std::span<const RandomizerGet>();
+    return door == DoorOfTime::Stones ? SpiritualStones : std::span<const RandomizerGet>();
+}
+
+std::span<const RandomizerGet> RewardsAwaited(Bridge bridge) {
+    if (bridge == Bridge::Medallions) {
+        return Medallions;
+    }
+    return bridge == Bridge::StonesAndMedallions ? std::span(DungeonRewards) : std::span<const RandomizerGet>();
 }
 
 template <size_t Size>
@@ -452,6 +464,8 @@ void SetOptions(const SeedSettings& settings) {
     ctx->GetLogic()->LensNeeded = settings.lens == Lens::Needed;
     const std::span<const RandomizerGet> moatRewards = RewardsAwaited(settings.doorOfTime);
     ctx->GetLogic()->MoatRewards.assign(moatRewards.begin(), moatRewards.end());
+    const std::span<const RandomizerGet> templeRewards = RewardsAwaited(settings.bridge);
+    ctx->GetLogic()->TempleRewards.assign(templeRewards.begin(), templeRewards.end());
     ctx->GetOption(RSK_ALL_CHECKS_REACHABLE)
         .Set(settings.allChecksReachable == AllChecksReachable::On ? RO_GENERIC_ON : RO_GENERIC_OFF);
 }

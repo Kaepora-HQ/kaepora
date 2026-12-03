@@ -52,7 +52,7 @@ If the game runs slowly or stutters, see the [FAQ](FAQ.md).
 
 ### The tracker
 
-The tracker is a window of the game's item pictures. A picture lights up when you find its item. The nine boss marks are the exception. Eight light once you have beaten that boss and taken the warp out of its room, and Ganon's lights when he falls. In this game the doors and scenes wait for the bosses, not for the stones and medallions, unless the Door of Time is set to ask for the stones. A medallion found in a chest lights nothing.
+The tracker is a window of the game's item pictures. A picture lights up when you find its item. The nine boss marks are the exception. Eight light once you have beaten that boss and taken the warp out of its room, and Ganon's lights when he falls. In this game the doors and scenes wait for the bosses, not for the stones and medallions, unless the Door of Time or the Rainbow Bridge is set to ask for them. A medallion found in a chest lights nothing.
 
 1. Start the game with **Play**. The tracker reads the game through Lichii, and Lichii lets it only when **Play** started the game.
 2. Click **Tracker**. Under the list of seeds, Kaepora says what the tracker is doing.
