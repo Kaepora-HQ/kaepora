@@ -555,6 +555,29 @@ export const fakeMachine = (options?: {
 
 export type Machine = Effect.Success<ReturnType<typeof fakeMachine>>;
 
+/** Every WebSocket this process opens while the scope lasts, in the order it opened them. */
+export const openedSockets = Effect.gen(function* () {
+	const sockets: WebSocket[] = [];
+	const Real = globalThis.WebSocket;
+	const Counted = new Proxy(Real, {
+		construct: (target, args: ConstructorParameters<typeof WebSocket>) => {
+			const socket = new target(...args);
+			sockets.push(socket);
+			return socket;
+		},
+	});
+	yield* Effect.acquireRelease(
+		Effect.sync(() => {
+			globalThis.WebSocket = Counted;
+		}),
+		() =>
+			Effect.sync(() => {
+				globalThis.WebSocket = Real;
+			})
+	);
+	return sockets;
+});
+
 /** The token every fake machine's `serve` takes. */
 export const token = "a-token-made-for-this-test";
 

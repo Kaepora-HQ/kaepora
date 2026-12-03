@@ -2,6 +2,7 @@ import { BunServices, BunSocket } from "@effect/platform-bun";
 import { describe, expect, it } from "@voila.dev/effect-bun-test";
 import {
 	Array as Arr,
+	Clock,
 	Context,
 	Effect,
 	Exit,
@@ -25,7 +26,13 @@ import { newRunId } from "../src/contract/values.ts";
 import { connection } from "../src/far.ts";
 import { Game } from "../src/game.ts";
 import { Runs } from "../src/host/runs.ts";
-import { fakeMachine, listening, served, token } from "./fake-machine.ts";
+import {
+	fakeMachine,
+	listening,
+	openedSockets,
+	served,
+	token,
+} from "./fake-machine.ts";
 
 const secret = Option.some(Redacted.make(token));
 
@@ -159,10 +166,11 @@ describe("serve", () => {
 		}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
-	it.live(
+	it.effect(
 		"a far caller whose connection is lost fails at once, and nothing is sent again",
 		() =>
 			Effect.gen(function* () {
+				const sockets = yield* openedSockets;
 				const machine = yield* fakeMachine();
 				const scope = yield* Scope.make();
 				const url = yield* served(machine).pipe(Scope.provide(scope));
@@ -174,11 +182,15 @@ describe("serve", () => {
 					owner: "serve.test.ts",
 					state: StartState.make({ base: "test-base" }),
 				});
+				const before = yield* Clock.currentTimeMillis;
+				// serve stops at once though the caller holds a game.
 				yield* Scope.close(scope, Exit.void);
-				const lost = yield* game
-					.press("A")
-					.pipe(Effect.flip, Effect.timeout("10 seconds"));
+				const lost = yield* Effect.flip(game.press("A"));
 				expect(lost._tag).toBe("RemoteUnavailable");
+				expect(yield* Clock.currentTimeMillis).toBe(before);
+				// However long the caller waits after, it opens no connection again.
+				yield* TestClock.adjust("1 hour");
+				expect(sockets).toHaveLength(1);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
 
