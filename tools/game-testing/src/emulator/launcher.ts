@@ -27,7 +27,7 @@ const serverLimit = Duration.seconds(60);
 /** The first frame came 5 to 6 seconds after the start in a place, and 130 outside one with other work running. */
 const frameLimit = Duration.minutes(5);
 
-const lookAgain = Duration.millis(500);
+export const lookAgain = Duration.millis(500);
 
 const logLines = 20;
 

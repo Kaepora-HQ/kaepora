@@ -15,9 +15,8 @@ import {
 	String as Str,
 } from "effect";
 import { UserDirectories } from "effect/persistence";
-import { TestClock } from "effect/testing";
 import { PlaceId, RunId, SessionId } from "../src/contract/values.ts";
-import { Launcher } from "../src/emulator/launcher.ts";
+import { Launcher, lookAgain as serverLook } from "../src/emulator/launcher.ts";
 import {
 	ImageBuildFailed,
 	LaunchFailed,
@@ -89,16 +88,6 @@ const launched = Effect.gen(function* () {
 		textSpeed: "game",
 	});
 });
-
-/**
- * Moves the test clock on a second at a time, letting real file reads and writes finish in between, so a wait that
- * starts after them still meets its limit.
- */
-const clockRuns = Effect.forever(
-	TestClock.adjust("1 second").pipe(
-		Effect.andThen(TestClock.withLive(Effect.sleep("5 millis")))
-	)
-);
 
 const placeFolder = (container: FakeContainer) =>
 	Str.replace(
@@ -428,6 +417,7 @@ describe("the launcher", () => {
 		() =>
 			Effect.gen(function* () {
 				const fs = yield* FileSystem.FileSystem;
+				const clock = yield* clockWatch;
 				const written = yield* Deferred.make<string>();
 				const podman = yield* fakePodman({
 					devices: [gpu],
@@ -440,15 +430,21 @@ describe("the launcher", () => {
 									`${folder}/config/lichii/qt-config.ini`
 								)
 							);
-							yield* fakeLichii({
-								path: `${folder}/debug.sock`,
-								presents: 3,
-							});
+							// Its debug server listens only after the launcher's first knock, as Lichii's does seconds after its start.
+							yield* Effect.forkScoped(
+								clock
+									.sleeps(serverLook)
+									.pipe(
+										Effect.andThen(
+											fakeLichii({ path: `${folder}/debug.sock`, presents: 3 })
+										),
+										Effect.andThen(clock.passes(serverLook))
+									)
+							);
 						}).pipe(Effect.orDie),
 				});
 				const emulator = yield* launched.pipe(
-					Effect.raceFirst(clockRuns),
-					Effect.provide(yield* machine(podman, { places: 1 }))
+					Effect.provide([yield* machine(podman, { places: 1 }), clock.layer])
 				);
 				expect((yield* emulator.status).presents).toBe(3);
 				expect(yield* Deferred.await(written)).toContain("output_engine=3");
