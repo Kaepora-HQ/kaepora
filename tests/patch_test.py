@@ -3374,6 +3374,30 @@ def first_visit_scenes(patch, game, seedgen):
         assert [scene["events"][i][0] for i in reached(scene, "C01")] == ["Event11"], settings
 
 
+DROP_RULES = "GameParameter/DropGlobalParam/Default.game__drop__DropGlobalParam.bgyml"
+DEKU_NUT = "Work/Actor/Obj_DekuNut.engine__actor__ActorParam.gyml"
+
+
+def deku_nuts_drop_from_the_start(patch, game, seedgen):
+    """A pot, grass or a crate that draws a Deku Nut gives a Green Rupee in its place while the nut's row of the drop
+    rules' DropUnlockCondition names a value that is false, and a pot before a boss passes the nut over. The game's row
+    waits for the first walk into the Deku Tree. In a child's and an adult's new game the row names a value that starts
+    true, the rest of the rules are the game's, and the file keeps its size."""
+    theirs = byml(game.read(DROP_RULES))
+    row = next(row for row in theirs["DropLotteryMasterData"]["DropUnlockCondition"] if row["Actor"] == DEKU_NUT)
+    assert row["GameDataName"] == "Get_StoneOfForest_IsAfter_GoInside_Exp", row
+    for settings in ({}, ADULT_START):
+        mod = mod_files(patch, game, generated_plan(seedgen, "1", settings))
+        assert len(mod[DROP_RULES]) == len(game.read(DROP_RULES)), settings
+        ours = byml(mod[DROP_RULES])
+        row["GameDataName"] = next(row for row in ours["DropLotteryMasterData"]["DropUnlockCondition"]
+                                   if row["Actor"] == DEKU_NUT)["GameDataName"]
+        assert ours == theirs, settings
+        data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]
+        started = next(entry for entry in data if entry["Hash"] == (UINT, murmur3(row["GameDataName"])))
+        assert started["DefaultValue"] == (BOOL, 1), (settings, row)
+
+
 def started_songs(patch, game, seedgen):
     """A seed that starts with songs knows them from a new game on, with the songs shuffled or not, and as an adult:
     its mod's list starts both records of each started song set, and of no other song."""
@@ -5807,6 +5831,7 @@ def main():
         "the-field-owls-amiibo-is-held-from-the-start": the_field_owls_amiibo_is_held_from_the_start,
         "sarias-farewell-leaves-the-fields-light": sarias_farewell_leaves_the_fields_light,
         "first-visit-scenes": first_visit_scenes,
+        "deku-nuts-drop-from-the-start": deku_nuts_drop_from_the_start,
         "started-songs": started_songs,
         "sarias-greeting": sarias_greeting,
         "tutorial-messages": tutorial_messages,

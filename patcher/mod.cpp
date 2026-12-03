@@ -1646,21 +1646,31 @@ constexpr struct {
                   { OpenGateModule, "DeathMtTrailIn", "Complete" },
                   { GateCloseModule, "KakarikoVillageLetter", "Complete" } };
 
-// A module names each string once, in its string pool, and the file is stored uncompressed. A shorter string ends in
-// NUL bytes where the longer one stood, so the module keeps its size and its size table entry.
-static void SwapString(std::string& module, std::string_view from, std::string_view to) {
-    if (!module.starts_with("AIB ")) {
-        throw std::runtime_error("it is not a logic module");
+// A logic module names each string once, in its string pool, as a .bgyml file does in its BYML string table, and both
+// are stored uncompressed. A shorter string ends in NUL bytes where the longer one stood, so the file keeps its size
+// and its size table entry.
+static void SwapString(std::string& file, std::string_view from, std::string_view to) {
+    if (!file.starts_with("AIB ") && !file.starts_with("YB")) {
+        throw std::runtime_error("it is not a logic module or a BYML file");
     }
     const std::string whole = std::format("{}{}{}", '\0', from, '\0');
-    const size_t at = module.find(whole);
-    if (at == std::string::npos || module.find(whole, at + 1) != std::string::npos) {
-        throw std::runtime_error(std::format("the module does not name \"{}\" once", from));
+    const size_t at = file.find(whole);
+    if (at == std::string::npos || file.find(whole, at + 1) != std::string::npos) {
+        throw std::runtime_error(std::format("the file does not name \"{}\" once", from));
     }
     std::string padded(to);
     padded.resize(from.size(), '\0');
-    module.replace(at + 1, padded.size(), padded);
+    file.replace(at + 1, padded.size(), padded);
 }
+
+// A pot, grass or a crate that draws a Deku Nut gives a Green Rupee in its place while the nut's row of the drop
+// rules' DropUnlockCondition names a value that is false, and a pot before a boss passes the nut over. The game's row
+// waits for the Deku Tree's quest past GoInside, which the first walk into the Deku Tree writes after its scene, and
+// SoH's rules count nuts from pots before that. Every seed starts the Deku Tree scene's played flag true. The rules'
+// string table stays in order.
+constexpr std::string_view DropRules = "GameParameter/DropGlobalParam/Default.game__drop__DropGlobalParam.bgyml";
+constexpr std::string_view NutsLocked = "Get_StoneOfForest_IsAfter_GoInside_Exp";
+constexpr std::string_view NutsUnlocked = "HavePlayedEvent.Dm_Deku_0000";
 
 // A new game's start sequence. It sets life, its limit and the magic meter after the game data list's defaults, so a
 // start of other than three hearts, or that holds a Heart Container or an item that brings magic, sets the sequence's
@@ -2449,18 +2459,18 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     if (plan.midoCastleEntryRemoved) {
         addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
     }
-    std::map<std::string, std::string> modules;
-    const auto editModule = [&](const std::string& path, const std::function<void(std::string&)>& edit) {
-        auto module = modules.find(path);
-        if (module == modules.end()) {
-            module = modules.emplace(path, game.Read(path)).first;
+    std::map<std::string, std::string> editedFiles;
+    const auto editFile = [&](const std::string& path, const std::function<void(std::string&)>& edit) {
+        auto file = editedFiles.find(path);
+        if (file == editedFiles.end()) {
+            file = editedFiles.emplace(path, game.Read(path)).first;
         }
         try {
-            edit(module->second);
+            edit(file->second);
         } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", path, e.what())); }
     };
     const auto swap = [&](const std::string& path, std::string_view from, std::string_view to) {
-        editModule(path, [&](std::string& module) { SwapString(module, from, to); });
+        editFile(path, [&](std::string& file) { SwapString(file, from, to); });
     };
     for (const PlannedModuleCopy& copy : plan.moduleCopies) {
         try {
@@ -2471,12 +2481,13 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             if (data.size() > game.Read(copy.file).size()) {
                 throw std::runtime_error(std::format("{} is larger than the module it replaces", copy.copyOf));
             }
-            modules[copy.file] = std::move(data);
+            editedFiles[copy.file] = std::move(data);
         } catch (const std::exception& e) {
             throw std::runtime_error(std::format("module copy {}: {}", copy.file, e.what()));
         }
     }
     swap(std::string(PedestalModule), ForestTempleDone, FirstPullDone);
+    swap(std::string(DropRules), NutsLocked, NutsUnlocked);
     for (const auto& [module, from, to] : GateSwaps) {
         swap(std::string(module), from, to);
     }
@@ -2640,10 +2651,10 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         }
     }
     if (LifePerHeart * life.hearts != ShippedLife || life.magic != ShippedMagic) {
-        editModule(std::string(StartSequence), [&](std::string& module) { SetStartLife(module, life); });
+        editFile(std::string(StartSequence), [&](std::string& module) { SetStartLife(module, life); });
     }
-    for (auto& [path, module] : modules) {
-        addToRomfs(path, std::move(module));
+    for (auto& [path, file] : editedFiles) {
+        addToRomfs(path, std::move(file));
     }
     for (const auto& [name, value] : found) {
         if (const std::string* other = start(name, value)) {

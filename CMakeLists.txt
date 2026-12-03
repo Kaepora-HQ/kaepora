@@ -710,6 +710,9 @@ if(KAEPORA_GAME_NUP)
                 $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-first-visit-scenes COMMAND ${PATCH_TEST} first-visit-scenes $<TARGET_FILE:kaepora-patch>
                                                      "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-deku-nuts-drop-from-the-start
+        COMMAND ${PATCH_TEST} deku-nuts-drop-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-started-songs COMMAND ${PATCH_TEST} started-songs $<TARGET_FILE:kaepora-patch>
                                               "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-sarias-greeting COMMAND ${PATCH_TEST} sarias-greeting $<TARGET_FILE:kaepora-patch>

@@ -1091,6 +1091,23 @@ the bag, room for 20 and 20 bombs after the Bomb Bag. Five Bombchus with no bag 
 game by an agent). The module still gives seeds, sticks and nuts their bags. No seed hands out Deku Seeds, and a shop
 sells them only to a Link with the small bullet bag.
 
+In every mod the drop rules, `GameParameter/DropGlobalParam/Default.game__drop__DropGlobalParam.bgyml`, name
+`HavePlayedEvent.Dm_Deku_0000` in the Deku Nut's row of `DropUnlockCondition`, in place of
+`Get_StoneOfForest_IsAfter_GoInside_Exp`. The name is shorter and its string table stays in order, so the file keeps its
+size. Read in the program: an actor whose row names a false value is locked. A pot, grass or a crate draws from
+`DropTable_ResourceSupply_00`, whose nut row `ReplaceSetting` swaps for a Green Rupee on its `Unlock` condition, and a
+pot before a boss (`Drop_ResourceSupply_BeforeBoss_PotChild` and `_PotChildHeart`, ten in Jabu-Jabu's Belly and one
+grass patch in the Deku Tree) passes a locked nut over. In the game the quest goes past GoInside as Link first walks
+into the Deku Tree, after the scene there, which every seed starts played (see "What a new game starts with"). SoH's
+rules count nuts from pots in nine places and from a small crate in the Spirit Temple from the start (read in
+`location_access`). Two rules of the drop stay the game's (read): `ReplaceSetting` also swaps a nut for a Green Rupee
+while Link's count of nuts equals his limit, so a Link who has never held a nut, whose limit is 0, gets none from a
+pot; and the Deku Baba's nut is a row of kind `Other`, which no rule swaps. Seen in the game by an agent: a child who
+had never been in the Deku Tree, at full health, with 10 of 10 sticks, 0 of 20 nuts and no magic, threw a pot before
+Jabu-Jabu's boss (`Drop_ResourceSupply_BeforeBoss_PotChild`), and it dropped a Deku Nut; the same throw with the mod of
+0.9.1 dropped a recovery heart. In that table the kind Link holds least of wins unless it is locked, and with every
+other kind full or locked the heart does (read in the program).
+
 `songs.tsv` has a row for each of SoH's 12 song locations. Each is a scene that teaches a song with the shared lesson in
 `Dm_SY_Ocarina`: the teacher plays an example tune, Link plays its notes, and the scene's gift names the song. With
 "Songs" at "Shuffled among themselves", the twelve songs go to the twelve places, as SoH's song locations setting puts
@@ -3043,8 +3060,8 @@ A mod also rests on a step in these places, where no write changes:
   Goron's talk (`Npc_Goron_005_Child`) writes the next step, and `SageOfSpirit` Step04, the Colossus's arrival from the
   Wasteland, which four lines of two Gerudo and the Wasteland's guide Poe ask for, gate nothing. `Get_StoneOfForest`
   MeetBoss, which the walk into the Deku Tree writes after its scene, is asked for by a line of Link's bed
-  (`LinkSleepInBed` `Event81`) and by the Deku Nut's row of the drop rules, so the quest stays at GoInside until
-  GoToBossRoom, and until then pots, grass and crates give no Deku Nut. The castle quest, `Goto_HyruleCastle`, never
+  (`LinkSleepInBed` `Event81`), so the quest stays at GoInside until GoToBossRoom; the game's drop rules ask for it in
+  the Deku Nut's row too, and every mod's rules name another value (above). The castle quest, `Goto_HyruleCastle`, never
   stands at Step02: its only writer is the owl's talk. So the Market's request at Step02
   (`Logic/Market_Child_Prefab_c061`), which writes Step02_01, never fires, and the quest goes from Ready to Step03 at
   Malon's talk at the castle, as the warp after Gohma writes no Step01 in a seed (below). Three more things go (read):
