@@ -765,8 +765,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { Forest::Open, "both are open from the start." } }));
     AddRow(worldForm, DoorOfTimeSetting, doorOfTime,
            Explained(DoorOfTimeChoices,
-                     { { DoorOfTime::Closed, "as in the game. The door opens when you play the Song of Time at the "
-                                             "altar, once Zelda has met you at the castle's moat." },
+                     { { DoorOfTime::Vanilla, "the door opens when you play the Song of Time at the altar, once "
+                                              "Zelda has met you at the castle's moat. She comes after you beat King "
+                                              "Dodongo and Barinade. The stones do not count." },
                        { DoorOfTime::Stones, "the door opens when you play the Song of Time at the altar, once Zelda "
                                              "has met you at the castle's moat, which she does when you hold all "
                                              "three Spiritual Stones." },

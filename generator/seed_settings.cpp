@@ -117,8 +117,9 @@ static void RefuseUnless(bool applies, std::string_view setting, std::string_vie
 
 static constexpr std::pair<bool, std::string_view> ReleasedSkipChoices[] = { { true, "Skipped" }, { false, "Played" } };
 
-// The words the settings of released seeds have for the Vanilla bridge.
+// The words the settings of released seeds have for the Vanilla bridge and the Vanilla door.
 static constexpr std::string_view ReleasedVanillaBridge = "After the Light Arrows";
+static constexpr std::string_view ReleasedVanillaDoor = "Closed";
 
 static constexpr std::pair<std::string_view, std::string_view> ReleasedDungeonNames[] = {
     { "Deku Tree", "InsideTheDekuTree" },           { "Dodongo's Cavern", "DodongoCavern" },
@@ -359,7 +360,9 @@ SeedSettings ParseSeedSettings(const nlohmann::json& json) {
         } else if (setting == ForestSetting) {
             settings.forest = Parse(ForestChoices, setting, value);
         } else if (setting == DoorOfTimeSetting) {
-            settings.doorOfTime = Parse(DoorOfTimeChoices, setting, value);
+            settings.doorOfTime = value == nlohmann::json(ReleasedVanillaDoor)
+                                      ? DoorOfTime::Vanilla
+                                      : Parse(DoorOfTimeChoices, setting, value);
         } else if (setting == BridgeSetting) {
             settings.bridge =
                 value == nlohmann::json(ReleasedVanillaBridge) ? Bridge::Vanilla : Parse(BridgeChoices, setting, value);

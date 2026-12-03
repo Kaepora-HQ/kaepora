@@ -1161,7 +1161,7 @@ private slots:
                                 "Ganon's boss key: Vanilla\n"
                                 "Maps and compasses: Own dungeon\n"
                                 "Kokiri Forest: Closed\n"
-                                "Door of Time: Closed\n"
+                                "Door of Time: Vanilla\n"
                                 "Rainbow Bridge: All dungeons\n"
                                 "Ganon's trials: All six\n"
                                 "Age: Child\n"
@@ -1375,7 +1375,7 @@ private slots:
             QCOMPARE(choice(label)->currentText(), QString("Own dungeon"));
         }
         QCOMPARE(choice("Kokiri Forest")->currentText(), QString("Closed"));
-        QCOMPARE(choice("Door of Time")->currentText(), QString("Closed"));
+        QCOMPARE(choice("Door of Time")->currentText(), QString("Vanilla"));
         QCOMPARE(choice("Rainbow Bridge")->currentText(), QString("All dungeons"));
         QCOMPARE(choice("Ganon's trials")->currentText(), QString("All six"));
         QCOMPARE(choice("Age")->currentText(), QString("Child"));
@@ -1415,12 +1415,15 @@ private slots:
         for (int index = 0; index < choice("Door of Time")->count(); ++index) {
             offered << choice("Door of Time")->itemText(index);
         }
-        QCOMPARE(offered, (QStringList{ "Closed", "Stones", "Song only", "Open" }));
+        QCOMPARE(offered, (QStringList{ "Vanilla", "Stones", "Song only", "Open" }));
     }
 
     void theDoorOfTimeRowSaysWhatTheDoorNeeds() {
         button("Settings…")->click();
         const QString tip = TipText(choice("Door of Time")->toolTip());
+        QVERIFY(tip.split('\n').contains("Vanilla: the door opens when you play the Song of Time at the altar, once "
+                                         "Zelda has met you at the castle's moat. She comes after you beat King "
+                                         "Dodongo and Barinade. The stones do not count."));
         QVERIFY(tip.split('\n').contains("Stones: the door opens when you play the Song of Time at the altar, once "
                                          "Zelda has met you at the castle's moat, which she does when you hold all "
                                          "three Spiritual Stones."));
@@ -2444,8 +2447,9 @@ private slots:
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, 8 of 13 gift groups shuffled, "
                                          "Kokiri Sword shuffled" });
-        QVERIFY(entry("OWL")->toolTip(1).split('\n').contains(
-            "Gifts: All but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, Ocarinas and Cows"));
+        const QStringList details = entry("OWL")->toolTip(1).split('\n');
+        QVERIFY(details.contains("Door of Time: Vanilla"));
+        QVERIFY(details.contains("Gifts: All but 100 Gold Skulltulas, Malon's Egg, Zelda's Letter, Ocarinas and Cows"));
     }
 
     void aSeedWhoseSpoilerLogCannotBeReadIsListed() {
@@ -2501,6 +2505,15 @@ private slots:
         QVERIFY(skipBox("New area scenes")->isChecked());
         QVERIFY(skipBox("Tutorial messages")->isChecked());
         QVERIFY(skipBox("Saria's greeting 😢")->isChecked());
+    }
+
+    void rememberedSettingsWithTheDoorClosedReadItAsVanilla() {
+        QSettings().setValue("seedSettings", R"({"Door of Time": "Closed", "Lens of Truth": "Never needed"})");
+        window = std::make_unique<Window>();
+        window->show();
+        QVERIFY(shows("Lens never needed"));
+        button("Settings…")->click();
+        QCOMPARE(choice("Door of Time")->currentText(), QString("Vanilla"));
     }
 
     void unreadableRememberedSettingsStartAsTheDefaults() {

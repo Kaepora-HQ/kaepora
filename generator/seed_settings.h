@@ -124,9 +124,9 @@ inline constexpr std::pair<Forest, std::string_view> ForestChoices[] = {
     { Forest::Open, "Open" },
 };
 
-enum class DoorOfTime { Closed, Stones, SongOnly, Open };
+enum class DoorOfTime { Vanilla, Stones, SongOnly, Open };
 inline constexpr std::pair<DoorOfTime, std::string_view> DoorOfTimeChoices[] = {
-    { DoorOfTime::Closed, "Closed" },
+    { DoorOfTime::Vanilla, "Vanilla" },
     { DoorOfTime::Stones, "Stones" },
     { DoorOfTime::SongOnly, "Song only" },
     { DoorOfTime::Open, "Open" },
@@ -514,7 +514,7 @@ struct SeedSettings {
     DungeonItems ganonsBossKey = DungeonItems::Vanilla;
     DungeonItems mapsAndCompasses = DungeonItems::OwnDungeon;
     Forest forest = Forest::Closed;
-    DoorOfTime doorOfTime = DoorOfTime::Closed;
+    DoorOfTime doorOfTime = DoorOfTime::Vanilla;
     Bridge bridge = Bridge::AllDungeons;
     Trials trials = Trials::AllSix;
     Age age = Age::Child;

@@ -49,7 +49,7 @@ SKIPS = ["Opening movie", "Player skippable scenes", "New area scenes", "Tutoria
 DEFAULT_SETTINGS = {"Shuffled dungeons": DUNGEONS, "Small keys": "Own dungeon", "Boss keys": "Own dungeon",
                     "Ganon's boss key": "Vanilla", "Maps and compasses": "Own dungeon",
                     "Kokiri Forest": "Closed",
-                    "Door of Time": "Closed",
+                    "Door of Time": "Vanilla",
                     "Rainbow Bridge": "All dungeons", "Ganon's trials": "All six", "Age": "Child", "Skip": SKIPS,
                     "Start with": [], "Hearts": 3, "Tokens": 0,
                     "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla",
@@ -991,7 +991,7 @@ class SeedgenTest(unittest.TestCase):
         self.assertIn(ESCAPE_AT_THE_SEND_OFF, plan["module_texts"])
         self.assertIn(ESCAPE_AREA, plan["presences"])
         self.assertIn(STONE_CHECK_WRITES_NO_STEP, plan["event_nexts"])
-        for door in ("Closed", "Open"):
+        for door in ("Vanilla", "Open"):
             _, other = self.generate("12", CHESTS_ALONE | {"Door of Time": door})
             self.assertNotIn(THREE_STONES, other["expressions"], door)
             self.assertNotIn(ESCAPE_AT_THE_SEND_OFF, other["module_texts"], door)
@@ -1001,7 +1001,7 @@ class SeedgenTest(unittest.TestCase):
     def test_a_door_or_bridge_choice_rewrites_its_lines_alone(self):
         lines = {"Stones": STONES_LINES, "Song only": SONG_ONLY_LINES, "Medallions": MEDALLIONS_LINES,
                  "Stones and medallions": MEDALLIONS_LINES}
-        for setting, choices in (("Door of Time", ("Closed", "Stones", "Song only", "Open")),
+        for setting, choices in (("Door of Time", ("Vanilla", "Stones", "Song only", "Open")),
                                  ("Rainbow Bridge", ("Vanilla", "All dungeons", "Medallions", "Stones and medallions",
                                                      "Always open"))):
             for choice in choices:
@@ -1336,6 +1336,13 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(self.run_seedgen("12", {"Maps and compasses": old}),
                              self.run_seedgen("12", {"Maps and compasses": new}))
 
+    def test_a_released_seeds_closed_door_of_time_loads_as_vanilla(self):
+        settings = json.loads((FIXTURES / "spoiler-6719819605.json").read_text())["settings"]
+        self.assertEqual(settings["Door of Time"], "Closed")
+        spoiler, plan = self.run_seedgen("6719819605", settings)
+        self.assertEqual((spoiler, plan), self.run_seedgen("6719819605", settings | {"Door of Time": "Vanilla"}))
+        self.assertEqual(json.loads(spoiler)["settings"]["Door of Time"], "Vanilla")
+
     def test_an_unknown_setting_is_refused(self):
         out = pathlib.Path(self.tmp.name)
         for settings, message in (({"Lens of Truth": "Sometimes"}, "Sometimes"),
@@ -1472,7 +1479,7 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(plan["module_texts"], DOOR_OPEN + ZELDAS_MODULE_TEXTS)
         self.assertIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
         spoiler, plan = self.generate("21")
-        self.assertEqual(spoiler["settings"]["Door of Time"], "Closed")
+        self.assertEqual(spoiler["settings"]["Door of Time"], "Vanilla")
         self.assertEqual(plan["module_texts"], ZELDAS_MODULE_TEXTS)
         self.assertNotIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
 
@@ -1485,7 +1492,7 @@ class SeedgenTest(unittest.TestCase):
             self.assertIn(edit, plan[kind])
         self.assertEqual(plan["module_texts"], FIRST_PULL_AT_READY + ZELDAS_MODULE_TEXTS)
         self.assertIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
-        for door in ("Closed", "Stones", "Open"):
+        for door in ("Vanilla", "Stones", "Open"):
             _, other = self.generate("21", {"Door of Time": door})
             for kind, edit in edits:
                 self.assertNotIn(edit, other[kind], door)
@@ -1495,7 +1502,7 @@ class SeedgenTest(unittest.TestCase):
         out = pathlib.Path(self.tmp.name)
         refused = [ADULT_START | {"Age": age} | blocking
                    for age in ("Adult", "Random")
-                   for blocking in ({"Door of Time": "Closed"}, {"Kokiri Forest": "Closed"})]
+                   for blocking in ({"Door of Time": "Vanilla"}, {"Kokiri Forest": "Closed"})]
         for settings in refused:
             result = subprocess.run([SEEDGEN, "22", out / "spoiler.json", out / "plan.json", json.dumps(settings)],
                                     capture_output=True, text=True)
