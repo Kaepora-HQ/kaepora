@@ -375,7 +375,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not
                      with_songs_shuffled_the_courtyard_scene_starts_played
                      a_seed_starts_with_what_is_chosen
-                     a_seed_that_starts_with_the_kokiri_sword_starts_the_forest_visited
+                     a_seed_that_starts_with_the_kokiri_sword_starts_sarias_run_up_played
                      the_opening_movie_is_skipped_while_listed player_skippable_scenes_are_skipped_while_listed
                      new_area_scenes_are_cut_while_listed tutorial_messages_are_skipped_while_listed
                      sarias_greeting_is_skipped_while_listed
@@ -699,6 +699,9 @@ if(KAEPORA_GAME_NUP)
                 $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-the-quest-log-is-open-from-the-start
         COMMAND ${PATCH_TEST} the-quest-log-is-open-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-every-area-is-visited-from-the-start
+        COMMAND ${PATCH_TEST} every-area-is-visited-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-started-songs COMMAND ${PATCH_TEST} started-songs $<TARGET_FILE:kaepora-patch>
                                               "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)

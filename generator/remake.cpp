@@ -1078,6 +1078,45 @@ static constexpr const char* startFlags[] = {
     "Appear_SCARECROW_SHADOW_TEMPLE_02",
     "Appear_SCARECROW_GERUDO_TRAINING_GROUND_01",
     "Appear_SCARECROW_SPIRIT_TEMPLE_01",
+    // The Map tab, the world map and a neighbor's exits show an area only once it is visited, and for most areas only
+    // the banner of the scene the game plays on a first arrival marks the visit. Every area of RSDB/Location starts
+    // visited.
+    "IsVisitLocation.BottomOfTheWell",
+    "IsVisitLocation.DeathMountainCrater",
+    "IsVisitLocation.DeathMountainTrail",
+    "IsVisitLocation.DesertColossus",
+    "IsVisitLocation.DodongoCavern",
+    "IsVisitLocation.DreamWorld",
+    "IsVisitLocation.FireTemple",
+    "IsVisitLocation.ForestTemple",
+    "IsVisitLocation.GanonCastle",
+    "IsVisitLocation.GerudoFortress",
+    "IsVisitLocation.GerudoTrainingGround",
+    "IsVisitLocation.GerudoValley",
+    "IsVisitLocation.GoronCity",
+    "IsVisitLocation.Graveyard",
+    "IsVisitLocation.HountedWasteland",
+    "IsVisitLocation.HyruleCastle",
+    "IsVisitLocation.HyruleField",
+    "IsVisitLocation.IceCavern",
+    "IsVisitLocation.IngoRanch",
+    "IsVisitLocation.InsideGanonCastle",
+    "IsVisitLocation.InsideJabuJabuBelly",
+    "IsVisitLocation.InsideTheDekuTree",
+    "IsVisitLocation.KakarikoVillage",
+    "IsVisitLocation.KokiriForest",
+    "IsVisitLocation.LakeHylia",
+    "IsVisitLocation.LonLonRanch",
+    "IsVisitLocation.LostWood",
+    "IsVisitLocation.Market",
+    "IsVisitLocation.SacredForestMeadow",
+    "IsVisitLocation.ShadowTemple",
+    "IsVisitLocation.SpiritTemple",
+    "IsVisitLocation.TimeTemple",
+    "IsVisitLocation.WaterTemple",
+    "IsVisitLocation.ZoraDomain",
+    "IsVisitLocation.ZoraFountain",
+    "IsVisitLocation.ZoraRiver",
 };
 
 struct EventText {
@@ -1688,15 +1727,11 @@ static constexpr std::string_view sheiksFlow = "Event/EventFlow/AllSage.bfevfl.z
 static constexpr std::string_view pullsLastScene = "Market_Adult_AllSage_Start";
 static constexpr std::string_view byThePedestal = "Event2";
 // What the first pull and the films the start passes would have written: an adult, and the pull's two films played,
-// which the child's pedestal reads to start a later pull. The Map tab draws the scene Link stands in only once that
-// scene is visited. The Temple of Time stands in the Market's, which only a walk in from Hyrule Field marks visited,
-// and the owl's scene on the child's first walk out of Kokiri Forest is the only thing that marks Hyrule Field visited.
+// which the child's pedestal reads to start a later pull.
 static constexpr std::pair<std::string_view, bool> adultStartValues[] = {
     { "Sequence_IsChildhood", false },
     { "HavePlayedEvent.Dm_TimeTemple_0030", true },
     { "HavePlayedEvent.Dm_TimeTemple_0040", true },
-    { "IsVisitLocation.Market", true },
-    { "IsVisitLocation.HyruleField", true },
 };
 static constexpr std::string_view masterSword = "Weapon_Sword_Master";
 
@@ -1808,22 +1843,19 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         values["KokiriForest_Npc_Kokiri_007_Child_Blocker_00"] = false;
     }
     if (StartsWith(settings, "Weapon_Sword_Kokiri")) {
-        // Link's house swaps in the plain door for a Link who holds the sword, so the forest's first scene never plays,
-        // and its name banner is the only thing that marks the forest visited. The forest's banner area and the close
-        // of its first guide wait for Saria's run-up, which follows that scene. Her talk still waits for Link.
-        values["IsVisitLocation.KokiriForest"] = true;
+        // Link's house swaps in the plain door for a Link who holds the sword, so the forest's first scene never plays.
+        // The forest's banner area and the close of its first guide wait for Saria's run-up, which follows that scene.
+        // Her talk still waits for Link.
         values["HavePlayedEvent.Dm_Kokiri_0050"] = true;
     }
     if (adultStart || settings.skips.contains(Skip::SariasGreeting)) {
         // With Saria's run-up played, the house has the plain door from the first frame, so the forest's first scene
         // and the run-up after it never play. With her talk played, her stop at the ladder and the talk's entry in her
-        // schedule are gone. The first scene's banner is the only thing that marks the forest visited, which the world
-        // map waits for. An adult start has no greeting: the child it brings back never walks out of the house, and
+        // schedule are gone. An adult start has no greeting: the child it brings back never walks out of the house, and
         // Saria does not wait by it for him.
         for (const char* played : { "Dm_Kokiri_0045", "Dm_Kokiri_0050", "Dm_Kokiri_0060" }) {
             values[std::format("HavePlayedEvent.{}", played)] = true;
         }
-        values["IsVisitLocation.KokiriForest"] = true;
     }
     if (settings.songs != Songs::Vanilla || !RewardsAwaited(settings.bridge).empty() ||
         std::ranges::any_of(warpSongs, [&](std::string_view song) { return StartsWith(settings, song); })) {

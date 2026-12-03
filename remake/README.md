@@ -914,14 +914,10 @@ entry on `Npc_Kaepora_DeathMountainTrail_Turn`, set after the summit's fairy, st
 The flight lands a child on the roof of Impa's house in Kakariko, at `FromMountainTrail`, as SoH's flight does. The
 landing starts no first-arrival scene: Kakariko's intro, `Dm_Kakariko_0000`, starts only from the seven ways in from
 Hyrule Field, the trail and the graveyard, which name it as their `InitEventName`, and the flight changes the scene
-itself, with its own arrival film (read). So a child whose first arrival is the flight sees no banner, and Kakariko
-stays unvisited until he walks in one of those ways, where the intro plays, or its cut where "New area scenes" is
-ticked. What reads that record is the pause menu's maps: the Map tab shows "???" in place of an unvisited place's map,
-the world map lists the places visited, and in an unvisited scene the minimap is hidden (read from the program; the
-minimap inferred). No logic module reads Kakariko's (read). Seen in the game: a child who had never been in Kakariko
-landed on top of Impa's house with no name banner, `IsVisitLocation.KakarikoVillage` and
-`HavePlayedEvent.Dm_Kakariko_0000` still 0, and could get off the roof on either side, toward the roof that holds the
-empty bottle or toward the town.
+itself, with its own arrival film (read). So a child whose first arrival is the flight sees no banner, and every seed
+starts Kakariko visited all the same (see "What a new game starts with"). Seen in the game: a child who had never been
+in Kakariko landed on top of Impa's house with no name banner, and could get off the roof on either side, toward the
+roof that holds the empty bottle or toward the town.
 
 So each fairy's rule asks for Zelda's Lullaby and the owl's for a child, as SoH's do, and outside Ganon's Castle and at
 the Colossus also for the wallet that holds the offering, 500 and 300 rupees. Each fairy's own scene plays something of
@@ -3034,16 +3030,30 @@ A mod also rests on a step in these places, where no write changes:
   "Return" made him a child there, who walked out to the Market and whose next pull played only the short change of age.
   With the two values every seed starts, the time ran from night into day. That child's Map tab said "Unavailable right
   now" (seen): the forest's name banner, in the scene that plays as Link first walks out of his house, is the only
-  writer of `IsVisitLocation.KokiriForest`, and the forest's banner area and the close of its first guide wait for
-  Saria's run-up after it (read). So an adult start starts `IsVisitLocation.KokiriForest` true, with Saria's greeting
+  writer of `IsVisitLocation.KokiriForest`, which every seed starts true (below), and the forest's banner area and the
+  close of its first guide wait for Saria's run-up after it (read). So an adult start starts Saria's greeting
   played (`HavePlayedEvent.Dm_Kokiri_0045`, `_0050` and `_0060`) whatever "Saria's greeting" says: with her run-up
-  alone played, she was not by the house for the returned child, and her talk never came (seen).
-  The Map tab draws the scene Link stands in only once `IsVisitLocation.<scene>` is true (read in the program). The
-  adult by the pedestal stands in the Market's scene, whose visit only a walk in from Hyrule Field writes, and the owl's
-  scene on the child's first walk out of Kokiri Forest, with the field's name banner, is the only writer of
-  `IsVisitLocation.HyruleField`: after three walks through the field it stayed false (seen). So an adult start starts
-  `IsVisitLocation.Market` and `IsVisitLocation.HyruleField` true. Seen in the game by an agent with both values and the
-  quest log open (below): the log listing its quests and the Map tab drawing Hyrule Castle Town by the pedestal.
+  alone played, she was not by the house for the returned child, and her talk never came (seen). Seen in the game by
+  an agent with the Market and Hyrule Field visited and the quest log open (below): the log listing its quests and the
+  Map tab drawing Hyrule Castle Town by the pedestal.
+- In every seed `IsVisitLocation.<area>` starts true for each of the 36 areas of `RSDB/Location`, `IngoRanch` with
+  `LonLonRanch` as the game writes them. 33 of those areas are marked `IsShowLocationUIFirstTimeInDemo`: until such an
+  area is visited, its `LocationArea` asks for no banner and the banner manager writes no visit (read in the program).
+  The only writers then are the large name banner a flow opens, `UISystemActor.EventTriggerOpenLocationUI`, which the
+  36 scenes the game plays on a first arrival open, and the small banner of a warp song's landing or of Farore's Wind
+  (read). The Map tab shows "???" in place of an unvisited area's map, the world map keeps it under clouds with no
+  name, a neighbor's map leaves the exit into it unnamed, and the minimap hides in it (read in the program; the minimap
+  inferred). Seen in the game by an agent for Goron City: with its value false the world map kept the city under clouds,
+  the trail's map named no exit into it and the Map tab inside it read "???"; with it true all three showed. Other
+  readers have an area of their own (read in the game's files). Three owls go by them: in Hyrule Field the owl whose
+  talk, `Dm_HrlField_0040`, names Lake Hylia and Gerudo Valley leaves once Gerudo Valley is visited
+  (`Logic/HyruleField_Child_Prefab_445a`), and the owl who asks for `Dm_HrlField_0050` leaves once Lake Hylia is
+  (`Logic/HyruleField_Child_Prefab_b9db`), so neither stands in a seed; the owl at Lake Hylia, `Npc_Kaepora_LakeHylia`,
+  stands there once the lake is visited and the castle quest is complete, until the Temple of Time's
+  `Dm_TimeTemple_0086` has played (`Logic/HyruleField_LakeHylia_Child_Prefab_32f1`), so in a seed he stands from the
+  castle quest's end. A range of the music table waits for Gerudo Valley's visit and another for the Water Temple's;
+  Navi's talk after the Song of Time picks its line by the Temple of Time's, and a balloon of hers in the field by the
+  Market's.
 - In every seed `HyruleField_ArriveEntrance` and `HavePlayedEvent.Dm_HrlField_0020` start true. The program holds the
   world's time until the first is true, which only the owl's scene on the child's first walk into Hyrule Field sets, and
   stops the afternoon at 15:00 until the second, the played flag of Impa's send-off film, is true (read; the stop at

@@ -3014,7 +3014,7 @@ def new_area_scenes(patch, game, seedgen):
 def sarias_greeting(patch, game, seedgen):
     skip_starts(patch, game, seedgen, "Saria's greeting",
                 {name: True for name in ("HavePlayedEvent.Dm_Kokiri_0045", "HavePlayedEvent.Dm_Kokiri_0050",
-                                         "HavePlayedEvent.Dm_Kokiri_0060", "IsVisitLocation.KokiriForest")})
+                                         "HavePlayedEvent.Dm_Kokiri_0060")})
 
 
 def tutorial_messages(patch, game, seedgen):
@@ -3304,29 +3304,41 @@ def pierre_stands_from_the_start(patch, game, seedgen):
         assert started["DefaultValue"] == (BOOL, 1), (name, started)
 
 
+ADULT_START = {"Age": "Adult", "Door of Time": "Open", "Kokiri Forest": "Open"}
+
+
 def the_quest_log_is_open_from_the_start(patch, game, seedgen):
     """The owl's talk on the child's first walk out of Kokiri Forest is the scene that opens the quest log, and a seed
-    can lead a child past him for good: Malon's talk takes his place away. So every new game has the log open. An adult
-    start's Map tab draws the scene Link stands in once that scene is visited. The Temple of Time stands in the
-    Market's, which only a later walk in from the field marks visited, and only the owl's scene marks Hyrule Field
-    visited. A child start's new game has neither."""
-    adult = {"Door of Time": "Open", "Kokiri Forest": "Open", "Age": "Adult"}
-    for settings, visited in (({}, 0), (adult, 1)):
+    can lead a child past him for good: Malon's talk takes his place away. So every new game has the log open."""
+    for settings in ({}, ADULT_START):
         mod = patched(patch, game, generated_plan(seedgen, "1", settings))
         data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
-        for name, value in (("UI_IsFinishChallengeMenuOpenEvent", 1), ("IsVisitLocation.Market", visited),
-                            ("IsVisitLocation.HyruleField", visited)):
-            started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
-            assert started["DefaultValue"] == (BOOL, value), (settings, name, started)
+        name = "UI_IsFinishChallengeMenuOpenEvent"
+        started = next(entry for entry in data["Bool"] if entry["Hash"] == (UINT, murmur3(name)))
+        assert started["DefaultValue"] == (BOOL, 1), (settings, started)
+
+
+LOCATIONS = "RSDB/Location.Product.111.rstbl.byml.zs"
+
+
+def every_area_is_visited_from_the_start(patch, game, seedgen):
+    """The Map tab, the world map and a neighbor's exits show an area only once it is visited, and the scene the game
+    plays on a first arrival is what marks most areas visited. In a child's and an adult's new game every area of the
+    game's own list is visited."""
+    rows = byml(zstd.decompress(game.read(LOCATIONS), zstd_dict=game.zs_dictionary))
+    areas = [re.fullmatch(r"Work/Location/(\w+)\.game__location__Location\.gyml", row["__RowId"])[1] for row in rows]
+    for settings in ({}, ADULT_START):
+        data = game.game_data_list(patched(patch, game, generated_plan(seedgen, "1", settings))[GAME_DATA_LIST])
+        started = {entry["Hash"][1]: entry["DefaultValue"] for entry in data["Data"]["Bool"]}
+        unvisited = [area for area in areas if started[murmur3(f"IsVisitLocation.{area}")] != (BOOL, 1)]
+        assert not unvisited, (settings, unvisited)
 
 
 def started_songs(patch, game, seedgen):
     """A seed that starts with songs knows them from a new game on, with the songs shuffled or not, and as an adult:
-    its mod's list starts both records of each started song set, and of no other song. An adult start's own values
-    stand beside them: Link an adult, and the Market visited."""
+    its mod's list starts both records of each started song set, and of no other song."""
     started = {"Sun's Song": "Item_Melody_SunSong", "Minuet of the Forest": "Item_Melody_ForestMinuet"}
-    adult = {"Age": "Adult", "Door of Time": "Open", "Kokiri Forest": "Open"}
-    for settings in ({"Songs": "Vanilla"}, {"Songs": "Shuffled among themselves"}, adult):
+    for settings in ({"Songs": "Vanilla"}, {"Songs": "Shuffled among themselves"}, ADULT_START):
         mod = patched(patch, game, generated_plan(seedgen, "1", settings | {"Start with": list(started)}))
         data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
 
@@ -3336,9 +3348,8 @@ def started_songs(patch, game, seedgen):
             for record in ("IsGet", "HavePlayedGetEvent"):
                 name = f"{record}.{song}"
                 assert started_as(name) == (BOOL, int(song in started.values())), (settings, name)
-        if settings == adult:
+        if settings == ADULT_START:
             assert started_as("Sequence_IsChildhood") == (BOOL, 0)
-            assert started_as("IsVisitLocation.Market") == (BOOL, 1)
 
 
 def assert_pickup_copy(game, mod, item, copy):
@@ -5800,6 +5811,7 @@ def main():
         "lizalfos-stand": lizalfos_stand,
         "pierre-stands-from-the-start": pierre_stands_from_the_start,
         "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
+        "every-area-is-visited-from-the-start": every_area_is_visited_from_the_start,
         "started-songs": started_songs,
         "sarias-greeting": sarias_greeting,
         "new-area-scenes": new_area_scenes,

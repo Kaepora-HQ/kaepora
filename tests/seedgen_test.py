@@ -87,14 +87,22 @@ PIERRES_SPOTS = ["LAKE_HYLIA_01", "LAKE_HYLIA_02", "LAKE_HYLIA_03", "ZORA_FOUNTA
                  "DEATH_MOUNTAIN_CRATER_01", "DEATH_MOUNTAIN_CRATER_02", "GERUDO_FORTRESS_01", "DODONGO_CAVERN_01",
                  "FOREST_TEMPLE_01", "FIRE_TEMPLE_01", "WATER_TEMPLE_01", "SHADOW_TEMPLE_01", "SHADOW_TEMPLE_02",
                  "GERUDO_TRAINING_GROUND_01", "SPIRIT_TEMPLE_01"]
+# The game's areas, as its RSDB/Location lists them.
+AREAS = ["BottomOfTheWell", "DeathMountainCrater", "DeathMountainTrail", "DesertColossus", "DodongoCavern", "DreamWorld",
+         "FireTemple", "ForestTemple", "GanonCastle", "GerudoFortress", "GerudoTrainingGround", "GerudoValley",
+         "GoronCity", "Graveyard", "HountedWasteland", "HyruleCastle", "HyruleField", "IceCavern", "IngoRanch",
+         "InsideGanonCastle", "InsideJabuJabuBelly", "InsideTheDekuTree", "KakarikoVillage", "KokiriForest", "LakeHylia",
+         "LonLonRanch", "LostWood", "Market", "SacredForestMeadow", "ShadowTemple", "SpiritTemple", "TimeTemple",
+         "WaterTemple", "ZoraDomain", "ZoraFountain", "ZoraRiver"]
 EVERY_SEED = {"IsChainLockDoorOpen.4189300454150217955": True, "IsChainLockDoorOpen.2202807660383340401": True,
               "Gimmick_DefeatEnemy_Open_ForestTemple_03": True, "SpiritTemple_Room07_Unlocked": True,
               "HyruleField_ArriveEntrance": True, "HavePlayedEvent.Dm_HrlField_0020": True,
               "UI_IsFinishChallengeMenuOpenEvent": True, "DodongoCavern_AppearLizalfos_1F": True,
               "DodongoCavern_AppearLizalfos_2F": True,
-              **{f"Appear_SCARECROW_{spot}": True for spot in PIERRES_SPOTS}}
+              **{f"Appear_SCARECROW_{spot}": True for spot in PIERRES_SPOTS},
+              **{f"IsVisitLocation.{area}": True for area in AREAS}}
 SARIAS_GREETING = {"HavePlayedEvent.Dm_Kokiri_0045": True, "HavePlayedEvent.Dm_Kokiri_0050": True,
-                   "HavePlayedEvent.Dm_Kokiri_0060": True, "IsVisitLocation.KokiriForest": True}
+                   "HavePlayedEvent.Dm_Kokiri_0060": True}
 TUTORIALS = {row["value"]: row["start"] == "true" for row in read_tsv("tutorials.tsv")}
 TUTORIAL_NEXTS = [{"flow": "Event/EventFlow/Dm_SY_BancChangeArrive.bfevfl.zs", "event": "Event9", "next": "Event10"},
                   {"flow": "Event/EventFlow/Dm_FairyFountain_Power.bfevfl.zs", "event": "Event141", "next": None}]
@@ -647,8 +655,7 @@ OPENING_PLAYED = {"Skip": [skip for skip in SKIPS if skip != "Opening movie"]}
 GREETING_PLAYED = {"Skip": [skip for skip in SKIPS if skip != "Saria's greeting"]}
 # What the first pull and the films left out would have written.
 ADULT_VALUES = {"Sequence_IsChildhood": False, "HavePlayedEvent.Dm_TimeTemple_0030": True,
-                "HavePlayedEvent.Dm_TimeTemple_0040": True, "IsVisitLocation.Market": True,
-                "IsVisitLocation.HyruleField": True}
+                "HavePlayedEvent.Dm_TimeTemple_0040": True}
 SOH_MAJOR_ITEMS = {"Boomerang", "Progressive Bow", "Progressive Slingshot", "Progressive Hookshot",
                    "Megaton Hammer", "Iron Boots", "Hover Boots", "Lens of Truth", "Silver Gauntlets",
                    "Golden Gauntlets", "Mirror Shield", "Kokiri Sword", "Progressive Bomb Bag", "Ice Arrows"}
@@ -1637,16 +1644,14 @@ class SeedgenTest(unittest.TestCase):
 
     def test_an_adult_start_starts_sarias_greeting_played(self):
         # With "Random", the box counts for a child draw alone.
-        greeting = {"IsVisitLocation.KokiriForest": True, "HavePlayedEvent.Dm_Kokiri_0045": True,
-                    "HavePlayedEvent.Dm_Kokiri_0050": True, "HavePlayedEvent.Dm_Kokiri_0060": True}
         drawn = set()
         for seed in range(1, 13):
             spoiler, plan = self.generate(str(seed), ADULT_START | {"Age": "Random"} | GREETING_PLAYED)
             drawn.add(spoiler["age"])
             if spoiler["age"] == "Adult":
-                self.assertLessEqual(greeting.items(), plan["start_values"].items(), seed)
+                self.assertLessEqual(SARIAS_GREETING.items(), plan["start_values"].items(), seed)
             else:
-                self.assertFalse(greeting.keys() & plan["start_values"].keys(), seed)
+                self.assertFalse(SARIAS_GREETING.keys() & plan["start_values"].keys(), seed)
         self.assertEqual(drawn, {"Child", "Adult"})
 
     def test_a_random_age_starts_the_seed_at_the_age_it_draws(self):
@@ -3201,13 +3206,13 @@ class SeedgenTest(unittest.TestCase):
             self.assertIn(f'Start with: {item} needs "{group}" among the "Gifts"', result.stderr)
             self.assertFalse((out / "spoiler.json").exists())
 
-    def test_a_seed_that_starts_with_the_kokiri_sword_starts_the_forest_visited(self):
-        visited = {"IsVisitLocation.KokiriForest": True, "HavePlayedEvent.Dm_Kokiri_0050": True}
+    def test_a_seed_that_starts_with_the_kokiri_sword_starts_sarias_run_up_played(self):
+        run_up = "HavePlayedEvent.Dm_Kokiri_0050"
         greeting_played = {"Skip": [name for name in SKIPS if name != "Saria's greeting"]}
         _, sword = self.generate("38", {"Start with": ["Kokiri Sword"]} | greeting_played)
         _, shield = self.generate("38", {"Start with": ["Deku Shield"]} | greeting_played)
-        self.assertLessEqual(visited.items(), sword["start_values"].items())
-        self.assertFalse(visited.keys() & shield["start_values"].keys())
+        self.assertIs(sword["start_values"].get(run_up), True)
+        self.assertNotIn(run_up, shield["start_values"])
 
     def test_a_seed_starts_with_each_item_that_comes_in_steps_at_its_highest_step(self):
         chosen = list(START_STEPS)
