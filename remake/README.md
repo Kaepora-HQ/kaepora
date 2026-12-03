@@ -946,6 +946,16 @@ flows and logic modules, one reads the card: a module that takes two of the fort
 also reads it, inferred to be for the fortress's key counter on the screen, and a map picture's table picks its light by
 it (read).
 
+From Gerudo Valley's entrance the way to the first carpenter's cell, Shiro's, climbs stairs a guard watches. SoH's rules
+let anyone from the outskirts into its 1 Torch cell, as on the N64 that door stands before any guard. Here the way asks
+what passing a guard asks (`gerudo_fortress.cpp`): a child, the Gerudo accepting Link, or the Bow or the Hookshot. Seen
+in the game by an agent: an adult at the Spirit quest's Step01 with neither was caught on those stairs by day, by night
+and after a wait at their foot. A catch plays "You there! What do you think you're doing?!" and a scene in the yard, and
+puts him back in Gerudo Valley beside the carpenters' boss with the quest unchanged. The ground to either side of the
+stairs ends at a wall and a rock. Not seen: the Bow or the Hookshot taking him past that guard. No place a seed shuffles
+goes out of reach for an adult with neither item (measured with `kaepora-reach`): only three carpenters' keys do, which
+stay where the game has them. The fill's searches meet the cells later, which moves some seeds' draws.
+
 The Wasteland's gatekeeper, `Npc_Gerudo_006`, opens the gate in her first talk: after "Open the gate!" the gate's scene
 plays and `Event63` sets `Gerudo_phantomdesert_gate`, on which `Logic/GerudoFortress_Common_305a` opens the shutter for
 an adult. The same branch sets her talked flag (`Event6`) and writes the Spirit quest's Step02 with no test (`Event61`).

@@ -2700,7 +2700,7 @@ class SeedgenTest(unittest.TestCase):
     def test_a_route_with_gold_skulltulas_shuffled_is_in_reach_in_its_sphere(self):
         log, _ = self.generate("3", CHESTS_ALONE | SKULLTULAS_SHUFFLED)
         skulltulas = {row["location"] for row in SKULLTULAS}
-        self.assertEqual(len(skulltulas & playthrough_steps(log).keys()), 5)
+        self.assertEqual(len(skulltulas & playthrough_steps(log).keys()), 6)
         self.assertEqual(self.route_out_of_reach(log), [])
 
     def test_songs_shuffled_among_themselves(self):
@@ -3380,11 +3380,11 @@ class SeedgenTest(unittest.TestCase):
     def test_with_the_songs_shuffled_a_started_songs_place_holds_an_item_of_the_pool(self):
         # As in SoH, a started song leaves the pool, and a Red Rupee joins it in its stead. The songs take eleven of the
         # twelve places, or fewer, and a place left over holds any item a gift may hold, never a song. Each seed's route
-        # takes a place left over: the royal tomb's in seed 126, the Ice Cavern Sheik's in seed 59 and Saria's in seed 4,
+        # takes a place left over: the royal tomb's in seed 126, the Ice Cavern Sheik's in seed 79 and Saria's in seed 4,
         # whose started songs need the forest's way out open.
         for seed, started, forest, taken in (
                 ("126", ["Sun's Song"], {}, "Song from Royal Family's Tomb"),
-                ("59", ["Song of Storms", "Epona's Song"], {}, "Sheik in Ice Cavern"),
+                ("79", ["Song of Storms", "Epona's Song"], {}, "Sheik in Ice Cavern"),
                 ("4", list(START_SONGS), CLOSED_DEKU, "Song from Saria")):
             settings = SONGS_SHUFFLED | forest | {"Start with": started}
             spoiler, plan = self.assert_hints_are_true(seed, settings)

@@ -18,7 +18,8 @@ void RegionTable_Init_GerudoFortress() {
     }, {
         //Exits
         ENTRANCE(RR_GV_FORTRESS_SIDE, true),
-        ENTRANCE(RR_TH_1_TORCH_CELL,  true),
+        // The way to the first cell climbs stairs a guard watches.
+        ENTRANCE(RR_TH_1_TORCH_CELL,  logic->IsChild || logic->CanPassEnemy(RE_GERUDO_GUARD)),
         ENTRANCE(RR_GF_OUTSIDE_GATE,  logic->Get(LOGIC_GF_GATE_OPEN)),
         ENTRANCE(RR_GF_NEAR_GROTTO,   logic->IsChild || logic->CanPassEnemy(RE_GERUDO_GUARD)),
         ENTRANCE(RR_GF_OUTSIDE_GTG,   logic->IsChild || logic->CanPassEnemy(RE_GERUDO_GUARD)),

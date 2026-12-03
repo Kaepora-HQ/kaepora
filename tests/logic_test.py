@@ -33,6 +33,10 @@ NO_LENS = ("Bottom of the Well Lens of Truth Chest", "Green Rupee")
 # Each guard's key opens one carpenter's cell, so without the first guard's key one carpenter stays and the scene
 # after the last never plays.
 NO_RESCUE = ("GF 1 Torch Carpenter", "Green Rupee")
+# The Forest Temple's chest holds the only Bow, and Dampé's race and the Water Temple's chest the only hookshots.
+NO_BOW_OR_HOOKSHOT = (("Forest Temple Bow Chest", "Green Rupee"), NO_HOOKSHOT,
+                      ("Water Temple Longshot Chest", "Green Rupee"))
+BOW_IN_THE_FOREST = ("KF Mido Top Left Chest", "Progressive Bow")
 # Only Dodongo's Cavern holds a bomb bag, and bombchus count only with a bag, so without it Link holds no explosive.
 # King Dodongo falls only to explosives, so Link never becomes adult either.
 NO_BOMB_BAG = (("Dodongos Cavern Bomb Bag Chest", "Green Rupee"),)
@@ -422,6 +426,13 @@ class LogicTest(unittest.TestCase):
                  ("Song from Malon", "Serenade of Water"), ("Sheik in Ice Cavern", "Epona's Song"))
         self.assertFalse(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE))
         self.assertTrue(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE, settings=FORTRESS_FREE))
+
+    def test_the_first_cell_asks_a_way_past_its_guard(self):
+        # From the valley's entrance the way to the first carpenter's cell climbs stairs a guard watches. An adult with
+        # neither the Bow nor the Hookshot was caught on them by day and by night, and a catch puts him back in the
+        # valley (seen).
+        self.assertFalse(self.reachable("GF 1 Torch Carpenter", *NO_BOW_OR_HOOKSHOT))
+        self.assertTrue(self.reachable("GF 1 Torch Carpenter", *NO_BOW_OR_HOOKSHOT, BOW_IN_THE_FOREST))
 
     def test_an_adult_warps_to_the_crater_only_where_he_gets_across_or_with_a_song_that_takes_him_out(self):
         # An adult gets across from the crater's warp pad as the pad's own way to the pots asks: with the Hookshot,
