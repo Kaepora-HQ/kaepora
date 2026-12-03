@@ -734,7 +734,7 @@ describe("a game on the host", () => {
 			})
 	);
 
-	it.live(
+	it.effect(
 		"a record read by another process while its steps are written is always whole",
 		() =>
 			Effect.gen(function* () {
@@ -751,11 +751,12 @@ describe("a game on the host", () => {
 								owner: "game.test.ts",
 								state: StartState.make({ base: "test-base" }),
 							});
-							// Reads and parses the record as fast as it can for 3 seconds, as game-testing runs would.
+							// Reads and parses the record as fast as it can, as game-testing runs would, until it has seen it
+							// rewritten 1,000 times: so many writes during its reads find a record written in place cut.
 							const reader = yield* spawner.spawn(
 								ChildProcess.make(process.execPath, [
 									"-e",
-									`let reads = 0, cut = 0; const until = Date.now() + 3000; while (Date.now() < until) { try { JSON.parse(await Bun.file(${Formatter.formatJson(record)}).text()); } catch { cut += 1; } reads += 1; } console.log(JSON.stringify({ reads, cut }));`,
+									`let cut = 0, seen = 0, steps = -1; while (seen < 1000) { let record; try { record = JSON.parse(await Bun.file(${Formatter.formatJson(record)}).text()); } catch { cut += 1; continue; } if (record.steps.length !== steps) { if (steps !== -1) { seen += 1; } steps = record.steps.length; } } console.log(JSON.stringify({ cut }));`,
 								])
 							);
 							const printed = yield* Effect.forever(game.note("a step")).pipe(
@@ -764,14 +765,11 @@ describe("a game on the host", () => {
 								)
 							);
 							return yield* Schema.decodeEffect(
-								Schema.fromJsonString(
-									Schema.Struct({ reads: Schema.Finite, cut: Schema.Finite })
-								)
+								Schema.fromJsonString(Schema.Struct({ cut: Schema.Finite }))
 							)(printed);
 						})
 					);
 				}).pipe(Effect.provide(machine.layer));
-				expect(seen.reads).toBeGreaterThan(1000);
 				expect(seen.cut).toBe(0);
 			}).pipe(Effect.provide(BunServices.layer))
 	);

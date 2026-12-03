@@ -22,7 +22,7 @@ import {
 	Semaphore,
 	Supervisor,
 } from "effect";
-import type { TestClock } from "effect/testing";
+import { TestClock } from "effect/testing";
 
 export interface ClockWatch {
 	/** The test clock, noting each sleep of the fibers forked under it. */
@@ -106,22 +106,9 @@ const watchOf = Effect.fnUntraced(function* (clock: TestClock.TestClock) {
 	return watch;
 });
 
-/** A test that keeps the live clock has nothing to watch: its fakes' sleeps take real time. */
-const unwatched: ClockWatch = {
-	layer: Layer.empty,
-	passes: () => Effect.never,
-	sleeps: () => Effect.never,
-};
-
-const isTestClock = (clock: Clock.Clock): clock is TestClock.TestClock =>
-	"stateUnsafe" in clock;
 /** The watch of the test's clock, made by the first fake that asks for it. */
-export const clockWatch: Effect.Effect<ClockWatch> = Effect.withFiber(
-	(fiber) => {
-		const clock = fiber.getRef(Clock.Clock);
-		if (!isTestClock(clock)) {
-			return Effect.succeed(unwatched);
-		}
+export const clockWatch: Effect.Effect<ClockWatch> = TestClock.testClockWith(
+	(clock) => {
 		const kept = watches.get(clock);
 		return kept === undefined ? watchOf(clock) : Effect.succeed(kept);
 	}
