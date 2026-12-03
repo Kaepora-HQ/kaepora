@@ -325,6 +325,12 @@ ESCAPE_FLOW = "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs"
 PAST_THE_LAST_SAGE_CHECK = [{"flow": ESCAPE_FLOW, "event": "Event126", "next": "Event110"},
                             {"flow": ESCAPE_FLOW, "event": "Event177", "next": "Event267"}]
 RAURUS_SCENE_PLAYED = {"HavePlayedEvent.Dm_SageRoom_0010": True}
+FOREST_MEDALLION_HELD = {"name": "Kaepora_ForestMedallion_Exp", "all_of": ["IsGet.Item_Medal_Forest"]}
+PRELUDE_READS_THE_MEDALLION = {"file": "Logic/Market_Adult_Prefab_edc2.logic.module.ainb",
+                               "from": "SageOfForest_IsCompleted_Exp", "to": FOREST_MEDALLION_HELD["name"]}
+KAKARIKO_BURNS_BY_THE_MEDALLIONS = {"name": "SageOfShadow_Kakariko_Burning",
+                                    "all_of": [f"IsGet.Item_Medal_{sage}" for sage in ("Forest", "Fire", "Water")],
+                                    "redefines": True}
 STONES_DOOR = {"Door of Time": "Stones"}
 SPIRITUAL_STONES = ["Item_Stone_Forest", "Item_Stone_Fire", "Item_Stone_Water"]
 MEDALLIONS = [f"Item_Medal_{sage}" for sage in ("Forest", "Fire", "Water", "Shadow", "Spirit", "Light")]
@@ -366,9 +372,14 @@ STONES_LINES = {*(("EventFlowMsg/Dm_HrlField_0020.msbt", f"Dm_HrlField_0020_{num
                                         ("Dm_ZoraFountain_0030", ("0009", "0010")))
                   for number in numbers)}
 # The lines that say the sages were awakened, which with "Medallions" or "Stones and medallions" Zelda's scene can come
-# before: her words in the scene and the quest log's page on it.
+# before: her words in the scene and the quest log's page on it. The Prelude lesson can come before any sage is
+# awakened, and Phantom Ganon does not bring Sheik: Navi's and Sheik's words in the lesson, and Navi's at the Forest
+# Temple's exit.
 MEDALLIONS_LINES = {("EventFlowMsg/Dm_TimeTemple_0090.msbt", "Dm_TimeTemple_0090_Text_001_b"),
-                    ("ChallengeMsg/Info_AllSage.msbt", "Complete")}
+                    ("ChallengeMsg/Info_AllSage.msbt", "Complete"),
+                    *(("EventFlowMsg/Dm_MelodyGet_Shine.msbt", f"Dm_MelodyGet_Shine_{number}")
+                      for number in ("0025", "0026", "0000")),
+                    ("EventFlowMsg/SageOfForest.msbt", "NaviRepeat_00_01")}
 # The lines that say the door needs the three stones and the Ocarina of Time, or that it is shut.
 SONG_ONLY_LINES = {*(("EventFlowMsg/Dm_HrlCastle_0050.msbt", f"Dm_HrlCastle_0050_{number}")
                      for number in ("0006", "0007", "0008", "0010", "0016")),
@@ -1040,15 +1051,43 @@ class SeedgenTest(unittest.TestCase):
         for bridge, read in (("Medallions", MEDALLIONS), ("Stones and medallions", SPIRITUAL_STONES + MEDALLIONS)):
             _, plan = self.generate("12", CHESTS_ALONE | {"Rainbow Bridge": bridge})
             held = {"name": "Kaepora_TempleRewards_Exp", "all_of": [f"IsGet.{reward}" for reward in read]}
-            self.assertEqual(plan["expressions"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, held], bridge)
+            self.assertEqual(plan["expressions"],
+                             [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, held, FOREST_MEDALLION_HELD,
+                              KAKARIKO_BURNS_BY_THE_MEDALLIONS], bridge)
             self.assertEqual(plan["module_copies"], ZELDAS_MODULE_COPY, bridge)
             reads = ZELDAS_MODULE_TEXTS[-1] | {"to": held["name"]}
-            self.assertEqual(plan["module_texts"], [*ZELDAS_MODULE_TEXTS[:-1], reads], bridge)
+            self.assertEqual(plan["module_texts"], [*ZELDAS_MODULE_TEXTS[:-1], reads, PRELUDE_READS_THE_MEDALLION],
+                             bridge)
             self.assertEqual(plan["presences"][-1], ZELDAS_AREA, bridge)
             self.assertEqual(plan["event_expressions"], [PRELUDE_ARRIVAL | {"expression": held["name"]}], bridge)
             for next_event in PAST_THE_LAST_SAGE_CHECK:
                 self.assertIn(next_event, plan["event_nexts"], bridge)
             self.assertLessEqual(RAURUS_SCENE_PLAYED.items(), plan["start_values"].items(), bridge)
+
+    def test_only_a_bridge_that_reads_the_medallions_has_the_prelude_and_the_nocturne_wait_for_them(self):
+        for bridge in ("Vanilla", "All dungeons", "Medallions", "Stones and medallions", "Always open"):
+            _, plan = self.generate("12", CHESTS_ALONE | {"Rainbow Bridge": bridge})
+            reads = bridge in ("Medallions", "Stones and medallions")
+            prelude = [text for text in plan["module_texts"] if text["file"] == PRELUDE_READS_THE_MEDALLION["file"]]
+            self.assertEqual(prelude, [PRELUDE_READS_THE_MEDALLION] if reads else [], bridge)
+            lessons = [expression for expression in plan["expressions"]
+                       if expression["name"] in (FOREST_MEDALLION_HELD["name"], KAKARIKO_BURNS_BY_THE_MEDALLIONS["name"])]
+            self.assertEqual(lessons, [FOREST_MEDALLION_HELD, KAKARIKO_BURNS_BY_THE_MEDALLIONS] if reads else [], bridge)
+            self.assertEqual(plan["start_values"].get("HavePlayedEvent.Dm_TimeTemple_0065"), True if reads else None,
+                             bridge)
+
+    def test_with_medallions_sheiks_two_places_teach_their_songs_or_hand_over_with_no_lesson(self):
+        places = ("Sheik at Temple", "Sheik in Kakariko")
+        lessons = {row["lesson"] for row in SONG_PLACES if row["location"] in places}
+        for bridge in ("Medallions", "Stones and medallions"):
+            spoiler, plan = self.generate("21", CHESTS_ALONE | SONGS_SHUFFLED | {"Rainbow Bridge": bridge})
+            _, numbers = song_lessons(spoiler)
+            taught = [number for number in plan["event_numbers"] if number["flow"] in lessons]
+            self.assertEqual(taught, [number for number in numbers if number["flow"] in lessons], bridge)
+            self.assertEqual(len(taught), 4, bridge)
+            self.assertFalse([cut for cut in plan["event_nexts"] if cut["flow"] in lessons], bridge)
+            spoiler, plan = self.generate("41", SONGS_ANYWHERE | {"Rainbow Bridge": bridge})
+            self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
 
     def test_with_medallions_a_hint_may_name_a_medallion_and_no_stone(self):
         stones = {ITEM_NAMES[item] for item in SPIRITUAL_STONES}

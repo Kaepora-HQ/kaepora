@@ -52,8 +52,7 @@ void RegionTable_Init_TempleOfTime() {
         //Locations
         LOCATION(RC_TOT_MASTER_SWORD, logic->IsAdult),
         LOCATION(RC_GIFT_FROM_RAURU,  logic->IsAdult),
-        // Sheik waits at the pedestal once the Forest Temple's blue warp has completed its quest.
-        LOCATION(RC_SHEIK_AT_TEMPLE,  logic->IsAdult && logic->Get(LOGIC_FOREST_TEMPLE_CLEAR)),
+        LOCATION(RC_SHEIK_AT_TEMPLE,  logic->IsAdult && logic->SheikComesToTheTemple()),
     }, {
         //Exits
         ENTRANCE(RR_TEMPLE_OF_TIME, true),

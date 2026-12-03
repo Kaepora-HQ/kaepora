@@ -16,8 +16,7 @@ void RegionTable_Init_Kakariko() {
         EVENT_ACCESS(LOGIC_SOLD_KEATON_MASK,   logic->IsChild && logic->Get(LOGIC_KAKARIKO_GATE_OPEN) && logic->HasItem(RG_KEATON_MASK) && logic->HasItem(RG_CHILD_WALLET) && logic->HasItem(RG_SPEAK_HYLIAN)),
     }, {
         //Locations
-        // Kakariko burns once the Forest, the Fire and the Water Temples' blue warps have completed their quests.
-        LOCATION(RC_SHEIK_IN_KAKARIKO,                     logic->IsAdult && logic->Get(LOGIC_FOREST_TEMPLE_CLEAR) && logic->Get(LOGIC_FIRE_TEMPLE_CLEAR) && logic->Get(LOGIC_WATER_TEMPLE_CLEAR)),
+        LOCATION(RC_SHEIK_IN_KAKARIKO,                     logic->IsAdult && logic->KakarikoBurns()),
         LOCATION(RC_KAK_ANJU_AS_ADULT,                     logic->IsAdult && logic->AtDay && logic->HasItem(RG_SPEAK_HYLIAN)),
         // The Pocket Egg hatches at the dawn after adult Anju's talk, for a Link whose save says he found it, wherever he
         // found it. Her place sets her talk, whatever it holds (fill.cpp, scenePlaces).

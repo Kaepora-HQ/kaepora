@@ -2716,6 +2716,39 @@ medallions. Seen in the game with "Player skippable scenes" unticked: the scene 
 trials to get here, and now all six medallions are in your hands.", and the page for "Awakening the Five Sages" then
 showed the new first sentence and the rest of the page as the game has it.
 
+With "Medallions" or "Stones and medallions" Sheik's lessons at the Temple of Time and in Kakariko wait for medallions
+held too. The Prelude lesson's module, `Logic/Market_Adult_Prefab_edc2`, asks `Kaepora_ForestMedallion_Exp`, an
+expression of the mod's own over `IsGet.Item_Medal_Forest`, in place of `SageOfForest_IsCompleted_Exp`, which about a
+hundred other readers share. Zelda's module takes the bytes of the game's `_edc2`, not of the mod's, so the swap in one
+does not reach the other. The plan redefines `SageOfShadow_Kakariko_Burning` as the Forest, Fire and Water Medallions
+held, and its readers follow it (read): the four ways into the adult village play the fire, the flashback and the
+Nocturne lesson while `SageOfShadow_BurningEventShouldPlayed` holds, and lead into `KakarikoVillage_Adult_Alternative`
+while `Sequence_IsAlternative_KakarikoAdult` does; the well, the trail, the graveyard and Hyrule Field preload the
+village by the same expression; Navi's remarks on the village and the smoke and fire seen from Hyrule Field and the
+trail stand while `SageOfShadow_KakarikoVillage_After_Dm_Kakariko_0030` holds; the graveyard's weather
+(`Logic/Graveyard_Common_8707`) and Saria's talk through her song (`Dm_SY_Ocarina_SariaSong`) read it. Every Kakariko
+place of `chests.tsv`, `loose_items.tsv`, `skulltulas.tsv`, `cows.tsv` and `shops.tsv` stands in both adult villages'
+files, and the burned village leaves out only a hookshot wall, a shutter and two invisible walls of the other. Seen in
+the game with "Medallions": an adult holding the Forest Medallion alone, Phantom Ganon unbeaten, walked to the pedestal
+and Sheik taught the Prelude, and with Phantom Ganon beaten and no Forest Medallion nothing played there. Holding the
+three medallions with none of their bosses beaten, the walk into Kakariko played the fire, the flashback and the
+Nocturne lesson, left him in the burned village and moved `SageOfShadow` to GoToDungeon. With the three bosses beaten
+and the Water Medallion missing, the village stayed unburned and nothing played. After the fire, a walk in and out
+loaded the burned village and the graveyard again, and the Nocturne landed him by the Shadow Temple's way in. Holding
+the six medallions, the lesson moved `AllSage` from Step01 to Step01_01, and the Prelude's arrival then played Zelda's
+scene, which completed it. A walk into her area before the lesson played her scene too. The lesson's write after it
+leaves `AllSage` complete (read: the game drops a step write onto a complete quest).
+
+A child who holds the Forest Medallion when he first pulls the sword takes the lesson at once, after Rauru's and
+Sheik's scenes and before he can walk out (seen). The lesson moves `AllSage` past Step01, the only step at which the
+scene at the temple's door plays (read), so with these choices `HavePlayedEvent.Dm_TimeTemple_0065` starts true (below).
+Seen in the game: after that first pull and the lesson, the adult's Map tab showed the temple's map. The lesson's lines
+that told of awakened sages say what Link holds: Navi's "We found the Forest Medallion!" and "It's working—we found a
+medallion!", and Sheik's "You are making steady progress toward gathering the medallions of the sages." Seen in the
+game: Navi's second line and Sheik's. At the Forest Temple's exit the game's Navi sends Link to Sheik at the Temple of
+Time, where nothing waits before he holds the Forest Medallion. Her line there says "If we find the Forest Medallion,
+Sheik will want to see it at the Temple of Time." instead (seen in the game with the scenes played, within its box).
+
 Adult Malon, `Npc_Hylia_Malon_Adult` `Event177`, sets `Get_Epona` to GuideToLonLonRanchAdult after a lost bet race on
 another horse, whenever the switch `Event179` finds the quest not past ReadyForGetEponaSong. A Link who met child Malon
 at the ranch and had not learned her song was set back a step, and she then started no lesson (seen in the game).
@@ -2901,9 +2934,9 @@ A mod also rests on a step in these places, where no write changes:
   log's page on her (`Info_Goto_HyruleCastle` `Complete`). Seen in the game: each showed as written, within its box or
   its page.
 - With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
-  `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled or any warp song started,
-  `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of Time plays only while `AllSage` stands at
-  Step01, and the adult's world map waits for it.
+  `SageOfSpirit_IsAfter_Step01_Exp` (above). With the songs shuffled, any warp song started, or "Rainbow Bridge" at
+  "Medallions" or "Stones and medallions", `HavePlayedEvent.Dm_TimeTemple_0065` starts true: that scene at the Door of
+  Time plays only while `AllSage` stands at Step01, and the adult's world map waits for it.
 - With "Malon's Egg" ticked, the area at the top of the castle's vines stands only for a Link who got the Weird Egg. It
   hatches the Chicken while `Goto_HyruleCastle` is at Step03, the step Malon's talk writes.
 - With "Ganon's trials" at "None", nothing writes `Defeat_Ganon` Step04, and the boss door's write of Step05 goes

@@ -784,10 +784,13 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                               "adult, which she does only after you have beaten all eight dungeon "
                                               "bosses." },
                        { Bridge::Medallions, "the bridge appears once Zelda has met you in the Temple of Time as an "
-                                             "adult, which she does only when you hold all six medallions." },
+                                             "adult, which she does only when you hold all six medallions. Sheik's "
+                                             "lessons at the Temple of Time and in Kakariko wait for their "
+                                             "medallions too." },
                        { Bridge::StonesAndMedallions,
                          "the bridge appears once Zelda has met you in the Temple of Time as an adult, which she does "
-                         "only when you hold all three Spiritual Stones and all six medallions." },
+                         "only when you hold all three Spiritual Stones and all six medallions. Sheik's lessons at the "
+                         "Temple of Time and in Kakariko wait for their medallions too." },
                        { Bridge::AlwaysOpen, "the bridge stands from the start." } }));
     AddRow(worldForm, TrialsSetting, trials,
            Explained(TrialsChoices, { { Trials::AllSix,

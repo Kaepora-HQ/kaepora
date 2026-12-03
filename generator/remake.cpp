@@ -1470,6 +1470,37 @@ static const MessageText medallionsLines[] = {
                 "out, and he abducted her." },
 };
 
+// The Prelude lesson's module reads the Forest quest complete, which about a hundred other readers share, so it reads
+// an expression of the mod's own. Kakariko burns, and Sheik teaches the Nocturne after it, on the first adult arrival
+// while SageOfShadow_Kakariko_Burning holds, the Forest, Fire and Water quests complete. Its other readers follow it:
+// adult Kakariko's scene after the fire, which holds the same places, Navi's talk and the smoke and fire outside the
+// village, the graveyard's weather, and Saria's talk through her song.
+static constexpr std::string_view forestMedallionHeld = "Kaepora_ForestMedallion_Exp";
+static constexpr RandomizerGet forestMedallion[] = { RG_FOREST_MEDALLION };
+static constexpr ModuleText preludeReadsTheMedallion[] = { { preludeModule, preludesExpression, forestMedallionHeld } };
+static constexpr std::string_view kakarikoBurning = "SageOfShadow_Kakariko_Burning";
+static constexpr RandomizerGet kakarikosMedallions[] = { RG_FOREST_MEDALLION, RG_FIRE_MEDALLION, RG_WATER_MEDALLION };
+// The Prelude lesson can come before any sage is awakened, and Phantom Ganon's blue warp does not bring Sheik to the
+// temple. These are Navi's and Sheik's words in the lesson, and Navi's at the Forest Temple's exit.
+static constexpr char preludeLesson[] = "EventFlowMsg/Dm_MelodyGet_Shine.msbt";
+static const MessageText lessonLines[] = {
+    { .file = preludeLesson,
+      .label = "Dm_MelodyGet_Shine_0025",
+      .tagged = "Sheik!{5:1:} We found the Forest Medallion!{page}We tried to tell you the other day, but you "
+                "always\ndisappear so quickly..." },
+    { .file = preludeLesson,
+      .label = "Dm_MelodyGet_Shine_0026",
+      .tagged = "Sheik!{5:1:} It's working—we found a medallion!" },
+    { .file = preludeLesson,
+      .label = "Dm_MelodyGet_Shine_0000",
+      .tagged = "Indeed.{5:1:} You are making steady progress toward\ngathering the medallions of the sages." },
+    { .file = "EventFlowMsg/SageOfForest.msbt",
+      .label = "NaviRepeat_00_01",
+      .tagged = "Wow...that was a lot to process, huh?{page}Hmmm.{5:1:} If we find the Forest Medallion,\nSheik will want "
+                "to see it at the Temple of Time.{page}I have a feeling we should tell him about Saria,{5:0:}\ner, the "
+                "Sage of the Forest." },
+};
+
 // With "Stones" Zelda's escape past the moat waits for the stones held, not for King Dodongo and Barinade. Her escape's
 // module makes its area while the Door of Time's quest stands at Step03 exactly, which the stone check writes once both
 // stone quests are complete. It makes the area at Step02 instead, which Impa's send-off writes, and the area stands
@@ -1764,11 +1795,12 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
         }
         values["IsVisitLocation.KokiriForest"] = true;
     }
-    if (settings.songs != Songs::Vanilla ||
+    if (settings.songs != Songs::Vanilla || !RewardsAwaited(settings.bridge).empty() ||
         std::ranges::any_of(warpSongs, [&](std::string_view song) { return StartsWith(settings, song); })) {
-        // A child can learn a warp song, or start with one, and, grown up, warp out of the Temple of Time before he
-        // walks through its door. The scene at the door plays only while AllSage stands at Step01, and the adult's
-        // world map waits for it.
+        // The scene at the Temple of Time's door plays only while AllSage stands at Step01, and the adult's world map
+        // waits for it. A child can learn a warp song, or start with one, and, grown up, warp out of the temple before
+        // he walks through its door. A Link who holds the Forest Medallion at his first pull, with a bridge that reads
+        // the medallions, takes the Prelude lesson there, which moves AllSage on.
         values["HavePlayedEvent.Dm_TimeTemple_0065"] = true;
     }
     if (StartsWith(settings, "Item_ZeldaLetter")) {
@@ -2112,6 +2144,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         const ModuleText readsHerExpression[] = { { zeldasModule, preludesExpression, *zeldasExpression } };
         addModuleTexts(readsHerExpression);
     }
+    if (!templeRewards.empty()) {
+        addModuleTexts(preludeReadsTheMedallion);
+    }
     plan["event_entries"] = nlohmann::ordered_json::array();
     if (adultStart) {
         addModuleTexts(adultFirstScene);
@@ -2176,6 +2211,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     if (!templeRewards.empty()) {
         std::ranges::for_each(medallionsLines, addMessage);
+        std::ranges::for_each(lessonLines, addMessage);
     }
     std::vector<std::string> copies;
     for (const auto& [copy, named] : NamedCopies()) {
@@ -2293,6 +2329,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     if (!templeRewards.empty()) {
         plan["expressions"].push_back(AllHeld(templeRewardsHeld, templeRewards));
+        plan["expressions"].push_back(AllHeld(forestMedallionHeld, forestMedallion));
+        nlohmann::ordered_json burning = AllHeld(kakarikoBurning, kakarikosMedallions);
+        burning["redefines"] = true;
+        plan["expressions"].push_back(burning);
     }
     if (!moatRewards.empty()) {
         plan["expressions"].push_back(AllHeld(moatRewardsHeld, moatRewards));

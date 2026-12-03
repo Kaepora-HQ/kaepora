@@ -1865,6 +1865,20 @@ bool Logic::ZeldaComesToTheTemple() {
     return Get(LOGIC_SHADOW_TEMPLE_CLEAR) && Get(LOGIC_SPIRIT_TEMPLE_CLEAR);
 }
 
+bool Logic::SheikComesToTheTemple() {
+    if (!TempleRewards.empty()) {
+        return HasItem(RG_FOREST_MEDALLION);
+    }
+    return Get(LOGIC_FOREST_TEMPLE_CLEAR);
+}
+
+bool Logic::KakarikoBurns() {
+    if (!TempleRewards.empty()) {
+        return HasItem(RG_FOREST_MEDALLION) && HasItem(RG_FIRE_MEDALLION) && HasItem(RG_WATER_MEDALLION);
+    }
+    return Get(LOGIC_FOREST_TEMPLE_CLEAR) && Get(LOGIC_FIRE_TEMPLE_CLEAR) && Get(LOGIC_WATER_TEMPLE_CLEAR);
+}
+
 bool Logic::ZeldaWaitsFor(RandomizerGet reward) {
     return std::ranges::find(MoatRewards, reward) != MoatRewards.end() ||
            std::ranges::find(TempleRewards, reward) != TempleRewards.end();

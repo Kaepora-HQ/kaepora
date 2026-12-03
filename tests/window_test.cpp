@@ -1462,10 +1462,12 @@ private slots:
                             "All dungeons: the bridge appears once Zelda has met you in the Temple of Time as an "
                             "adult, which she does only after you have beaten all eight dungeon bosses.\n"
                             "Medallions: the bridge appears once Zelda has met you in the Temple of Time as an adult, "
-                            "which she does only when you hold all six medallions.\n"
+                            "which she does only when you hold all six medallions. Sheik's lessons at the Temple of "
+                            "Time and in Kakariko wait for their medallions too.\n"
                             "Stones and medallions: the bridge appears once Zelda has met you in the Temple of Time as "
                             "an adult, which she does only when you hold all three Spiritual Stones and all six "
-                            "medallions.\n"
+                            "medallions. Sheik's lessons at the Temple of Time and in Kakariko wait for their "
+                            "medallions too.\n"
                             "Always open: the bridge stands from the start.";
         QCOMPARE(TipText(choice("Rainbow Bridge")->toolTip()), tip);
         QCOMPARE(TipText(rowLabel("Rainbow Bridge")->toolTip()), tip);

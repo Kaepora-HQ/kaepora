@@ -4736,18 +4736,23 @@ def module_copies(patch, game):
     """A plan's module copy takes the bytes of another of the game's logic modules, and the plan then swaps strings in
     the copy as in any module. Here Zelda's module in the Temple of Time becomes the Prelude lesson's, with her own area
     and request, reading another expression: read apart from the patcher, its nodes are the Prelude's with those
-    strings, and it is the Prelude's size."""
+    strings, and it is the Prelude's size. The copy takes the game's bytes, so the plan's swap in the Prelude's own
+    module reaches that module alone."""
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     from quests import Ainb  # quests.py reads the game through this file, so it is imported here
     swaps = [(ZELDAS_MODULE, "Market_Adult_Prefab_edc2.logic.module", "Market_Adult_Prefab_c668.logic.module"),
              (ZELDAS_MODULE, "Area_4729", "Area_a3ca"),
              (ZELDAS_MODULE, "EventRequestActor_8fbc", "EventRequestActor_1b60"),
-             (ZELDAS_MODULE, "SageOfForest_IsCompleted_Exp", "SageOfFire_IsCompleted_Exp")]
+             (ZELDAS_MODULE, "SageOfForest_IsCompleted_Exp", "SageOfFire_IsCompleted_Exp"),
+             (PRELUDE_MODULE, "SageOfForest_IsCompleted_Exp", "SageOfWater_IsCompleted_Exp")]
     planned = plan([], module_texts=swaps) | {"module_copies": [{"file": ZELDAS_MODULE, "copy_of": PRELUDE_MODULE}]}
     mod = patched(patch, game, planned)
-    assert sorted(mod) == [ZELDAS_MODULE], sorted(mod)
+    assert sorted(mod) == [ZELDAS_MODULE, PRELUDE_MODULE], sorted(mod)
     theirs = game.read(PRELUDE_MODULE)
-    assert len(mod[ZELDAS_MODULE]) == len(theirs)
+    assert len(mod[ZELDAS_MODULE]) == len(mod[PRELUDE_MODULE]) == len(theirs)
+    expected = Ainb(theirs).nodes
+    expected[3]["strings"]["GameDataNameBoolExp"] = "SageOfWater_IsCompleted_Exp"
+    assert Ainb(mod[PRELUDE_MODULE]).nodes == expected
     expected = Ainb(theirs).nodes
     expected[0]["strings"]["InstanceName"] = "Area_a3ca"
     expected[1]["strings"]["InstanceName"] = "EventRequestActor_1b60"

@@ -191,6 +191,25 @@ class LogicTest(unittest.TestCase):
                                         ("KF Mido Bottom Left Chest", "Water Medallion"),
                                         ("Forest Temple Bow Chest", "Green Rupee")))
 
+    def test_with_a_bridge_that_reads_the_medallions_the_prelude_and_the_nocturne_wait_for_them_too(self):
+        # The Forest Temple's only bow, the Fire Temple's hammer and the Water Temple's Longshot lie on the ways to
+        # Phantom Ganon, Volvagia and Morpha.
+        medallions = (("KF Mido Top Left Chest", "Forest Medallion"), ("KF Mido Top Right Chest", "Fire Medallion"),
+                      ("KF Mido Bottom Left Chest", "Water Medallion"))
+        bosses_unbeaten = (("Forest Temple Bow Chest", "Green Rupee"), NO_HAMMER,
+                           ("Water Temple Longshot Chest", "Green Rupee"))
+        no_medallion_at_a_boss = (("Phantom Ganon", "Green Rupee"), ("Volvagia", "Green Rupee"),
+                                  ("Morpha", "Green Rupee"))
+        for bridge in (MEDALLIONS_BRIDGE, REWARDS_BRIDGE, ALL_DUNGEONS, VANILLA_BRIDGE):
+            reads = bridge in (MEDALLIONS_BRIDGE, REWARDS_BRIDGE)
+            for boss in ("Phantom Ganon", "Volvagia", "Morpha"):
+                self.assertFalse(self.reachable(boss, *bosses_unbeaten, settings=bridge), (bridge, boss))
+            for lesson, held in (("Sheik at Temple", medallions[:1]), ("Sheik in Kakariko", medallions)):
+                self.assertEqual(self.reachable(lesson, *no_medallion_at_a_boss, *held, *bosses_unbeaten,
+                                                settings=bridge), reads, (bridge, lesson))
+                self.assertEqual(self.reachable(lesson, *no_medallion_at_a_boss, *held[:-1], settings=bridge),
+                                 not reads, (bridge, lesson))
+
     def test_the_light_arrows_and_the_bridge_follow_bongo_bongo_and_twinrova(self):
         # Zelda waits once the Shadow and the Spirit sages have woken, in the scenes after Bongo Bongo and Twinrova, and
         # the bridge appears after her. A Spirit Temple key at the start lets the search reach Twinrova at all: SoH

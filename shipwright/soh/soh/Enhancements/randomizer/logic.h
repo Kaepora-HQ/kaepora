@@ -125,6 +125,12 @@ class Logic {
     // and the Water stone quests, whatever stones Link holds, or with MoatRewards once he holds them.
     bool ZeldaCanFlee();
     bool ZeldaComesToTheTemple();
+    // Sheik teaches at the Temple of Time once the Forest Temple's blue warp has completed its quest, or with
+    // TempleRewards once Link holds the Forest Medallion. Kakariko burns, with his lesson after it, once the Forest, the
+    // Fire and the Water Temples' blue warps have completed theirs, or with TempleRewards once he holds those three
+    // medallions.
+    bool SheikComesToTheTemple();
+    bool KakarikoBurns();
     bool ZeldaWaitsFor(RandomizerGet reward);
     uint8_t MedallionCount();
     uint8_t DungeonCount();
