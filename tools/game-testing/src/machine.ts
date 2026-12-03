@@ -65,7 +65,7 @@ export type Landed =
 	| { readonly record?: RunRecord; readonly notCopied: CopyFailed };
 
 /** How long a connection nobody holds stays open for the next call. */
-const connectionIdle = Duration.seconds(30);
+export const connectionIdle = Duration.seconds(30);
 
 /** How long a run's record may still say running once its game is gone, and how often it is read meanwhile. */
 const finalLimit = Duration.minutes(1);

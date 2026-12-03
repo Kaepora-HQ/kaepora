@@ -28,7 +28,6 @@ import { packageRoot, Scripts } from "../src/scripts/runner.ts";
 import { modList, startList } from "./fake-game.ts";
 import type { FakeLichii } from "./fake-lichii.ts";
 import { game as fakeGame, fakeMachine } from "./fake-machine.ts";
-import { onLiveClock } from "./test-clock.ts";
 
 /** `IsTreasureBoxOpen.5005` of the fake game, by its hash. */
 const chest = "0x1d2a8fff";
@@ -131,7 +130,7 @@ const freed = (machine: Machine) =>
 			schedule: Schedule.spaced("20 millis"),
 			until: (held) => held.size === 0,
 		}),
-		onLiveClock
+		TestClock.withLive
 	);
 
 /** A kept script's name no other test or kept script uses, and the file it would be. */
@@ -382,38 +381,29 @@ describe("the MCP tools", () => {
 		"a game no call names for 10 minutes stops, and each call holds it 10 minutes more",
 		() =>
 			Effect.gen(function* () {
-				// The fakes, the host and its connection run on the live clock; the tools' lease counts on the test clock.
-				const machine = yield* TestClock.withLive(fakeMachine());
-				const host = yield* TestClock.withLive(hostOn(machine));
-				const client = yield* McpTest.makeClient(registrations, {
-					protocols: [McpProtocol.v2025_11_25],
-				}).pipe(Effect.provideContext(host));
-				const started = yield* TestClock.withLive(
-					call(client, "start_game", { state: { base: "test-base" } })
-				);
+				const machine = yield* fakeMachine();
+				const client = yield* toolsOn(machine);
+				const started = yield* call(client, "start_game", {
+					state: { base: "test-base" },
+				});
 				const { session, run } = yield* Schema.decodeEffect(
 					Schema.fromJsonString(Started)
 				)(started.text);
 				yield* TestClock.adjust("9 minutes");
-				const read = yield* TestClock.withLive(
-					call(client, "read_values", {
-						session,
-						values: ["PlayerStatus.CurrentRupee"],
-					})
-				);
+				const read = yield* call(client, "read_values", {
+					session,
+					values: ["PlayerStatus.CurrentRupee"],
+				});
 				expect(read.error).toBe(false);
-				yield* TestClock.withLive(
-					call(client, "press", { session, buttons: ["A"] })
-				);
+				yield* call(client, "press", { session, buttons: ["A"] });
 				// The game autosaves after the press's step, so only the lease's end can keep it.
-				yield* TestClock.withLive(
-					machine.autosave({ "IsTreasureBoxOpen.5005": true })
-				);
+				yield* machine.autosave({ "IsTreasureBoxOpen.5005": true });
 				yield* TestClock.adjust("9 minutes");
 				expect((yield* machine.podman.containers).size).toBe(1);
 				yield* TestClock.adjust("2 minutes");
-				yield* TestClock.withLive(freed(machine));
-				const record = yield* recordOf(machine, run);
+				yield* freed(machine);
+				// The host writes the run's end last, after its place is free.
+				const record = yield* ranOut(machine, run);
 				expect(record.outcome).toEqual({
 					_tag: "stopped",
 					reason: "no call named its session for 10 minutes",

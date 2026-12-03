@@ -27,7 +27,7 @@ import type { Outcome } from "../src/contract/record.ts";
 import { RunRecord } from "../src/contract/record.ts";
 import { PlaceId, RunId } from "../src/contract/values.ts";
 import { Runs } from "../src/host/runs.ts";
-import { Machine as GameMachine } from "../src/machine.ts";
+import { connectionIdle, Machine as GameMachine } from "../src/machine.ts";
 import { recordSpacing, registrations } from "../src/mcp/server.ts";
 import { packageRoot, Scripts } from "../src/scripts/runner.ts";
 import { modList, startList } from "./fake-game.ts";
@@ -37,10 +37,10 @@ import {
 	fakeCaller,
 	game as fakeGame,
 	fakeMachine,
+	openedSockets,
 	served,
 	token,
 } from "./fake-machine.ts";
-import { onLiveClock } from "./test-clock.ts";
 
 /** `IsTreasureBoxOpen.5005` of the fake game, by its hash. */
 const chest = "0x1d2a8fff";
@@ -226,7 +226,7 @@ const held = (machine: Machine, count: number) =>
 			schedule: Schedule.spaced("50 millis"),
 			until: (containers) => containers.size === count,
 		}),
-		onLiveClock
+		TestClock.withLive
 	);
 
 /** A run's record once it has its outcome, in a runs folder under `home`, as the far machine or the caller keeps it. */
@@ -241,7 +241,7 @@ const endedIn = (home: string, run: RunId) =>
 					schedule: Schedule.spaced("50 millis"),
 					until: (record) => record.outcome._tag !== "running",
 				}),
-				onLiveClock
+				TestClock.withLive
 			)
 	);
 
@@ -487,22 +487,8 @@ describe("the MCP tools for an agent on another machine", () => {
 		"a far game no call names for 10 minutes stops, its run ends stopped, and each call holds it 10 minutes more",
 		() =>
 			Effect.gen(function* () {
-				// The fakes, the far serve and the connection to it run on the live clock; the lease counts on the test clock.
-				const far = yield* TestClock.withLive(fakeMachine());
-				const url = yield* TestClock.withLive(served(far));
-				const caller = yield* TestClock.withLive(fakeCaller(url));
-				const tools = yield* TestClock.withLive(
-					Layer.build(
-						Scripts.layerRemote(url).pipe(Layer.provideMerge(caller.platform))
-					)
-				);
-				const client = yield* McpTest.makeClient(registrations, {
-					protocols: [McpProtocol.v2025_11_25],
-				}).pipe(Effect.provideContext(tools));
-				const call = (name: string, args: Readonly<Record<string, unknown>>) =>
-					TestClock.withLive(
-						Effect.map(client.callTool({ name, arguments: args }), answered)
-					);
+				const { far, caller, client } = yield* farTools();
+				const call = yield* client;
 				const started = yield* call("start_game", {
 					state: { base: "test-base" },
 				});
@@ -518,28 +504,13 @@ describe("the MCP tools for an agent on another machine", () => {
 				yield* TestClock.adjust("9 minutes");
 				expect((yield* far.podman.containers).size).toBe(1);
 				yield* TestClock.adjust("2 minutes");
-				yield* TestClock.withLive(held(far, 0));
-				const fs = yield* FileSystem.FileSystem;
-				const record = yield* TestClock.withLive(
-					Effect.flatMap(
-						fs.readFileString(
-							`${far.home}/state/game-testing/runs/${run}/record.json`
-						),
-						Schema.decodeEffect(Record)
-					)
-				);
+				yield* held(far, 0);
+				const record = yield* endedIn(far.home, run);
 				expect(record.outcome).toEqual({
 					_tag: "stopped",
 					reason: "no call named its session for 10 minutes",
 				});
-				const copied = yield* TestClock.withLive(
-					Effect.flatMap(
-						fs.readFileString(
-							`${caller.home}/state/game-testing/runs/${run}/record.json`
-						),
-						Schema.decodeEffect(Record)
-					)
-				);
+				const copied = yield* endedIn(caller.home, run);
 				expect(copied.outcome).toEqual(record.outcome);
 			}).pipe(Effect.scoped, Effect.provide(BunServices.layer))
 	);
@@ -770,31 +741,10 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 		"a connection nobody holds for 30 seconds is closed, and the next call opens one",
 		() =>
 			Effect.gen(function* () {
-				const sockets: WebSocket[] = [];
-				const Real = globalThis.WebSocket;
-				const Counted = new Proxy(Real, {
-					construct: (
-						target,
-						args: ConstructorParameters<typeof WebSocket>
-					) => {
-						const socket = new target(...args);
-						sockets.push(socket);
-						return socket;
-					},
-				});
-				yield* Effect.acquireRelease(
-					Effect.sync(() => {
-						globalThis.WebSocket = Counted;
-					}),
-					() =>
-						Effect.sync(() => {
-							globalThis.WebSocket = Real;
-						})
-				);
-				// The fakes and the far serve run on the live clock; the caller's connection counts on the test clock.
-				const far = yield* TestClock.withLive(fakeMachine());
-				const url = yield* TestClock.withLive(served(far));
-				const caller = yield* TestClock.withLive(fakeCaller(url));
+				const sockets = yield* openedSockets;
+				const far = yield* fakeMachine();
+				const url = yield* served(far);
+				const caller = yield* fakeCaller(url);
 				const built = yield* Layer.build(
 					GameMachine.layerRemote(url).pipe(
 						Layer.provide(Runs.layer),
@@ -802,15 +752,9 @@ describe("a far game ends once, and calls at once never fail each other", () => 
 					)
 				);
 				const machine = Context.get(built, GameMachine);
-				const places = TestClock.withLive(
-					machine.call((client) => client.Places())
-				);
+				const places = machine.call((client) => client.Places());
 				yield* places;
-				// Its pings answer in real time between the steps of the test clock.
-				for (const _ of Arr.range(1, 8)) {
-					yield* TestClock.adjust("4 seconds");
-					yield* TestClock.withLive(Effect.sleep("50 millis"));
-				}
+				yield* far.passes(connectionIdle);
 				yield* places;
 				yield* places;
 				expect(Arr.map(sockets, (socket) => socket.readyState)).toEqual([
