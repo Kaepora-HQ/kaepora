@@ -2,6 +2,7 @@
 
 #include <array>
 #include <stdint.h>
+#include <vector>
 
 #include "SeedContext.h"
 
@@ -41,6 +42,7 @@ class Logic {
     bool CalculatingAvailableChecks = false;
     bool ACProcessUndiscoveredExits = false;
     bool LensNeeded = true;
+    std::vector<RandomizerGet> MoatRewards;
 
     SaveContext* mSaveContext = nullptr;
     Logic();
@@ -119,8 +121,9 @@ class Logic {
     uint16_t EffectiveHealth();
     uint8_t StoneCount();
     // Zelda flees with the Ocarina of Time once the blue warps after King Dodongo and Barinade have completed the Fire
-    // and the Water stone quests, whatever stones Link holds.
-    bool StoneBossesBeaten();
+    // and the Water stone quests, whatever stones Link holds, or with MoatRewards once he holds them.
+    bool ZeldaCanFlee();
+    bool ZeldaWaitsFor(RandomizerGet reward);
     uint8_t MedallionCount();
     uint8_t DungeonCount();
     uint16_t FireTimer();

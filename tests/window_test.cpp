@@ -1048,6 +1048,14 @@ private slots:
         }
     }
 
+    void eachDoorChoiceSurvivesASeedCode() {
+        for (const auto& [door, words] : DoorOfTimeChoices) {
+            const auto read = ParseSeedCode(ToSeedCode("OWL", { .doorOfTime = door }));
+            QVERIFY(std::holds_alternative<SharedSeed>(read));
+            QCOMPARE(std::get<SharedSeed>(read).settings.doorOfTime, door);
+        }
+    }
+
     void aSeedCodeOfAnotherVersionNamesBothVersions() {
         pasteAfterChoosingASeedAndSettings("99.0.0_OWL_ABCDEFGHIJKLMNOPQ");
         QVERIFY(box() != nullptr);
@@ -1396,6 +1404,24 @@ private slots:
             offered << choice("Rainbow Bridge")->itemText(index);
         }
         QCOMPARE(offered, (QStringList{ "Vanilla", "All dungeons", "Always open" }));
+    }
+
+    void doorOfTimeOffersThreeChoices() {
+        button("Settings…")->click();
+        QStringList offered;
+        for (int index = 0; index < choice("Door of Time")->count(); ++index) {
+            offered << choice("Door of Time")->itemText(index);
+        }
+        QCOMPARE(offered, (QStringList{ "Closed", "Stones", "Open" }));
+    }
+
+    void theDoorOfTimeRowSaysWhatTheDoorNeeds() {
+        button("Settings…")->click();
+        const QString tip = TipText(choice("Door of Time")->toolTip());
+        QVERIFY(tip.split('\n').contains("Stones: the door opens when you play the Song of Time at the altar, once "
+                                         "Zelda has met you at the castle's moat, which she does when you hold all "
+                                         "three Spiritual Stones."));
+        QCOMPARE(TipText(rowLabel("Door of Time")->toolTip()), tip);
     }
 
     void aBridgeChoiceIsRemembered() {
@@ -2198,6 +2224,7 @@ private slots:
         QTest::newRow("forest exit") << "Kokiri Forest" << "Closed Deku" << "Forest exit open";
         QTest::newRow("forest") << "Kokiri Forest" << "Open" << "Forest open";
         QTest::newRow("door") << "Door of Time" << "Open" << "Door of Time open";
+        QTest::newRow("door by the stones") << "Door of Time" << "Stones" << "Door by the stones";
         QTest::newRow("bridge") << "Rainbow Bridge" << "Always open" << "Bridge always open";
         QTest::newRow("bridge after two dungeons")
             << "Rainbow Bridge" << "Vanilla" << "Bridge after Bongo Bongo and Twinrova";

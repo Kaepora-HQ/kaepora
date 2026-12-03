@@ -1312,6 +1312,10 @@ std::vector<const RemakeChest*> SetUpWorld(const std::vector<RemakeChest>& chest
 void ClearProgress() {
 }
 
+static bool ZeldaWaitsFor(RandomizerGet item) {
+    return logic->ZeldaWaitsFor(item);
+}
+
 bool KeptInChestsAndCalls(RandomizerGet item) {
     return Rando::StaticData::RetrieveItem(item).GetItemType() == ITEMTYPE_DUNGEONREWARD ||
            item == RG_GERUDO_MEMBERSHIP_CARD || item == RG_WEIRD_EGG || item == RG_ZELDAS_LETTER ||
@@ -1432,6 +1436,7 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                     rewardPlaces.push_back(gift.location);
                 }
             }
+            AssumedFill(FilterAndEraseFromPool(itemPool, ZeldaWaitsFor), rewardPlaces, true);
             AssumedFill(FilterAndEraseFromPool(itemPool,
                                                [](RandomizerGet item) {
                                                    return Rando::StaticData::RetrieveItem(item).GetItemType() ==
@@ -1484,6 +1489,7 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                         withSkulltulas);
         }
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChests), shuffledLocations, true);
+        AssumedFill(FilterAndEraseFromPool(itemPool, ZeldaWaitsFor), chestsAndCalls, true);
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChestsAndCalls), chestsAndCalls);
 
         for (const RemakeChest& looseItem : looseItems) {

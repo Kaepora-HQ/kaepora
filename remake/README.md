@@ -1682,7 +1682,8 @@ Eight of the nine boss marks light when the boss's quest, `Step_<quest>`, stands
 `Get_StoneOfForest`, King Dodongo's `Get_StoneOfFire`, Barinade's `Get_StoneOfWater`, Phantom Ganon's `SageOfForest`,
 Volvagia's `SageOfFire`, Morpha's `SageOfWater`, Twinrova's `SageOfSpirit` and Bongo Bongo's `SageOfShadow`. The doors
 and scenes ask these quests: the Door of Time, the Prelude of Light, the Nocturne of Shadow and the Light Arrows wait
-for them, and no door or scene waits for a stone or a medallion. In the game each quest turns `Complete` at one event,
+for them, and no door or scene of the game waits for a stone or a medallion. A seed's Door of Time at "Stones" does, as
+described below. In the game each quest turns `Complete` at one event,
 in the warp out of the boss's room (`Dm_SY_BancChange_EscapeDungeon`). So the mark lights as the warp lands or the
 Chamber of Sages' scene ends, not as the boss falls: a save between the two holds Gohma's quest at `GoToWarpPoint` with
 Gohma counted beaten. Kaepora's mods make six more events write `Complete`, and the game drops each write. Two stand one
@@ -2629,6 +2630,26 @@ warp song started, which in a "Closed" forest can only be the Minuet (above). Th
 dungeon after the warp keeps Step01 as well. Seen in the game with the door
 open: an adult who beat King Dodongo with the quest at Step01 completed `Get_StoneOfFire` and got the Goron's Ruby,
 and the quest stayed at Step01 with `DoorOfTime_GetStoneCount` still 2.
+
+With "Door of Time" at "Stones", Zelda's escape waits for the three stones held. Her escape's module,
+`Logic/HyruleField_Child_Prefab_0ce5`, makes its area while the quest stands at Step03 exactly. The plan swaps "Step03"
+for "Step02", which Impa's send-off writes, and a presence on the area (`HyruleField_Child_Static`, hash
+5374506228817442823) asks `Kaepora_MoatRewards_Exp`, an expression of the mod's own that joins the three
+`IsGet.Item_Stone_*`. `Event38` goes on to the stone count in `Event4`, so the check writes no step and the quest stays
+at Step02 until the escape writes Step04. The area asks as Link walks in, not while he stands in it. Seen in the game:
+holding the three stones with King Dodongo and Barinade unbeaten, the walk to the drawbridge brought the escape and
+Step04, and the moat then showed the Ocarina of Time's glow. With both bosses beaten and the Zora Sapphire then found in
+a chest, the next walk to the drawbridge brought the escape. With the quest at Step05 and the stone quests at
+KakarikoVillageNpc and Ready, the Fairy Ocarina alone opened the door to the Song of Time. The Market and the castle
+grounds at Step04 showed their people and guards, and the Bombchu Shop stays shut until King Dodongo falls (read). The
+moat's pickup and the Song of Time's scene read only the Door of Time's quest (read, and not seen: five runs never took
+the ocarina). Impa's send-off, Saria's talk on her song, and the lines the game picks by the stone bosses (Zelda's in
+the courtyard, Impa's and Navi's as Link leaves Kakariko, Navi's after King Dodongo and the last page of the Goron
+Ruby's and the Zora Sapphire's get windows) are rewritten so they send Link to no boss's people for a stone and stay
+true whatever stones he holds. Seen in the game with "Player skippable scenes" unticked: Impa's send-off showed its five
+new lines, each within its box, and left the quest at Step02 and `Get_StoneOfFire` at KakarikoVillageNpc. With the Water
+quest complete and the Fire quest not, Zelda in the courtyard said "Oh! You look like you've been through a lot!" and
+then her new lines on the stones.
 
 After a warp out, the send-off can come after the letter is shown to Kakariko's guard. The send-off's `Event62` then
 sets `Get_StoneOfFire` back to KakarikoVillageNpc with no test, and the walk into Kakariko sets it to

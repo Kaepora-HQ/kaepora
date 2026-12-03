@@ -257,6 +257,11 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_all_dungeons_zelda_waits_for_every_boss_in_the_game
                      with_all_dungeons_the_prelude_brings_zelda_after_every_boss
                      with_all_dungeons_no_scene_sends_link_to_zelda_early
+                     with_stones_the_route_takes_the_three_stones_before_the_moat
+                     with_stones_a_child_reaches_the_three_stones
+                     with_stones_zelda_flees_once_link_holds_the_three_stones_in_the_game
+                     a_choice_that_reads_the_rewards_rewrites_its_lines_alone
+                     with_stones_a_hint_may_name_a_stone_and_no_medallion
                      a_route_with_the_forest_exit_open_may_never_enter_the_deku_tree
                      a_route_passes_the_deku_tree_scrubs_with_no_shield
                      a_route_opens_dodongos_cavern_with_gauntlets_a_child_holds
@@ -426,6 +431,7 @@ if(Qt6Test_FOUND)
                      defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
                      theRainbowBridgeRowSaysWhatTheBridgeNeeds rainbowBridgeOffersThreeChoices aBridgeChoiceIsRemembered
+                     doorOfTimeOffersThreeChoices theDoorOfTimeRowSaysWhatTheDoorNeeds
                      aGiftGroupSaysWhatItShuffles
                      theSummaryNamesUpToThreeDungeonsLeftOut dungeonRewardsOffersThreeChoices
                      ganonsBossKeyAnywhereInACastleLeftOutIsNotInTheSummary
@@ -472,7 +478,7 @@ if(Qt6Test_FOUND)
                      theLineShowsWhileTheSeedInUseLacksTheColorsShown theWindowOpensWhenTheGamesColorsCannotBeRead
                      theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem
                      aListedSeedOfTheSameNameThatIsAnotherGameMustBeDeleted everySettingSurvivesASeedCode
-                     eachBridgeChoiceSurvivesASeedCode
+                     eachBridgeChoiceSurvivesASeedCode eachDoorChoiceSurvivesASeedCode
                      aSeedCodeOfAnotherVersionNamesBothVersions whatWasCopiedIsNotASeedCodeThisVersionCanRead
                      onlyASeedOfThisVersionHasASeedCode)
     if(NOT WIN32)

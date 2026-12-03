@@ -1,4 +1,5 @@
 #include "remake.h"
+#include "setup.h"
 
 #include "soh/Enhancements/randomizer/3drando/fill.hpp"
 #include "soh/Enhancements/randomizer/3drando/shops.hpp"
@@ -1427,6 +1428,121 @@ static const EventNext pastTheLastSageCheck[] = {
     { std::string(escapeFlow), "Event177", "Event267" },
 };
 
+// With "Stones" Zelda's escape past the moat waits for the stones held, not for King Dodongo and Barinade. Her escape's
+// module makes its area while the Door of Time's quest stands at Step03 exactly, which the stone check writes once both
+// stone quests are complete. It makes the area at Step02 instead, which Impa's send-off writes, and the area stands
+// only while Link holds the stones. The check goes on from its first question to the stone count, so it writes no step
+// that would leave the area for good.
+static constexpr std::string_view moatRewardsHeld = "Kaepora_MoatRewards_Exp";
+static constexpr ModuleText escapeAtTheSendOff[] = {
+    { "Logic/HyruleField_Child_Prefab_0ce5.logic.module.ainb", "Step03", "Step02" },
+};
+static constexpr Presence escapeArea = { "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs",
+                                         "5374506228817442823", moatRewardsHeld };
+static const EventNext stoneCheckWritesNoStep = { "Event/EventFlow/DoorOfTime.bfevfl.zs", "Event38", "Event4" };
+
+// With "Stones" these lines would send Link to the Gorons or the Zora for a stone that may lie elsewhere, or tell him
+// how many stones he holds, which the game counts by the bosses beaten: Impa's send-off, Saria's talk on her song,
+// Zelda's in the courtyard, Impa's and Navi's as he leaves Kakariko, Navi's after King Dodongo, and the last page of
+// the Goron Ruby's and the Zora Sapphire's get windows.
+static constexpr char impasSendOff[] = "EventFlowMsg/Dm_HrlField_0020.msbt";
+static constexpr char zeldaInTheCourtyard[] = "EventFlowMsg/Npc_Hylia_Zelda_Child.msbt";
+static constexpr char waterStoneQuest[] = "EventFlowMsg/Get_StoneOfWater.msbt";
+static constexpr char fireStoneQuest[] = "EventFlowMsg/Get_StoneOfFire.msbt";
+static constexpr char noOneGuardsThem[] =
+    "The three {color:0}Spiritual Stones{color:65535} are all you need...{5:1:}\nWho guards them, I cannot say.";
+static constexpr char anyCorner[] = "They may lie in any corner of the kingdom.";
+static constexpr char highOrLow[] = "They may lie high or low,{5:0:} near or far.";
+static constexpr char askAround[] = "I suggest you try asking around for\nmore information about any you lack.";
+static constexpr char backToZelda[] =
+    "Once you've gathered all three Spiritual Stones,\nit's time to go back to Princess Zelda!";
+static constexpr char returnToZelda[] =
+    "Once you've gathered all three Spiritual Stones,\nreturn to Princess Zelda at the castle!";
+static const MessageText stonesLines[] = {
+    { .file = impasSendOff,
+      .label = "Dm_HrlField_0020_0001",
+      .tagged = "The mountain you see in the distance is called\nDeath Mountain.{5:1:} It is home to the Gorons." },
+    { .file = impasSendOff,
+      .label = "Dm_HrlField_0020_0003",
+      .tagged = "Wherever your search takes you, you should\nspeak with the villagers.{5:1:} I imagine they'll "
+                "have\nuseful things to share with you." },
+    { .file = impasSendOff,
+      .label = "Dm_HrlField_0020_0010",
+      .tagged = "Well then, be careful as you make your way\nout there.{5:1:} The Spiritual Stones may lie{5:0:}\n"
+                "anywhere in Hyrule." },
+    { .file = impasSendOff, .label = "Dm_HrlField_0020_0011", .tagged = "Hmmm... Anywhere in Hyrule..." },
+    { .file = impasSendOff,
+      .label = "Dm_HrlField_0020_0013",
+      .tagged = "Alright, Link!{5:1:} Let's go find those stones!" },
+    { .file = "EventFlowMsg/Dm_SY_Ocarina.msbt",
+      .label = "Talk_16",
+      .tagged = "I'd really love to hear about your adventures.{page}{4:0:05005468696e6b00}So,{5:1:} you're looking "
+                "for something called a\nSpiritual Stone?{page}I know I've heard about it before... From the\nGreat "
+                "Deku Tree, actually.{page}He said they may lie {color:0}anywhere in Hyrule{color:65535}.\n{color:0}No "
+                "one can say {color:65535}who keeps them now.{page}I hope that information helps you!" },
+    { .file = zeldaInTheCourtyard,
+      .label = "Talk_18",
+      .tagged = "Oh!{5:1:} You look like\nyou've been through a lot!" },
+    { .file = zeldaInTheCourtyard,
+      .label = "Talk_22",
+      .tagged =
+          "You will need all three {color:0}Spiritual Stones{color:65535}.{5:1:}\nThey could be anywhere in Hyrule." },
+    { .file = zeldaInTheCourtyard, .label = "Talk_23", .tagged = anyCorner },
+    { .file = zeldaInTheCourtyard, .label = "Talk_25", .tagged = noOneGuardsThem },
+    { .file = zeldaInTheCourtyard, .label = "Talk_26", .tagged = highOrLow },
+    { .file = zeldaInTheCourtyard, .label = "Talk_27", .tagged = askAround },
+    { .file = zeldaInTheCourtyard,
+      .label = "Talk_28",
+      .tagged =
+          "You will need all three {color:0}Spiritual Stones{color:65535}.{5:0:}\nThey could be anywhere in Hyrule." },
+    { .file = zeldaInTheCourtyard, .label = "Talk_29", .tagged = anyCorner },
+    { .file = zeldaInTheCourtyard, .label = "Talk_31", .tagged = noOneGuardsThem },
+    { .file = zeldaInTheCourtyard, .label = "Talk_32", .tagged = highOrLow },
+    { .file = zeldaInTheCourtyard, .label = "Talk_33", .tagged = askAround },
+    { .file = waterStoneQuest,
+      .label = "StoneOfWater_Talk_9904",
+      .tagged =
+          "Gather the Spiritual Stones you have yet to find.{page}No one can say who keeps them now. They may\nlie "
+          "anywhere in Hyrule.{page}Search every corner of the land, boy, and do\nnot give up." },
+    { .file = waterStoneQuest,
+      .label = "StoneOfWater_Talk_9907",
+      .tagged = "Many roads lead out from {color:0}Hyrule Field{color:65535}.{page}Follow them all,{5:0:} and in due "
+                "course\nyou'll find what you seek." },
+    { .file = waterStoneQuest,
+      .label = "StoneOfWater_Talk_9909",
+      .tagged = "Let's make sure we have all three\n{color:0}Spiritual Stones{color:65535}!{page}I wonder what kind "
+                "of place we'll find next!" },
+    { .file = fireStoneQuest,
+      .label = "NaviRepeat_00_01",
+      .tagged = "Phew...{5:0:} That was close...{page}Ganondorf was after the Spiritual Stone too...{page}{3:0:140100}"
+                "{4:0:0f004469736170706f696e7465645f303100}Let's make sure we find all three!{5:2:}\nWhere do you "
+                "think they could be?{page}{3:0:0f0100}I wonder if Princess Zelda might know?" },
+    { .file = fireStoneQuest,
+      .label = "NaviRepeat_00_02",
+      .tagged = "The Gorons seem to be alright now.{page}But Ganondorf was causing trouble here too...{page}"
+                "{4:0:120054616c6b456e64506f7369746976655f303100}We need all three Spiritual Stones! Let's make\nsure "
+                "to find them before he does!" },
+    { .file = fireStoneQuest,
+      .label = "NaviRepeat_01_01",
+      .tagged = "Phew... {5:0:}That was a close one.{page}{3:0:100100}Once we have all the Spiritual Stones,{5:1:} "
+                "let's go\nshow them to Princess Zelda!" },
+    { .file = "EventFlowMsg/Dm_DeathMtTrail_0025.msbt", .label = "Dm_DeathMtTrail_0025_0013", .tagged = backToZelda },
+    { .file = "EventFlowMsg/Dm_DeathMtTrail_0025.msbt", .label = "Dm_DeathMtTrail_0025_0014", .tagged = backToZelda },
+    { .file = "EventFlowMsg/Dm_ZoraFountain_0030.msbt", .label = "Dm_ZoraFountain_0030_0009", .tagged = returnToZelda },
+    { .file = "EventFlowMsg/Dm_ZoraFountain_0030.msbt", .label = "Dm_ZoraFountain_0030_0010", .tagged = returnToZelda },
+};
+
+static nlohmann::ordered_json AllHeld(std::string_view name, std::span<const RandomizerGet> rewards) {
+    const std::map<std::string, std::vector<RandomizerGet>> items = LoadItems();
+    nlohmann::ordered_json records = nlohmann::ordered_json::array();
+    for (const RandomizerGet reward : rewards) {
+        const auto item =
+            std::ranges::find_if(items, [&](const auto& row) { return row.second == std::vector{ reward }; });
+        records.push_back("IsGet." + item->first);
+    }
+    return { { "name", name }, { "all_of", records } };
+}
+
 // Rauru's scene after the first pull writes the Door of Time's quest complete, with no test. The engine drops the write
 // before Zelda's courtyard, where the quest is at NotReady. After Zelda and before the altar's Song of Time, it would
 // take what is left of Impa's lesson, the escape, the moat's Ocarina of Time and the Song of Time from the child, so it
@@ -1745,6 +1861,11 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             plan["presences"].push_back({ { "file", gate.file }, { "hash", gate.hash }, { "flag", gate.flag } });
         }
     }
+    const std::span<const RandomizerGet> moatRewards = RewardsAwaited(settings.doorOfTime);
+    if (!moatRewards.empty()) {
+        plan["presences"].push_back(
+            { { "file", escapeArea.file }, { "hash", escapeArea.hash }, { "flag", escapeArea.flag } });
+    }
     const bool allDungeons = settings.bridge == Bridge::AllDungeons;
     if (allDungeons) {
         plan["presences"].push_back({ { "file", zeldasArea.file },
@@ -1869,6 +1990,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             addNext(next);
         }
     }
+    if (!moatRewards.empty()) {
+        addNext(stoneCheckWritesNoStep);
+    }
     plan["module_texts"] = nlohmann::ordered_json::array();
     const auto addModuleTexts = [&](std::span<const ModuleText> texts) {
         for (const auto& [file, from, to] : texts) {
@@ -1877,6 +2001,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     };
     if (doorOpened) {
         addModuleTexts(doorOpen);
+    }
+    if (!moatRewards.empty()) {
+        addModuleTexts(escapeAtTheSendOff);
     }
     if (allDungeons) {
         plan["module_copies"] =
@@ -1923,7 +2050,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["stone_texts"].push_back({ { "label", hint.stone.label }, { "text", hint.tagged } });
     }
     plan["message_texts"] = nlohmann::ordered_json::array();
-    for (const MessageText& message : messages) {
+    const auto addMessage = [&](const MessageText& message) {
         if (message.sentOn) {
             addNext(*message.sentOn);
         }
@@ -1937,6 +2064,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                         message.label);
         }
         planned["text"] = message.tagged;
+    };
+    std::ranges::for_each(messages, addMessage);
+    if (!moatRewards.empty()) {
+        std::ranges::for_each(stonesLines, addMessage);
     }
     std::vector<std::string> copies;
     for (const auto& [copy, named] : NamedCopies()) {
@@ -2051,6 +2182,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     if (allDungeons) {
         plan["expressions"].push_back({ { "name", eightBosses }, { "all_of", eightBossesDone } });
+    }
+    if (!moatRewards.empty()) {
+        plan["expressions"].push_back(AllHeld(moatRewardsHeld, moatRewards));
     }
     if (biggoron) {
         plan["claims"].push_back(biggoronClaim);

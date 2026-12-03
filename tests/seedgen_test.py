@@ -325,6 +325,35 @@ ESCAPE_FLOW = "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs"
 PAST_THE_LAST_SAGE_CHECK = [{"flow": ESCAPE_FLOW, "event": "Event126", "next": "Event110"},
                             {"flow": ESCAPE_FLOW, "event": "Event177", "next": "Event267"}]
 RAURUS_SCENE_PLAYED = {"HavePlayedEvent.Dm_SageRoom_0010": True}
+STONES_DOOR = {"Door of Time": "Stones"}
+SPIRITUAL_STONES = ["Item_Stone_Forest", "Item_Stone_Fire", "Item_Stone_Water"]
+MEDALLIONS = [f"Item_Medal_{sage}" for sage in ("Forest", "Fire", "Water", "Shadow", "Spirit", "Light")]
+SOH_ITEMS = {row["remake_item"]: row["soh_item"] for row in read_tsv("items.tsv")}
+# With "Stones" Zelda's escape asks for the Door of Time's quest at Step02, which Impa's send-off writes, in place of
+# Step03, and its area stands only while Link holds the three stones. The stone check writes no step.
+THREE_STONES = {"name": "Kaepora_MoatRewards_Exp", "all_of": [f"IsGet.{stone}" for stone in SPIRITUAL_STONES]}
+ESCAPE_AT_THE_SEND_OFF = {"file": "Logic/HyruleField_Child_Prefab_0ce5.logic.module.ainb", "from": "Step03",
+                          "to": "Step02"}
+ESCAPE_AREA = {"file": "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs", "hash": "5374506228817442823",
+               "flag": THREE_STONES["name"]}
+STONE_CHECK_WRITES_NO_STEP = {"flow": "Event/EventFlow/DoorOfTime.bfevfl.zs", "event": "Event38", "next": "Event4"}
+# The lines that with "Stones" would send Link to the Gorons or the Zora for a stone that may lie elsewhere, or tell him
+# how many stones he holds, which the game counts by the bosses beaten: Impa's send-off, Saria's talk on her song,
+# Zelda's in the courtyard, Impa's and Navi's outside Kakariko, Navi's after King Dodongo, and the pages of the Goron
+# Ruby's and the Zora Sapphire's get windows.
+STONES_LINES = {*(("EventFlowMsg/Dm_HrlField_0020.msbt", f"Dm_HrlField_0020_{number}")
+                  for number in ("0001", "0003", "0010", "0011", "0013")),
+                ("EventFlowMsg/Dm_SY_Ocarina.msbt", "Talk_16"),
+                *(("EventFlowMsg/Npc_Hylia_Zelda_Child.msbt", f"Talk_{number}")
+                  for number in (18, 22, 23, 25, 26, 27, 28, 29, 31, 32, 33)),
+                *(("EventFlowMsg/Get_StoneOfWater.msbt", f"StoneOfWater_Talk_{number}")
+                  for number in (9904, 9907, 9909)),
+                *(("EventFlowMsg/Get_StoneOfFire.msbt", label)
+                  for label in ("NaviRepeat_00_01", "NaviRepeat_00_02", "NaviRepeat_01_01")),
+                *((f"EventFlowMsg/{flow}.msbt", f"{flow}_{number}")
+                  for flow, numbers in (("Dm_DeathMtTrail_0025", ("0013", "0014")),
+                                        ("Dm_ZoraFountain_0030", ("0009", "0010")))
+                  for number in numbers)}
 # The expressions of every plan's own that Darunia's son's entries for the Fire quest complete ask: each holds while
 # the entry's own flag and his door's flag both do.
 SON_EXPRESSIONS = [{"name": f"Kaepora_{flag.removesuffix('_Exp')}_AND_DoorOpen_Exp",
@@ -914,6 +943,60 @@ class SeedgenTest(unittest.TestCase):
             for next_event in PAST_THE_LAST_SAGE_CHECK:
                 self.assertNotIn(next_event, other["event_nexts"], settings)
             self.assertNotIn("HavePlayedEvent.Dm_SageRoom_0010", other["start_values"], settings)
+
+    def test_with_stones_the_route_takes_the_three_stones_before_the_moat(self):
+        stones = {SOH_ITEMS[stone] for stone in SPIRITUAL_STONES}
+        for seed in map(str, range(1, 21)):
+            log, _ = self.generate(seed, STONES_DOOR | REWARDS_SHUFFLED)
+            self.assertEqual(log["settings"]["Door of Time"], "Stones")
+            sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
+            held = [step for step, item in playthrough_steps(log).items() if spoiler_item(item) in stones]
+            self.assertEqual(len(held), 3, seed)
+            for step in held:
+                self.assertLess(sphere[step], sphere["HF Ocarina of Time Item"], (seed, step))
+
+    def test_with_stones_a_child_reaches_the_three_stones(self):
+        # No Link grows up before the moat's scene, which waits for the stones, so the fill leaves them where a child
+        # takes them. With the rewards shuffled among themselves those are the three bosses a child beats.
+        stones = {SOH_ITEMS[stone] for stone in SPIRITUAL_STONES}
+        for seed in map(str, range(1, 21)):
+            log, _ = self.generate(seed, STONES_DOOR | REWARDS_AMONG_THEMSELVES)
+            self.assertEqual({location for location, item in log["locations"].items() if spoiler_item(item) in stones},
+                             {"Queen Gohma", "King Dodongo", "Barinade"}, seed)
+
+    def test_with_stones_zelda_flees_once_link_holds_the_three_stones_in_the_game(self):
+        _, plan = self.generate("12", CHESTS_ALONE | STONES_DOOR)
+        self.assertIn(THREE_STONES, plan["expressions"])
+        self.assertIn(ESCAPE_AT_THE_SEND_OFF, plan["module_texts"])
+        self.assertIn(ESCAPE_AREA, plan["presences"])
+        self.assertIn(STONE_CHECK_WRITES_NO_STEP, plan["event_nexts"])
+        for door in ("Closed", "Open"):
+            _, other = self.generate("12", CHESTS_ALONE | {"Door of Time": door})
+            self.assertNotIn(THREE_STONES, other["expressions"], door)
+            self.assertNotIn(ESCAPE_AT_THE_SEND_OFF, other["module_texts"], door)
+            self.assertNotIn(ESCAPE_AREA, other["presences"], door)
+            self.assertNotIn(STONE_CHECK_WRITES_NO_STEP, other["event_nexts"], door)
+
+    def test_a_choice_that_reads_the_rewards_rewrites_its_lines_alone(self):
+        for setting, choices in (("Door of Time", ("Closed", "Stones", "Open")),
+                                 ("Rainbow Bridge", ("Vanilla", "All dungeons", "Always open"))):
+            for choice in choices:
+                _, plan = self.generate("12", CHESTS_ALONE | {setting: choice})
+                written = {(entry["file"], entry["label"]) for entry in plan["message_texts"]}
+                self.assertEqual(written & STONES_LINES, STONES_LINES if choice == "Stones" else set(), choice)
+
+    def test_with_stones_a_hint_may_name_a_stone_and_no_medallion(self):
+        stones = {ITEM_NAMES[item] for item in SPIRITUAL_STONES}
+        medallions = {ITEM_NAMES[item] for item in MEDALLIONS}
+        named = set()
+        for seed in range(620, 640):
+            spoiler, _ = self.generate(str(seed), STONES_DOOR | REWARDS_SHUFFLED | GIFTS_SHUFFLED)
+            for hint in spoiler["hints"].values():
+                if found := (re.fullmatch(r"They say that (.+) can be found at .+\.", hint)
+                             or re.fullmatch(r"They say that .+ hoards (.+)\.", hint)):
+                    named.add(found[1])
+        self.assertTrue(named & stones)
+        self.assertFalse(named & medallions)
 
     def test_a_route_with_the_forest_exit_open_may_never_enter_the_deku_tree(self):
         # Closed Deku opens the way out of the forest. With the Vanilla bridge Zelda waits for no child's boss but the
@@ -2368,7 +2451,8 @@ class SeedgenTest(unittest.TestCase):
             self.assertIn("Twinrova", spoiler["locations"])
 
     def test_hints_name_no_stone_or_medallion_as_an_item_to_find(self):
-        # They open nothing in the remake. A hint about a place may still say what it holds.
+        # With no setting that has Zelda wait for them they open nothing in the remake. A hint about a place may still
+        # say what it holds.
         names = {ITEM_NAMES[item] for item in REWARDS}
         for seed, settings in [*((seed, REWARDS_SHUFFLED | GIFTS_SHUFFLED) for seed in range(620, 640)),
                                *((seed, GANON_IN_REACH_AT_THE_START) for seed in range(1, 6))]:

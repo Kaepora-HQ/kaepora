@@ -1848,8 +1848,15 @@ uint8_t Logic::StoneCount() {
     return HasItem(RG_KOKIRI_EMERALD) + HasItem(RG_GORON_RUBY) + HasItem(RG_ZORA_SAPPHIRE);
 }
 
-bool Logic::StoneBossesBeaten() {
-    return Get(LOGIC_DODONGOS_CAVERN_CLEAR) && Get(LOGIC_JABU_JABUS_BELLY_CLEAR);
+bool Logic::ZeldaCanFlee() {
+    if (MoatRewards.empty()) {
+        return Get(LOGIC_DODONGOS_CAVERN_CLEAR) && Get(LOGIC_JABU_JABUS_BELLY_CLEAR);
+    }
+    return std::ranges::all_of(MoatRewards, [&](RandomizerGet reward) { return HasItem(reward); });
+}
+
+bool Logic::ZeldaWaitsFor(RandomizerGet reward) {
+    return std::ranges::find(MoatRewards, reward) != MoatRewards.end();
 }
 
 uint8_t Logic::MedallionCount() {

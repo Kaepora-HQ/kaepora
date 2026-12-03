@@ -155,7 +155,9 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (settings.forest == Forest::Open) {
         changed << "forest open";
     }
-    if (settings.doorOfTime == DoorOfTime::Open) {
+    if (settings.doorOfTime == DoorOfTime::Stones) {
+        changed << "door by the stones";
+    } else if (settings.doorOfTime == DoorOfTime::Open) {
         changed << "Door of Time open";
     }
     if (settings.bridge == Bridge::Vanilla) {
@@ -732,7 +734,8 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                          "the eight bosses and Rauru give the nine stones and medallions in a new order." },
                        { Rewards::Shuffled, "the nine join the shuffle with everything else. A boss can give the "
                                             "Hookshot, and a medallion can be in a chest." } })
-               << Paragraph{ .text = "Stones and medallions open nothing. Doors and scenes wait for the bosses." });
+               << Paragraph{ .text = "Stones and medallions open nothing unless the Door of Time asks for them. Other "
+                                     "doors and scenes wait for the bosses." });
     AddRow(shuffleForm, KokiriSwordSetting, kokiriSword,
            Explained(KokiriSwordChoices,
                      { { KokiriSword::Vanilla,
@@ -758,6 +761,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
            Explained(DoorOfTimeChoices,
                      { { DoorOfTime::Closed, "as in the game. The door opens when you play the Song of Time at the "
                                              "altar, once Zelda has met you at the castle's moat." },
+                       { DoorOfTime::Stones, "the door opens when you play the Song of Time at the altar, once Zelda "
+                                             "has met you at the castle's moat, which she does when you hold all "
+                                             "three Spiritual Stones." },
                        { DoorOfTime::Open, "the door stands open from the start, so you can draw the Master Sword and "
                                            "grow up at any time." } }));
     AddRow(worldForm, BridgeSetting, bridge,

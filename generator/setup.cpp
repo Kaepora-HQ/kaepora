@@ -345,6 +345,12 @@ static constexpr std::pair<DungeonItems, uint8_t> GanonsBossKeyPlaces[] = {
 // The dungeons with a boss, every one of which SoH's Dungeons bridge counts.
 static constexpr uint8_t EveryDungeon = 8;
 
+static constexpr RandomizerGet SpiritualStones[] = { RG_KOKIRI_EMERALD, RG_GORON_RUBY, RG_ZORA_SAPPHIRE };
+
+std::span<const RandomizerGet> RewardsAwaited(DoorOfTime door) {
+    return door == DoorOfTime::Stones ? std::span(SpiritualStones) : std::span<const RandomizerGet>();
+}
+
 template <size_t Size>
 static uint8_t Option(const std::pair<DungeonItems, uint8_t> (&places)[Size], DungeonItems choice) {
     return std::ranges::find(places, choice, &std::pair<DungeonItems, uint8_t>::first)->second;
@@ -444,6 +450,8 @@ void SetOptions(const SeedSettings& settings) {
     ctx->GetOption(RSK_STARTING_HEARTS).Set(uint8_t(settings.hearts - 1));
     ctx->GetOption(RSK_STARTING_SKULLTULA_TOKEN).Set(uint8_t(settings.tokens));
     ctx->GetLogic()->LensNeeded = settings.lens == Lens::Needed;
+    const std::span<const RandomizerGet> moatRewards = RewardsAwaited(settings.doorOfTime);
+    ctx->GetLogic()->MoatRewards.assign(moatRewards.begin(), moatRewards.end());
     ctx->GetOption(RSK_ALL_CHECKS_REACHABLE)
         .Set(settings.allChecksReachable == AllChecksReachable::On ? RO_GENERIC_ON : RO_GENERIC_OFF);
 }

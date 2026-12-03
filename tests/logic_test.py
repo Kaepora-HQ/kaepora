@@ -66,6 +66,7 @@ LENS_NEVER_NEEDED = {"Lens of Truth": "Never needed"}
 KEYS_NOT_NEEDED = {"Small keys": "Not needed", "Boss keys": "Not needed", "Ganon's boss key": "Not needed"}
 FOREST_OPEN = {"Kokiri Forest": "Open"}
 DOOR_OPEN = {"Door of Time": "Open"}
+STONES_DOOR = {"Door of Time": "Stones"}
 CLOSED_DEKU = {"Kokiri Forest": "Closed Deku"}
 BRIDGE_OPEN = {"Rainbow Bridge": "Always open"}
 ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
@@ -99,9 +100,10 @@ class LogicTest(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout), (2, ""), result.stderr)
         self.assertIn("Link's Pocket", result.stderr)
 
-    # A Spiritual Stone or a medallion opens nothing in the remake. A boss's blue warp completes its dungeon's quest,
-    # whatever its place gives, and the game's doors and scenes wait for those quests. So a boss's place that gives
-    # something else opens all that its reward opened, and a reward found elsewhere opens nothing.
+    # Unless a setting has Zelda wait for it, a Spiritual Stone or a medallion opens nothing in the remake. A boss's blue
+    # warp completes its dungeon's quest, whatever its place gives, and the game's doors and scenes wait for those
+    # quests. So a boss's place that gives something else opens all that its reward opened, and a reward found elsewhere
+    # opens nothing.
 
     def test_the_ocarina_of_time_and_the_door_of_time_follow_king_dodongo_and_barinade(self):
         # Zelda flees and drops the Ocarina of Time in the moat once the Fire and the Water quests are complete. Only
@@ -125,6 +127,16 @@ class LogicTest(unittest.TestCase):
         # the door to the Song of Time played on either ocarina (seen with the Fairy Ocarina alone). Saria's Fairy
         # Ocarina plays the song the scene teaches.
         self.assertTrue(self.reachable("Gift from Rauru", ("HF Ocarina of Time Item", "Green Rupee")))
+
+    def test_with_stones_zelda_meets_link_at_the_moat_once_he_holds_the_three_stones(self):
+        # With "Stones" Zelda's escape waits for the three stones held, wherever they lie, and not for King Dodongo and
+        # Barinade. Without the bomb bag King Dodongo stands, and without Ruto's Letter no child reaches Barinade.
+        unbeaten = (*NO_BOMB_BAG, ("LH Underwater Item", "Green Rupee"))
+        ruby, sapphire = ("KF Mido Top Left Chest", "Goron's Ruby"), ("KF Mido Top Right Chest", "Zora's Sapphire")
+        for location in ("HF Ocarina of Time Item", "Song from Ocarina of Time", "Gift from Rauru"):
+            self.assertTrue(self.reachable(location, *unbeaten, ruby, sapphire, settings=STONES_DOOR), location)
+            self.assertFalse(self.reachable(location, *unbeaten, ruby, settings=STONES_DOOR), location)
+            self.assertFalse(self.reachable(location, ("King Dodongo", "Green Rupee"), settings=STONES_DOOR), location)
 
     def test_sarias_gift_waits_for_a_child(self):
         # Saria's request on the bridge is placed in the child's forest alone. With the forest closed, a child leaves

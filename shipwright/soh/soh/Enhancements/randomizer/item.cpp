@@ -401,10 +401,11 @@ bool Item::IsMajorItem() const {
         return false;
     }
 
-    // In the remake a stone or a medallion opens nothing: the game's gates wait for the bosses. So a hint names none as
-    // an item to find, and none keeps its area from being called foolish.
+    // In the remake a stone or a medallion opens nothing unless one of Zelda's scenes waits for it: the game's gates
+    // wait for the bosses. So a hint names only those as items to find, and only those keep their area from being
+    // called foolish.
     if (type == ITEMTYPE_DUNGEONREWARD) {
-        return false;
+        return ctx->GetLogic()->ZeldaWaitsFor(randomizerGet);
     }
 
     if ((randomizerGet == RG_BOMBCHU_5 || randomizerGet == RG_BOMBCHU_10 || randomizerGet == RG_BOMBCHU_20) &&
