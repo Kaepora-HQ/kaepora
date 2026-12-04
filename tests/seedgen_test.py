@@ -1685,8 +1685,8 @@ class SeedgenTest(unittest.TestCase):
             self.assertIs(plan["opening_skipped"], adult, seed)
         self.assertEqual(drawn, {"Child", "Adult"})
 
-    def test_only_closed_deku_removes_midos_castle_entry(self):
-        for choice, removed in (("Closed", False), ("Closed Deku", True), ("Open", False)):
+    def test_only_an_open_forest_keeps_midos_castle_entry(self):
+        for choice, removed in (("Closed", True), ("Closed Deku", True), ("Open", False)):
             _, plan = self.generate("19", {"Kokiri Forest": choice})
             self.assertIs(plan["mido_castle_entry_removed"], removed, choice)
 

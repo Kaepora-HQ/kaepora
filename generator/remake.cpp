@@ -2392,8 +2392,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         const Rando::ItemLocation* location = Rando::Context::GetInstance()->GetItemLocation(slot.location);
         plan["shops"].emplace_back(shopSlot(slot))["goods"] = shops.goods.at(location->GetPlacedRandomizerGet()).goods;
     }
-    // Only with the exit open and Mido still blocking can Link meet Zelda before Mido lets him by.
-    plan["mido_castle_entry_removed"] = settings.forest == Forest::ClosedDeku;
+    // Wherever Mido blocks, a child can meet Zelda before Mido lets him by: he leaves through the Lost Woods, or
+    // through the forest's exit where it is open.
+    plan["mido_castle_entry_removed"] = settings.forest != Forest::Open;
     // Darunia's son gives what the Goron Tunic's place holds only as a participant of the Fire quest, up to its step
     // TalkDaruniaJr. Past it his own schedule applies, and its entry for a son no bomb has hit talks with no gift. That
     // entry holds instead until his gift has opened the door, and starts his gift talk.

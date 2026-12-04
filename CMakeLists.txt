@@ -288,7 +288,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_unknown_setting_is_refused a_price_a_box_cannot_hold_or_a_range_upside_down_is_refused
                      a_price_setting_nothing_applies_is_refused the_spoiler_log_holds_only_the_prices_in_effect
                      a_dungeon_left_out_keeps_its_chests keys_stay_in_their_own_chests
-                     keys_not_needed forest_open forest_closed_deku only_closed_deku_removes_midos_castle_entry
+                     keys_not_needed forest_open forest_closed_deku only_an_open_forest_keeps_midos_castle_entry
                      an_open_door_of_time_opens_the_door_and_the_first_pull_and_keeps_the_quest
                      with_song_only_the_song_opens_the_door_and_keeps_the_quest
                      an_adult_start_needs_the_door_open_and_the_forest_not_closed

@@ -2998,7 +2998,7 @@ A mod also rests on a step in these places, where no write changes:
   trail then wrote DeathMtTrailNpc. Down the trail from Goron City, before King Dodongo and after him, Link stood behind
   the shut gate, could neither talk to the guard nor show him the letter through it, and walked back up the trail. In
   the quarrel the guard said he shuts the gate and its scene played, but the gate stayed open and Link walked through.
-- With "Kokiri Forest" at "Closed Deku", Mido's schedule loses its last entry, the one on
+- With "Kokiri Forest" at "Closed" or "Closed Deku", Mido's schedule loses its last entry, the one on
   `Goto_HyruleCastle_IsCompleted_Exp`.
 - With "Door of Time" at "Open", the door's module, `Logic/Market_Common_f252`, asks `AllSage` at Ready or after in
   place of `DoorOfTime` at Step06 or after (node 8), so the door stands open for both ages from a new game on. The

@@ -5261,9 +5261,9 @@ def seed_plan(patch, game, plan_file):
     substitute where it has one, and as an added value where it names none, every planned stone and message saying
     its text in both English text packs, every planned event going on to its next and entry point starting at its
     event, each planned question asking its expression, the opening skipped where the plan skips it, the Kokiri Sword's
-    scene left out where its chest holds another item, each planned schedule entry on its flag with its talk, and each
-    logic module the plan copies or swaps a string of with its copy's bytes and its strings swapped. Each fits the size
-    table entry the game reads."""
+    scene left out where its chest holds another item, each planned schedule entry on its flag with its talk, Mido's
+    castle entry gone where the plan removes it, and each logic module the plan copies or swaps a string of with its
+    copy's bytes and its strings swapped. Each fits the size table entry the game reads."""
     seed = json.loads(pathlib.Path(plan_file).read_text())
     expected, kinds = {}, set()
     for chest in seed["chests"]:
@@ -5289,6 +5289,8 @@ def seed_plan(patch, game, plan_file):
     schedules = {}
     for planned in seed["schedule_entries"]:
         with_schedule_entry(schedules.setdefault(planned["file"], byml(game.read(planned["file"]))), planned)
+    if seed["mido_castle_entry_removed"]:
+        schedules.setdefault(MIDO_SCHEDULE, byml(game.read(MIDO_SCHEDULE)))["ConditionalSchedule"].pop()
     edited = {edit["flow"] for key in ("event_texts", "event_numbers", "event_nexts", "event_entries",
                                        "event_expressions") for edit in seed.get(key, [])}
     asked = {entry["flow"]: entry for entry in seed.get("event_expressions", [])}
