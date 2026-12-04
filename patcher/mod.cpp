@@ -1788,33 +1788,33 @@ static std::string_view ModuleString(std::string_view module, size_t at) {
     return StringAt(module, size_t(ReadAt<uint32_t>(module, 0x24)) + ReadAt<uint32_t>(module, at));
 }
 
-// Each node's parameters name its inputs of each type, and an input of a whole number or a string is 16 bytes long,
-// ending in its number or its string's offset in the string pool.
+// Each node's parameters name its inputs of each type, and an input of a whole number, a true-or-false value or a
+// string is 16 bytes long, ending in its value or its string's offset in the string pool.
+constexpr size_t Ints = 0, Bools = 1, Strings = 3;
+
+static auto ModuleInputs(std::string_view module, size_t node, size_t type) {
+    const uint32_t params = ReadAt<uint32_t>(module, node + 0x14);
+    const uint32_t first = ReadAt<uint32_t>(module, params + 0x30 + 16 * type);
+    const uint32_t count = ReadAt<uint32_t>(module, params + 0x34 + 16 * type);
+    const uint32_t inputs = ReadAt<uint32_t>(module, ReadAt<uint32_t>(module, 0x34) + 8 * type);
+    return std::views::iota(first, first + count) |
+           std::views::transform([inputs](uint32_t input) { return size_t(inputs) + 16 * input; });
+}
+
 static std::map<std::string, size_t> GameDataIntInputs(std::string_view module) {
     const auto string = [&](size_t at) { return ModuleString(module, at); };
-    const std::vector<size_t> nodes = ModuleNodes(module);
-    const uint32_t inputs = ReadAt<uint32_t>(module, 0x34);
-    const auto inputsOfType = [&](uint32_t params, size_t type) {
-        const uint32_t first = ReadAt<uint32_t>(module, params + 0x30 + 16 * type);
-        const uint32_t count = ReadAt<uint32_t>(module, params + 0x34 + 16 * type);
-        return std::views::iota(first, first + count) | std::views::transform([&, type](uint32_t input) {
-                   return size_t(ReadAt<uint32_t>(module, inputs + 8 * type)) + 16 * input;
-               });
-    };
-    constexpr size_t Ints = 0, Strings = 3;
     std::map<std::string, size_t> numbers;
-    for (const size_t node : nodes) {
+    for (const size_t node : ModuleNodes(module)) {
         if (string(node + 8) != "SeqOneShotSetGameDataInt") {
             continue;
         }
-        const uint32_t params = ReadAt<uint32_t>(module, node + 0x14);
         std::optional<std::string> name;
-        for (const size_t input : inputsOfType(params, Strings)) {
+        for (const size_t input : ModuleInputs(module, node, Strings)) {
             if (string(input) == "GameDataName") {
                 name = string(input + 12);
             }
         }
-        for (const size_t input : inputsOfType(params, Ints)) {
+        for (const size_t input : ModuleInputs(module, node, Ints)) {
             if (name && string(input) == "Value" && !numbers.emplace(*name, input + 12).second) {
                 throw std::runtime_error(std::format("two nodes set {}", *name));
             }
@@ -1874,6 +1874,56 @@ static void BombsBringNoBag(std::string& module) {
         throw std::runtime_error("the selector has no case for Item_Bomb");
     }
     WriteAt(module, *bombs, ReadAt<int32_t>(module, cases.back()));
+}
+
+// Adult Goron City's module removes the Goron Shop's shutter and Darunia's once SageOfFire is past TalkDaruniaJr, and
+// the crater, Sheik's lesson and the Fire Temple's first room each move it past that step. SoH asks the son's stop for
+// the shop, so every mod's shop shutter is removed by nothing and opens only on SageOfFire_Step02_DoorOpen, which his
+// gift's door scene writes. Darunia's shutter still goes, so a Link who comes in from the crater can walk out of his
+// room.
+constexpr std::string_view GoronCityAdultModule = "Logic/GoronCity_Adult_Prefab_118a.logic.module.ainb";
+constexpr std::string_view GoronShopShutter = "Obj_Goron_SwitchShutter_A_02_6d61";
+
+// A node's fixed strings are listed by a first index and a count at 0x18 of its parameters, in a table whose offset is
+// in the module's table of constants, 12 bytes each with the offsets of the name and the value in the string pool.
+static std::optional<std::string_view> FixedString(std::string_view module, size_t node, std::string_view name) {
+    const uint32_t table = ReadAt<uint32_t>(module, ReadAt<uint32_t>(module, 0x2C) + 4 * Strings);
+    const uint32_t params = ReadAt<uint32_t>(module, node + 0x14);
+    const uint32_t first = ReadAt<uint32_t>(module, params + 8 * Strings);
+    for (const uint32_t string : std::views::iota(first, first + ReadAt<uint32_t>(module, params + 8 * Strings + 4))) {
+        if (ModuleString(module, table + 12 * string) == name) {
+            return ModuleString(module, table + 12 * string + 8);
+        }
+    }
+    return std::nullopt;
+}
+
+// A true-or-false input names the node it reads at 4, as a 16-bit index, and that node's output at 6. One that reads
+// no node names node -1 and holds its own value, at 12, under the flags at 8.
+static void GoronShopWaitsForTheGift(std::string& module) {
+    constexpr uint32_t OwnValue = 0x01800000;
+    const std::vector<size_t> nodes = ModuleNodes(module);
+    std::vector<size_t> shops;
+    std::ranges::copy_if(nodes, std::back_inserter(shops),
+                         [&](size_t node) { return FixedString(module, node, "InstanceName") == GoronShopShutter; });
+    if (shops.size() != 1) {
+        throw std::runtime_error(std::format("{} nodes name {}, not one", shops.size(), GoronShopShutter));
+    }
+    std::vector<size_t> deletes;
+    std::ranges::copy_if(ModuleInputs(module, shops.front(), Bools), std::back_inserter(deletes),
+                         [&](size_t input) { return ModuleString(module, input) == "Logic_Delete"; });
+    if (deletes.size() != 1) {
+        throw std::runtime_error(std::format("the shop's shutter has {} Logic_Delete inputs, not one", deletes.size()));
+    }
+    const size_t input = deletes.front();
+    const int16_t source = ReadAt<int16_t>(module, input + 4);
+    if (source < 0 || ModuleString(module, nodes.at(size_t(source)) + 8) != "HoldChallengeCurrentStepCheckOrder") {
+        throw std::runtime_error("the shop's shutter's Logic_Delete does not read a HoldChallengeCurrentStepCheckOrder");
+    }
+    WriteAt(module, input + 4, int16_t{ -1 });
+    WriteAt(module, input + 6, int16_t{ 0 });
+    WriteAt(module, input + 8, OwnValue);
+    WriteAt(module, input + 12, uint32_t{ 0 });
 }
 
 // Before the Forest Temple, Sheik's schedule sends him to his AnchorAction1, 0.77 units in front of the Master Sword on
@@ -2591,6 +2641,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     for (const PlannedModuleText& text : plan.moduleTexts) {
         swap(text.file, text.from, text.to);
     }
+    editFile(std::string(GoronCityAdultModule), GoronShopWaitsForTheGift);
     const std::string gameTable = ReadSizeTable(game);
     std::string table = gameTable;
     bool tableChanged = false;

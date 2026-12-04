@@ -4390,6 +4390,44 @@ def bombs_bring_no_bag(patch, game):
     assert ours == theirs | {"Item_Bomb": theirs["その他"]}, ours
 
 
+GORON_CITY_ADULT = "Logic/GoronCity_Adult_Prefab_118a.logic.module.ainb"
+GORON_SHOP_SHUTTER = "Obj_Goron_SwitchShutter_A_02_6d61"
+DARUNIA_SHUTTER = "Obj_Goron_SwitchShutter_A_01_065a"
+# An input of a logic module that reads no node holds its own value under these flags, as each such true-or-false input
+# of the module does.
+AINB_OWN_VALUE = 0x01800000
+
+
+def goron_shop_waits_for_the_gift(patch, game):
+    """In every mod the adult Goron Shop's shutter stands until Darunia's son has given, whatever the Fire quest's step.
+    In the game the module removes both shutters, the shop's and Darunia's, once the quest is past TalkDaruniaJr. Every
+    mod's shop shutter is removed by no node, and Darunia's still goes past that step. The module keeps its size, and no
+    byte of it differs from the game's outside that one input."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import Ainb
+    theirs = game.read(GORON_CITY_ADULT)
+    ours = every_mod(patch, game).get(GORON_CITY_ADULT) or theirs
+    assert len(ours) == len(theirs)
+    expected = Ainb(theirs).nodes
+    shutters = {node["strings"]["InstanceName"]: node for node in expected
+                if node["name"] == "ActorLogicOnOffActorGetState"}
+    assert sorted(shutters) == [DARUNIA_SHUTTER, GORON_SHOP_SHUTTER], sorted(shutters)
+    for shutter in shutters.values():
+        talked, = (source for kind, name, source, output, _ in shutter["inputs"]
+                   if (kind, name, output) == ("bool", "Logic_Delete", 0))
+        quest = expected[talked]
+        assert quest["name"] == "HoldChallengeCurrentStepCheckOrder" and quest["strings"] == {
+            "ChallengeName": "Work/Challenge/SageOfFire.game__challenge__Challenge.gyml",
+            "ChallengeStepName": "TalkDaruniaJr"} and quest["outputs"][0] == ("bool", "IsAfter"), quest
+    shop = shutters[GORON_SHOP_SHUTTER]
+    shop["inputs"] = [("bool", "Logic_Delete", -1, 0, AINB_OWN_VALUE) if input[:2] == ("bool", "Logic_Delete")
+                      else input for input in shop["inputs"]]
+    shop["bools"]["Logic_Delete"] = False
+    assert Ainb(ours).nodes == expected
+    changed = [at for at, (our, their) in enumerate(zip(ours, theirs)) if our != their]
+    assert changed[-1] - changed[0] < 16, changed
+
+
 def raised_pouch_entry(patch, game, table):
     """A decompressed size table, read, with the pouch table's entry as every mod raises it."""
     header, entries, names = read_size_table(table)
@@ -5875,6 +5913,7 @@ def main():
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
         "bombs-bring-no-bag": bombs_bring_no_bag,
+        "goron-shop-waits-for-the-gift": goron_shop_waits_for_the_gift,
         "weapon-copies": weapon_copies,
         "tested-new-actor-mod": tested_new_actor_mod,
         "tested-shop-goods-mod": tested_shop_goods_mod,

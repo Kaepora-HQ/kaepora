@@ -2959,6 +2959,28 @@ at the next load. After a walk in from the trail his talk after the temple sets 
 beside [1], with its spot by the trail's entrance; where he then stands is not settled, and both start the talk that
 gives nothing (read).
 
+`Logic/GoronCity_Adult_Prefab_118a` also makes the adult city's two shutters, Darunia's
+(`Obj_Goron_SwitchShutter_A_01_065a`) and the Goron Shop's (`_A_02_6d61`). Each opens on `SageOfFire_Step02_DoorOpen`,
+and each is removed once `SageOfFire` is past TalkDaruniaJr, so an adult who comes in from the crater, after Sheik's
+lesson there or after the Fire Temple's first room finds the shop and Darunia's room open before the son has given
+(read). SoH asks the son's stop for the shop (`RR_GC_SHOP` in `goron_city.cpp`). Every mod makes the shop shutter's
+`Logic_Delete` read no node and hold false, the form of the module's other unwired true-or-false inputs, so the shutter
+follows `DoorOpen` alone. Four bytes change and the module keeps its 12,716 bytes. The shutter's node still lists node 2
+among its plugs under `Logic_Delete`, where the module's other unwired inputs have no plug (measured), and the game
+follows the input (seen, below). Darunia's shutter is as the game has
+it, so a Link who comes in from the crater walks out of his room. When the shop's shutter turns on, the module sets
+`Npc_Goron_011_Shop_Adult_Surprise` and clears `EnteringStore_Hello_Standby` (read). Seen in the game by an agent with
+the mods of seed 2113402382: before any stop, at MeetSheik, Ready and Complete, the shutter stood and A at it opened
+nothing, and at MeetSheik a Link in Darunia's room walked out into the city. A bomb stopped the son at each of those
+steps and his talk gave the seed's item. The door scene after it showed both shutters sliding open, and in the same
+visit `Surprise` went to 1 and `Hello_Standby` to 0. Loaded in the city after the gift, at each of the three steps, the
+shop stood open and the shopkeeper offered his goods, and at Ready Darunia's room stood open to its statue. Back in from
+the crater after the gift, the shop stood open and the shopkeeper offered his goods, and his balloon and first line were
+"The door opened!" and "Whoa! Someone new? And at a time like this?". With the shop's `Logic_Delete` as the game has it,
+in the same state, both were "Everyone's gone...". Two later visits after the gift, each begun from a save, brought the
+same balloon and first line with either module: "The door opened!" and "Whoa! Someone new? And at a time like this?",
+then "Everyone's gone..." and "No one's here, so no one is buying anything! Except maybe you? Please?".
+
 With "Biggoron Quest" ticked, a mod changes one more write. Biggoron's hand-over for the Claim Check,
 `Npc_Goron_Biggoron_Adult` `Event89`, sets `SubEvent_GetSwordBigGoron` to Complete after his gift, and his question
 `Event49` asks `SubEvent_GetSwordBigGoron_IsCompleted_Exp`, so he gives once. A receipt found elsewhere can come before
