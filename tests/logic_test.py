@@ -382,10 +382,10 @@ class LogicTest(unittest.TestCase):
     def test_kakarikos_gate_opens_to_the_letter_only_once_zelda_is_met(self):
         # Shown Zelda's Letter, Kakariko's gate guard takes it and opens the gate, from any source. Whether he takes one
         # before Zelda has been met is unseen. Without the Weird Egg, Talon never leaves the castle and a child never
-        # reaches her courtyard. The lost dog comes out only once the gate is open.
-        letter = (("KF Mido Top Left Chest", "Zelda's Letter"), ("HC Zeldas Letter", "Green Rupee"))
-        self.assertFalse(self.reachable("Market Lost Dog", *letter, ("HC Malon Egg", "Green Rupee")))
-        self.assertTrue(self.reachable("Market Lost Dog", *letter))
+        # reaches her courtyard. A child who never grows up reaches the trail's chest only through the gate.
+        letter = (("KF Mido Top Left Chest", "Zelda's Letter"), ("HC Zeldas Letter", "Green Rupee"), NEVER_ADULT)
+        self.assertFalse(self.reachable("DMT Chest", *letter, ("HC Malon Egg", "Green Rupee")))
+        self.assertTrue(self.reachable("DMT Chest", *letter))
 
     def test_the_gerudo_let_link_pass_once_the_carpenters_are_free_and_the_gate_asks_for_the_pass(self):
         # After the last carpenter a scene moves the Spirit quest on. The guards and the archery range follow the

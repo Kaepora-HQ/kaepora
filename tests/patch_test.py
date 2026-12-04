@@ -23,7 +23,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            small-keys-anywhere|any-key-fits-any-lock| \
            mido-hint-every-talk|darunias-dance|size-table-growth| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
-           started-songs \
+           started-songs|lost-dog-from-the-start \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
@@ -2070,8 +2070,8 @@ def gift_casts(patch, game, seedgen):
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     # Seed 1 at the defaults: the Lost Woods target, Zelda's scene in the Temple of Time, Darunia's dance and Biggoron
     # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
-    assert gives == {"LW Target in Woods": "Tbox_MagicJar_Large", "LW Gift From Saria": "Item_Ocarina_Fairy",
-                     "Market ToT Light Arrow Cutscene": "TBox_Rupee_Red", "HC Zeldas Letter": "Item_ZeldaLetter",
+    assert gives == {"LW Target in Woods": "Obj_Heart_Piece", "LW Gift From Saria": "Item_Ocarina_Fairy",
+                     "Market ToT Light Arrow Cutscene": "Item_BombBundle_Small", "HC Zeldas Letter": "Item_ZeldaLetter",
                      "DMT Trade Claim Check": "TBox_Rupee_Red", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
     # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
@@ -2083,9 +2083,9 @@ def gift_casts(patch, game, seedgen):
         return [names[struct.unpack_from("<IH", query[3], 8 * case)[1]] for case in range(2)]
 
     assert target_cases(mod) == ["Event35"] * 2
-    # Default seed 418 puts the target's own large bag there, which it gives to every Link, so both cases go to the
+    # Default seed 168 puts the target's own large bag there, which it gives to every Link, so both cases go to the
     # large bag's branch.
-    planned = generated_plan(seedgen, "418", {})
+    planned = generated_plan(seedgen, "168", {})
     mod = patched(patch, game, planned)
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     assert gives["LW Target in Woods"] == "Item_BulletBag_Large", gives
@@ -3396,6 +3396,48 @@ def deku_nuts_drop_from_the_start(patch, game, seedgen):
         data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]
         started = next(entry for entry in data if entry["Hash"] == (UINT, murmur3(row["GameDataName"])))
         assert started["DefaultValue"] == (BOOL, 1), (settings, row)
+
+
+QUEST_TABLE = "RSDB/Challenge.Product.111.rstbl.byml.zs"
+LOST_DOG_QUEST = "Work/Challenge/SubEvent_FindRichard.game__challenge__Challenge.gyml"
+LETTER_SHOWN_AT_THE_GATE = "Npc_Hylia_Soldier_003_GateOpen"
+LOST_DOG_MODULES = ["Logic/HrlMarket_Child_Dog_Prefab_7574.logic.module.ainb",
+                    "Logic/Market_Child_Prefab_f3a2.logic.module.ainb"]
+# The Happy Mask Shop's keeper, its door, and the child outside it.
+MASK_SHOP_MODULES = ["Logic/Market_Child_Prefab_0a39.logic.module.ainb",
+                     "Logic/Market_Child_Prefab_7c39.logic.module.ainb",
+                     "Logic/Market_Child_Prefab_7dcb.logic.module.ainb"]
+
+
+def lost_dog_from_the_start(patch, game, seedgen):
+    """The game keeps the lost dog in the house until Kakariko's gate guard takes Zelda's Letter: his quest waits for
+    the guard's flag, and his two modules make the lost Richards and take away the one beside his owner only while it
+    holds. In a child's and an adult's new game the quest waits on nothing, each of the modules' readers of the flag
+    reads a value that starts true, the rest of each file is the game's, and the Happy Mask Shop's modules still follow
+    the letter."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import Ainb  # quests.py reads the game through this file, so it is imported here
+    table = byml(zstd.decompress(game.read(QUEST_TABLE)))
+    row, = (row for row in table if row["__RowId"] == LOST_DOG_QUEST)
+    assert row.pop("DependFlagName") == LETTER_SHOWN_AT_THE_GATE, row
+    for settings in ({}, ADULT_START):
+        mod = mod_files(patch, game, generated_plan(seedgen, "1", settings))
+        assert byml(zstd.decompress(mod[QUEST_TABLE])) == table, settings
+        data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]
+        for path in LOST_DOG_MODULES:
+            expected, ours = Ainb(game.read(path)).nodes, Ainb(mod[path]).nodes
+            readers = [i for i, node in enumerate(expected)
+                       if node["strings"].get("GameDataNameBool") == LETTER_SHOWN_AT_THE_GATE]
+            assert readers, path
+            name = ours[readers[0]]["strings"]["GameDataNameBool"]
+            for i in readers:
+                expected[i]["strings"]["GameDataNameBool"] = name
+            assert ours == expected, (settings, path)
+            assert len(mod[path]) == len(game.read(path)), (settings, path)
+            started = next(entry for entry in data if entry["Hash"] == (UINT, murmur3(name)))
+            assert started["DefaultValue"] == (BOOL, 1), (settings, path, name)
+        for path in MASK_SHOP_MODULES:
+            assert mod.get(path, game.read(path)) == game.read(path), (settings, path)
 
 
 def started_songs(patch, game, seedgen):
@@ -5852,6 +5894,7 @@ def main():
         "sarias-farewell-leaves-the-fields-light": sarias_farewell_leaves_the_fields_light,
         "first-visit-scenes": first_visit_scenes,
         "deku-nuts-drop-from-the-start": deku_nuts_drop_from_the_start,
+        "lost-dog-from-the-start": lost_dog_from_the_start,
         "started-songs": started_songs,
         "sarias-greeting": sarias_greeting,
         "tutorial-messages": tutorial_messages,

@@ -631,7 +631,7 @@ shuffles her place, the letter is an item of the pool, and her place holds whate
   (`ShowItemReplaceEventParam` in his pack) stands while `Npc_Hylia_Soldier_003_GateOpen` is false and asks nothing
   else, and his talks ask for the letter at the Fire quest's two steps that Impa's send-off and his first talk write
   (read). Whether he takes a letter shown before Zelda has been met is unseen, so the gate's rule asks for the letter
-  and for Zelda met. The masks, the lost dog and the trail beyond the gate follow that rule.
+  and for Zelda met. The masks and the trail beyond the gate follow that rule.
 - A letter shown after the Fire quest has moved on sets it back to DeathMtTrailIn, as a late show of the letter from
   Zelda does (the Quests section below). A completed quest takes no write.
 - Impa's and Saria's lessons, the moat and the gate wait for Zelda met, whatever her place gives. So with her place
@@ -836,14 +836,25 @@ So every way the 29, Malon, adult Anju and the Business Scrubs that sell once ha
 item. Read from the game's files and not yet seen: a prize talk may still name the usual prize, and the map may keep a
 heart on these places until each is won.
 
-The lost dog's owner gives once a child brings her dog Richard home at night. Read from the game's files: the three lost
-Richards of `Logic/HrlMarket_Child_Dog_Prefab_7574` are made only while `Npc_Hylia_Soldier_003_GateOpen` is true. The
-Richard beside his owner stands until then: `Logic/Market_Child_Prefab_f3a2` removes him while the flag is true and
-`SubEvent_FindRichard_RichardRivival`, which a find sets, is false. The dog's quest, `SubEvent_FindRichard`, stays at
-`NotReady` until the flag is true (`depends_on`), and only Zelda's Letter shown to Kakariko's gate guard sets it. Seen
-in the game: at night before Zelda the dog stayed in the house. So the logic's rule for the place asks for the letter
-shown at the gate, `LOGIC_KAKARIKO_GATE_OPEN`, beside SoH's child at night. The gate waits for Zelda met as well
-(below), so the place opens only after Zelda.
+The lost dog's owner gives once a child brings her dog Richard home at night. In the game he waits for
+`Npc_Hylia_Soldier_003_GateOpen`, which only Zelda's Letter shown to Kakariko's gate guard sets (read from the game's
+files). His quest, `SubEvent_FindRichard`, stays at `NotReady` until the flag holds (`depends_on`). The three lost
+Richards of `Logic/HrlMarket_Child_Dog_Prefab_7574` are made only while it holds. `Logic/Market_Child_Prefab_f3a2` takes
+away the Richard beside his owner while it holds and `SubEvent_FindRichard_RichardRivival`, which a find sets, is false,
+and the two areas in which she chases him while it holds, he has not gone home and a time-range node, 10:00 to 19:00,
+holds. That node's tested hour is not wired to the clock, while the same kind of node for an interest spot in the module
+is (read); what the unwired node yields is unknown. Every mod takes the dependence away from the quest's row of
+`RSDB/Challenge`, as 40 of its 45 rows have none, and makes both modules read `HyruleField_ArriveEntrance`, which every
+seed starts true ("What a new game starts with"). Each module names the flag once, and the new name is shorter, so each
+file keeps its size. The Happy Mask Shop's keeper, its door and the child outside it still follow the flag. So the
+logic's rule for the place is SoH's: a child at night. Seen in the game with the flag at 0 and the letter never shown:
+at night the quest read Ready and her house stood empty, while with the row and the modules as the game has them she
+stood in it; from 19:00 she stands at her night anchor in the square; a Play with the lost Richard the load drew sets
+`Market_Npc_Hylia_052_Child_BringRichard`, which held while he followed Link across the Market, and a stray's Play sets
+`Market_Npc_Hylia_052_Child_BringDog` instead; with that value written true her talk gave the placed item once and wrote
+the quest Complete, before Zelda and after; Kakariko's gate stayed shut; and by day before Zelda the mask shop's door
+led into the same shop with and without these edits. The gift after a catch in one run is inferred: the catch and the
+gift were seen in separate runs, and her talk asks that one value (read).
 
 A Great Fairy gives her item once Link has paid her offering. On a return visit she asks whether he has got her own
 item, and sells it again if not (read from her flow). `fountain_claims.tsv` has a row for each of the six: by `location`
@@ -2375,11 +2386,11 @@ above the maze and home through the Lost Woods, over no bridge (read), so it sta
 Some started items need more than their records, each as SoH's own game starts it (read):
 
 - Zelda's Letter also starts `Npc_Hylia_Soldier_003_GateOpen`, which Kakariko's gate guard writes when he takes the
-  letter, as SoH's game sets its guard's flag for a started letter. The gate, the Happy Mask Shop's keeper and door, the
-  lost dog's quest and the Market's dogs read it. The guard's take also writes the Fire quest's DeathMtTrailIn, which
-  only lines and the module every mod replaces read; with the flag started the quest stays Ready until Zelda's Lullaby
-  opens Darunia's door (read). The first walk up the trail, which writes DeathMtTrailNpc in the game, plays in no seed
-  (see "What a new game starts with"). A flag written into a save opened the shut gate without the guard's scene (seen).
+  letter, as SoH's game sets its guard's flag for a started letter. The gate and the Happy Mask Shop's keeper and door
+  read it. The guard's take also writes the Fire quest's DeathMtTrailIn, which only lines and the module every mod
+  replaces read; with the flag started the quest stays Ready until Zelda's Lullaby opens Darunia's door (read). The
+  first walk up the trail, which writes DeathMtTrailNpc in the game, plays in no seed (see "What a new game starts
+  with"). A flag written into a save opened the shut gate without the guard's scene (seen).
 - Magic Beans are ten finds of a bean, and `Get_MagicBeans` starts at 10: the bean seller counts his sales there and
   sells one bean each, ten in all (`Npc_Hylia_047_Child`), as SoH's game marks him sold out.
 

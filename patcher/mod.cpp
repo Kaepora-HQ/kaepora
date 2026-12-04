@@ -1708,6 +1708,31 @@ constexpr std::string_view DropRules = "GameParameter/DropGlobalParam/Default.ga
 constexpr std::string_view NutsLocked = "Get_StoneOfForest_IsAfter_GoInside_Exp";
 constexpr std::string_view NutsUnlocked = "HavePlayedEvent.Dm_Deku_0000";
 
+// The lost dog waits for the flag Kakariko's gate guard sets when he takes Zelda's Letter, and SoH's rules let a child
+// bring him home at night from the start. His quest's row waits for the flag, and a row that waits on nothing starts
+// Ready. The first module makes the three lost Richards only while the flag holds. The second takes away the Richard
+// beside his owner, and the two areas in which she chases him, only while it holds. Both read the field's arrival value
+// instead, which every seed starts true.
+constexpr std::string_view QuestTable = "RSDB/Challenge.Product.111.rstbl.byml.zs";
+constexpr std::string_view LostDogQuest = "Work/Challenge/SubEvent_FindRichard.game__challenge__Challenge.gyml";
+constexpr std::string_view LetterShown = "Npc_Hylia_Soldier_003_GateOpen";
+constexpr std::string_view FieldArrived = "HyruleField_ArriveEntrance";
+constexpr std::string_view LostDogModules[] = { "Logic/HrlMarket_Child_Dog_Prefab_7574.logic.module.ainb",
+                                                "Logic/Market_Child_Prefab_f3a2.logic.module.ainb" };
+
+static std::string QuestTableWithTheLostDogReady(GameFile& game) {
+    try {
+        byml::Document table = byml::Parse(Decompress(game.Read(std::string(QuestTable))));
+        const auto row =
+            std::ranges::find(table.root.array, LostDogQuest, [](byml::Node& entry) { return Text(entry, "__RowId"); });
+        if (row == table.root.array.end() || Text(*row, "DependFlagName") != LetterShown) {
+            throw std::runtime_error(std::format("{} does not wait for {}", LostDogQuest, LetterShown));
+        }
+        std::erase_if(row->dict, [](const byml::Entry& entry) { return entry.key == "DependFlagName"; });
+        return byml::Write(table);
+    } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", QuestTable, e.what())); }
+}
+
 // A new game's start sequence. It sets life, its limit and the magic meter after the game data list's defaults, so a
 // start of other than three hearts, or that holds a Heart Container or an item that brings magic, sets the sequence's
 // own numbers.
@@ -2496,6 +2521,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
     }
     addToRomfs(PouchTable, PouchTableWithFirstTradeItems(game));
+    compressToRomfs(QuestTable, QuestTableWithTheLostDogReady(game));
     std::map<std::string, std::string> editedFiles;
     const auto editFile = [&](const std::string& path, const std::function<void(std::string&)>& edit) {
         auto file = editedFiles.find(path);
@@ -2525,6 +2551,9 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     swap(std::string(PedestalModule), ForestTempleDone, FirstPullDone);
     swap(std::string(DropRules), NutsLocked, NutsUnlocked);
+    for (const std::string_view module : LostDogModules) {
+        swap(std::string(module), LetterShown, FieldArrived);
+    }
     for (const auto& [module, from, to] : GateSwaps) {
         swap(std::string(module), from, to);
     }

@@ -335,7 +335,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      with_malons_place_shuffled_the_vine_hatch_asks_for_the_weird_egg
                      a_route_with_the_weird_egg_elsewhere_still_meets_zelda
                      a_route_with_zeldas_letter_elsewhere_still_meets_zelda
-                     a_child_meets_zelda_without_what_the_lost_dog_holds
+                     a_child_meets_zelda_with_what_the_lost_dog_holds
                      the_gerudo_pass_the_zora_tunic_and_the_light_arrows_are_gifts
                      the_gerudo_pass_stays_at_the_rescue_unless_its_group_is_ticked
                      free_fortress_starts_after_the_rescue free_fortress_starts_with_the_pass
@@ -712,6 +712,9 @@ if(KAEPORA_GAME_NUP)
                                                      "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-deku-nuts-drop-from-the-start
         COMMAND ${PATCH_TEST} deku-nuts-drop-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-lost-dog-from-the-start
+        COMMAND ${PATCH_TEST} lost-dog-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-started-songs COMMAND ${PATCH_TEST} started-songs $<TARGET_FILE:kaepora-patch>
                                               "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)

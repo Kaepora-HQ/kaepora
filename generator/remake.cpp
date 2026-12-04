@@ -1914,7 +1914,7 @@ static nlohmann::ordered_json StartValues(const SeedSettings& settings, bool adu
     }
     if (StartsWith(settings, "Item_ZeldaLetter")) {
         // As SoH's game, a started letter counts as shown to Kakariko's gate guard: the gate stands open, and the Happy
-        // Mask Shop and the lost dog follow it.
+        // Mask Shop follows it.
         values["Npc_Hylia_Soldier_003_GateOpen"] = true;
     }
     if (StartsWith(settings, "Item_MagicBean")) {
