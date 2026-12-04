@@ -348,7 +348,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      each_great_fairy_gives_her_placed_item_and_asks_her_own_bool_on_a_return
                      a_great_fairy_may_hold_an_item_another_place_gives
                      hints_name_the_fairy_outside_ganons_castle_at_ganondorfs_castle
-                     the_summit_passes_her_meter_scene_with_an_item_that_brings_none
+                     a_great_fairy_with_a_hand_over_of_her_own_hands_another_item_over_as_the_castles_does
                      dungeon_rewards_shuffled dungeon_rewards_shuffled_among_themselves
                      stones_and_medallions_go_to_chests_gifts_and_the_nine_places
                      a_dungeon_left_out_keeps_its_boss_reward
@@ -653,6 +653,8 @@ if(KAEPORA_GAME_NUP)
     endforeach()
     add_test(NAME patch-fountain-claims COMMAND ${PATCH_TEST} fountain-claims $<TARGET_FILE:kaepora-patch>
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-fountain-hand-overs COMMAND ${PATCH_TEST} fountain-hand-overs $<TARGET_FILE:kaepora-patch>
+                                                    "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-cows COMMAND ${PATCH_TEST} cows $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                                      $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-maps-and-compasses-anywhere

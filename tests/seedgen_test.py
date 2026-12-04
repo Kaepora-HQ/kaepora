@@ -200,10 +200,6 @@ BAG_PRIZES = {"Market Shooting Gallery": ("Big Deku Seed Bullet Bag", "Item_Bull
 BIGGER_BAGS = dict(BAG_PRIZES.values())
 # Each Great Fairy's saved Bool of the mod's own, and the two events of her flow that name it.
 FOUNTAIN_CLAIMS = read_tsv("fountain_claims.tsv")
-# The items whose find brings the meter to a Link who has none, by SoH's names: a spell, the Lens, magic arrows or a
-# blessing.
-METER_ITEMS = {"Din's Fire", "Farore's Wind", "Nayru's Love", "Lens of Truth", "Fire Arrows", "Ice Arrows",
-               "Light Arrows", "Progressive Magic Meter"}
 # What the six Great Fairies give in the game, by their remake names.
 FAIRY_ITEMS = {"Item_FairyBless_MP", "Item_DinFire", "Item_FairyBless_MPDouble", "Item_FairyBless_DefenseDouble",
                "Item_FaroreWind", "Item_NayruLove"}
@@ -2591,18 +2587,14 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(playthrough_steps(spoiler).get("OGC Great Fairy Reward"), item, seed)
             self.assertIn("They say that Ganondorf's Castle is on the way of the hero.", spoiler["hints"].values())
 
-    def test_the_summit_passes_her_meter_scene_with_an_item_that_brings_none(self):
-        # For a Link with no meter her entry plays the meter's birth and waits for its end. With an item that brings no
-        # meter there is none to be born, so the two questions of that scene ask her claim, false until her paid path
-        # writes it after the gift.
-        summit = next(row for row in FOUNTAIN_CLAIMS if row["location"] == "DMT Great Fairy Din's Fire")
-        scene = [("Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs", event, "GameDataName")
-                 for event in ("Event555", "Event554")]
-        for seed, brings in (("2", False), ("14", True)):
-            spoiler, plan = self.generate(seed, CHESTS_ALONE | {"Gifts": ["Great Fairies"]})
-            self.assertEqual(spoiler_item(spoiler["locations"][summit["location"]]) in METER_ITEMS, brings, seed)
-            texts = {(e["flow"], e["event"], e["param"]): e["text"] for e in plan["event_texts"]}
-            self.assertEqual([texts.get(site) for site in scene], [None] * 2 if brings else [summit["claim"]] * 2, seed)
+    def test_a_great_fairy_with_a_hand_over_of_her_own_hands_another_item_over_as_the_castles_does(self):
+        get_flow = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs"
+        own = ["GetInEvent_GreatFairyDin", "GetInEvent_GreatFairyWisdom", "GetInEvent_GreatFairyCourge"]
+        castles_first = "Event118"
+        for gifts, entries in ((["Great Fairies"], [(entry, castles_first) for entry in own]), ([], [])):
+            _, plan = self.generate("2", CHESTS_ALONE | {"Gifts": gifts})
+            self.assertCountEqual([(e["entry"], e["event"]) for e in plan["event_entries"] if e["flow"] == get_flow],
+                                  entries, gifts)
 
     def test_dungeon_rewards_shuffled(self):
         # With the gifts at Vanilla the nine places join the chests' shuffle. Link's Pocket, where the patcher writes

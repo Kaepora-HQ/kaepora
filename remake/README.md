@@ -870,16 +870,27 @@ flows names it, and the program holds neither its name nor its hash as a constan
 Seen in the game, with cutscenes skipped: the castle's Great Fairy gave a placed Boomerang once, took nothing after that
 first paid visit and healed Link on every return; she gave a Deku Shield to a Link who held one, and a fourth Piece of
 Heart, which added its heart. The summit's gave a placed Boomerang to a Link with a meter and to a Link with none. The
-crater's and the one outside Ganon's Castle each gave a placed Boomerang through her own entry, and her scene ended.
+crater's and the one outside Ganon's Castle each gave a placed Boomerang, and her scene ended.
 Each save held her claim true and her own item not got. The game took a list grown by one claim, and the list of a whole
 seed's mod, with all six claims and the loose spots' keys.
 
-The summit's Great Fairy gives through her own entry of `Dm_SY_GetInEvent`. For a Link who had no meter, which her flow
-marks in `GreatFairy_HasNoMPOnDinDemo` before the gift, the entry reserves the meter's birth and plays it, asking that
-mark before each (`Event555`, `Event554`). The birth ends only when its animation reaches its last frame (read from the
-program). With an item that brings no meter there is none to be born, so the plan points both questions at her claim,
-false until her paid path writes it, and the entry passes the scene. Seen in the game: given the Boomerang, she gave it
-to a Link with no meter, no meter appeared, and nothing waited.
+The summit's Great Fairy, the crater's and the one outside Ganon's Castle give through entries of `Dm_SY_GetInEvent` of
+their own, `GetInEvent_GreatFairyDin`, `GetInEvent_GreatFairyWisdom` and `GetInEvent_GreatFairyCourge`, which no game
+file but her own flow calls (measured). After the hand-over each entry shows the hearts in the middle of her scene,
+waits, and plays her blessing's birth: the meter's at the summit for a Link who had none, the doubled meter's at the
+crater, and the halved damage's outside Ganon's Castle. Each scene ends in `TriForcePoint`'s `Recover`, which heals
+life and magic to the maximum and then waits for the hearts to settle (`EventWaitHeartGaugeStable`, read). Seen in the
+game: given a Heart Container or a fourth Piece of Heart while hurt, the summit's gave it and said her farewell, and the
+scene never ended; so did the crater's with a Heart Container. Link could not move and no menu opened. That the wait
+never ends once a heart is added to hearts shown mid-scene is inferred. The castle's Great Fairy, whose gift calls the
+shared `GetInEvent_Demo_NotLookatObjectEntry`, gave a Heart Container to a hurt Link and her scene ended.
+
+A shuffled Great Fairy holds another item than her own, as the fill keeps the fairy items in chests. So with "Great
+Fairies" in "Gifts" the plan starts each of the three entries at `Event118`, the first event of the castle's, and each
+hands her item over as the castle's does. Seen in the game: the summit's gave a Heart Container to a hurt child and the
+crater's to a hurt adult, and each scene ended; the summit's gave Nayru's Love to a child with no meter, no birth
+played, and the meter showed full as her farewell ended. With "Great Fairies" left out each gives her own item through
+her own entry, as in the game.
 
 The fill keeps the six fairy items, Din's Fire, Farore's Wind, Nayru's Love, the gift of halved damage and the two magic
 blessings, in chests, as it keeps Ruto's Letter (`KeptInChests`), but for a spell on a Gold Skulltula (`skulltulas.tsv`,
@@ -980,12 +991,13 @@ roof that holds the empty bottle or toward the town.
 So each fairy's rule asks for Zelda's Lullaby and the owl's for a child, as SoH's do, and outside Ganon's Castle and at
 the Colossus also for the wallet that holds the offering, 500 and 300 rupees. Each fairy's own scene plays something of
 its own around her gift. The crater's entry of the get flow, `GetInEvent_GreatFairyWisdom`, plays the meter's doubling
-after her gift, whatever she gives, and waits for it, through the node that plays the summit's birth,
-`ExecuteBornMPGauge` with `IsDouble` set, which ends when its animation reaches its last frame and reads no meter (read
-from the program). Zora's Fountain's fairy vanishes Link in Farore's Wind's style and brings him back, each waited
-(`Dm_FairyFountain_Frore` `Event159` and `Event165`). The fountain outside Ganon's Castle plays the halved damage's
-scene on the hearts, which every Link has. The castle's and the Colossus's play effects on Link that nothing waits for
-(read). Seen in the game, each for a Link with no Din's Fire: the crater's fairy gave a Red Rupee to an adult with no
+after her own gift and waits for it, through the node that plays the summit's birth, `ExecuteBornMPGauge` with
+`IsDouble` set, which ends when its animation reaches its last frame and reads no meter (read from the program). Zora's
+Fountain's fairy vanishes Link in Farore's Wind's style and brings him back, each waited (`Dm_FairyFountain_Frore`
+`Event159` and `Event165`). The fountain outside Ganon's Castle plays the halved damage's scene on the hearts, which
+every Link has, after her own gift. A shuffled fairy at either gives through the castle's entry instead (see the Great
+Fairies' gifts above). The castle's and the Colossus's play effects on Link that nothing waits for (read). Seen in the
+game, each for a Link with no Din's Fire: the crater's fairy gave a Red Rupee through her own entry to an adult with no
 meter, her scene ended, he went on, and his meter stayed 0; Zora's Fountain's gave a Heart Container to a child with no
 meter; the castle's gave a Piece of Heart to a child, and a second visit gave nothing more.
 

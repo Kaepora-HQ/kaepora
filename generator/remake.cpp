@@ -5,7 +5,6 @@
 #include "soh/Enhancements/randomizer/3drando/shops.hpp"
 #include "soh/Enhancements/randomizer/SeedContext.h"
 #include "soh/Enhancements/randomizer/dungeon.h"
-#include "soh/Enhancements/randomizer/logic.h"
 #include "soh/Enhancements/randomizer/static_data.h"
 #include "soh/util.h"
 
@@ -1333,18 +1332,15 @@ static constexpr EventText eventTexts[] = {
     { dampesRaceFlow, "Event295", "InstanceName", "ExitLookPos" },
 };
 
-// The summit's Great Fairy gives through her own entry of the shared get flow. For a Link who had no meter, which her
-// flow marks before the gift, that entry reserves the meter's birth and plays it, asking the mark before each. The
-// birth ends only when its animation reaches its last frame (read from the program). With an item that brings no meter
-// there is none to be born, so the plan points both questions at her claim, false until her paid path writes it after
-// the gift.
-static constexpr std::string_view summitMeterBirthFlow = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs";
-static constexpr std::string_view summitMeterBirthQuestions[] = { "Event555", "Event554" };
-
-static bool BringsTheMeter(RandomizerGet item) {
-    return item == RG_PROGRESSIVE_MAGIC_METER ||
-           std::ranges::find(Rando::SpellsLensAndMagicArrows, item) != Rando::SpellsLensAndMagicArrows.end();
-}
+// Each of these Great Fairies gives through an entry of the get flow of her own, which shows the hearts in the middle
+// of her scene. When her gift adds a heart to a hurt Link, her scene never ends.
+static constexpr std::pair<RandomizerCheck, std::string_view> ownHandOvers[] = {
+    { RC_DMT_GREAT_FAIRY_DINS_FIRE, "GetInEvent_GreatFairyDin" },
+    { RC_DMC_GREAT_FAIRY_REWARD, "GetInEvent_GreatFairyWisdom" },
+    { RC_OGC_GREAT_FAIRY_REWARD, "GetInEvent_GreatFairyCourge" },
+};
+// The first event of the castle's Great Fairy's entry of the get flow, GetInEvent_Demo_NotLookatObjectEntry.
+static constexpr std::string_view castleHandOver = "Event118";
 
 // After the 20-token reward, Event371 of the House of Skulltula's flow opens the Stone of Agony's guide once the
 // reward's flag is set, whatever the reward gave. Reading the flag the guide sets once shown, it ends the talk on
@@ -2150,13 +2146,6 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             for (const RemakeGift::Site& site : { gift.claim->paid, gift.claim->question }) {
                 addText(site.flow, site.event, site.param, gift.claim->name);
             }
-            const RandomizerGet placed =
-                Rando::Context::GetInstance()->GetItemLocation(gift.location)->GetPlacedRandomizerGet();
-            if (gift.location == RC_DMT_GREAT_FAIRY_DINS_FIRE && !BringsTheMeter(placed)) {
-                for (const std::string_view event : summitMeterBirthQuestions) {
-                    addText(summitMeterBirthFlow, event, "GameDataName", gift.claim->name);
-                }
-            }
         }
         if (gift.location == RC_KAK_20_GOLD_SKULLTULA_REWARD) {
             addText(agonyGuideShut.flow, agonyGuideShut.event, agonyGuideShut.param, agonyGuideShut.text);
@@ -2282,6 +2271,12 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         addNext(pastRaurusFilms);
         plan["event_entries"].push_back(
             { { "flow", sheiksFlow }, { "entry", pullsLastScene }, { "event", byThePedestal } });
+    }
+    for (const auto& [location, entry] : ownHandOvers) {
+        if (std::ranges::find(gifts, location, &RemakeGift::location) != gifts.end()) {
+            plan["event_entries"].push_back(
+                { { "flow", GetInEventFlow }, { "entry", entry }, { "event", castleHandOver } });
+        }
     }
     plan["cast_names"] = nlohmann::ordered_json::array();
     for (const RemakeGift& gift : gifts) {

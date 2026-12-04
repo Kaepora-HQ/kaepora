@@ -19,8 +19,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            <a plan kaepora-seedgen wrote> <tested mod's folder>
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
-       python3 -I tests/patch_test.py fountain-claims|biggoron-place|maps-and-compasses-anywhere|boss-keys-anywhere| \
-           small-keys-anywhere|any-key-fits-any-lock| \
+       python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|maps-and-compasses-anywhere| \
+           boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
            mido-hint-every-talk|darunias-dance|size-table-growth| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
            started-songs|lost-dog-from-the-start \
@@ -2903,6 +2903,26 @@ def fountain_claims(patch, game, seedgen):
             assert string_parameter(ours, event, "GameDataName")[1] == row["claim"], (row["location"], event)
     held = {entry["Hash"] for entry in game.game_data_list(mod[GAME_DATA_LIST])["Data"]["Bool"]}
     assert {(UINT, murmur3(row["claim"])) for row in rows} <= held
+
+
+def fountain_hand_overs(patch, game, seedgen):
+    """In the mod of a seed with the Great Fairies' gifts shuffled, each Great Fairy whose gift calls an entry of the
+    get flow of her own starts that entry where the castle's Great Fairy's starts, and the rest of the get flow is the
+    game's."""
+    fountains = [row for row in remake_table("gifts.tsv") if row["group"] == "Great Fairies"]
+    called = {}
+    for row in fountains:
+        flow = game.event_flow(game.read(row["flow"]))
+        called[row["location"]] = next(event for event in flow["events"] if event[0] == row["event"])[-1]
+    theirs = game.event_flow(game.read(GET_IN_EVENT))
+    names = [name for _, name in theirs["entry points"][0][1:]]
+    castle = theirs["entry points"][1][names.index(called["HC Great Fairy Reward"])]
+    first = theirs["events"][struct.unpack_from("<H", castle[0], 4)[0]][0]
+    expected = game.event_flow(game.read(GET_IN_EVENT))
+    for entry in set(called.values()) - {called["HC Great Fairy Reward"]}:
+        entered_at(expected, entry, first)
+    mod = patched(patch, game, generated_plan(seedgen, "1", {"Gifts": ["Great Fairies"]}))
+    assert game.event_flow(mod[GET_IN_EVENT]) == expected
 
 
 def generated_plan(seedgen, seed, settings):
@@ -5995,6 +6015,7 @@ def main():
         "sarias-greeting": sarias_greeting,
         "tutorial-messages": tutorial_messages,
         "fountain-claims": fountain_claims,
+        "fountain-hand-overs": fountain_hand_overs,
         "tested-song-mod": tested_song_mod,
         "song-table": song_table,
         "presence": presence,
