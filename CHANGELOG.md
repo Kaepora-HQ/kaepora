@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.10.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.9.1...v0.10.0) (2026-12-04)
+
+
+### Features
+
+* add "All dungeons" to "Rainbow Bridge" ([ac203bd](https://github.com/Kaepora-HQ/kaepora/commit/ac203bd7da71aee5fd1d779fe7173c81d8b68726))
+* add "Medallions" and "Stones and medallions" to "Rainbow Bridge" ([1ceb1d0](https://github.com/Kaepora-HQ/kaepora/commit/1ceb1d03ac211026e9756c55b3a1aaef3e08cab4))
+* add "Song only" to "Door of Time" ([fc2d180](https://github.com/Kaepora-HQ/kaepora/commit/fc2d1803129f81d732a9f81326d2c83d8b8ff5af))
+* add "Stones" to "Door of Time" ([ce9a6ac](https://github.com/Kaepora-HQ/kaepora/commit/ce9a6ac77827da3bcd8f6d3509ebee6f4e24fd7e))
+* add a "Gerudo Fortress" setting with Vanilla and Free ([75e6f2f](https://github.com/Kaepora-HQ/kaepora/commit/75e6f2ff8bb829aef76a47fd078e1da57748ddca))
+* add the "Fast" choice of "Gerudo Fortress" ([8ee7acc](https://github.com/Kaepora-HQ/kaepora/commit/8ee7acc6107aced9992d0044d2dbde84a063595c))
+* call the Door of Time's unchanged choice Vanilla ([974c9ec](https://github.com/Kaepora-HQ/kaepora/commit/974c9ec47d1886de5b96697d1fc16bb9747e8d10))
+* have Sheik's Prelude and Nocturne lessons wait for the medallions ([1a3c3cd](https://github.com/Kaepora-HQ/kaepora/commit/1a3c3cd15bb7e389b2cee829c68883d735dd9004))
+* let a child bring the lost dog home from the start ([bf975aa](https://github.com/Kaepora-HQ/kaepora/commit/bf975aad361ff3498fe5630a5984a942ec4e5210))
+* make "All dungeons" the default Rainbow Bridge ([049115c](https://github.com/Kaepora-HQ/kaepora/commit/049115c273ffe5eaa54d105de55b98f13b21c38b))
+* **patch:** let a plan start a quest at a step ([7d69368](https://github.com/Kaepora-HQ/kaepora/commit/7d69368eb8a90a63d014c83e8e1cb054c5b933bd))
+* **patch:** let pots drop Deku Nuts from the start ([c6c3bb5](https://github.com/Kaepora-HQ/kaepora/commit/c6c3bb5698bcfd8647f94966d1b1c10645aa6020))
+* start every area visited ([ecade1b](https://github.com/Kaepora-HQ/kaepora/commit/ecade1bd28884432c3de40724de1ed0b5d35516d))
+* start every first-visit scene played, and drop "New area scenes" ([0f46bed](https://github.com/Kaepora-HQ/kaepora/commit/0f46bed5f886bea442096eb19609546a67ea27b9))
+* **tracker:** show the stones and medallions when a seed reads them ([7aa4337](https://github.com/Kaepora-HQ/kaepora/commit/7aa4337f87cbf46b8c63178ca60e8aafe3608d78))
+
+
+### Bug Fixes
+
+* ask a way past the guard for the fortress's first cell ([9314263](https://github.com/Kaepora-HQ/kaepora/commit/9314263a321c5564b377713b2175c411f0e0fae9))
+* end a Great Fairy's scene after her gift adds a heart ([f4892d9](https://github.com/Kaepora-HQ/kaepora/commit/f4892d9beb18d80e912dd835f4d6d2c1df78376c))
+* keep Darunia's son rolling until he is stopped ([d9bdd3e](https://github.com/Kaepora-HQ/kaepora/commit/d9bdd3ea3c0a97f477da5f7c41d7d3ed4abdd8eb))
+* keep Mido at his post after Zelda in a Closed forest ([6b86a12](https://github.com/Kaepora-HQ/kaepora/commit/6b86a125d7d129c3f3c3d7a1f3aa98922d7a2edd)), closes [#228](https://github.com/Kaepora-HQ/kaepora/issues/228)
+* let the exit Kokiri step aside after Zelda in a Closed forest ([d31d9c3](https://github.com/Kaepora-HQ/kaepora/commit/d31d9c37f9cd0fa71d7b8d4f8a9a9c8adc1724e8)), closes [#228](https://github.com/Kaepora-HQ/kaepora/issues/228)
+* **logic:** ask for the bean's leaf at the heart piece above Dodongo's Cavern ([a539ae8](https://github.com/Kaepora-HQ/kaepora/commit/a539ae813a341ed88bec16b0e7397d2fd43ab380)), closes [#227](https://github.com/Kaepora-HQ/kaepora/issues/227)
+* **patch:** keep the adult Goron Shop shut until Darunia's son gives ([f56403c](https://github.com/Kaepora-HQ/kaepora/commit/f56403cc3137d4ace1258be6e95e10015e7b52b0))
+* **patch:** play the movie after Volvagia with skippable scenes skipped ([cb695fe](https://github.com/Kaepora-HQ/kaepora/commit/cb695fee34441df78fe1fd66afaa0ac447019c7d))
+* show young Link his own trade item before an adult's ([3857b89](https://github.com/Kaepora-HQ/kaepora/commit/3857b89cdc8301f83b2842c33239c3dce1a9f26c))
+
 ## [0.9.1](https://github.com/Kaepora-HQ/kaepora/compare/v0.9.0...v0.9.1) (2026-12-01)
 
 
