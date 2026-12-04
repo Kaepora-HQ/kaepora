@@ -65,6 +65,7 @@ TRAINING_GROUND_STATIC = "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.
 WATER_STATIC = "Banc/WaterTemple/WaterTemple_Static.bcett.byml.zs"
 SIZE_TABLE = "System/Resource/ResourceSizeTable.Product.111.Nin_Ounce_NVN2.rsizetable.zs"
 MIDO_SCHEDULE = "Component/AIScheduleParam/Npc_Kokiri_Mido_Child.game__component__AIScheduleParam.bgyml"
+EXIT_KOKIRI_SCHEDULE = "Component/AIScheduleParam/Npc_Kokiri_007_Child.game__component__AIScheduleParam.bgyml"
 BOMB_LIFT_PACKS = [f"Pack/Actor/{actor}.pack.zs" for actor in (
     "Item_Bomb", "Npc_Hylia_ImperialSoldier_Bomb", "Obj_BombFlower_A_01", "Obj_BombFlower_A_04",
     "Obj_BombFlower_Fruit_For_Break_Obj_DeathMtTrail_BrokenRock_A_01")]
@@ -634,7 +635,7 @@ def actor(placement, hash):
 
 
 def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_texts=(), shops=(),
-         mido_castle_entry_removed=False, opening_skipped=False, cutscenes_skipped=False, skulltulas=(),
+         castle_entries_removed=(), opening_skipped=False, cutscenes_skipped=False, skulltulas=(),
          loose_items=(), event_numbers=(), presences=(), start_items=(), claims=(), expressions=(), event_nexts=(),
          kept_goods=(), schedule_entries=(), module_texts=(), event_entries=(), cow_copies=(), gates=(),
          cast_names=(), start_hearts=3):
@@ -654,7 +655,7 @@ def plan(chests, start_values=None, event_texts=(), stone_texts=(), message_text
             "message_texts": [{"file": file, "label": label, "text": text} for file, label, text in message_texts],
             "shops": [shop_slot(slot, item, price) for slot, item, price in shops] +
                      [kept_slot(slot, goods) for slot, goods in kept_goods],
-            "mido_castle_entry_removed": mido_castle_entry_removed,
+            "castle_entries_removed": [{"file": file} for file in castle_entries_removed],
             "schedule_entries": list(schedule_entries),
             "opening_skipped": opening_skipped,
             "cutscenes_skipped": cutscenes_skipped,
@@ -1201,8 +1202,23 @@ def tested_mido_mod(patch, game, mod):
     post, and Mido let him through with the sword and the shield."""
     tested = files(pathlib.Path(mod) / "romfs")
     assert sorted(tested) == [MIDO_SCHEDULE], sorted(tested)
-    assert patched(patch, game, plan([], mido_castle_entry_removed=True)).get(MIDO_SCHEDULE) == tested[MIDO_SCHEDULE]
+    assert patched(patch, game, plan([], castle_entries_removed=[MIDO_SCHEDULE])).get(MIDO_SCHEDULE) == tested[MIDO_SCHEDULE]
     assert MIDO_SCHEDULE not in patched(patch, game, plan([]))
+
+
+def castle_entries_removed(patch, game):
+    """Each listed schedule loses its entry on the castle quest complete, and nothing else: read apart from the
+    patcher, the exit Kokiri's schedule and Mido's are the game's without that entry. The files shrink, so the size
+    table keeps the game's entries."""
+    mod = patched(patch, game, plan([], castle_entries_removed=[EXIT_KOKIRI_SCHEDULE, MIDO_SCHEDULE]))
+    assert sorted(mod) == sorted([EXIT_KOKIRI_SCHEDULE, MIDO_SCHEDULE]), sorted(mod)
+    for path in (EXIT_KOKIRI_SCHEDULE, MIDO_SCHEDULE):
+        expected = byml(game.read(path))
+        entries = expected["ConditionalSchedule"]
+        expected["ConditionalSchedule"] = [entry for entry in entries
+                                           if entry["ConditionFlag"] != "Goto_HyruleCastle_IsCompleted_Exp"]
+        assert len(expected["ConditionalSchedule"]) == len(entries) - 1, path
+        assert byml(mod[path]) == expected, path
 
 
 def copied_schedule(game, member):
@@ -1372,8 +1388,8 @@ def together(patch, game):
                          "stone_texts",
                          "message_texts",
                          "shops", "skulltulas", "loose_items", "start_items", "claims", "expressions",
-                         "schedule_entries", "cow_copies", "gates", "cast_names")}
-    whole |= {"seed": "1", "start_values": values, "mido_castle_entry_removed": False, "opening_skipped": False,
+                         "castle_entries_removed", "schedule_entries", "cow_copies", "gates", "cast_names")}
+    whole |= {"seed": "1", "start_values": values, "opening_skipped": False,
               "cutscenes_skipped": False, "start_hearts": 3}
     *alone, combined = (patched(patch, game, part) for part in parts + [whole])
     tables = [read_size_table(zstd.decompress(part.pop(SIZE_TABLE))) for part in alone if SIZE_TABLE in part]
@@ -5327,8 +5343,8 @@ def seed_plan(patch, game, plan_file):
     substitute where it has one, and as an added value where it names none, every planned stone and message saying
     its text in both English text packs, every planned event going on to its next and entry point starting at its
     event, each planned question asking its expression, the opening skipped where the plan skips it, the Kokiri Sword's
-    scene left out where its chest holds another item, each planned schedule entry on its flag with its talk, Mido's
-    castle entry gone where the plan removes it, and each logic module the plan copies or swaps a string of with its
+    scene left out where its chest holds another item, each planned schedule entry on its flag with its talk, each
+    listed schedule without its castle entry, and each logic module the plan copies or swaps a string of with its
     copy's bytes and its strings swapped. Each fits the size table entry the game reads."""
     seed = json.loads(pathlib.Path(plan_file).read_text())
     expected, kinds = {}, set()
@@ -5355,8 +5371,8 @@ def seed_plan(patch, game, plan_file):
     schedules = {}
     for planned in seed["schedule_entries"]:
         with_schedule_entry(game, schedules.setdefault(planned["file"], byml(game.read(planned["file"]))), planned)
-    if seed["mido_castle_entry_removed"]:
-        schedules.setdefault(MIDO_SCHEDULE, byml(game.read(MIDO_SCHEDULE)))["ConditionalSchedule"].pop()
+    for removed in seed["castle_entries_removed"]:
+        schedules.setdefault(removed["file"], byml(game.read(removed["file"])))["ConditionalSchedule"].pop()
     edited = {edit["flow"] for key in ("event_texts", "event_numbers", "event_nexts", "event_entries",
                                        "event_expressions") for edit in seed.get(key, [])}
     asked = {entry["flow"]: entry for entry in seed.get("event_expressions", [])}
@@ -5477,9 +5493,12 @@ def bad_input(patch, game):
     plans["no stone_texts"] = (
         {"seed": "1", "chests": [valid], "event_texts": [], "event_numbers": [], "start_values": {}},
         ["plan.json", "stone_texts"])
-    plans["no mido_castle_entry_removed"] = (
-        {key: value for key, value in good.items() if key != "mido_castle_entry_removed"},
-        ["plan.json", "mido_castle_entry_removed"])
+    plans["no castle_entries_removed"] = (
+        {key: value for key, value in good.items() if key != "castle_entries_removed"},
+        ["plan.json", "castle_entries_removed"])
+    plans["castle entry not last"] = (
+        good | {"castle_entries_removed": [{"file": DARUNIA_JR_SCHEDULE}]},
+        [DARUNIA_JR_SCHEDULE, "Goto_HyruleCastle_IsCompleted_Exp"])
     plans["no presences"] = ({key: value for key, value in good.items() if key != "presences"}, ["plan.json", "presences"])
     plans["no schedule_entries"] = (
         {key: value for key, value in good.items() if key != "schedule_entries"}, ["plan.json", "schedule_entries"])
@@ -5862,6 +5881,7 @@ def main():
         "tested-bomb-mod": tested_bomb_mod,
         "tested-mido-mod": tested_mido_mod,
         "schedule-entry": schedule_entry,
+        "castle-entries-removed": castle_entries_removed,
         "tested-pedestal-mod": tested_pedestal_mod,
         "tested-sheik-mod": tested_sheik_mod,
         "tested-stone-text-mod": tested_stone_text_mod,

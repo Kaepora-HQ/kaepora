@@ -3032,7 +3032,8 @@ A mod also rests on a step in these places, where no write changes:
   the shut gate, could neither talk to the guard nor show him the letter through it, and walked back up the trail. In
   the quarrel the guard said he shuts the gate and its scene played, but the gate stayed open and Link walked through.
 - With "Kokiri Forest" at "Closed" or "Closed Deku", Mido's schedule loses its last entry, the one on
-  `Goto_HyruleCastle_IsCompleted_Exp`.
+  `Goto_HyruleCastle_IsCompleted_Exp`. With "Closed", the schedule of the Kokiri at the bridge, `Npc_Kokiri_007_Child`,
+  loses its own.
 - With "Door of Time" at "Open", the door's module, `Logic/Market_Common_f252`, asks `AllSage` at Ready or after in
   place of `DoorOfTime` at Step06 or after (node 8), so the door stands open for both ages from a new game on. The
   child's pedestal, `Logic/Market_Child_Prefab_e700`, starts the first pull on `AllSage` at Ready exactly in place of

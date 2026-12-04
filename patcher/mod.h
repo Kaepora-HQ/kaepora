@@ -240,7 +240,8 @@ struct Plan {
     std::vector<PlannedStoneText> stoneTexts;
     std::vector<PlannedMessageText> messageTexts;
     std::vector<PlannedShopSlot> shops;
-    bool midoCastleEntryRemoved;
+    // Schedule files that lose their last entry, the one on the castle quest complete.
+    std::vector<std::string> castleEntriesRemoved;
     std::vector<PlannedScheduleEntry> scheduleEntries;
     bool openingSkipped;
     bool cutscenesSkipped;

@@ -2027,7 +2027,14 @@
     }
   ],
   "shops": [],
-  "mido_castle_entry_removed": true,
+  "castle_entries_removed": [
+    {
+      "file": "Component/AIScheduleParam/Npc_Kokiri_Mido_Child.game__component__AIScheduleParam.bgyml"
+    },
+    {
+      "file": "Component/AIScheduleParam/Npc_Kokiri_007_Child.game__component__AIScheduleParam.bgyml"
+    }
+  ],
   "schedule_entries": [
     {
       "file": "Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml",

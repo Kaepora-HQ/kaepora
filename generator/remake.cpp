@@ -1195,6 +1195,11 @@ static constexpr std::string_view danceGiftPlayed = "HavePlayedEvent.Dm_Goron_00
 
 static constexpr std::string_view stonesAfterStep01 = "Kaepora_BothStones_AND_DoorOfTime_IsAfter_Step01_Exp";
 
+static constexpr std::string_view midoSchedule =
+    "Component/AIScheduleParam/Npc_Kokiri_Mido_Child.game__component__AIScheduleParam.bgyml";
+static constexpr std::string_view exitKokiriSchedule =
+    "Component/AIScheduleParam/Npc_Kokiri_007_Child.game__component__AIScheduleParam.bgyml";
+
 // Darunia's son's own schedule, and the flag his gift talk sets as it opens the door. Its entries [1] to [5] apply once
 // the Fire quest is complete: [1] holds on the quest complete, and [2] to [5] on four unsaved flags that arrivals and
 // areas of Goron City set only then. All five start the same talk, and it gives nothing. Which of two entries that hold
@@ -2393,8 +2398,15 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["shops"].emplace_back(shopSlot(slot))["goods"] = shops.goods.at(location->GetPlacedRandomizerGet()).goods;
     }
     // Wherever Mido blocks, a child can meet Zelda before Mido lets him by: he leaves through the Lost Woods, or
-    // through the forest's exit where it is open.
-    plan["mido_castle_entry_removed"] = settings.forest != Forest::Open;
+    // through the forest's exit where it is open. Where the exit's Kokiri blocks, in a "Closed" forest, a child can
+    // meet Zelda through the Lost Woods before the Deku Tree, and so before that Kokiri lets him by.
+    plan["castle_entries_removed"] = nlohmann::ordered_json::array();
+    if (settings.forest != Forest::Open) {
+        plan["castle_entries_removed"].push_back({ { "file", midoSchedule } });
+    }
+    if (settings.forest == Forest::Closed) {
+        plan["castle_entries_removed"].push_back({ { "file", exitKokiriSchedule } });
+    }
     // Darunia's son gives what the Goron Tunic's place holds only as a participant of the Fire quest, up to its step
     // TalkDaruniaJr. Past it his own schedule applies, and its entry for a son no bomb has hit stands at his post and
     // talks with no gift. That entry holds instead until his gift has opened the door, as a copy of his schedule at

@@ -514,7 +514,14 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("cast_names[{}]: {}", i, e.what()));
         }
     }
-    plan.midoCastleEntryRemoved = json.at("mido_castle_entry_removed").get<bool>();
+    const auto castleEntries = json.at("castle_entries_removed").get<std::vector<nlohmann::json>>();
+    for (size_t i = 0; i < castleEntries.size(); ++i) {
+        try {
+            plan.castleEntriesRemoved.push_back(castleEntries[i].at("file").get<std::string>());
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("castle_entries_removed[{}]: {}", i, e.what()));
+        }
+    }
     const auto scheduleEntries = json.at("schedule_entries").get<std::vector<nlohmann::json>>();
     for (size_t i = 0; i < scheduleEntries.size(); ++i) {
         try {
@@ -1611,28 +1618,25 @@ static std::string EditedPack(GameFile& game, const std::string& dictionary, std
     }
 }
 
-// Once the castle quest is complete, the last entry of Mido's schedule sends him away from his post with a talk that
-// never lets Link by, while the wall at the post stands as long as his blocker value holds. Without that entry, a Link
-// who meets Zelda before Mido lets him by finds Mido at his post with his blocking talk, as before Zelda. Once Mido has
-// let him by, the other entries hold as before, and Mido gives his lines for the forest's story instead of those for
-// after the castle.
-constexpr std::string_view MidoSchedule =
-    "Component/AIScheduleParam/Npc_Kokiri_Mido_Child.game__component__AIScheduleParam.bgyml";
-constexpr std::string_view MidoCastleCondition = "Goto_HyruleCastle_IsCompleted_Exp";
+// Once the castle quest is complete, the last entry of a blocking Kokiri's schedule holds over the entry whose talk
+// lets Link by, and its own talk never does, while the wall beside him stands as long as his blocker value holds.
+// Without that entry, a Link who meets Zelda first finds the Kokiri with the talk that lets him by, and past him the
+// other entries hold as in the game.
+constexpr std::string_view CastleCondition = "Goto_HyruleCastle_IsCompleted_Exp";
 
 // The file shrinks, so it still fits its size table entry.
-static std::string MidoScheduleWithoutCastleEntry(GameFile& game) {
+static std::string ScheduleWithoutCastleEntry(GameFile& game, const std::string& path) {
     try {
-        byml::Document schedule = byml::Parse(game.Read(std::string(MidoSchedule)));
+        byml::Document schedule = byml::Parse(game.Read(path));
         byml::Node* entries = Find(schedule.root, "ConditionalSchedule");
         byml::Node* condition =
             entries == nullptr || entries->array.empty() ? nullptr : Find(entries->array.back(), "ConditionFlag");
-        if (condition == nullptr || condition->string != MidoCastleCondition) {
-            throw std::runtime_error(std::format("the last entry is not the one for {}", MidoCastleCondition));
+        if (condition == nullptr || condition->string != CastleCondition) {
+            throw std::runtime_error(std::format("the last entry is not the one for {}", CastleCondition));
         }
         entries->array.pop_back();
         return byml::Write(schedule);
-    } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", MidoSchedule, e.what())); }
+    } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", path, e.what())); }
 }
 
 // Volvagia's first warp lands Link in Kakariko on an event that only this movie holds. The skip patch ends a movie
@@ -2598,8 +2602,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     compressToRomfs(PouchSystemPack,
                     EditedPack(game, packDictionary, PouchSystemPack, FirstFindBagModule, BombsBringNoBag),
                     packDictionary);
-    if (plan.midoCastleEntryRemoved) {
-        addToRomfs(MidoSchedule, MidoScheduleWithoutCastleEntry(game));
+    for (const std::string& path : plan.castleEntriesRemoved) {
+        addToRomfs(path, ScheduleWithoutCastleEntry(game, path));
     }
     addToRomfs(PouchTable, PouchTableWithFirstTradeItems(game));
     compressToRomfs(QuestTable, QuestTableWithTheLostDogReady(game));

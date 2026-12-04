@@ -1685,10 +1685,12 @@ class SeedgenTest(unittest.TestCase):
             self.assertIs(plan["opening_skipped"], adult, seed)
         self.assertEqual(drawn, {"Child", "Adult"})
 
-    def test_only_an_open_forest_keeps_midos_castle_entry(self):
-        for choice, removed in (("Closed", True), ("Closed Deku", True), ("Open", False)):
+    def test_each_kokiri_who_blocks_loses_his_castle_entry(self):
+        mido = "Component/AIScheduleParam/Npc_Kokiri_Mido_Child.game__component__AIScheduleParam.bgyml"
+        exit_kokiri = "Component/AIScheduleParam/Npc_Kokiri_007_Child.game__component__AIScheduleParam.bgyml"
+        for choice, files in (("Closed", [mido, exit_kokiri]), ("Closed Deku", [mido]), ("Open", [])):
             _, plan = self.generate("19", {"Kokiri Forest": choice})
-            self.assertIs(plan["mido_castle_entry_removed"], removed, choice)
+            self.assertEqual(plan["castle_entries_removed"], [{"file": file} for file in files], choice)
 
     def assert_skip_adds_only_its_parts(self, skip, with_parts):
         others = [name for name in SKIPS if name != skip]

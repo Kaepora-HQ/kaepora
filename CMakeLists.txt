@@ -288,7 +288,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_unknown_setting_is_refused a_price_a_box_cannot_hold_or_a_range_upside_down_is_refused
                      a_price_setting_nothing_applies_is_refused the_spoiler_log_holds_only_the_prices_in_effect
                      a_dungeon_left_out_keeps_its_chests keys_stay_in_their_own_chests
-                     keys_not_needed forest_open forest_closed_deku only_an_open_forest_keeps_midos_castle_entry
+                     keys_not_needed forest_open forest_closed_deku each_kokiri_who_blocks_loses_his_castle_entry
                      an_open_door_of_time_opens_the_door_and_the_first_pull_and_keeps_the_quest
                      with_song_only_the_song_opens_the_door_and_keeps_the_quest
                      an_adult_start_needs_the_door_open_and_the_forest_not_closed
@@ -647,8 +647,8 @@ if(KAEPORA_GAME_NUP)
                  fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire kakariko-gate a-child-sees-his-own-trade-item
-                 schedule-entry presence lichii-built-ins opening-skipped cutscenes-skipped kakariko-arrival-movie-plays
-                 sword-scene-left-out sword-scene-kept both-stones-before-zelda)
+                 schedule-entry castle-entries-removed presence lichii-built-ins opening-skipped cutscenes-skipped
+                 kakariko-arrival-movie-plays sword-scene-left-out sword-scene-kept both-stones-before-zelda)
         add_test(NAME patch-${test} COMMAND ${PATCH_TEST} ${test} $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")
     endforeach()
     add_test(NAME patch-fountain-claims COMMAND ${PATCH_TEST} fountain-claims $<TARGET_FILE:kaepora-patch>
