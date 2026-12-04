@@ -2877,18 +2877,28 @@ talk at TalkDaruniaJr, `1396283892_1460050088_2425371882_C1_T`, gives it in `Sag
 after it sets `SageOfFire_Step02_DoorOpen` and the quest to MoveStatue. The crater's arrival from Goron City
 (`Logic/DeathMountainCrater_Adult_Prefab_a0e2`), Sheik's lesson there (`_e63c`) and the Fire Temple's first room
 (`Logic/FireTemple_Level_Room_00_Prefab_1ae5`) each set a later step from any earlier one, and past his step only his
-own schedule, `Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult`, applies, with no talk that gives. Seen in the
-game, with the quest at MeetSheik and no Goron Tunic: he stood at his post and gave nothing. Every mod changes that
-schedule's entry [0], which holds while `SageOfFire_Step01_DaruniaJr_BombHit` is false and starts his plain talk: it
-holds while `DoorOpen` is false instead, still reversed, and starts the gift talk. Only that talk's door scene sets
-`DoorOpen`, so past his step he gives once. Seen in the game with the quest at
-MeetSheik: he gave, and a second talk gave nothing. His gift writes MoveStatue back from the later step, and the quest
-lands on EnterCrater: `Logic/GoronCity_Adult_Prefab_d9d1` writes EnterCrater whenever the quest is before it and
-Darunia's statue stands in `Area_64c2`, and it forces the statue there while the quest is past MoveStatue (read; seen
-at MeetSheik). The crater's arrival and the temple's first room set their steps again as Link passes them, but
-EnterTemple, GetBossKey, MeetBoss and DefeatBoss do not come again (read). `BombHit` is not saved, so in the game's
-order he takes entry [0] again from MoveStatue on. In a mod `DoorOpen` is set by then, so he takes his default entry,
-one unit from his post, with the balloon "It's up to you! Gowo!" in place of "Dad... Where are you?" (read).
+own schedule, `Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult`, applies, with no talk that gives. Seen in the game,
+with the quest at MeetSheik and no Goron Tunic: he stood at his post and gave nothing. SoH asks the stop for his gift
+whichever way Link comes in. Every mod changes his schedule's entry [0], which holds while
+`SageOfFire_Step01_DaruniaJr_BombHit` is false and stands him at his post with his plain talk. It holds while `DoorOpen`
+is false instead, still reversed, and takes the actions and events of the default entry of his schedule at
+StopDaruniaJr, `SageOfFire_StopDaruniaJr_Npc_Goron_DaruniaJr_Adult` in `Pack/AIScheduleParam.pack.zs`: the roll on
+`Run_GoronRoll_02`, the near event `1396283892_2764576692_2425371882_D_N` and the talk
+`1396283892_2764576692_2425371882_D_T`, which enters `SageOfFire` at `Step01_Npc_Goron_DaruniaJr_Adult_Talk` and gives
+only once a bomb has stopped him (read). The schedule is 2,384 bytes in the game and 2,856 in a mod, and its size table
+entry goes from 13,216 to 13,696. Only the gift's door scene sets `DoorOpen`, so past his step he rolls until he is
+stopped, and gives once. Seen in the game by an agent with the quest at MeetSheik and at Complete, from the ledge over
+his ring: he passed twice in 40 seconds, the second thrown bomb stopped him, and no near event came in the 40 seconds
+after. Neither the step test in his attention files nor any test of `Logic/GoronCity_Adult_Prefab_118a` held his talk
+back. His talk gave the seed's item and the door scene played, and a second talk opened his topics or a line and gave
+nothing. With no bomb, A pressed as he rolled past opened nothing on three passes. His gift writes MoveStatue back from
+the later step, and the quest lands on EnterCrater: `Logic/GoronCity_Adult_Prefab_d9d1` writes EnterCrater whenever the
+quest is before it and Darunia's statue stands in `Area_64c2`, and it forces the statue there while the quest is past
+MoveStatue (read; seen at MeetSheik). The crater's arrival and the temple's first room set their steps again as Link
+passes them, but EnterTemple, GetBossKey, MeetBoss and DefeatBoss do not come again (read). `BombHit` is not saved, so
+in the game's order he takes entry [0] again from MoveStatue on. In a mod `DoorOpen` is set by then, so he takes his
+default entry, one unit from his post, with the balloon "It's up to you! Gowo!" in place of "Dad... Where are you?"
+(read).
 
 In the game the son rolls only once Goron City's adult arrival scene, `SageOfFire_CityIn`, has played (read). The doors
 from Death Mountain Trail add the scene to an adult's arrival while it is unplayed (`GoronCity_Adult_InitDemo`). The
@@ -2907,14 +2917,13 @@ played flag too. The crater's door plays no scene, and the crater sets the quest
 door (`Logic/DeathMountainCrater_Adult_Prefab_a0e2`). Seen in the game by an agent with a mod that leaves both values
 false and the quest at MeetSheik: nobody stood at his post and no talk opened.
 
-In every seed both values start true, so the scene never plays. The son rolls from an adult's first visit until
-something moves the quest past his step: the crater's area by Goron City's door, Sheik's lesson or the Fire Temple's
-first room. From then on he waits at his post and gives on the first talk (above). The quest is left at Ready, where the
-scene would set StopDaruniaJr, because nothing needs it moved. A thrown bomb writes nothing: the quest stays at Ready
-and `SageOfFire_Step01_DaruniaJr_BombHit` false until his talk, whose door scene writes MoveStatue (seen). Two readers
-tell Ready from StopDaruniaJr: his per-step schedules and the quest log, whose entry first shows at the gift (seen,
-below). The schedules in `Pack/AIScheduleParam.pack.zs` differ (read): `FeedbackTypeWhenWalk` is `DontFeedback` at Ready
-and `DoLookAndDontFeedback` at StopDaruniaJr, and `IsTurnToTerror` is false at Ready and true at StopDaruniaJr. His near
+In every seed both values start true, so the scene never plays. The son rolls from an adult's first visit, whichever way
+Link comes in, until a bomb stops him (above). The quest is left at Ready, where the scene would set StopDaruniaJr,
+because nothing needs it moved. A thrown bomb writes nothing: the quest stays at Ready and
+`SageOfFire_Step01_DaruniaJr_BombHit` false until his talk, whose door scene writes MoveStatue (seen). Two readers tell
+Ready from StopDaruniaJr: his per-step schedules and the quest log, whose entry first shows at the gift (seen, below).
+The schedules in `Pack/AIScheduleParam.pack.zs` differ (read): `FeedbackTypeWhenWalk` is `DontFeedback` at Ready and
+`DoLookAndDontFeedback` at StopDaruniaJr, and `IsTurnToTerror` is false at Ready and true at StopDaruniaJr. His near
 event at Ready (`SageOfFire` `Event418`) has no once-only flag, so "Can't catch me!" shows on every pass, and his talk
 at Ready lacks the test for the roll's stop animation (`Event27`). `quest_reads.tsv` reads StopDaruniaJr only as
 IsAfter, in his six attention files, and that test is false at Ready and at StopDaruniaJr alike. Seen in the game by an
@@ -2922,12 +2931,13 @@ agent with the mods of seed 2113402382: no scene played on an adult's first walk
 default and with "Player skippable scenes" unchecked. None played for a child's save grown up that walked in from the
 trail, or from the Lost Woods with the rock unbroken, where a bomb broke it. Link then watched from the ledge over the
 son's ring, in the same visit after each of the three walks from the trail and from a save of the Lost Woods walk. The
-son passed every 18 seconds with his balloon "Can't catch me!". From the crater the quest stood at MeetSheik as Link
-came in. At his post the son said "Dad... Where are you?". His first talk gave the seed's item and played the door
-scene, and a second talk opened his topics and gave nothing. A bomb thrown from the ledge stopped him at Ready. His talk
-then gave the seed's item, the door scene played, and the quest went on to MoveStatue. At Ready the quest log's entry
-first shows after the gift, under the banner "New Event: Disaster in Goron City". With a mod that leaves both values
-false, at StopDaruniaJr, where the scene leaves the quest, the same talk showed "Event Update" (seen).
+son passed every 18 seconds with his balloon "Can't catch me!". After a walk in from the trail that left him rolling,
+the quest stood at MeetSheik as Link came in from the crater to Darunia's room. Loaded from there on the ledge, he still
+rolled, a thrown bomb stopped him, his talk gave the seed's item and the door scene played, and a second talk opened his
+topics and gave nothing. A bomb thrown from the ledge stopped him at Ready. His talk then gave the seed's item, the door
+scene played, and the quest went on to MoveStatue. At Ready the quest log's entry first shows after the gift, under the
+banner "New Event: Disaster in Goron City". With a mod that leaves both values false, at StopDaruniaJr, where the scene
+leaves the quest, the same talk showed "Event Update" (seen).
 
 Once the Fire Temple is finished his entries [1] to [5] apply as well. Entry [1] holds on `SageOfFire_IsCompleted_Exp`,
 at `AnchorAction2` in front of Darunia's door. Entries [2] to [5] hold on `SageOfFire_FromCrater`, `_FromCrater_FarJr`,
@@ -2940,13 +2950,14 @@ and he stood in front of Darunia's door and gave nothing (seen). The rule that p
 every mod changes entries [1] to [5] too. Each holds on an expression of the mod's own, such as
 `Kaepora_SageOfFire_IsCompleted_AND_DoorOpen_Exp`, that holds while its own flag and `DoorOpen` both do, and keeps its
 talk. Until his gift sets `DoorOpen`, entry [0] is the only one that holds, at any step and after any arrival, so with
-the temple finished he stands at his post and gives once. From then on the five hold as in the game (read). Seen in the
-game with the temple finished, loaded in Goron City and walking in from the trail: he gave once each time, and nothing
-more. `DoorOpen` went to 1 and the quest stayed Complete, as the engine refuses his gift's write of MoveStatue. Loaded in
-Goron City, a second talk in the same visit gave nothing, he stayed in place after the gift, and after Link left and
-came back he stood at Darunia's door. So his talk follows the changed flag at once, and his spot at the next load. After
-a walk in from the trail his talk after the temple sets `FromDeathMt2`, so entry [5] can hold beside [1], with its spot
-by the trail's entrance; where he then stands is not settled, and both start the talk that gives nothing (read).
+the temple finished he rolls until he is stopped and gives once. From then on the five hold as in the game (read). Seen
+in the game by an agent with the temple finished, loaded in Goron City: he gave once, and nothing more. `DoorOpen` went
+to 1 and the quest stayed Complete, as the engine refuses his gift's write of MoveStatue. A second talk in the same
+visit gave nothing. After Link left and came back he was not at his post, and he stood at Darunia's door with the
+balloon "Welcome back!", where two talks gave only his lines. So his talk follows the changed flag at once, and his spot
+at the next load. After a walk in from the trail his talk after the temple sets `FromDeathMt2`, so entry [5] can hold
+beside [1], with its spot by the trail's entrance; where he then stands is not settled, and both start the talk that
+gives nothing (read).
 
 With "Biggoron Quest" ticked, a mod changes one more write. Biggoron's hand-over for the Claim Check,
 `Npc_Goron_Biggoron_Adult` `Event89`, sets `SubEvent_GetSwordBigGoron` to Complete after his gift, and his question

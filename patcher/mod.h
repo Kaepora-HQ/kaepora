@@ -144,11 +144,13 @@ struct PlannedExpression {
 };
 
 // The entry of an NPC's schedule that holds on a flag in the game, made to hold on another and to start another
-// talk. It keeps its reversal. The talk is a row of the event setting table.
+// talk. It keeps its reversal. An entry that is a copy first takes its actions and events from the default entry of a
+// participant schedule. The talk is a row of the event setting table.
 struct PlannedScheduleEntry {
     std::string file; // RomFS path of the schedule
     std::string replaces;
     std::string flag;
+    std::optional<std::string> copyOf; // the participant schedule's path in its pack
     std::string talk;
 };
 

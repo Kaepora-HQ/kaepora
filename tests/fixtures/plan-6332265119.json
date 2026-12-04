@@ -2033,7 +2033,8 @@
       "file": "Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml",
       "replaces": "SageOfFire_Step01_DaruniaJr_BombHit",
       "flag": "SageOfFire_Step02_DoorOpen",
-      "talk": "1396283892_1460050088_2425371882_C1_T"
+      "copy_of": "Component/AIScheduleParam/SageOfFire_StopDaruniaJr_Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml",
+      "talk": "1396283892_2764576692_2425371882_D_T"
     },
     {
       "file": "Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml",

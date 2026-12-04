@@ -143,10 +143,14 @@ static PlannedActorItem ParseActorItem(const nlohmann::json& entry) {
 }
 
 static PlannedScheduleEntry ParseScheduleEntry(const nlohmann::json& entry) {
-    return { .file = entry.at("file").get<std::string>(),
-             .replaces = entry.at("replaces").get<std::string>(),
-             .flag = entry.at("flag").get<std::string>(),
-             .talk = entry.at("talk").get<std::string>() };
+    PlannedScheduleEntry planned{ .file = entry.at("file").get<std::string>(),
+                                  .replaces = entry.at("replaces").get<std::string>(),
+                                  .flag = entry.at("flag").get<std::string>(),
+                                  .talk = entry.at("talk").get<std::string>() };
+    if (entry.contains("copy_of")) {
+        planned.copyOf = entry.at("copy_of").get<std::string>();
+    }
+    return planned;
 }
 
 static std::string Name(std::string_view flow, std::string_view event, std::string_view param) {
@@ -1514,7 +1518,23 @@ static byml::Node& TalkEvent(byml::Node& entry) {
     throw std::runtime_error("the entry has no talk");
 }
 
-static std::map<std::string, std::string> EditedSchedules(GameFile& game,
+constexpr std::string_view ParticipantSchedules = "Pack/AIScheduleParam.pack.zs";
+
+static byml::Node ParticipantDefault(GameFile& game, const std::string& packDictionary, const std::string& path) {
+    const sarc::Files pack = sarc::Parse(Decompress(game.Read(std::string(ParticipantSchedules)), packDictionary));
+    const auto file = pack.find(path);
+    if (file == pack.end()) {
+        throw std::runtime_error(std::format("{} has no {}", ParticipantSchedules, path));
+    }
+    byml::Document schedule = byml::Parse(file->second);
+    byml::Node* entry = Find(schedule.root, "DefaultSchedule");
+    if (entry == nullptr) {
+        throw std::runtime_error(std::format("{} has no default entry", path));
+    }
+    return std::move(*entry);
+}
+
+static std::map<std::string, std::string> EditedSchedules(GameFile& game, const std::string& packDictionary,
                                                           const std::vector<PlannedScheduleEntry>& edits,
                                                           const std::map<uint32_t, std::string_view>& flags) {
     byml::Document talks = byml::Parse(Decompress(game.Read(std::string(EventSettingPath))));
@@ -1526,6 +1546,17 @@ static std::map<std::string, std::string> EditedSchedules(GameFile& game,
                 schedule = schedules.emplace(planned.file, byml::Parse(game.Read(planned.file))).first;
             }
             byml::Node& entry = ScheduleEntry(schedule->second.root, planned.replaces);
+            if (planned.copyOf) {
+                byml::Node copied = ParticipantDefault(game, packDictionary, *planned.copyOf);
+                for (const char* key : { "ActionSchedule", "EventEntry" }) {
+                    byml::Node* value = Find(copied, key);
+                    if (value == nullptr) {
+                        throw std::runtime_error(
+                            std::format("the default entry of {} has no {}", *planned.copyOf, key));
+                    }
+                    FindOrAdd(entry, key, value->type) = std::move(*value);
+                }
+            }
             CheckFlag(flags, planned.flag);
             if (std::ranges::find(talks.root.array, planned.talk,
                                   [](byml::Node& row) { return Text(row, "__RowId"); }) == talks.root.array.end()) {
@@ -2563,7 +2594,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const std::string gameTable = ReadSizeTable(game);
     std::string table = gameTable;
     bool tableChanged = false;
-    for (auto& [path, data] : EditedSchedules(game, plan.scheduleEntries, flags)) {
+    for (auto& [path, data] : EditedSchedules(game, packDictionary, plan.scheduleEntries, flags)) {
         // The game loads a schedule into a heap sized by its own entry, whose overhead over the schedule's size differs
         // from schedule to schedule.
         tableChanged |= RaiseSize(table, path, data.size(), Overhead(gameTable, path, game.Read(path).size()));

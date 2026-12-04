@@ -135,6 +135,13 @@ KING_ZORA_ICE = {"file": "Banc/ZoraDomain/ZoraDomain_Adult_Alternative_Static.bc
 DARUNIA_JR_SCHEDULE = "Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml"
 DARUNIA_JR_GIFT = {"file": DARUNIA_JR_SCHEDULE, "replaces": "SageOfFire_Step01_DaruniaJr_BombHit",
                    "flag": "SageOfFire_Step02_DoorOpen", "talk": "1396283892_1460050088_2425371882_C1_T"}
+PARTICIPANT_SCHEDULES = "Pack/AIScheduleParam.pack.zs"
+# The same entry as a copy of his schedule at the Fire quest's StopDaruniaJr, which rolls him around the city until a
+# bomb stops him, with that schedule's own talk.
+DARUNIA_JR_ROLLING = DARUNIA_JR_GIFT | {
+    "copy_of": "Component/AIScheduleParam/SageOfFire_StopDaruniaJr_Npc_Goron_DaruniaJr_Adult"
+               ".game__component__AIScheduleParam.bgyml",
+    "talk": "1396283892_2764576692_2425371882_D_T"}
 # His entries for the Fire quest complete, each by the flag it holds on in the game, with the operation of a saved
 # expression that reads that flag: 10 reads an expression and 0 a Bool.
 DARUNIA_JR_AFTER_TEMPLE = {"SageOfFire_IsCompleted_Exp": 10, "SageOfFire_FromCrater": 0,
@@ -1198,27 +1205,38 @@ def tested_mido_mod(patch, game, mod):
     assert MIDO_SCHEDULE not in patched(patch, game, plan([]))
 
 
-def with_schedule_entry(schedule, planned):
-    """The schedule with the planned entry on its new flag and its new talk."""
+def copied_schedule(game, member):
+    """The default entry of a schedule of the game's schedule pack."""
+    return byml(game.pack(game.read(PARTICIPANT_SCHEDULES))[member])["DefaultSchedule"]
+
+
+def with_schedule_entry(game, schedule, planned):
+    """The schedule with the planned entry on its new flag and its new talk, and with the actions and events of the
+    schedule it copies."""
     entry = next(e for e in schedule["ConditionalSchedule"] if e["ConditionFlag"] == planned["replaces"])
     entry["ConditionFlag"] = planned["flag"]
+    if "copy_of" in planned:
+        copied = copied_schedule(game, planned["copy_of"])
+        entry["ActionSchedule"], entry["EventEntry"] = copied["ActionSchedule"], copied["EventEntry"]
     talk = next(e for e in entry["EventEntry"] if e["$type"] == "game__aischedule__OnPlayerTalk")
     talk["EventName"] = f"Work/Event/EventSetting/{planned['talk']}.engine__event__EventSettingParam.gyml"
 
 
 def schedule_entry(patch, game):
     """Darunia's son's entry for a son no bomb has hit holds instead until his gift has opened the door, and starts
-    his gift talk: read apart from the patcher, his schedule is the game's with that entry's flag and talk changed,
-    and its size table entry is the game's raised by what its size rounded up to 32 bytes grew."""
-    mod = patched(patch, game, plan([], schedule_entries=[DARUNIA_JR_GIFT]))
-    assert sorted(mod) == sorted([DARUNIA_JR_SCHEDULE, SIZE_TABLE]), sorted(mod)
-    expected = byml(game.read(DARUNIA_JR_SCHEDULE))
-    with_schedule_entry(expected, DARUNIA_JR_GIFT)
-    assert byml(mod[DARUNIA_JR_SCHEDULE]) == expected
-    grown = load_size(len(mod[DARUNIA_JR_SCHEDULE]), 0) - load_size(len(game.read(DARUNIA_JR_SCHEDULE)), 0)
-    header, entries, names = read_size_table(zstd.decompress(every_mod(patch, game)[SIZE_TABLE]))
-    raised = [(key, size + grown if key == size_key(DARUNIA_JR_SCHEDULE) else size) for key, size in entries]
-    assert grown > 0 and read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, raised, names)
+    another talk, alone or as a copy of his rolling schedule with his gift talk in place of the copy's own: read apart
+    from the patcher, his schedule is the game's with that entry's flag changed, the copy's actions and events, and
+    then its talk changed. Its size table entry is the game's raised by what its size rounded up to 32 bytes grew."""
+    for planned in (DARUNIA_JR_GIFT, DARUNIA_JR_ROLLING | {"talk": DARUNIA_JR_GIFT["talk"]}):
+        mod = patched(patch, game, plan([], schedule_entries=[planned]))
+        assert sorted(mod) == sorted([DARUNIA_JR_SCHEDULE, SIZE_TABLE]), sorted(mod)
+        expected = byml(game.read(DARUNIA_JR_SCHEDULE))
+        with_schedule_entry(game, expected, planned)
+        assert byml(mod[DARUNIA_JR_SCHEDULE]) == expected, planned
+        grown = load_size(len(mod[DARUNIA_JR_SCHEDULE]), 0) - load_size(len(game.read(DARUNIA_JR_SCHEDULE)), 0)
+        header, entries, names = read_size_table(zstd.decompress(every_mod(patch, game)[SIZE_TABLE]))
+        raised = [(key, size + grown if key == size_key(DARUNIA_JR_SCHEDULE) else size) for key, size in entries]
+        assert grown > 0 and read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, raised, names), planned
 
 
 def tested_pedestal_mod(patch, game, plan_file, mod):
@@ -3081,17 +3099,27 @@ def darunias_dance(patch, game, seedgen):
 
 
 def darunias_son(patch, game, seedgen):
-    """In every seed Darunia's son's entries for the Fire quest complete hold only once his gift has opened the door.
-    Each asks an expression of the mod's own that joins the entry's own flag and the door's flag, so while the door's
-    flag is unset his gift talk's entry is the only one that holds, with the Fire Temple finished or not. His schedule
-    is the game's but for those names and the gift's entry. Seed 1 at the defaults shuffles his place, and seed 2
-    leaves every gift group out."""
+    """In every seed Darunia's son rolls until he is stopped, whatever the Fire quest's step. His entry for a son no
+    bomb has hit holds instead while his gift has not opened the door, still reversed, with the actions and events of
+    his schedule at the quest's StopDaruniaJr: the roll, its near event and the talk that opens once he is stopped. His
+    entries for the Fire quest complete hold only once his gift has opened the door. Each asks an expression of the
+    mod's own that joins the entry's own flag and the door's flag, so while the door's flag is unset the rolling entry
+    is the only one that holds, with the Fire Temple finished or not. His schedule is the game's but for those, and its
+    size table entry is the game's raised by what its size rounded up to 32 bytes grew. Seed 1 at the defaults shuffles
+    his place, and seed 2 leaves every gift group out."""
     door = DARUNIA_JR_GIFT["flag"]
+    stop = copied_schedule(game, DARUNIA_JR_ROLLING["copy_of"])
+    game_entries = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])
     for seed, settings in (("1", {}), ("2", {"Gifts": []})):
         mod = patched(patch, game, generated_plan(seedgen, seed, settings))
         expected = byml(game.read(DARUNIA_JR_SCHEDULE))
-        with_schedule_entry(expected, DARUNIA_JR_GIFT)
+        rolling = next(e for e in expected["ConditionalSchedule"] if e["ConditionFlag"] == DARUNIA_JR_GIFT["replaces"])
+        rolling |= {"ConditionFlag": door, "ActionSchedule": stop["ActionSchedule"], "EventEntry": stop["EventEntry"]}
         ours = byml(mod[DARUNIA_JR_SCHEDULE])
+        grown = load_size(len(mod[DARUNIA_JR_SCHEDULE]), 0) - load_size(len(game.read(DARUNIA_JR_SCHEDULE)), 0)
+        entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
+        key = size_key(DARUNIA_JR_SCHEDULE)
+        assert grown > 0 and entries[key] == game_entries[key] + grown, (settings, entries[key], game_entries[key])
         data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
         for theirs, entry in zip(expected["ConditionalSchedule"][1:], ours["ConditionalSchedule"][1:], strict=True):
             own = theirs["ConditionFlag"]
@@ -5288,7 +5316,7 @@ def seed_plan(patch, game, plan_file):
                      if ordered(placement) != ordered(carried(patch, game, path)))
     schedules = {}
     for planned in seed["schedule_entries"]:
-        with_schedule_entry(schedules.setdefault(planned["file"], byml(game.read(planned["file"]))), planned)
+        with_schedule_entry(game, schedules.setdefault(planned["file"], byml(game.read(planned["file"]))), planned)
     if seed["mido_castle_entry_removed"]:
         schedules.setdefault(MIDO_SCHEDULE, byml(game.read(MIDO_SCHEDULE)))["ConditionalSchedule"].pop()
     edited = {edit["flow"] for key in ("event_texts", "event_numbers", "event_nexts", "event_entries",
@@ -5418,6 +5446,9 @@ def bad_input(patch, game):
     plans["no schedule_entries"] = (
         {key: value for key, value in good.items() if key != "schedule_entries"}, ["plan.json", "schedule_entries"])
     no_flag = "SageOfFire_Step02_DoorShut"
+    # Zelda's schedule as the escape from the crumbling castle resets, whose default entry has events and no actions.
+    actionless = ("Component/AIScheduleParam/EscapeFromCrumblingGanonCastle_Reset_Npc_Hylia_Zelda_Adult"
+                  ".game__component__AIScheduleParam.bgyml")
     no_talk = "Npc_Goron_DaruniaJr_Adult_Nowhere"
     schedule_entries = {
         "schedule entry on a flag no entry holds on": (
@@ -5426,6 +5457,10 @@ def bad_input(patch, game):
         "schedule entry on a flag not in the list": (dict(DARUNIA_JR_GIFT, flag=no_flag), [no_flag, "game data list"]),
         "schedule entry with a talk no row names": (
             dict(DARUNIA_JR_GIFT, talk=no_talk), [no_talk, "RSDB/EventSetting"]),
+        "schedule entry copying a schedule the pack lacks": (
+            dict(DARUNIA_JR_ROLLING, copy_of=MIDO_SCHEDULE), [MIDO_SCHEDULE, PARTICIPANT_SCHEDULES]),
+        "schedule entry copying a default entry with no actions": (
+            dict(DARUNIA_JR_ROLLING, copy_of=actionless), [actionless, "ActionSchedule"]),
     }
     for name, (entry, named) in schedule_entries.items():
         plans[name] = (good | {"schedule_entries": [entry]}, named)

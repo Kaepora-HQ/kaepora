@@ -1199,7 +1199,7 @@ static constexpr std::string_view stonesAfterStep01 = "Kaepora_BothStones_AND_Do
 // the Fire quest is complete: [1] holds on the quest complete, and [2] to [5] on four unsaved flags that arrivals and
 // areas of Goron City set only then. All five start the same talk, and it gives nothing. Which of two entries that hold
 // the game takes is not known, so each of the five holds only once the door's flag is set as well, and until then the
-// entry that starts his gift talk is the only one that holds.
+// entry that rolls him to his gift is the only one that holds.
 static constexpr std::string_view daruniaJrSchedule =
     "Component/AIScheduleParam/Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml";
 static constexpr std::string_view daruniaJrDoorOpen = "SageOfFire_Step02_DoorOpen";
@@ -2396,13 +2396,17 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     // through the forest's exit where it is open.
     plan["mido_castle_entry_removed"] = settings.forest != Forest::Open;
     // Darunia's son gives what the Goron Tunic's place holds only as a participant of the Fire quest, up to its step
-    // TalkDaruniaJr. Past it his own schedule applies, and its entry for a son no bomb has hit talks with no gift. That
-    // entry holds instead until his gift has opened the door, and starts his gift talk.
+    // TalkDaruniaJr. Past it his own schedule applies, and its entry for a son no bomb has hit stands at his post and
+    // talks with no gift. That entry holds instead until his gift has opened the door, as a copy of his schedule at
+    // StopDaruniaJr: he rolls until a bomb stops him, and only then his talk opens and gives.
     plan["schedule_entries"] = nlohmann::ordered_json::array();
-    plan["schedule_entries"].push_back({ { "file", daruniaJrSchedule },
-                                         { "replaces", "SageOfFire_Step01_DaruniaJr_BombHit" },
-                                         { "flag", daruniaJrDoorOpen },
-                                         { "talk", "1396283892_1460050088_2425371882_C1_T" } });
+    plan["schedule_entries"].push_back(
+        { { "file", daruniaJrSchedule },
+          { "replaces", "SageOfFire_Step01_DaruniaJr_BombHit" },
+          { "flag", daruniaJrDoorOpen },
+          { "copy_of", "Component/AIScheduleParam/"
+                       "SageOfFire_StopDaruniaJr_Npc_Goron_DaruniaJr_Adult.game__component__AIScheduleParam.bgyml" },
+          { "talk", "1396283892_2764576692_2425371882_D_T" } });
     for (const auto& [flag, joined] : daruniaJrAfterTemple) {
         plan["schedule_entries"].push_back({ { "file", daruniaJrSchedule },
                                              { "replaces", flag },
