@@ -34,18 +34,22 @@ struct NoSuchValue : GameUnreadable {
 // Its calls block.
 class GameValues {
 public:
-    explicit GameValues(quint16 port);
+    // Reads the game through the emulator's debug server on this port. The emulator's name goes only into the player's
+    // messages.
+    GameValues(quint16 port, const QString& emulator);
 
     // A Bool and a per-actor key as 0 or 1, an Int as its 32 bits, an Enum as its choice's hash, and a String64 as its
     // text's hash.
     std::vector<quint32> read(std::span<const SavedValue> values);
 
 private:
+    GameUnreadable garbled() const;
     QJsonObject call(const QString& method, const QJsonObject& params);
     QByteArray readMemory(quint64 address, qsizetype size);
     quint64 indexOf(const SavedValue& value, const char* head);
     quint64 keyAt(const SavedValue& value);
 
+    const std::string emulator;
     QTcpSocket socket;
     int lastId = 0;
     quint64 program;

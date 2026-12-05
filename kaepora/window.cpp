@@ -4,6 +4,7 @@
 #include "color_choices.h"
 #include "colors.h"
 #include "colors_dialog.h"
+#include "emulators.h"
 #include "game_file.h"
 #include "game_values.h"
 #include "generator/overloaded.h"
@@ -21,6 +22,7 @@
 #include <QBitmap>
 #include <QClipboard>
 #include <QColor>
+#include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirListing>
@@ -65,39 +67,23 @@
 // 255 bytes.
 constexpr char SeedPattern[] = "[A-Za-z0-9]{1,255}";
 
-// The folder in the mods folder that holds the seed in use, and the file beside its romfs that names the seed. The
-// file has its first name while the seed is copied in, so a copy that was cut short never counts as in use.
-constexpr char ModName[] = "Kaepora";
+// The file in the Kaepora folder that names the seed in use. It has its first name while the seed is copied in, so a
+// copy that was cut short never counts as in use.
 constexpr char CopyingFile[] = "seed.copying";
 constexpr char SeedFile[] = "seed.txt";
 // The file beside the seed file that lists the colors written into the seed, a line for each entry: its id and its
 // color as #rrggbb. A folder without it holds no colors, as a release wrote them.
 constexpr char ColorsFile[] = "colors.txt";
 
-// Where Lichii looks for mods, under its data folder, and the folder there that holds this game's.
-constexpr char LichiiLoad[] = "lichii/load";
-constexpr char GameId[] = "0400486024DEC000";
-
 constexpr char GameFileKey[] = "gameFile";
+constexpr char PlayWithKey[] = "playWith";
+constexpr char ModsFolderKey[] = "modsFolder";
+constexpr char EmulatorKey[] = "emulator";
 constexpr char SettingsKey[] = "seedSettings";
 
 static bool IsSeed(const QString& text) {
     static const QRegularExpression pattern(QRegularExpression::anchoredPattern(SeedPattern));
     return pattern.match(text).hasMatch();
-}
-
-// Lichii keeps its data in %APPDATA% on Windows. Elsewhere, macOS included, it keeps it in XDG_DATA_HOME when that is an
-// absolute path, and in ~/.local/share otherwise. The game's folder in its load folder can be missing until a mod is put
-// there, and putting a seed in use makes it.
-static QString LichiiModsFolder() {
-#ifdef Q_OS_WIN
-    const QString data = qEnvironmentVariable("APPDATA");
-#else
-    const QString xdg = qEnvironmentVariable("XDG_DATA_HOME");
-    const QString data = QDir::isAbsolutePath(xdg) ? xdg : QDir::home().filePath(".local/share");
-#endif
-    const QString load = QDir(data).filePath(LichiiLoad);
-    return QFileInfo(load).isDir() ? QDir(load).filePath(GameId) : QString();
 }
 
 #ifdef Q_OS_MACOS
@@ -311,12 +297,28 @@ Window::Window(quint16 port)
     gameFile = addPathRow(form, "Game file", GameFileKey, &QFileInfo::isFile, [this] {
         return QFileDialog::getOpenFileName(this, "Choose the game file", {}, "Game file (*.nup)");
     });
-    modsFolder = addPathRow(form, "Mods folder", "modsFolder", &QFileInfo::isDir,
+    playWith = new QComboBox;
+    for (const Emulator& one : Emulators()) {
+        playWith->addItem(one.name);
+    }
+    showPlayWith();
+    playWith->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    form->addRow("Play with", playWith);
+    modsFolder = addPathRow(form, "Mods folder", ModsFolderKey, &QFileInfo::isDir,
                             [this] { return QFileDialog::getExistingDirectory(this, "Choose the mods folder"); });
     if (modsFolder->text().isEmpty()) {
-        modsFolder->setText(LichiiModsFolder());
+        modsFolder->setText(emulatorChosen().modsFolder());
     }
-    emulator = addPathRow(form, "Emulator (optional)", "emulator", IsEmulator,
+    modsFolderLine = new QLabel;
+    modsFolderLine->setWordWrap(true);
+    useEmulatorsFolder = new QPushButton;
+    modsFolderNote = new QWidget;
+    auto* note = new QHBoxLayout(modsFolderNote);
+    note->setContentsMargins({});
+    note->addWidget(modsFolderLine, 1);
+    note->addWidget(useEmulatorsFolder);
+    form->addRow(modsFolderNote);
+    emulator = addPathRow(form, "Emulator (optional)", EmulatorKey, IsEmulator,
                           [this] { return QFileDialog::getOpenFileName(this, "Choose the emulator"); });
 
     seedField = new QLineEdit;
@@ -384,6 +386,16 @@ Window::Window(quint16 port)
         }
         seedField->setText(seed);
     });
+    connect(playWith, &QComboBox::activated, this,
+            [this] { QSettings().setValue(PlayWithKey, playWith->currentText()); });
+    connect(playWith, &QComboBox::currentIndexChanged, this, &Window::showModsFolder);
+    connect(useEmulatorsFolder, &QPushButton::clicked, this, [this] {
+        const QString seed = inUse;
+        keepPath(modsFolder, ModsFolderKey, emulatorChosen().modsFolder());
+        if (!seed.isEmpty()) {
+            putInUse(seed);
+        }
+    });
     connect(pasteButton, &QPushButton::clicked, this, &Window::pasteSeedCode);
     connect(settingsButton, &QPushButton::clicked, this, &Window::chooseSettings);
     connect(colorsButton, &QPushButton::clicked, this, &Window::chooseColors);
@@ -419,6 +431,14 @@ Window::~Window() {
     delete checks;
 }
 
+// The player turns a mod on in the emulator, so the window reads the emulator's settings again when it comes back.
+void Window::changeEvent(QEvent* event) {
+    if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
+        showModsFolder();
+    }
+    QWidget::changeEvent(event);
+}
+
 // The tracker and the checks window close with the window, so Kaepora ends when its window closes.
 void Window::closeEvent(QCloseEvent* event) {
     if (tracker != nullptr) {
@@ -442,9 +462,7 @@ QLineEdit* Window::addPathRow(QFormLayout* form, const QString& label, const QSt
     auto* button = new QPushButton("Choose…");
     connect(button, &QPushButton::clicked, this, [this, key, valid, choose, field] {
         if (const QString path = choose(); (QFileInfo(path).*valid)()) {
-            QSettings().setValue(key, path);
-            field->setText(path);
-            refresh();
+            keepPath(field, key, path);
         }
     });
     auto* row = new QHBoxLayout;
@@ -452,6 +470,59 @@ QLineEdit* Window::addPathRow(QFormLayout* form, const QString& label, const QSt
     row->addWidget(button);
     form->addRow(label, row);
     return field;
+}
+
+void Window::keepPath(QLineEdit* field, const QString& key, const QString& path) {
+    QSettings().setValue(key, path);
+    field->setText(path);
+    showPlayWith();
+    refresh();
+}
+
+// The emulator the player picked. Until they pick one, the one the kept program and mods folder point to.
+void Window::showPlayWith() {
+    const QSettings settings;
+    if (settings.contains(PlayWithKey)) {
+        playWith->setCurrentText(settings.value(PlayWithKey).toString());
+        return;
+    }
+    playWith->setCurrentText(
+        EmulatorOfClues(settings.value(EmulatorKey).toString(), settings.value(ModsFolderKey).toString()).name);
+}
+
+const Emulator& Window::emulatorChosen() const {
+    return Emulators()[playWith->currentIndex()];
+}
+
+void Window::showModsFolder() {
+    const Emulator& chosen = emulatorChosen();
+    const QString folder = modsFolder->text();
+    const QString own = chosen.modsFolder();
+    const auto owner = std::ranges::find_if(Emulators(), [&](const Emulator& one) { return one.isModsFolder(folder); });
+    const QString notLoaded =
+        owner != Emulators().end() && owner->name != chosen.name
+            ? QString("This is %1's mods folder. %2 does not load mods from it").arg(owner->name, chosen.name)
+        : !folder.isEmpty() && !IsNamedForTheGame(folder)
+            ? QString("%1 does not load this game's mods from this folder").arg(chosen.name)
+            : QString();
+    const QString find = QString("In %1, right-click the game and choose %2").arg(chosen.name, chosen.modsMenu);
+    QString line;
+    if (folder.isEmpty()) {
+        line = QString("Choose the folder %1 loads this game's mods from. %2.").arg(chosen.name, find);
+    } else if (!notLoaded.isEmpty()) {
+        line = notLoaded + ", so the game will not be randomized." +
+               (own.isEmpty() ? " " + find + ", then choose that folder here." : QString());
+    } else if (!inUse.isEmpty() && chosen.isModsFolder(folder) && chosen.modSwitch &&
+               chosen.modSwitch->keepsKaeporaOff()) {
+        line = QString("%1 starts a new mod switched off, so the game is not randomized yet. With the game closed, "
+                       "right-click it in %1, choose %2, turn on %3, and click OK. If %1 shows no game, click its %4 "
+                       "button and choose the folder that holds the game file first.")
+                   .arg(chosen.name, chosen.modSwitch->settingsMenu, ModName, chosen.modSwitch->addGames);
+    }
+    modsFolderLine->setText(line);
+    modsFolderNote->setVisible(!line.isEmpty());
+    useEmulatorsFolder->setText(QString("Use %1's folder").arg(chosen.name));
+    useEmulatorsFolder->setVisible(!own.isEmpty() && (folder.isEmpty() || !notLoaded.isEmpty()));
 }
 
 void Window::chooseSettings() {
@@ -585,11 +656,14 @@ void Window::putInUse(const QString& seed) {
     connect(putting, &QThread::finished, this, [this, mods, kaepora, error] {
         putting->deleteLater();
         putting = nullptr;
-        refresh();
         if (!error->isEmpty()) {
+            refresh();
             Tell(this, QMessageBox::Critical, "The seed could not be put in the mods folder.\n\n" + *error);
             return;
         }
+        // A folder the window filled in is kept once a seed is in use there, so the emulator played with stays when
+        // another one first runs on this computer.
+        keepPath(modsFolder, ModsFolderKey, mods.path());
 
         // Each folder in the mods folder replaces the game's files it holds, so two that hold the same file conflict.
         const QDir romfs(kaepora + "/romfs");
@@ -739,14 +813,14 @@ void Window::deleteSeed() {
 }
 
 void Window::play() {
-    QProcess lichii;
-    lichii.setProgram(Program(emulator->text()));
-    lichii.setArguments({ "-g", gameFile->text() });
-    // The tracker reads the game through Lichii's debug server, which listens only when this names its port.
+    QProcess game;
+    game.setProgram(Program(emulator->text()));
+    game.setArguments({ "-g", gameFile->text() });
+    // The tracker reads the game through the emulator's debug server, which listens only when this names its port.
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     environment.insert("EDEN_NX2_DEBUG_SERVER", QString("127.0.0.1:%1").arg(port));
-    lichii.setProcessEnvironment(environment);
-    if (!lichii.startDetached()) {
+    game.setProcessEnvironment(environment);
+    if (!game.startDetached()) {
         Tell(this, QMessageBox::Critical, "The emulator did not start.");
     }
 }
@@ -779,7 +853,7 @@ void Window::openTracker() {
             return;
         }
         trackerStatus->clear();
-        tracker = new TrackerWindow(port, TrackerPagePort, std::move(*pictures));
+        tracker = new TrackerWindow(port, emulatorChosen().name, TrackerPagePort, std::move(*pictures));
         tracker->setQuestGroup(questGroup);
         tracker->setAttribute(Qt::WA_DeleteOnClose);
         connect(tracker, &TrackerWindow::statusChanged, trackerStatus, &QLabel::setText);
@@ -807,7 +881,7 @@ void Window::openChecks() {
 // A checks window follows one seed, the seed in use as it opens. It takes the place on screen the last one left.
 void Window::showChecks(Checks listed) {
     checksSeed = inUse;
-    checks = new ChecksWindow(port, std::move(listed));
+    checks = new ChecksWindow(port, emulatorChosen().name, std::move(listed));
     checks->setAttribute(Qt::WA_DeleteOnClose);
     checks->show();
 }
@@ -837,6 +911,7 @@ void Window::refresh(QString select) {
     }
     inUse = seedNamedBy(SeedFile);
     questGroup = QuestGroup::Bosses;
+    showModsFolder();
     showColors();
     seeds->clear();
     for (const QFileInfo& folder : QDir(library).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -897,6 +972,7 @@ void Window::updateButtons() {
     playButton->setEnabled(!emulator->text().isEmpty() && !gameFile->text().isEmpty() && !inUse.isEmpty() &&
                            putting == nullptr);
     colorsButton->setEnabled(putting == nullptr);
+    useEmulatorsFolder->setEnabled(putting == nullptr);
     trackerButton->setEnabled(readingPictures == nullptr && !gameFile->text().isEmpty());
     checksButton->setEnabled(!inUse.isEmpty());
     checksButton->setToolTip(inUse.isEmpty() ? "Use a seed to follow its checks." : QString());

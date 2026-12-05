@@ -17,8 +17,8 @@ class ChecksWindow : public QWidget {
     Q_OBJECT
 
 public:
-    // Follows the game through Lichii's debug server on this port.
-    ChecksWindow(quint16 port, Checks checks);
+    // Follows the game through the named emulator's debug server on this port.
+    ChecksWindow(quint16 port, const QString& emulator, Checks checks);
 
 protected:
     void closeEvent(QCloseEvent* event) override;

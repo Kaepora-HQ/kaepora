@@ -15,9 +15,9 @@ class TrackerWindow : public QWidget {
     Q_OBJECT
 
 public:
-    // Follows the game through Lichii's debug server on this port, serves its page on pagePort, and draws these
-    // pictures by their names.
-    TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QImage> pictures);
+    // Follows the game through the named emulator's debug server on this port, serves its page on pagePort, and draws
+    // these pictures by their names.
+    TrackerWindow(quint16 port, const QString& emulator, quint16 pagePort, QHash<QString, QImage> pictures);
     void setQuestGroup(QuestGroup group);
 
 signals:

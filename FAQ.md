@@ -1,8 +1,19 @@
 # FAQ
 
+## Kaepora says my seed is in use, but the game is not randomized. Why?
+
+Usually the **Mods folder** in Kaepora is not the folder your emulator loads the game's mods from, so the game starts without the seed. Check that **Play with** names the emulator you play with. If the window shows a button such as **Use Lichii's folder** or **Use Fritchii's folder**, click it. Otherwise, find the folder in your emulator:
+
+- In Lichii, right-click the game and choose **Open folder → Mods** (**Open Mod Data Location** in older versions of Lichii). On Windows the folder is usually `C:\Users\<you>\AppData\Roaming\lichii\load\0400486024DEC000`.
+- In Fritchii, right-click the game and choose **Open Mod Data Location**. On Windows the folder is usually `C:\Users\<you>\AppData\Roaming\fritchii\load\0400486024DEC000`.
+
+In Kaepora, click **Choose…** beside **Mods folder** and pick that folder, then click **Use this seed** again. Then start a new game.
+
+Fritchii also starts every new mod switched off, so the first seed in its folder does nothing until you turn it on. With the game closed, right-click it in Fritchii, choose **Configure Game**, turn on **Kaepora** in the list of add-ons, and click **OK**. While a game runs, that list is gray. If Fritchii shows no game, click its **Add Folder** button and choose the folder that holds your game file first. Fritchii keeps **Kaepora** on for later seeds. The window says when Fritchii has it switched off.
+
 ## The game runs slowly or stutters. What should I change?
 
-Kaepora plays in Lichii, so how smoothly the game runs depends on Lichii's settings and your computer. Try these in order, and check the game after each one.
+How smoothly the game runs depends on your emulator's settings and your computer. These steps are for Lichii. Try them in order, and check the game after each one.
 
 1. **Use Lichii's recommended settings.** Choose **Help → Apply Recommended Settings…**. A new install of Lichii already starts with them, so this matters if you changed settings or have used Lichii for a while. It sets **GPU Mode** to Fast, video decoding to the graphics card and asynchronous presentation on, and puts the other performance settings on its list back to their defaults. **Help → Restore My Previous Settings** undoes it.
 2. **Build shaders before the game starts.** Open **Emulation → Configure…**, choose **Graphics**, then the **Advanced** tab. Set **Precache shaders before game start** to **Always**. The first launch spends a few minutes on the loading screen. Later launches only build what is new. Do this after step 1, because step 1 turns it off.

@@ -14,6 +14,8 @@
 
 class ChecksWindow;
 class ColorsWindow;
+struct Emulator;
+class QComboBox;
 class QFileInfo;
 class QFormLayout;
 class QLabel;
@@ -26,16 +28,21 @@ enum class QuestGroup;
 
 class Window : public QWidget {
 public:
-    // The trackers read the game through Lichii's debug server on this port, and Play starts Lichii with it.
+    // The trackers read the game through the emulator's debug server on this port. Play starts the emulator with it.
     explicit Window(quint16 port);
     ~Window() override;
 
 protected:
+    void changeEvent(QEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
 
 private:
     QLineEdit* addPathRow(QFormLayout* form, const QString& label, const QString& key,
                           bool (QFileInfo::*valid)() const, const std::function<QString()>& choose);
+    void keepPath(QLineEdit* field, const QString& key, const QString& path);
+    void showPlayWith();
+    const Emulator& emulatorChosen() const;
+    void showModsFolder();
     void chooseSettings();
     void setNewSeedSettings(const SeedSettings& settings);
     void showSettings();
@@ -74,7 +81,11 @@ private:
     SeedSettings newSeedSettings;
 
     QLineEdit* gameFile;
+    QComboBox* playWith;
     QLineEdit* modsFolder;
+    QWidget* modsFolderNote;
+    QLabel* modsFolderLine;
+    QPushButton* useEmulatorsFolder;
     QLineEdit* emulator;
     QLineEdit* seedField;
     QPushButton* createButton;

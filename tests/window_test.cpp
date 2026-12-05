@@ -25,6 +25,7 @@
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDirListing>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -58,6 +59,7 @@
 #include <QTemporaryDir>
 #include <QTextDocument>
 #include <QTest>
+#include <QTimer>
 #include <QToolTip>
 #include <QTreeWidget>
 
@@ -251,7 +253,7 @@ class WindowTest : public QObject {
     Q_OBJECT
 
 public:
-    explicit WindowTest(const QString& home) : mods(home + "/mods"), github(home) {
+    explicit WindowTest(const QString& temporaryHome) : home(temporaryHome), mods(home + "/mods"), github(home) {
         QDesktopServices::setUrlHandler("https", this, "openUrl");
     }
 
@@ -270,6 +272,9 @@ private:
 
     const QString game = qEnvironmentVariable("KAEPORA_GAME_NUP");
     const QString library = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/kaepora/seeds";
+    // On Windows Qt reads the home folder from the system, not from HOME, so QDir::home() is the real profile, which
+    // every run of the test program shares.
+    const QString home;
     const QString mods;
     FakeGitHub github;
     QList<QUrl> opened;
@@ -855,9 +860,26 @@ private:
         QVERIFY(shows(chosen));
     }
 
+    QString chooseAnEmulatorProgram() {
+#ifdef Q_OS_MACOS
+        const QString emulator = home + "/Applications/Lichii.app";
+        const QString program = emulator + "/Contents/MacOS/lichii-program";
+        Write(emulator + "/Contents/Info.plist", R"(<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>lichii-program</string>
+<key>CFBundlePackageType</key><string>APPL</string></dict></plist>
+)");
+#else
+        const QString emulator = home + "/lichii";
+        const QString program = emulator;
+#endif
+        Write(program, {});
+        QSettings().setValue("emulator", emulator);
+        return program;
+    }
+
     void chooseAnEmptyGameFile() {
-        Write(QDir::home().filePath("game.nup"), {});
-        QSettings().setValue("gameFile", QDir::home().filePath("game.nup"));
+        Write(home + "/game.nup", {});
+        QSettings().setValue("gameFile", home + "/game.nup");
     }
 
     void leaveOut(const QStringList& dungeons) {
@@ -866,6 +888,98 @@ private:
             dungeon(name)->setChecked(false);
         }
         dialogButton("OK")->click();
+    }
+
+    static QString loadFolder(const QString& dataFolder) {
+#ifdef Q_OS_WIN
+        return QDir(qEnvironmentVariable("APPDATA")).filePath(dataFolder + "/load");
+#else
+        return QDir::home().filePath(".local/share/" + dataFolder + "/load");
+#endif
+    }
+
+    static QString gameFolder(const QString& dataFolder) {
+        return QDir(loadFolder(dataFolder)).filePath("0400486024DEC000");
+    }
+
+    static QString fritchiisSettings() {
+#ifdef Q_OS_WIN
+        return QDir(qEnvironmentVariable("APPDATA")).filePath("fritchii/config/qt-config.ini");
+#else
+        return QDir::home().filePath(".config/fritchii/qt-config.ini");
+#endif
+    }
+
+    // The fixtures are the add-on groups of settings files that Fritchii v6.5 wrote.
+    static QByteArray fixture(const QString& name) {
+        QFile written(QString(FIXTURES) + "/" + name);
+        return written.open(QIODevice::ReadOnly) ? written.readAll() : QByteArray();
+    }
+
+    static void writeFritchiisSettings(const QString& name) {
+        Write(fritchiisSettings(), fixture(name));
+    }
+
+    QComboBox* playWith() const {
+        for (QComboBox* choice : window->findChildren<QComboBox*>()) {
+            if (choice->window() == window.get() && choice->itemText(0) == "Lichii") {
+                return choice;
+            }
+        }
+        return nullptr;
+    }
+
+    QString playingWith() const {
+        return playWith() == nullptr ? QString() : playWith()->currentText();
+    }
+
+    // Seed 7 in the library, with the files its mod holds.
+    void putSevenInLibrary() {
+        Write(library + "/7/romfs/Pack/Other.pack.zs", "seven");
+        Write(library + "/7/exefs/E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348.ips", "patch");
+        Write(library + "/7/spoiler.json", "{}");
+    }
+
+    QStringList paths() const {
+        QStringList paths;
+        for (QLineEdit* field : window->findChildren<QLineEdit*>()) {
+            paths << field->text();
+        }
+        return paths;
+    }
+
+    QString lineWith(const QString& words) const {
+        for (const QString& text : texts()) {
+            if (text.contains(words)) {
+                return text;
+            }
+        }
+        return {};
+    }
+
+    void reopen() {
+        window = std::make_unique<Window>(lichiiPort);
+        window->show();
+    }
+
+    // Picks the emulator in the drop-down with the keyboard, as a person does.
+    void pick(const QString& name) {
+        QComboBox* choice = playWith();
+        const int wanted = choice->findText(name);
+        while (choice->currentIndex() != wanted) {
+            QTest::keyClick(choice, wanted > choice->currentIndex() ? Qt::Key_Down : Qt::Key_Up);
+        }
+    }
+
+    // Chooses the file in the dialog the row's Choose… opens.
+    void chooseInRow(const QString& label, const QString& path) {
+        QTimer::singleShot(0, this, [path] {
+            auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
+            dialog->selectFile(path);
+            static_cast<QDialog*>(dialog)->accept();
+        });
+        QLayout* row = windowField(label)->layout();
+        qobject_cast<QPushButton*>(row->itemAt(row->count() - 1)->widget())->click();
     }
 
     // Opens the window with "Check for new versions" as it is by default. True once its request has finished.
@@ -884,6 +998,10 @@ private slots:
         QDir(library).removeRecursively();
         QDir(mods).removeRecursively();
         QVERIFY(QDir().mkpath(mods));
+        for (const char* emulator : { "lichii", "fritchii" }) {
+            QDir(loadFolder(emulator)).removeRecursively();
+        }
+        QFile::remove(fritchiisSettings());
         QSettings settings;
         settings.clear();
         settings.setValue("gameFile", game);
@@ -905,21 +1023,278 @@ private slots:
     }
 
     void lichiisModsFolderIsTheDefault() {
-#ifdef Q_OS_WIN
-        const QDir data(qEnvironmentVariable("APPDATA"));
-#else
-        const QDir data(QDir::home().filePath(".local/share"));
-#endif
         // A fresh Lichii has its load folder, but no folder in it for the game until a mod is put there.
-        QVERIFY(QDir().mkpath(data.filePath("lichii/load")));
-        const QString lichii = data.filePath("lichii/load/0400486024DEC000");
+        QVERIFY(QDir().mkpath(loadFolder("lichii")));
         QSettings().remove("modsFolder");
-        window = std::make_unique<Window>(lichiiPort);
-        QStringList paths;
-        for (QLineEdit* field : window->findChildren<QLineEdit*>()) {
-            paths << field->text();
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+        QVERIFY2(paths().contains(gameFolder("lichii")), qPrintable(paths().join(", ")));
+    }
+
+    void aModsFolderNotNamedForTheGameSaysLichiiDoesNotLoadIt() {
+        const QString line = lineWith("Lichii does not load this game's mods from this folder");
+        QVERIFY2(line.contains("right-click the game"), qPrintable(texts().join("\n")));
+        QVERIFY(button("Use Lichii's folder") == nullptr);
+
+        const QString portable = home + "/Lichii/user/load/0400486024DEC000";
+        QVERIFY(QDir().mkpath(portable));
+        QSettings().setValue("modsFolder", portable);
+        reopen();
+        QVERIFY(paths().contains(portable));
+        QVERIFY2(lineWith("Lichii").isEmpty(), qPrintable(texts().join("\n")));
+    }
+
+    void anEmptyModsFolderSaysWhereLichiiKeepsIt() {
+        QSettings().remove("modsFolder");
+        reopen();
+        const QString line = lineWith("Choose the folder Lichii loads this game's mods from");
+        QVERIFY2(line.contains("right-click the game"), qPrintable(texts().join("\n")));
+    }
+
+    void withNoSeedInUseUseLichiisFolderOnlyChangesTheFolder() {
+        const QString lichii = gameFolder("lichii");
+        Write(lichii + "/Kaepora/seed.txt", "7");
+        const Files before = FilesIn(lichii);
+        reopen();
+        QVERIFY(shows("No seed in use"));
+        QVERIFY(!lineWith("Lichii does not load this game's mods from this folder").isEmpty());
+        QPushButton* use = button("Use Lichii's folder");
+        QVERIFY2(use != nullptr, qPrintable(texts().join("\n")));
+
+        use->click();
+        QVERIFY(paths().contains(lichii));
+        QVERIFY(!paths().contains(mods));
+        QVERIFY2(lineWith("Lichii").isEmpty(), qPrintable(texts().join("\n")));
+        QVERIFY(button("Use Lichii's folder") == nullptr);
+        QVERIFY(shows("Seed 7 is in use"));
+        QCOMPARE(FilesIn(lichii), before);
+        reopen();
+        QVERIFY(paths().contains(lichii));
+    }
+
+    void useLichiisFolderPutsTheSeedInUseThere() {
+        chooseAnEmptyGameFile();
+        chooseAnEmulatorProgram();
+        putSevenInLibrary();
+        QVERIFY(QDir().mkpath(loadFolder("lichii")));
+        const QString lichii = gameFolder("lichii");
+        openWithSeedInUse("7");
+        QVERIFY(shows("Seed 7 is in use"));
+
+        button("Use Lichii's folder")->click();
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QVERIFY(paths().contains(lichii));
+        QCOMPARE(FilesIn(lichii + "/Kaepora/romfs"), FilesIn(library + "/7/romfs"));
+        QCOMPARE(FilesIn(lichii + "/Kaepora/exefs"), FilesIn(library + "/7/exefs"));
+        QCOMPARE(listed(), QStringList{ "7 (in use)" });
+        QVERIFY(button("Play")->isEnabled());
+    }
+
+    // Lichii makes its load folder the first time it runs, which can be while the window is open.
+    void lichiisFolderFoundAfterTheWindowOpenedShowsTheButton() {
+        listSeed("7");
+        QSettings().remove("modsFolder");
+        reopen();
+        QVERIFY(!lineWith("Choose the folder Lichii loads this game's mods from").isEmpty());
+        QVERIFY(button("Use Lichii's folder") == nullptr);
+
+        QVERIFY(QDir().mkpath(loadFolder("lichii")));
+        select("7");
+        button("Delete")->click();
+        answer("Delete");
+        QVERIFY2(button("Use Lichii's folder") != nullptr, qPrintable(texts().join("\n")));
+    }
+
+    void withOnlyFritchiiFoundTheWindowPlaysWithFritchii() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        QVERIFY(QDir().mkpath(loadFolder("fritchii")));
+        QSettings().remove("modsFolder");
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        QVERIFY2(paths().contains(gameFolder("fritchii")), qPrintable(paths().join(", ")));
+    }
+
+    void aKeptModsFolderOfFritchiisPlaysWithFritchii() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        QVERIFY(QDir().mkpath(loadFolder("lichii")));
+        QVERIFY(QDir().mkpath(gameFolder("fritchii")));
+        QSettings().setValue("modsFolder", gameFolder("fritchii"));
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+    }
+
+    // Fritchii's Windows release holds a lichii.exe that starts the fritchii.exe beside it. Linux players keep both
+    // emulators' AppImages in one folder.
+    void aKeptProgramOfFritchiisPlaysWithFritchiiOverLichiisFolder() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        QVERIFY(QDir().mkpath(loadFolder("fritchii")));
+        QVERIFY(QDir().mkpath(gameFolder("lichii")));
+        QSettings().setValue("modsFolder", gameFolder("lichii"));
+        Write(home + "/Fritchii-v6.5/fritchii.exe", {});
+        Write(home + "/Fritchii-v6.5/lichii.exe", {});
+        QSettings().setValue("emulator", home + "/Fritchii-v6.5/lichii.exe");
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        const QString line = lineWith("This is Lichii's mods folder. Fritchii does not load mods from it");
+        QVERIFY2(!line.isEmpty(), qPrintable(texts().join("\n")));
+        QVERIFY(button("Use Fritchii's folder") != nullptr);
+
+        Write(home + "/Applications/Fritchii-v6.5-Linux-x86_64.AppImage", {});
+        Write(home + "/Applications/lichii-linux-x86_64.AppImage", {});
+        QSettings().setValue("emulator", home + "/Applications/Fritchii-v6.5-Linux-x86_64.AppImage");
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        QSettings().setValue("emulator", home + "/Applications/lichii-linux-x86_64.AppImage");
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+        Write(home + "/Applications/Fritchii.AppImage", {});
+        QSettings().setValue("emulator", home + "/Applications/Fritchii.AppImage");
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+    }
+
+    // Lichii can run for the first time on a computer where Fritchii is the emulator played with.
+    void aFolderFilledInIsKeptOnceASeedIsInUseThere() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        putSevenInLibrary();
+        QVERIFY(QDir().mkpath(loadFolder("fritchii")));
+        QSettings().remove("modsFolder");
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        select("7");
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+
+        QVERIFY(QDir().mkpath(loadFolder("lichii")));
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        QVERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+    }
+
+    void withNoPickChoosingFritchiisProgramPlaysWithFritchii() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        QVERIFY(QDir().mkpath(loadFolder("fritchii")));
+        QVERIFY(QDir().mkpath(gameFolder("lichii")));
+        QSettings().setValue("modsFolder", gameFolder("lichii"));
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+
+        const QString fritchii = home + "/Fritchii-v6.5/fritchii.exe";
+        Write(fritchii, {});
+        chooseInRow("Emulator (optional)", fritchii);
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        QVERIFY2(!lineWith("This is Lichii's mods folder. Fritchii does not load mods from it").isEmpty(),
+                 qPrintable(texts().join("\n")));
+        QVERIFY(button("Use Fritchii's folder") != nullptr);
+
+        const QString lichii = home + "/Applications/lichii-linux-x86_64.AppImage";
+        Write(lichii, {});
+        chooseInRow("Emulator (optional)", lichii);
+        QCOMPARE(playingWith(), QString("Lichii"));
+    }
+
+    void aPickStaysWhenTheOtherEmulatorsProgramIsChosen() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        QVERIFY(QDir().mkpath(loadFolder("lichii")));
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+        pick("Fritchii");
+        const QString lichii = home + "/Applications/lichii-linux-x86_64.AppImage";
+        Write(lichii, {});
+        chooseInRow("Emulator (optional)", lichii);
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+    }
+
+    void withFritchiiChosenUseFritchiisFolderPutsTheSeedInUseThere() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        chooseAnEmptyGameFile();
+        chooseAnEmulatorProgram();
+        putSevenInLibrary();
+        QVERIFY(QDir().mkpath(loadFolder("fritchii")));
+        Write(gameFolder("lichii") + "/Kaepora/seed.txt", "7");
+        QSettings().setValue("modsFolder", gameFolder("lichii"));
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+        QVERIFY(shows("Seed 7 is in use"));
+
+        pick("Fritchii");
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+        QVERIFY(paths().contains(gameFolder("lichii")));
+        const QString line = lineWith("This is Lichii's mods folder. Fritchii does not load mods from it");
+        QVERIFY2(!line.isEmpty(), qPrintable(texts().join("\n")));
+
+        button("Use Fritchii's folder")->click();
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QVERIFY(paths().contains(gameFolder("fritchii")));
+        QCOMPARE(FilesIn(gameFolder("fritchii") + "/Kaepora/romfs"), FilesIn(library + "/7/romfs"));
+        QCOMPARE(FilesIn(gameFolder("fritchii") + "/Kaepora/exefs"), FilesIn(library + "/7/exefs"));
+        QVERIFY2(lineWith("mods").isEmpty(), qPrintable(texts().join("\n")));
+        QVERIFY(button("Play")->isEnabled());
+    }
+
+    void aSeedFritchiiKeepsOffSaysHowToTurnItOnUntilItIsOn() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        Write(gameFolder("fritchii") + "/Kaepora/seed.txt", "7");
+        QSettings().setValue("modsFolder", gameFolder("fritchii"));
+        QSettings().setValue("playWith", "Fritchii");
+        const QString off = "Fritchii starts a new mod switched off, so the game is not randomized yet. With the game "
+                            "closed, right-click it in Fritchii, choose Configure Game, turn on Kaepora, and click OK. "
+                            "If Fritchii shows no game, click its Add Folder button and choose the folder that holds "
+                            "the game file first.";
+        for (const char* fixture : { "fritchii-kaepora-not-seen.ini", "fritchii-kaepora-off.ini" }) {
+            writeFritchiisSettings(fixture);
+            reopen();
+            QVERIFY2(shows(off), qPrintable(QString(fixture) + ": " + texts().join("\n")));
         }
-        QVERIFY2(paths.contains(lichii), qPrintable(paths.join(", ")));
+
+        // Fritchii writes its settings when the player clicks OK, while Kaepora's window is in the background.
+        QWidget elsewhere;
+        elsewhere.show();
+        elsewhere.activateWindow();
+        QTRY_VERIFY(!window->isActiveWindow());
+        writeFritchiisSettings("fritchii-kaepora-on.ini");
+        window->activateWindow();
+        QTRY_VERIFY2(!shows(off), qPrintable(texts().join("\n")));
+    }
+
+    void withoutFritchiisSettingsNoNoteSaysTheSeedIsOff() {
+#ifdef Q_OS_MACOS
+        QSKIP("Fritchii has no build for macOS");
+#endif
+        Write(gameFolder("fritchii") + "/Kaepora/seed.txt", "7");
+        QSettings().setValue("modsFolder", gameFolder("fritchii"));
+        QSettings().setValue("playWith", "Fritchii");
+        reopen();
+        QVERIFY(shows("Seed 7 is in use"));
+        QVERIFY2(lineWith("switched off").isEmpty(), qPrintable(texts().join("\n")));
+
+        // Fritchii rewrites the file in place, so Kaepora can read one it is still writing.
+        Write(fritchiisSettings(), "[SeenAddOns]\ntracking=true\n[DisabledAdd");
+        reopen();
+        QVERIFY2(lineWith("switched off").isEmpty(), qPrintable(texts().join("\n")));
+        const QByteArray on = fixture("fritchii-kaepora-on.ini");
+        Write(fritchiisSettings(), on.left(on.indexOf("1\\seen\\2\\s\\default") + 15));
+        reopen();
+        QVERIFY2(lineWith("switched off").isEmpty(), qPrintable(texts().join("\n")));
     }
 
     void createSeed() {
@@ -3005,24 +3380,13 @@ private slots:
 #ifdef Q_OS_WIN
         QSKIP("A shell script stands in for Lichii");
 #else
-#ifdef Q_OS_MACOS
-        const QString emulator = QDir::home().filePath("Applications/Lichii.app");
-        const QString program = emulator + "/Contents/MacOS/lichii-program";
-        Write(emulator + "/Contents/Info.plist", R"(<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>lichii-program</string>
-<key>CFBundlePackageType</key><string>APPL</string></dict></plist>
-)");
-#else
-        const QString emulator = QDir::home().filePath("lichii");
-        const QString program = emulator;
-#endif
+        const QString program = chooseAnEmulatorProgram();
         const QString given = QDir::home().filePath("given");
         Write(program, "#!/bin/sh\nprintf '%s\\n' \"$EDEN_NX2_DEBUG_SERVER\" \"$@\" > '" + given.toUtf8() + "'\n");
         QVERIFY(QFile::setPermissions(program, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         const QString game = QDir::home().filePath("game.nup");
         Write(game, {});
         Write(mods + "/Kaepora/seed.txt", "7");
-        QSettings().setValue("emulator", emulator);
         QSettings().setValue("gameFile", game);
         window = std::make_unique<Window>(lichiiPort);
         window->show();
@@ -4000,12 +4364,13 @@ int main(int argc, char** argv) {
     // On macOS Qt asks the system for the user's folders, and the system reads its home from CFFIXED_USER_HOME.
     qputenv("CFFIXED_USER_HOME", home.path().toUtf8());
     QStandardPaths::setTestModeEnabled(true);
-    // Test mode does not move the Windows registry, so the settings go to a file in the temporary folder. Lichii's data
-    // is looked for there too: in APPDATA on Windows, and under HOME elsewhere.
+    // Test mode does not move the Windows registry, so the settings go to a file in the temporary folder. The
+    // emulators' data and settings are looked for there too: in APPDATA on Windows, and under HOME elsewhere.
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, home.path());
-    qputenv("APPDATA", home.path().toUtf8());
+    qputenv("APPDATA", (home.path() + "/AppData/Roaming").toUtf8());
     qunsetenv("XDG_DATA_HOME");
+    qunsetenv("XDG_CONFIG_HOME");
     QApplication app(argc, argv);
     QApplication::setOrganizationName("kaepora");
     QApplication::setApplicationName("kaepora");
