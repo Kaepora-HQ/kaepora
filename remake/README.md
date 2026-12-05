@@ -44,8 +44,9 @@ Link with no hookshot and no warp who opened the first chest could not leave it 
 changes the flow, with the plan's next events and one text:
 
 - A finish no longer counts (`Event442`). Opening the first chest or the heart piece's counts in its place (`Event201`
-  and `Event200` go on to the count, `Event35`, and the count goes on to where each went, `Event95`). So the first
-  chest is the goal until it is opened, whatever Link owns.
+  and `Event200` go on to the count, `Event35`). So the first chest is the goal until it is opened, whatever Link
+  owns. The count goes on to the step RetryCheck (`Event20`), which every other chest's opening writes, so after any
+  chest Dampé asks whether Link will race again. In the game the first chest left the step at FinishAfterTalk.
 - The first chest is told of and appears at every finish until it is opened (`Event277`), as the other chests are. In
   the game a second finish would only say where it is. After it, Navi's line on what the Hookshot is for, which plays
   while the count is 0 (`Event121`), is left out.
@@ -55,23 +56,25 @@ changes the flow, with the plan's next events and one text:
   (`Event226`) goes on past it. So the heart piece asks for the time and no item, as SoH's rule does. The other race
   wrote the Forest quest's Step03 with no test (`Event132`), which set the quest back for a Link with the Longshot alone
   who had started the Forest Temple (read).
-- Dampé's talk after the first chest shows the way out (`SuggestExit`) and then warps Link back in front of him
-  (`Event295`, `PlayerPos1`). The warp names `ExitLookPos` instead, an anchor of his 1.7 units above the ledge (read).
-  His first talk after the chest (`Event415`), and his talk when Link will race no more (`Event207`), go on to it. In
-  the game the first went on to nothing and the second faded him out.
+- Dampé's first talk at the step FinishAfterTalk with the first chest open shows the way out (`SuggestExit`) and
+  then warps Link back in front of him (`Event295`, `PlayerPos1`). The warp names `ExitLookPos` instead, an anchor
+  of his 1.7 units above the ledge (read). That talk (`Event415`), and his talk when Link will race no more
+  (`Event207`), go on to it. In the game the first went on to nothing and the second faded him out.
 - His lines that tell of the Hookshot are left out (`Event276`, `Event86`), and `prize_lines.tsv` rewrites those that
   name it or that the lift makes untrue.
 
 Seen in the game, from saves at the race's start of a Link who owned the Hookshot and of one with no hookshot and no
 warp: the race was timed for the Hookshot's owner. At the goal Dampé said "I call it... the Boomerang!" and the first
-chest gave the Boomerang placed there. The chest's autosave held the count at 1, the state `OpenedHookShot` and the step
-`FinishAfterTalk`, so the game writes it after the count rises. After a load of it, a talk lifted Link onto the ledge
-("he moved me"; his next save stood 5.2 units above the chest's spot). The Link with no hookshot finished the timed race
-and got the first chest, walked out by the ledge's door into the windmill, and came back by the graveyard with the race
-at Ready and the count at 1. He then raced within a minute and got the heart piece's chest with a placed Megaton Hammer
+chest gave the Boomerang placed there. The chest's autosave held the count at 1 and the state `OpenedHookShot`, so the
+game writes the autosave after the count rises. After a load of it with the step set by hand to `RetryCheck`, which the
+chest's opening writes (read), Dampé asked whether Link would race again: a "no" lifted Link onto the ledge and a "yes"
+started the next race (seen by an agent). With the step at `FinishAfterTalk`, a talk lifted Link onto the ledge ("he
+moved me"; his next save stood 5.2 units above the chest's spot). The Link with no hookshot finished the timed race and
+got the first chest, walked out by the ledge's door into the windmill, and came back by the graveyard with the race at
+Ready and the count at 1. He then raced within a minute and got the heart piece's chest with a placed Megaton Hammer
 (the count 2, `OpenedHeartPiece`, `RetryCheck`), and "the second lift worked after the last race". Not yet seen: the
-timer at a lost race's end, the reworded lines before a race, and where Dampé stands after a load in the goal room for a
-Link with no hookshot.
+first chest's opening writing `RetryCheck`, the timer at a lost race's end, the reworded lines before a race, and where
+Dampé stands after a load in the goal room for a Link with no hookshot.
 
 The windmill's door back into the grave, `10655111113814742873` in `Banc/KakarikoVillage/KakarikoVillage_Adult_Static`,
 leads to the ledge. Walking out by the ledge's door sets the race back to Ready (seen), and at Ready the goal room's

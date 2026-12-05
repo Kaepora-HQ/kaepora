@@ -305,7 +305,7 @@ QUEST_TEXTS = [
 # The next events every plan carries, in Dampé's race.
 DAMPES_RACE_NEXTS = [{"flow": "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "event": event, "next": next_event}
                      for event, next_event in (("Event442", "Event33"), ("Event201", "Event35"),
-                                               ("Event200", "Event35"), ("Event112", "Event95"),
+                                               ("Event200", "Event35"), ("Event112", "Event20"),
                                                ("Event121", "Event198"), ("Event277", "Event276"),
                                                ("Event276", "Event353"), ("Event86", "Event56"),
                                                ("Event129", "Event131"), ("Event98", "Event99"),

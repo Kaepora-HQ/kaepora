@@ -1510,7 +1510,7 @@
     {
       "flow": "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs",
       "event": "Event112",
-      "next": "Event95"
+      "next": "Event20"
     },
     {
       "flow": "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs",

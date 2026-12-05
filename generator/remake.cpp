@@ -1241,12 +1241,13 @@ static constexpr std::string_view GetInEventFlow = "Event/EventFlow/Dm_SY_GetInE
 // hookshot first. The goal room's only way out is a ledge above a step, under the scene's only hookshot target.
 static constexpr std::string_view dampesRaceFlow = "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs";
 static const EventNext dampesRaceNexts[] = {
-    // Opening the first chest or the heart piece's counts in place of the finish, and the count goes on to where each
-    // opening went. So the first chest is the goal until it is opened, whatever Link owns.
+    // Opening the first chest or the heart piece's counts in place of the finish. So the first chest is the goal until
+    // it is opened, whatever Link owns. The count goes on to the step RetryCheck (Event20), as every other chest's
+    // opening does, at which Dampé's talk asks whether Link will race again.
     { std::string(dampesRaceFlow), "Event442", "Event33" },
     { std::string(dampesRaceFlow), "Event201", "Event35" },
     { std::string(dampesRaceFlow), "Event200", "Event35" },
-    { std::string(dampesRaceFlow), "Event112", "Event95" },
+    { std::string(dampesRaceFlow), "Event112", "Event20" },
     // After a chest's get, Navi says what the Hookshot is for while the count is 0 (Event121), which with the count
     // raised after the get is at the first chest, whatever it held.
     { std::string(dampesRaceFlow), "Event121", "Event198" },
@@ -1262,8 +1263,8 @@ static const EventNext dampesRaceNexts[] = {
     { std::string(dampesRaceFlow), "Event129", "Event131" },
     { std::string(dampesRaceFlow), "Event98", "Event99" },
     { std::string(dampesRaceFlow), "Event226", "Event158" },
-    // His first talk after the first chest, and his talk when Link will race no more, go on to the talk that shows the
-    // way out and ends with Link on the ledge.
+    // His first talk at the step FinishAfterTalk with the first chest open, and his talk when Link will race no more,
+    // go on to the talk that shows the way out and ends with Link on the ledge.
     { std::string(dampesRaceFlow), "Event415", "Event221" },
     { std::string(dampesRaceFlow), "Event207", "Event221" },
 };

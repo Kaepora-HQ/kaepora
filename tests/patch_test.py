@@ -2974,10 +2974,10 @@ def talks(actor, action, given):
 def ways_through(flow, entry, state, noted=talks):
     """Each way through an entry point of a parsed flow, as what noted gives for its actions in order (by default the
     messages its talks show) with the state it ends in, for a Link whose equipped slots and saved values state holds:
-    ("slot", n) for slot n, and a Bool or an expression by its name. A switch named in state takes the case state gives
-    it. A yes-or-no question takes case 0 for yes. A random choice and any other question take each case. A write of a
-    Bool holds for the rest of the way. A call into an entry point of the same flow walks it; a call into another flow
-    is passed over."""
+    ("slot", n) for slot n, and a Bool, an enum or an expression by its name. A switch named in state takes the case
+    state gives it. A yes-or-no question takes case 0 for yes. A random choice and any other question take each case. A
+    write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow walks it; a
+    call into another flow is passed over."""
     events, (names, entries) = flow["events"], flow["entry points"]
     starts = {name: struct.unpack_from("<H", point[0], 4)[0] for (_, name), point in zip(names[1:], entries)}
 
@@ -3015,6 +3015,8 @@ def ways_through(flow, entry, state, noted=talks):
                     said = (*said, note)
                 if action == "EventTriggerSetGameDataBool":
                     state = {**state, given["GameDataName"]: given["Value"] != bytes(4)}
+                elif action == "EventTriggerSetGameDataEnum":
+                    state = {**state, given["GameDataName"]: given["Value"]}
                 index = first
             else:
                 assert kind == 1, f"{event[0]}: a sub-flow switch"
@@ -3024,6 +3026,8 @@ def ways_through(flow, entry, state, noted=talks):
                     answer = state[event[0]]
                 elif query in ("EventQueryIsGameDataBool", "EventQueryIsGameDataBoolExp"):
                     answer = 0 if state[given["GameDataName"]] else 1
+                elif query == "EventQueryIsGameDataEnum":
+                    answer = 0 if state[given["GameDataName"]] == given["Value"] else 1
                 elif query == "EventQueryCheckIsEquippedDynamicEquipment":
                     answer = 0 if state[("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little"))] else 1
                 for case in range(first):
@@ -3208,12 +3212,12 @@ DAMPE_RACING = 14077875928505556003
 # Every mod's next events in Dampé's race: the event that each sends on and the event it goes on to.
 DAMPES_RACE_NEXTS = [
     # The race's result picks its chest by the count of the races won, and a finish counts only for a Link with the
-    # Hookshot in his pouch. Opening the first chest or the heart piece's counts instead, and the count goes on to
-    # where each opening went.
+    # Hookshot in his pouch. Opening the first chest or the heart piece's counts instead, and the count goes on to the
+    # step RetryCheck, as every other chest's opening does.
     ("Event442", "Event33"),
     ("Event201", "Event35"),
     ("Event200", "Event35"),
-    ("Event112", "Event95"),
+    ("Event112", "Event20"),
     # Navi says nothing of the Hookshot after the first chest.
     ("Event121", "Event198"),
     # The first chest is told of and appears at every finish until it is opened, with no word of the Hookshot, and
@@ -3225,17 +3229,18 @@ DAMPES_RACE_NEXTS = [
     ("Event129", "Event131"),
     ("Event98", "Event99"),
     ("Event226", "Event158"),
-    # His talk after the first chest, and his talk when Link will not race again, show the way out and lift Link.
+    # His first talk at the step FinishAfterTalk with the first chest open, and his talk when Link will not race again,
+    # show the way out and lift Link.
     ("Event415", "Event221"),
     ("Event207", "Event221"),
 ]
 
 
 def dampes_race(patch, game, seedgen):
-    """In every seed Dampé's race ends at its first chest until that chest is opened, whatever Link owns, and his talk
-    after any chest lifts Link to the ledge by the exit, which takes the Hookshot in the game. The race's flow is the
-    game's but for the DAMPES_RACE_NEXTS and his exit talk's warp, which names an anchor of his on the ledge in place of
-    one in front of him. Seed 2 shuffles every gift group."""
+    """In every seed Dampé's race ends at its first chest until that chest is opened, whatever Link owns, and a "no" to
+    racing again after any chest lifts Link to the ledge by the exit, which takes the Hookshot in the game. The race's
+    flow is the game's but for the DAMPES_RACE_NEXTS and his exit talk's warp, which names an anchor of his on the
+    ledge in place of one in front of him. Seed 2 shuffles every gift group."""
     placement = game.placement(game.read(GRAVEYARD_ADULT_STATIC))
     names = {a["Hash"]: a.get("Name") for a in placement["Actors"]}
     linked = {names.get(link["Dst"]) for link in actor(placement, DAMPE_RACING)["Links"]}
@@ -3253,6 +3258,20 @@ def dampes_race(patch, game, seedgen):
             # A switch keeps the cases it has, so a row that names where an event already goes changes nothing.
             assert list(events[event]) != before, event
         assert game.event_flow(mod[DAMPES_RACE_FLOW]) == expected, settings
+
+
+DAMPES_RACE_CHESTS = ("AppearHookShot", "AppearHeartPiece", "AppearRupee", "AppearRupeeLow")
+
+
+def dampes_race_again(patch, game, seedgen):
+    """Every way through opening the chest at the goal of Dampé's race writes the race's step RetryCheck last, at which
+    his talk asks whether Link will race again, whichever chest the race's result put there and whether or not a race
+    was won before."""
+    flow = game.event_flow(patched(patch, game, generated_plan(seedgen, "1", {}))[DAMPES_RACE_FLOW])
+    for chest, won in itertools.product(DAMPES_RACE_CHESTS, (False, True)):
+        state = {"Minigame_DampeRace_TreasureBoxState": chest, "MiniGame_DampeRace_IsClearLeastOnce": won}
+        ways = list(ways_through(flow, "MiniGame_DampeRace_OpenGoalTBox", state, talks_and_steps))
+        assert ways and all(said[-1:] == ("RetryCheck",) for said, _ in ways), (chest, won, ways)
 
 
 GATEKEEPER_FLOW = "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs"
@@ -6055,6 +6074,7 @@ def main():
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,
         "dampes-race": dampes_race,
+        "dampes-race-again": dampes_race_again,
         "gatekeeper": gatekeeper,
         "time-runs-from-the-start": time_runs_from_the_start,
         "lizalfos-stand": lizalfos_stand,
