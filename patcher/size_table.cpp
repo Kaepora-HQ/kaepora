@@ -16,13 +16,16 @@ constexpr std::string_view SizeTableMagic = "RESTBL";
 constexpr uint32_t SizeTableVersion = 1;
 constexpr size_t SizeTableHeaderSize = 0x16;
 constexpr size_t SizeTableEntrySize = 8;
-constexpr size_t SizeAlignment = 32;
 
 } // namespace
 
 std::string ReadSizeTable(GameFile& game) {
+    return ReadSizeTable(game.Read(std::string(SizeTablePath)));
+}
+
+std::string ReadSizeTable(std::string_view frame) {
     try {
-        std::string table = Decompress(game.Read(std::string(SizeTablePath)));
+        std::string table = Decompress(frame);
         if (!table.starts_with(SizeTableMagic) || ReadAt<uint32_t>(table, 0x06) != SizeTableVersion) {
             throw std::runtime_error(std::format("not a version {} size table", SizeTableVersion));
         }
@@ -45,6 +48,29 @@ static size_t EntryAt(const std::string& table, std::string_view path) {
         }
     }
     throw std::runtime_error(std::format("{}: the size table has no entry for this file", path));
+}
+
+SizeEntries::SizeEntries(std::string_view table) {
+    const size_t end = SizeTableHeaderSize + ReadAt<uint32_t>(table, 0x0E) * SizeTableEntrySize;
+    for (size_t entry = SizeTableHeaderSize; entry < end; entry += SizeTableEntrySize) {
+        byCrc.emplace(ReadAt<uint32_t>(table, entry), ReadAt<uint32_t>(table, entry + 4));
+    }
+    const size_t nameSize = ReadAt<uint32_t>(table, 0x0A);
+    for (size_t entry = end; entry < table.size(); entry += nameSize + 4) {
+        const std::string_view named = table.substr(entry, nameSize);
+        byName.emplace(named.substr(0, named.find('\0')), ReadAt<uint32_t>(table, entry + nameSize));
+    }
+}
+
+std::optional<uint32_t> SizeEntries::Find(std::string_view path) const {
+    const std::string_view name = EntryName(path);
+    if (const auto named = byName.find(name); named != byName.end()) {
+        return named->second;
+    }
+    if (const auto entry = byCrc.find(Crc32(name)); entry != byCrc.end()) {
+        return entry->second;
+    }
+    return std::nullopt;
 }
 
 size_t Overhead(const std::string& table, std::string_view path, size_t size) {

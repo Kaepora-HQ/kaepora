@@ -1,0 +1,28 @@
+{
+	"name": "game-testing",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "ultracite check",
+		"fix": "ultracite fix",
+		"game-testing": "bun src/main.ts",
+		"prepare": "effect-tsgo patch",
+		"test": "bun test --timeout 120000 ./tests",
+		"typecheck": "effect-tsgo tsc -p tsconfig.json --noEmit"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "4.2.0",
+		"@effect/sql-sqlite-bun": "4.2.0",
+		"effect": "4.2.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.8",
+		"@effect/tsgo": "0.74.1",
+		"@types/bun": "1.4.5",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"typescript": "7.0.2",
+		"ultracite": "8.3.1"
+	},
+	"packageManager": "bun@1.4.5"
+}

@@ -5,14 +5,20 @@
 #include "game_file.h"
 
 #include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 // The game reads the update's size table and ignores the base game's.
 constexpr std::string_view SizeTablePath = "System/Resource/ResourceSizeTable.Product.111.Nin_Ounce_NVN2.rsizetable.zs";
 
 // The game's own entries are a file's decompressed size rounded up to a multiple of 32, plus an overhead for its kind
 // of file.
+constexpr size_t SizeAlignment = 32;
 constexpr size_t PlacementOverhead = 264;
 constexpr size_t EventFlowOverhead = 272;
 constexpr size_t TextPackOverhead = 312;
@@ -25,6 +31,23 @@ constexpr size_t EffectLinkOverhead = 264;
 
 // The update's size table, decompressed.
 std::string ReadSizeTable(GameFile& game);
+
+// The size table in the zstd frame, such as a mod's own, decompressed. Throws unless it is a version 1 size table.
+std::string ReadSizeTable(std::string_view frame);
+
+// The entries of a decompressed size table, indexed for a caller that looks up every file of the game.
+class SizeEntries {
+public:
+    explicit SizeEntries(std::string_view table);
+
+    // The entry of the file at this path, by the path where the table lists it by name, and otherwise by the CRC-32 of
+    // the path.
+    std::optional<uint32_t> Find(std::string_view path) const;
+
+private:
+    std::unordered_map<uint32_t, uint32_t> byCrc;
+    std::map<std::string, uint32_t, std::less<>> byName;
+};
 
 // The entry for the file at this path, less the file's decompressed size rounded up to a multiple of 32.
 size_t Overhead(const std::string& table, std::string_view path, size_t size);
