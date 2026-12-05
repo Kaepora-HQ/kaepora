@@ -436,7 +436,10 @@ if(Qt6Test_FOUND)
                                                       Qt6::Widgets Qt6::Network Qt6::Test)
     target_compile_options(kaepora-window-test PRIVATE ${WARNINGS})
     # The window's tests that make no seed need no game file.
-    set(WINDOW_TESTS lichiisModsFolderIsTheDefault theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
+    set(WINDOW_TESTS lichiisModsFolderIsTheDefault aModsFolderNotNamedForTheGameSaysLichiiDoesNotLoadIt
+                     anEmptyModsFolderSaysWhereLichiiKeepsIt withNoSeedInUseUseLichiisFolderOnlyChangesTheFolder
+                     useLichiisFolderPutsTheSeedInUseThere lichiisFolderFoundAfterTheWindowOpenedShowsTheButton
+                     theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
                      theHintsChoicesShareAGroup theLogicChoicesShareAGroup aChoiceShowsInTheSummary
                      defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku

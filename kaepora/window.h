@@ -32,6 +32,8 @@ protected:
 private:
     QLineEdit* addPathRow(QFormLayout* form, const QString& label, const QString& key,
                           bool (QFileInfo::*valid)() const, const std::function<QString()>& choose);
+    void keepPath(QLineEdit* field, const QString& key, const QString& path);
+    void showModsFolder();
     void chooseSettings();
     void setNewSeedSettings(const SeedSettings& settings);
     void showSettings();
@@ -66,6 +68,9 @@ private:
     QLineEdit* gameFile;
     QLineEdit* modsFolder;
     QLineEdit* emulator;
+    QWidget* modsFolderNote;
+    QLabel* modsFolderLine;
+    QPushButton* useLichiisFolder;
     QLineEdit* seedField;
     QPushButton* createButton;
     QLabel* settingsSummary;

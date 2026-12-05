@@ -24,7 +24,7 @@ On a Mac, macOS blocks Kaepora the first time you open it. The download page has
 
 ## Make a seed and play it
 
-1. Open Kaepora and click **Choose…** to pick your game file. You do this once.
+1. Open Kaepora and click **Choose…** beside **Game file** to pick your game file. You do this once. Kaepora fills in the **Mods folder** with the folder Lichii loads the game's mods from. If the window says Lichii does not load the game's mods from that folder, click **Use Lichii's folder**, or see the [FAQ](FAQ.md) for where to find it.
 2. Type a seed, or click **Random**. A seed is any text. Capital letters do not matter.
 3. To change what the seed shuffles, click **Settings…**.
 4. Click **Create seed**.

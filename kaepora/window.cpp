@@ -77,6 +77,7 @@ constexpr char LichiiLoad[] = "lichii/load";
 constexpr char GameId[] = "0400486024DEC000";
 
 constexpr char GameFileKey[] = "gameFile";
+constexpr char ModsFolderKey[] = "modsFolder";
 constexpr char SettingsKey[] = "seedSettings";
 
 static bool IsSeed(const QString& text) {
@@ -96,6 +97,11 @@ static QString LichiiModsFolder() {
 #endif
     const QString load = QDir(data).filePath(LichiiLoad);
     return QFileInfo(load).isDir() ? QDir(load).filePath(GameId) : QString();
+}
+
+// Lichii loads a game's mods only from the folder named for the game's id, wherever its load folder is.
+static bool LichiiLoadsTheGameFrom(const QString& folder) {
+    return QFileInfo(folder).fileName() == GameId;
 }
 
 #ifdef Q_OS_MACOS
@@ -292,11 +298,20 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     gameFile = addPathRow(form, "Game file", GameFileKey, &QFileInfo::isFile, [this] {
         return QFileDialog::getOpenFileName(this, "Choose the game file", {}, "Game file (*.nup)");
     });
-    modsFolder = addPathRow(form, "Mods folder", "modsFolder", &QFileInfo::isDir,
+    modsFolder = addPathRow(form, "Mods folder", ModsFolderKey, &QFileInfo::isDir,
                             [this] { return QFileDialog::getExistingDirectory(this, "Choose the mods folder"); });
     if (modsFolder->text().isEmpty()) {
         modsFolder->setText(LichiiModsFolder());
     }
+    modsFolderLine = new QLabel;
+    modsFolderLine->setWordWrap(true);
+    useLichiisFolder = new QPushButton("Use Lichii's folder");
+    modsFolderNote = new QWidget;
+    auto* note = new QHBoxLayout(modsFolderNote);
+    note->setContentsMargins({});
+    note->addWidget(modsFolderLine, 1);
+    note->addWidget(useLichiisFolder);
+    form->addRow(modsFolderNote);
     emulator = addPathRow(form, "Emulator (optional)", "emulator", IsEmulator,
                           [this] { return QFileDialog::getOpenFileName(this, "Choose the emulator"); });
 
@@ -363,6 +378,13 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
         }
         seedField->setText(seed);
     });
+    connect(useLichiisFolder, &QPushButton::clicked, this, [this] {
+        const QString seed = inUse;
+        keepPath(modsFolder, ModsFolderKey, LichiiModsFolder());
+        if (!seed.isEmpty()) {
+            putInUse(seed);
+        }
+    });
     connect(pasteButton, &QPushButton::clicked, this, &Window::pasteSeedCode);
     connect(settingsButton, &QPushButton::clicked, this, &Window::chooseSettings);
     connect(colorsButton, &QPushButton::clicked, this, &Window::chooseColors);
@@ -416,9 +438,7 @@ QLineEdit* Window::addPathRow(QFormLayout* form, const QString& label, const QSt
     auto* button = new QPushButton("Choose…");
     connect(button, &QPushButton::clicked, this, [this, key, valid, choose, field] {
         if (const QString path = choose(); (QFileInfo(path).*valid)()) {
-            QSettings().setValue(key, path);
-            field->setText(path);
-            refresh();
+            keepPath(field, key, path);
         }
     });
     auto* row = new QHBoxLayout;
@@ -426,6 +446,25 @@ QLineEdit* Window::addPathRow(QFormLayout* form, const QString& label, const QSt
     row->addWidget(button);
     form->addRow(label, row);
     return field;
+}
+
+void Window::keepPath(QLineEdit* field, const QString& key, const QString& path) {
+    QSettings().setValue(key, path);
+    field->setText(path);
+    refresh();
+}
+
+void Window::showModsFolder() {
+    const QString folder = modsFolder->text();
+    const QString lichiis = LichiiModsFolder();
+    const QString notLoaded =
+        "Lichii does not load this game's mods from this folder, so the game will not be randomized.";
+    const QString find = "In Lichii, right-click the game and choose Open folder → Mods";
+    modsFolderNote->setVisible(!LichiiLoadsTheGameFrom(folder));
+    modsFolderLine->setText(folder.isEmpty()    ? "Choose the folder Lichii loads this game's mods from. " + find + "."
+                            : lichiis.isEmpty() ? notLoaded + " " + find + ", then choose that folder here."
+                                                : notLoaded);
+    useLichiisFolder->setVisible(!lichiis.isEmpty());
 }
 
 void Window::chooseSettings() {
@@ -769,6 +808,7 @@ void Window::refresh(QString select) {
     }
     inUse = seedNamedBy(SeedFile);
     questGroup = QuestGroup::Bosses;
+    showModsFolder();
     showColors();
     seeds->clear();
     for (const QFileInfo& folder : QDir(library).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -821,6 +861,7 @@ void Window::updateButtons() {
     playButton->setEnabled(!emulator->text().isEmpty() && !gameFile->text().isEmpty() && !inUse.isEmpty() &&
                            putting == nullptr);
     colorsButton->setEnabled(putting == nullptr);
+    useLichiisFolder->setEnabled(putting == nullptr);
     trackerButton->setEnabled(readingPictures == nullptr && !gameFile->text().isEmpty());
 }
 
