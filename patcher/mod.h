@@ -154,7 +154,7 @@ struct PlannedScheduleEntry {
     std::string talk;
 };
 
-// An item a shop slot sells at a price, once from each shopkeeper.
+// An item a shop slot sells at a price, once.
 struct ItemSale {
     std::string item;
     int32_t price;

@@ -310,13 +310,22 @@ among the shops" every slot does.
 - `slot`: the slot's index, 0 to 7, in each shopkeeper's goods list.
 - `shopkeepers`: each shopkeeper actor that sells the slot, with the goods list in its pack, as `actor:goods list`,
   comma separated. Each pack holds its own copy of the list, so the patcher edits each. Each shopkeeper counts its own
-  sales, so a shuffled slot sells its item once from each.
+  sales, so each one's copy of a shuffled slot is released only while no other shopkeeper's count of the slot is above
+  0: the slot sells its item once, whichever shopkeeper stands.
 - `shelves`: the shelf actor that shows the slot in each scene, as `file:hash`, comma separated.
 - `goods`: the goods actor that the game sells in the slot.
 
 Seen in the game:
 
 - A slot sells another goods actor at its own price, once, and stays sold out after a reload.
+- A shuffled slot one shopkeeper sold is refused by the shop's others. In the Kokiri Shop the second shopkeeper
+  refused the Piece of Heart after the first's sale and after the adult's, and the adult's after the second's: the
+  shelf showed none, the slot read "Coming Soon", and each press of A got one of three lines, such as "That display's
+  not quite ready yet." In the Goron Shop the adult's slot read "Coming Soon" after the child's sale. The shopkeeper
+  who sold it reads "Sold out". The Zora Shop is not seen.
+- The shops read a goods entry's release gate, `IsCheckReleaseGameData` and `ReleaseGameData`, and not a sold-out
+  gate the patcher writes, `IsCheckSoldOutGameData` and `SoldOutGameData`: a slot gated sold out on a true flag still
+  sold.
 - A slot sells another shop's goods again and again: the Zora Shop sold a Deku Stick twice to a child who had never
   held one, raising his limit from 0 to 10.
 - The Kokiri Shop sold the Goron Tunic at 600 rupees to a child and to an adult, once each.

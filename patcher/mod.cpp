@@ -794,10 +794,10 @@ struct ShopPack {
 
 constexpr int32_t UnlimitedStock = -1;
 // A slot sells its goods stock times a day from each shopkeeper, or as often as Link likes at UnlimitedStock. A gate
-// on the slot's release and a discount were for the game's own goods there, so they take the forms of a slot with
-// neither.
+// on the slot's release and a discount were for the game's own goods there, so the slot takes the gate given, or none,
+// and no discount.
 static void SetGoods(byml::Node& goodsList, uint32_t slot, const std::string& goodsActor, int32_t priceOffset,
-                     int32_t stock) {
+                     int32_t stock, const std::optional<std::string>& gate) {
     byml::Node* list = Find(goodsList, "GoodsList");
     if (list == nullptr || slot >= list->array.size()) {
         throw std::runtime_error(std::format("the goods list has no slot {}", slot));
@@ -806,14 +806,40 @@ static void SetGoods(byml::Node& goodsList, uint32_t slot, const std::string& go
     FindOrAdd(goods, "Actor", byml::Type::String).string = WorkPath(goodsActor);
     FindOrAdd(goods, "PriceOffset", byml::Type::Int).scalar = uint32_t(priceOffset);
     FindOrAdd(goods, "StockNum", byml::Type::Int).scalar = uint32_t(stock);
-    if (byml::Node* release = Find(goods, "Release")) {
+    byml::Node* release = gate ? &FindOrAdd(goods, "Release", byml::Type::Dict) : Find(goods, "Release");
+    if (release != nullptr) {
+        const byml::Node checked{ .type = byml::Type::Bool, .scalar = gate.has_value() };
+        const byml::Node named{ .type = byml::Type::String, .string = gate.value_or("") };
         *release = { .type = byml::Type::Dict,
-                     .dict = { { .key = "IsCheckReleaseGameData", .value = { .type = byml::Type::Bool } },
-                               { .key = "ReleaseGameData", .value = { .type = byml::Type::String } } } };
+                     .dict = { { .key = "IsCheckReleaseGameData", .value = checked },
+                               { .key = "ReleaseGameData", .value = named } } };
     }
     if (byml::Node* discounts = Find(goods, "ConditionalPriceOffsetList")) {
         discounts->array.clear();
     }
+}
+
+// The game counts a slot's sales per shopkeeper actor, so a stock of 1 alone lets each shopkeeper sell the item once.
+struct SoldOnce {
+    std::string count;
+    std::vector<std::string> otherCounts;
+    std::optional<std::string> gate;
+};
+
+static SoldOnce SellOnce(const PlannedShopSlot& slot, const Shopkeeper& keeper) {
+    const auto count = [&](const Shopkeeper& seller) {
+        return std::format("Shop_SoldNum.{}.{}", seller.actor, slot.slot);
+    };
+    SoldOnce copy{ .count = count(keeper) };
+    for (const Shopkeeper& other : slot.shopkeepers) {
+        if (other.actor != keeper.actor) {
+            copy.otherCounts.push_back(count(other));
+        }
+    }
+    if (!copy.otherCounts.empty()) {
+        copy.gate = std::format("Kaepora_UnsoldByOtherShopkeepers.{}.{}_Exp", keeper.actor, slot.slot);
+    }
+    return copy;
 }
 
 // A chest gives its Dynamic.Drop__DropActor. One without it gives a refill of what Link is lowest on, so the item is
@@ -1240,27 +1266,49 @@ static byml::Node ClaimBool(uint32_t hash) {
     return entry;
 }
 
-// The operations of a saved expression that a plan's expression uses. The game lists them in postfix order.
+// The operations of a saved expression that the mod's own expressions use. The game lists them in postfix order, and
+// IntAbove compares the Int it names with the Constant that follows it.
 constexpr uint64_t ReadBool = 0;
 constexpr uint64_t And = 3;
+constexpr uint64_t Or = 4;
+constexpr uint64_t Not = 5;
 constexpr uint64_t ReadExpression = 10;
+constexpr uint64_t Constant = 16;
+constexpr uint64_t IntAbove = 19;
 
-// An expression, unsaved and in the shape of the game's own that join Bools and expressions.
-// SageOfShadow_Kakariko_Burning joins three expressions so, and HappyMaskShop_AppearMask_Keaton reads one Bool.
-static byml::Node AndExpression(uint32_t hash, const std::vector<std::pair<uint64_t, uint32_t>>& reads) {
+static byml::Node Expression(uint32_t hash, const std::vector<std::vector<uint64_t>>& operations) {
     byml::Node entry{ .type = byml::Type::Dict };
     FindOrAdd(entry, "Hash", byml::Type::UInt).scalar = hash;
     FindOrAdd(entry, "ResetTypeValue", byml::Type::Int).scalar = 0;
     FindOrAdd(entry, "SaveFileIndex", byml::Type::Int).scalar = uint32_t(-1);
-    std::vector<byml::Node>& operations = FindOrAdd(entry, "Values", byml::Type::Array).array;
-    for (const auto& [operation, named] : reads) {
-        operations.push_back({ .type = byml::Type::Array,
-                               .array = { { .type = byml::Type::UInt64, .scalar = operation },
-                                          { .type = byml::Type::UInt64, .scalar = named } } });
+    std::vector<byml::Node>& values = FindOrAdd(entry, "Values", byml::Type::Array).array;
+    for (const std::vector<uint64_t>& operation : operations) {
+        byml::Node& words = values.emplace_back(byml::Node{ .type = byml::Type::Array });
+        for (const uint64_t word : operation) {
+            words.array.push_back({ .type = byml::Type::UInt64, .scalar = word });
+        }
     }
-    const byml::Node join{ .type = byml::Type::Array, .array = { { .type = byml::Type::UInt64, .scalar = And } } };
-    operations.insert(operations.end(), reads.size() - 1, join);
     return entry;
+}
+
+static byml::Node AndExpression(uint32_t hash, const std::vector<std::pair<uint64_t, uint32_t>>& reads) {
+    std::vector<std::vector<uint64_t>> operations;
+    for (const auto& [operation, named] : reads) {
+        operations.push_back({ operation, named });
+    }
+    operations.insert(operations.end(), reads.size() - 1, { And });
+    return Expression(hash, operations);
+}
+
+static byml::Node NoneSoldExpression(uint32_t hash, const std::vector<std::string>& counts) {
+    std::vector<std::vector<uint64_t>> operations;
+    for (const std::string& count : counts) {
+        operations.push_back({ IntAbove, Murmur3(count) });
+        operations.push_back({ Constant, 0 });
+    }
+    operations.insert(operations.end(), counts.size() - 1, { Or });
+    operations.push_back({ Not });
+    return Expression(hash, operations);
 }
 
 // A loose spot's key, as the game gives every loose spot's.
@@ -1272,15 +1320,15 @@ static byml::Node LooseSpotKey(uint64_t hash) {
     return key;
 }
 
-// A new game starts with each start value as its default. Each count of a shop slot sold takes reset type 0 in place
-// of the game's 2, the type that the game's data has a day change reset. An entry's reset type and every default but a
-// String64's sit inside the entry. A String64's default is a name in the list's string table, which holds none of the
-// item names a start writes, so each such name grows the list. A taken pickup stays taken by the key its spot has in
-// the list, so each loose spot the list has no key for gets one. Each claim is a Bool of the mod's own, under a name no
-// value of the list has. Gives nothing when the list stays the game's.
+// A new game starts with each start value as its default. Each count of a shop slot sold once takes reset type 0 in
+// place of the game's 2, the type that the game's data has a day change reset. An entry's reset type and every default
+// but a String64's sit inside the entry. A String64's default is a name in the list's string table, which holds none of
+// the item names a start writes, so each such name grows the list. A taken pickup stays taken by the key its spot has
+// in the list, so each loose spot the list has no key for gets one. Each claim is a Bool of the mod's own, under a name
+// no value of the list has. Gives nothing when the list stays the game's.
 static std::optional<std::string> GameDataList(GameFile& game, const std::string& dictionary,
                                                const std::map<std::string, StartValue>& values,
-                                               const std::set<std::string>& soldOnce,
+                                               const std::vector<SoldOnce>& soldOnce,
                                                const std::vector<PlannedActorItem>& looseItems,
                                                const std::vector<std::string>& claims,
                                                const std::vector<PlannedExpression>& expressions) {
@@ -1300,14 +1348,18 @@ static std::optional<std::string> GameDataList(GameFile& game, const std::string
             }
             defaultValue = started;
         }
-        for (const std::string& name : soldOnce) {
+        for (const SoldOnce& copy : soldOnce) {
             byml::Node* ints = Find(*data, "Int");
-            byml::Node* entry = ints == nullptr ? nullptr : FindHash(*ints, Murmur3(name));
+            byml::Node* entry = ints == nullptr ? nullptr : FindHash(*ints, Murmur3(copy.count));
             byml::Node* reset = entry == nullptr ? nullptr : Find(*entry, "ResetTypeValue");
             if (reset == nullptr || reset->type != byml::Type::Int) {
-                throw std::runtime_error(std::format("\"{}\" is not a count with a reset type in the list", name));
+                throw std::runtime_error(
+                    std::format("\"{}\" is not a count with a reset type in the list", copy.count));
             }
             reset->scalar = 0;
+            if (copy.gate) {
+                Value(*data, "BoolExp").array.push_back(NoneSoldExpression(Murmur3(*copy.gate), copy.otherCounts));
+            }
         }
         bool keyed = false;
         std::vector<byml::Node>& keys = Value(*data, "Bool64bitKey").array;
@@ -2157,7 +2209,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const std::string packDictionary = Dictionary(game, "pack.zsdic");
     const std::string zsDictionary = Dictionary(game, "zs.zsdic");
     std::map<std::string, ShopPack> packs;
-    std::set<std::string> soldOnce;
+    std::vector<SoldOnce> soldOnce;
     ActorTables tables;
     for (const std::string_view path : ActorTablePaths) {
         tables.emplace(path, byml::Parse(Decompress(game.Read(std::string(path)))));
@@ -2215,7 +2267,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     };
     for (const std::string_view keeper : PotionShopkeepers) {
         SetGoods(shopPack(keeper).GoodsList(std::string(PotionGoodsList)), BlueFireSlot, std::string(BlueFireGoods), 0,
-                 UnlimitedStock);
+                 UnlimitedStock, std::nullopt);
     }
     for (const PlannedShopSlot& slot : plan.shops) {
         try {
@@ -2250,10 +2302,12 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                 quantity = Quantity(Row(pouch, goodsActor));
             }
             for (const Shopkeeper& keeper : slot.shopkeepers) {
-                SetGoods(shopPack(keeper.actor).GoodsList(keeper.goodsList), slot.slot, goodsActor, priceOffset, stock);
+                std::optional<std::string> gate;
                 if (stock != UnlimitedStock) {
-                    soldOnce.insert(std::format("Shop_SoldNum.{}.{}", keeper.actor, slot.slot));
+                    gate = soldOnce.emplace_back(SellOnce(slot, keeper)).gate;
                 }
+                SetGoods(shopPack(keeper.actor).GoodsList(keeper.goodsList), slot.slot, goodsActor, priceOffset, stock,
+                         gate);
             }
             for (const PlacedActor& shelf : slot.shelves) {
                 try {

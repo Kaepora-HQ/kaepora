@@ -34,7 +34,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
-           a-potion-shop-sells-a-first-blue-fire|kakariko-gate|a-child-sees-his-own-trade-item|schedule-entry| \
+           a-potion-shop-sells-a-first-blue-fire|a-shuffled-slot-sells-once|kakariko-gate| \
+           a-child-sees-his-own-trade-item|schedule-entry| \
            module-texts|module-copies|event-expressions <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
 
@@ -1726,22 +1727,29 @@ def goods(actor):
 
 
 def shop(patch, game):
-    def each(shopkeepers, entry):
-        return {keeper: entry for keeper, _ in shopkeepers}
+    def gate(keeper, index):
+        return {"IsCheckReleaseGameData": (BOOL, 1),
+                "ReleaseGameData": f"Kaepora_UnsoldByOtherShopkeepers.{keeper}.{index}_Exp"}
+
+    def each(slot, entry):
+        shopkeepers, index, _ = slot
+        # A BYML dict holds its keys sorted.
+        return {keeper: dict(sorted((entry | {"Release": gate(keeper, index)}).items()))
+                for keeper, _ in shopkeepers}
 
     # The goods' base prices in PouchActorInfo: the Hylian Shield 80 rupees, 5 bombs 35 and 10 arrows 20. The
     # short-stock Kokiri shopkeeper's copy has every key of a slot, and the other two leave out the defaults.
-    released = {"IsCheckReleaseGameData": (BOOL, 0), "ReleaseGameData": ""}
     sales = [
-        (GORON_TUNIC_SLOT, "TBox_Shield_Hylian", 35, "Shop_Weapon_Shield_Hylian", each(GORON_SHOPKEEPERS, {
+        (GORON_TUNIC_SLOT, "TBox_Shield_Hylian", 35, "Shop_Weapon_Shield_Hylian", each(GORON_TUNIC_SLOT, {
             "Actor": goods("Shop_Weapon_Shield_Hylian"), "PriceOffset": (INT, 2**32 - 45), "StockNum": (INT, 1)})),
-        (GORON_HEART_SLOT, "Item_BombBundle_Small", 0, "Shop_BombBundle_01", each(GORON_SHOPKEEPERS, {
+        (GORON_HEART_SLOT, "Item_BombBundle_Small", 0, "Shop_BombBundle_01", each(GORON_HEART_SLOT, {
             "Actor": goods("Shop_BombBundle_01"), "PriceOffset": (INT, 2**32 - 35), "StockNum": (INT, 1)})),
-        (KOKIRI_STICKS_SLOT, "TBox_ArrowBundle_Large", 95, "Shop_ArrowBundle_01", each(KOKIRI_SHOPKEEPERS, {
-            "Actor": goods("Shop_ArrowBundle_01"), "PriceOffset": (INT, 75), "Release": released,
-            "StockNum": (INT, 1)}) | {"Npc_Kokiri_001_Shop_Child_ShortStock": {
-                "Actor": goods("Shop_ArrowBundle_01"), "ConditionalPriceOffsetList": [], "IsDefaultFocus": (BOOL, 0),
-                "PriceOffset": (INT, 75), "Release": released, "StockNum": (INT, 1)}}),
+        (KOKIRI_STICKS_SLOT, "TBox_ArrowBundle_Large", 95, "Shop_ArrowBundle_01", each(KOKIRI_STICKS_SLOT, {
+            "Actor": goods("Shop_ArrowBundle_01"), "PriceOffset": (INT, 75), "StockNum": (INT, 1)}) | {
+                "Npc_Kokiri_001_Shop_Child_ShortStock": {
+                    "Actor": goods("Shop_ArrowBundle_01"), "ConditionalPriceOffsetList": [],
+                    "IsDefaultFocus": (BOOL, 0), "PriceOffset": (INT, 75),
+                    "Release": gate("Npc_Kokiri_001_Shop_Child_ShortStock", 5), "StockNum": (INT, 1)}}),
     ]
     chest = (STORMS_GROTTO_CHEST, [KOKIRI_ADULT_STATIC, KOKIRI_CHILD_STATIC], "Item_Hookshot")
     mod = patched(patch, game, plan([chest], {FIRE_LOCK: True}, shops=[sale[:3] for sale in sales]))
@@ -1793,7 +1801,10 @@ def shop(patch, game):
         assert_same_frame_header(mod[path], game.read(path))
     for path, placement in placements.items():
         assert ordered(game.placement(mod[path])) == ordered(placement), path
-    assert game.game_data_list(mod[GAME_DATA_LIST]) == data
+    ours = game.game_data_list(mod[GAME_DATA_LIST])
+    gates = ours["Data"]["BoolExp"][len(data["Data"]["BoolExp"]):]
+    del ours["Data"]["BoolExp"][len(data["Data"]["BoolExp"]):]
+    assert ours == data and len(gates) == 2 + 2 + 3, len(gates)
 
 
 def remake_table(name):
@@ -1987,6 +1998,46 @@ def shop_table(patch, game):
             assert actor(game.placement(game.read(path)), h)["Gyaml"] == row["goods"], (row["location"], h)
             assert actor(game.placement(mod[path]), h)["Gyaml"] == "Shop_Weapon_Shield_Hylian", (row["location"], h)
     assert len(rows) == 64 and len(sold) == 12 * 8, (len(rows), len(sold))
+
+
+def a_shuffled_slot_sells_once(patch, game):
+    """A shuffled slot sells its item once, whichever shopkeeper stands. Each shopkeeper's copy of a slot that others
+    sell too is released only while none of their counts of it is above 0. A kept slot, and a shuffled slot one
+    shopkeeper sells, check no gate, and the saves keep the game's layout."""
+    kept = "KF Shop Item 2"
+    rows = remake_table("shops.tsv")
+    mod = patched(patch, game, plan([], shops=[(table_slot(row), "Obj_Heart_Piece", 10)
+                                               for row in rows if row["location"] != kept],
+                                    kept_goods=[(table_slot(row), row["goods"])
+                                                for row in rows if row["location"] == kept]))
+    released = {"IsCheckReleaseGameData": (BOOL, 0), "ReleaseGameData": ""}
+    gates = {}
+    for row in rows:
+        shopkeepers, index, _ = table_slot(row)
+        for keeper, goods_list in shopkeepers:
+            member = f"Component/ShopParam/{goods_list}.game__component__ShopParam.bgyml"
+            entry = byml(game.pack(mod[f"Pack/Actor/{keeper}.pack.zs"])[member])["GoodsList"][index]
+            release = entry.get("Release", released)
+            others = [f"Shop_SoldNum.{other}.{index}" for other, _ in shopkeepers if other != keeper]
+            if row["location"] == kept or not others:
+                assert release == released, (row["location"], keeper, release)
+                continue
+            assert release["IsCheckReleaseGameData"] == (BOOL, 1), (row["location"], keeper, release)
+            gate = murmur3(release["ReleaseGameData"])
+            above_0 = [read for count in others
+                       for read in ([(UINT64, 19), (UINT64, murmur3(count))], [(UINT64, 16), (UINT64, 0)])]
+            gates[gate] = {"Hash": (UINT, gate), "ResetTypeValue": (INT, 0), "SaveFileIndex": (INT, 0xFFFFFFFF),
+                           "Values": above_0 + [[(UINT64, 4)]] * (len(others) - 1) + [[(UINT64, 5)]]}
+    # Three Kokiri shopkeepers sell seven shuffled slots, and two Goron and two Zora shopkeepers eight each.
+    assert len(gates) == 3 * 7 + 2 * 8 + 2 * 8, len(gates)
+    theirs = game.game_data_list(game.read(GAME_DATA_LIST))
+    ours = game.game_data_list(mod[GAME_DATA_LIST])
+    assert not gates.keys() & {entry["Hash"][1] for table in theirs["Data"].values() for entry in table}
+    games = theirs["Data"]["BoolExp"]
+    added = ours["Data"]["BoolExp"][len(games):]
+    assert ours["Data"]["BoolExp"][:len(games)] == games
+    assert len(added) == len(gates) and {entry["Hash"][1]: entry for entry in added} == gates
+    assert save_layout(ours) == save_layout(theirs)
 
 
 def give_table(patch, game, table):
@@ -6013,6 +6064,7 @@ def main():
         "message-copies": message_copies,
         "shop": shop,
         "shop-table": shop_table,
+        "a-shuffled-slot-sells-once": a_shuffled_slot_sells_once,
         "shelf-placement": shelf_placement,
         "single-goods-sign": single_goods_sign,
         "bundle-goods-sign": bundle_goods_sign,
