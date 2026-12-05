@@ -2156,8 +2156,8 @@ def gift_casts(patch, game, seedgen):
     # Seed 1 at the defaults: the Lost Woods target, Zelda's scene in the Temple of Time, Darunia's dance and Biggoron
     # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
     assert gives == {"LW Target in Woods": "Obj_Heart_Piece", "LW Gift From Saria": "Item_Ocarina_Fairy",
-                     "Market ToT Light Arrow Cutscene": "Item_BombBundle_Small", "HC Zeldas Letter": "Item_ZeldaLetter",
-                     "DMT Trade Claim Check": "TBox_Rupee_Red", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
+                     "Market ToT Light Arrow Cutscene": "TBox_Rupee_Red", "HC Zeldas Letter": "Item_ZeldaLetter",
+                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
     # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
 
@@ -2168,17 +2168,17 @@ def gift_casts(patch, game, seedgen):
         return [names[struct.unpack_from("<IH", query[3], 8 * case)[1]] for case in range(2)]
 
     assert target_cases(mod) == ["Event35"] * 2
-    # Default seed 168 puts the target's own large bag there, which it gives to every Link, so both cases go to the
+    # Default seed 21 puts the target's own large bag there, which it gives to every Link, so both cases go to the
     # large bag's branch.
-    planned = generated_plan(seedgen, "168", {})
+    planned = generated_plan(seedgen, "21", {})
     mod = patched(patch, game, planned)
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     assert gives["LW Target in Woods"] == "Item_BulletBag_Large", gives
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event18"} in planned["event_nexts"]
     assert target_cases(mod) == ["Event18"] * 2
     # A started gift's place gives the junk that stands for it in the pool, and its scene still casts the gift: with the
-    # Fairy Ocarina started, seed 5 puts a Red Rupee at Saria's place, which her window shows.
-    planned = generated_plan(seedgen, "5", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
+    # Fairy Ocarina started, seed 7 puts a Red Rupee at Saria's place, which her window shows.
+    planned = generated_plan(seedgen, "7", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
     gives = scene_casts(game, planned, patched(patch, game, planned), "gifts.tsv")
     assert gives["LW Gift From Saria"] == "TBox_Rupee_Red", gives
     # Zelda's courtyard scene gives through the get flow's entry for her letter, which takes the letter offstage as

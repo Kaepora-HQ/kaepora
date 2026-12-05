@@ -583,7 +583,7 @@ ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
 SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
-GANONS_KEY_HINTED_SEEDS = ["24", "29", "30"]
+GANONS_KEY_HINTED_SEEDS = ["4", "11", "30"]
 GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
                                "Ganon's trials": "None", "Door of Time": "Open", "Kokiri Forest": "Open",
                                "Start with": ["Light Arrow", "Fairy Bow (30 arrows)", "Gift of Improved Spin",
@@ -1160,9 +1160,9 @@ class SeedgenTest(unittest.TestCase):
                           if "Shield" in item], [])
 
     def test_a_route_opens_dodongos_cavern_with_gauntlets_a_child_holds(self):
-        # Seed 2's route takes the Silver Gauntlets from the side chest at the center of Goron City's maze, then a place
-        # in Dodongo's Cavern before any bracelet, a place it does not reach without them.
-        log, _ = self.generate("2")
+        # Seed 68's route takes the Silver Gauntlets from the side chest at the center of Goron City's maze, then a
+        # place in Dodongo's Cavern before any bracelet, a place it does not reach without them.
+        log, _ = self.generate("68")
         spheres = list(log["playthrough"].values())
         given = [(number, spoiler_item(item)) for number, steps in enumerate(spheres) for item in steps.values()]
         cavern, place = next((number, step) for number, steps in enumerate(spheres) for step in steps
@@ -1176,9 +1176,9 @@ class SeedgenTest(unittest.TestCase):
                                          settings=log["settings"]))
 
     def test_a_route_takes_the_hyrule_field_cow_grotto_cow_with_no_fire(self):
-        # A bomb breaks the cow grotto's webs. With "Cows" ticked, seed 45's route takes the grotto's cow before any
+        # A bomb breaks the cow grotto's webs. With "Cows" ticked, seed 14's route takes the grotto's cow before any
         # Din's Fire or Fire Arrows.
-        log, _ = self.generate("45", {"Gifts": [*DEFAULT_SETTINGS["Gifts"], "Cows"]})
+        log, _ = self.generate("14", {"Gifts": [*DEFAULT_SETTINGS["Gifts"], "Cows"]})
         self.assertIn("HF Cow Grotto Cow", playthrough_steps(log))
         spheres = list(log["playthrough"].values())
         reached = next(number for number, steps in enumerate(spheres) if "HF Cow Grotto Cow" in steps)
@@ -2815,15 +2815,15 @@ class SeedgenTest(unittest.TestCase):
 
     def test_with_the_songs_anywhere_a_song_is_found_wherever_a_seed_puts_an_item(self):
         # As SoH's "Anywhere", the songs are items of the general fill, so a song may be what a Gold Skulltula leaves,
-        # what anyone or a cow hands over, or what is handed over where the game gives a stone or a medallion: seed 9
+        # what anyone or a cow hands over, or what is handed over where the game gives a stone or a medallion: seed 6
         # puts one at each. Every place that teaches a song hands over what it holds with its lesson cut out.
         settings = SONGS_ANYWHERE | SHOPS_SHUFFLED | SKULLTULAS_SHUFFLED | REWARDS_SHUFFLED | {
             "Gifts": [*GIFT_GROUPS, "Cows"]}
-        spoiler, plan = self.assert_hints_are_true("9", settings)
+        spoiler, plan = self.assert_hints_are_true("6", settings)
         self.assertEqual(spoiler["settings"]["Songs"], "Anywhere")
         holders = {HOLDERS[location] for location, item in spoiler["locations"].items() if spoiler_item(item) in SONGS}
         missing = {"Gold Skulltula", "gift", "cow", "stone or medallion"} - holders
-        self.assertFalse(missing, f"seed 9 puts no song at {sorted(missing)}: pin a seed that puts one at each")
+        self.assertFalse(missing, f"seed 6 puts no song at {sorted(missing)}: pin a seed that puts one at each")
         self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
@@ -2926,8 +2926,8 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(self.route_out_of_reach(log), [])
 
     def test_hints_name_loose_items_truly(self):
-        # Seed 1 hints at the loose spot in Death Mountain Crater's wall by its sentence.
-        spoiler, plan = self.assert_hints_are_true("1", CHESTS_ALONE | LOOSE_SHUFFLED)
+        # Seed 8 hints at the loose spot on Zora's Fountain's iceberg by its sentence.
+        spoiler, plan = self.assert_hints_are_true("8", CHESTS_ALONE | LOOSE_SHUFFLED)
         loose = {row["location"] for row in LOOSE_ITEMS}
         said = {plain(CHEST_SENTENCES[location].replace("[[1]]", ITEM_NAMES[item]))
                 for location, item in placed_remake_items(spoiler, plan).items() if location in loose}
@@ -2985,10 +2985,10 @@ class SeedgenTest(unittest.TestCase):
             self.assert_hints_are_true(seed, EVERY_SETTING_CHANGED)
 
     def test_a_place_called_foolish_holds_nothing_the_seed_needs(self):
-        # With the Kokiri Sword shuffled, seed 37's route takes nothing in Kokiri Forest but the Deku Shield on the
+        # With the Kokiri Sword shuffled, seed 196's route takes nothing in Kokiri Forest but the Deku Shield on the
         # Kokiri Shop's kept shelf, and no place of the forest holds a major item, so SoH's rule alone would call the
         # forest foolish. The seed draws foolish hints, which the hint check finds true.
-        spoiler, _ = self.assert_hints_are_true("37", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
+        spoiler, _ = self.assert_hints_are_true("196", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
                                                 | LOOSE_SHUFFLED | REWARDS_SHUFFLED | SWORD_SHUFFLED)
         steps = playthrough_steps(spoiler)
         self.assertEqual({step: item for step, item in steps.items() if step.startswith("KF ")},
@@ -3507,14 +3507,14 @@ class SeedgenTest(unittest.TestCase):
                                              entry)
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # Seed 332's route takes the Golden Gauntlets from the Hyrule Field tree skulltula that SoH calls LLR GS Back
-        # Wall, the only place of Hyrule Field the seed needs, and a hint says Hyrule Field is on the way of the hero.
-        # Seed 431's route takes the Iron Boots from HC OGC GS, in the scene the game calls Ganondorf's Castle, and a
+        # Seed 54's route takes the Big Bomb Bag from the Hyrule Field tree skulltula that SoH calls LLR GS Back Wall,
+        # the only place of Hyrule Field the seed needs, and a hint says Hyrule Field is on the way of the hero.
+        # Seed 110's route takes the Iron Boots from HC OGC GS, in the scene the game calls Ganondorf's Castle, and a
         # hint says the Iron Boots can be found at Ganondorf's Castle.
         for seed, skulltula, item, hint in (
-                ("332", "LLR GS Back Wall", "Golden Gauntlets",
+                ("54", "LLR GS Back Wall", "Big Bomb Bag",
                  "They say that Hyrule Field is on the way of the hero."),
-                ("431", "HC OGC GS", "Iron Boots",
+                ("110", "HC OGC GS", "Iron Boots",
                  "They say that the Iron Boots can be found at Ganondorf's Castle.")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gold Skulltulas": "In the overworld"})
             self.assertEqual(playthrough_steps(spoiler).get(skulltula), item, seed)

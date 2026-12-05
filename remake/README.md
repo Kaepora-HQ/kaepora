@@ -973,9 +973,11 @@ that reaches a cow's milk entry lists every flow the hand-over reaches, and none
 
 Impa's cow stands behind bars at the back of her house, so the rules count it only from the back
 (`RR_KAK_IMPAS_HOUSE_BACK`), where SoH counts it from the front room too. The back opens from the ledge behind the
-house, and a child reaches that ledge by day by gliding there with a cucco, as SoH's rule for the ledge counts (seen). A
-prototype's gate, built as the patcher builds it, gave a fourth Piece of Heart, which kept its heart after a reload. Not
-yet seen: the Hyrule Field grotto's cow.
+house. The owl from the top of Death Mountain sets a child down on Impa's roof, an adult's Hookshot takes him up to it,
+and from the roof either reaches the back (seen). A child also reaches the ledge by day by gliding there with a cucco
+(seen), but the glide is very hard, so the rules do not count it, where SoH's rule for the ledge does. A prototype's
+gate, built as the patcher builds it, gave a fourth Piece of Heart, which kept its heart after a reload. Not yet seen:
+the Hyrule Field grotto's cow.
 
 With "Player skippable scenes" under "Skip" the skip ends only a fairy's appearance. Her gift comes after that window on
 both of her flow's paths, and the summit's gift has no window at all (read from the flows).

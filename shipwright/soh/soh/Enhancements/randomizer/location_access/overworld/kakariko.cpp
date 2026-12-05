@@ -87,7 +87,8 @@ void RegionTable_Init_Kakariko() {
         ENTRANCE(RR_KAK_WELL,                 logic->IsAdult || logic->Get(LOGIC_DRAIN_WELL) || logic->CanUse(RG_IRON_BOOTS) || (ctx->GetTrickOption(RT_BOTTOM_OF_THE_WELL_NAVI_DIVE) && logic->IsChild && logic->HasItem(RG_BRONZE_SCALE) && logic->CanJumpslash())),
         ENTRANCE(RR_KAK_POTION_SHOP,          (logic->AtDay || logic->IsChild) && logic->HasItem(RG_KAK_POTION_SHOP_KEY)),
         ENTRANCE(RR_KAK_REDEAD_GROTTO,        logic->CanOpenBombGrotto()),
-        ENTRANCE(RR_KAK_IMPAS_LEDGE,          (logic->IsChild && ((logic->AtDay && logic->HasItem(RG_POWER_BRACELET)) || (logic->BunnyHovers() && logic->CanJumpslash()) || logic->CanMegajump(true) || logic->CanBombRecoilHover())) ||
+        // A child's glide with a cucco does not count: it lands on the ledge in the remake, but it is very hard.
+        ENTRANCE(RR_KAK_IMPAS_LEDGE,          (logic->IsChild && ((logic->BunnyHovers() && logic->CanJumpslash()) || logic->CanMegajump(true) || logic->CanBombRecoilHover())) ||
                                                    (logic->IsAdult && ctx->GetTrickOption(RT_VISIBLE_COLLISION))),
         ENTRANCE(RR_KAK_WATCHTOWER,           logic->HasItem(RG_CLIMB) && (logic->IsAdult || logic->AtDay || logic->CanKillEnemy(RE_GOLD_SKULLTULA, ED_LONGSHOT) ||
                                                                                          (ctx->GetTrickOption(RT_KAK_TOWER_GS) && logic->CanJumpslashExceptHammer()))),

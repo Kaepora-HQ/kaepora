@@ -912,6 +912,15 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("Kak Windmill Freestanding PoH"))
         self.assertFalse(self.reachable("Kak Windmill Freestanding PoH", NEVER_ADULT))
 
+    def test_a_child_reaches_impas_back_room_only_from_the_owl(self):
+        # The summit's owl sets a child down on Impa's rooftop, and the Hookshot takes an adult up to it. The Hylian
+        # Shield or Nayru's Love gets a child past the summit's falling rocks, and Nayru's Love lies at the Colossus
+        # fairy, out of reach of a child who never grows up.
+        no_childs_shield = (("Market Bazaar Item 1", "Green Rupee"), ("Graveyard Shield Grave Chest", "Green Rupee"))
+        self.assertTrue(self.reachable("Kak Impas House Freestanding PoH", NEVER_ADULT))
+        self.assertTrue(self.reachable("Kak Impas House Freestanding PoH", *no_childs_shield))
+        self.assertFalse(self.reachable("Kak Impas House Freestanding PoH", NEVER_ADULT, *no_childs_shield))
+
     def test_only_a_planted_bean_reaches_the_graveyard_ledge(self):
         self.assertTrue(self.reachable("Graveyard Freestanding PoH"))
         self.assertFalse(self.reachable("Graveyard Freestanding PoH", ("ZR Magic Bean Salesman", "Green Rupee")))
