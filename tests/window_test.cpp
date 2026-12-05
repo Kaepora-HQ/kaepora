@@ -791,6 +791,23 @@ private:
         QVERIFY(shows(chosen));
     }
 
+    static QString chooseAnEmulatorProgram() {
+#ifdef Q_OS_MACOS
+        const QString emulator = QDir::home().filePath("Applications/Lichii.app");
+        const QString program = emulator + "/Contents/MacOS/lichii-program";
+        Write(emulator + "/Contents/Info.plist", R"(<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleExecutable</key><string>lichii-program</string>
+<key>CFBundlePackageType</key><string>APPL</string></dict></plist>
+)");
+#else
+        const QString emulator = QDir::home().filePath("lichii");
+        const QString program = emulator;
+#endif
+        Write(program, {});
+        QSettings().setValue("emulator", emulator);
+        return program;
+    }
+
     void chooseAnEmptyGameFile() {
         Write(QDir::home().filePath("game.nup"), {});
         QSettings().setValue("gameFile", QDir::home().filePath("game.nup"));
@@ -802,6 +819,36 @@ private:
             dungeon(name)->setChecked(false);
         }
         dialogButton("OK")->click();
+    }
+
+    static QString lichiisLoadFolder() {
+#ifdef Q_OS_WIN
+        return QDir(qEnvironmentVariable("APPDATA")).filePath("lichii/load");
+#else
+        return QDir::home().filePath(".local/share/lichii/load");
+#endif
+    }
+
+    QStringList paths() const {
+        QStringList paths;
+        for (QLineEdit* field : window->findChildren<QLineEdit*>()) {
+            paths << field->text();
+        }
+        return paths;
+    }
+
+    QString lineWith(const QString& words) const {
+        for (const QString& text : texts()) {
+            if (text.contains(words)) {
+                return text;
+            }
+        }
+        return {};
+    }
+
+    void reopen() {
+        window = std::make_unique<Window>();
+        window->show();
     }
 
     // Opens the window with "Check for new versions" as it is by default. True once its request has finished.
@@ -819,6 +866,7 @@ private slots:
         QDir(library).removeRecursively();
         QDir(mods).removeRecursively();
         QVERIFY(QDir().mkpath(mods));
+        QDir(lichiisLoadFolder()).removeRecursively();
         QSettings settings;
         settings.clear();
         settings.setValue("gameFile", game);
@@ -844,21 +892,88 @@ private slots:
     }
 
     void lichiisModsFolderIsTheDefault() {
-#ifdef Q_OS_WIN
-        const QDir data(qEnvironmentVariable("APPDATA"));
-#else
-        const QDir data(QDir::home().filePath(".local/share"));
-#endif
         // A fresh Lichii has its load folder, but no folder in it for the game until a mod is put there.
-        QVERIFY(QDir().mkpath(data.filePath("lichii/load")));
-        const QString lichii = data.filePath("lichii/load/0400486024DEC000");
+        QVERIFY(QDir().mkpath(lichiisLoadFolder()));
+        const QString lichii = QDir(lichiisLoadFolder()).filePath("0400486024DEC000");
         QSettings().remove("modsFolder");
-        window = std::make_unique<Window>();
-        QStringList paths;
-        for (QLineEdit* field : window->findChildren<QLineEdit*>()) {
-            paths << field->text();
-        }
-        QVERIFY2(paths.contains(lichii), qPrintable(paths.join(", ")));
+        reopen();
+        QVERIFY2(paths().contains(lichii), qPrintable(paths().join(", ")));
+    }
+
+    void aModsFolderNotNamedForTheGameSaysLichiiDoesNotLoadIt() {
+        const QString line = lineWith("Lichii does not load this game's mods from this folder");
+        QVERIFY2(line.contains("right-click the game"), qPrintable(texts().join("\n")));
+        QVERIFY(button("Use Lichii's folder") == nullptr);
+
+        const QString portable = QDir::home().filePath("Lichii/user/load/0400486024DEC000");
+        QVERIFY(QDir().mkpath(portable));
+        QSettings().setValue("modsFolder", portable);
+        reopen();
+        QVERIFY(paths().contains(portable));
+        QVERIFY2(lineWith("Lichii").isEmpty(), qPrintable(texts().join("\n")));
+    }
+
+    void anEmptyModsFolderSaysWhereLichiiKeepsIt() {
+        QSettings().remove("modsFolder");
+        reopen();
+        const QString line = lineWith("Choose the folder Lichii loads this game's mods from");
+        QVERIFY2(line.contains("right-click the game"), qPrintable(texts().join("\n")));
+    }
+
+    void withNoSeedInUseUseLichiisFolderOnlyChangesTheFolder() {
+        const QString lichii = QDir(lichiisLoadFolder()).filePath("0400486024DEC000");
+        Write(lichii + "/Kaepora/seed.txt", "7");
+        const Files before = FilesIn(lichii);
+        reopen();
+        QVERIFY(shows("No seed in use"));
+        QVERIFY(!lineWith("Lichii does not load this game's mods from this folder").isEmpty());
+        QPushButton* use = button("Use Lichii's folder");
+        QVERIFY2(use != nullptr, qPrintable(texts().join("\n")));
+
+        use->click();
+        QVERIFY(paths().contains(lichii));
+        QVERIFY(!paths().contains(mods));
+        QVERIFY2(lineWith("Lichii").isEmpty(), qPrintable(texts().join("\n")));
+        QVERIFY(button("Use Lichii's folder") == nullptr);
+        QVERIFY(shows("Seed 7 is in use"));
+        QCOMPARE(FilesIn(lichii), before);
+        reopen();
+        QVERIFY(paths().contains(lichii));
+    }
+
+    void useLichiisFolderPutsTheSeedInUseThere() {
+        chooseAnEmptyGameFile();
+        chooseAnEmulatorProgram();
+        Write(library + "/7/romfs/Pack/Other.pack.zs", "seven");
+        Write(library + "/7/exefs/E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348.ips", "patch");
+        Write(library + "/7/spoiler.json", "{}");
+        QVERIFY(QDir().mkpath(lichiisLoadFolder()));
+        const QString lichii = QDir(lichiisLoadFolder()).filePath("0400486024DEC000");
+        openWithSeedInUse("7");
+        QVERIFY(shows("Seed 7 is in use"));
+
+        button("Use Lichii's folder")->click();
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QVERIFY(paths().contains(lichii));
+        QCOMPARE(FilesIn(lichii + "/Kaepora/romfs"), FilesIn(library + "/7/romfs"));
+        QCOMPARE(FilesIn(lichii + "/Kaepora/exefs"), FilesIn(library + "/7/exefs"));
+        QCOMPARE(listed(), QStringList{ "7 (in use)" });
+        QVERIFY(button("Play")->isEnabled());
+    }
+
+    // Lichii makes its load folder the first time it runs, which can be while the window is open.
+    void lichiisFolderFoundAfterTheWindowOpenedShowsTheButton() {
+        listSeed("7");
+        QSettings().remove("modsFolder");
+        reopen();
+        QVERIFY(!lineWith("Choose the folder Lichii loads this game's mods from").isEmpty());
+        QVERIFY(button("Use Lichii's folder") == nullptr);
+
+        QVERIFY(QDir().mkpath(lichiisLoadFolder()));
+        select("7");
+        button("Delete")->click();
+        answer("Delete");
+        QVERIFY2(button("Use Lichii's folder") != nullptr, qPrintable(texts().join("\n")));
     }
 
     void createSeed() {
@@ -2799,24 +2914,13 @@ private slots:
 #ifdef Q_OS_WIN
         QSKIP("A shell script stands in for Lichii");
 #else
-#ifdef Q_OS_MACOS
-        const QString emulator = QDir::home().filePath("Applications/Lichii.app");
-        const QString program = emulator + "/Contents/MacOS/lichii-program";
-        Write(emulator + "/Contents/Info.plist", R"(<?xml version="1.0" encoding="UTF-8"?>
-<plist version="1.0"><dict><key>CFBundleExecutable</key><string>lichii-program</string>
-<key>CFBundlePackageType</key><string>APPL</string></dict></plist>
-)");
-#else
-        const QString emulator = QDir::home().filePath("lichii");
-        const QString program = emulator;
-#endif
+        const QString program = chooseAnEmulatorProgram();
         const QString given = QDir::home().filePath("given");
         Write(program, "#!/bin/sh\nprintf '%s\\n' \"$EDEN_NX2_DEBUG_SERVER\" \"$@\" > '" + given.toUtf8() + "'\n");
         QVERIFY(QFile::setPermissions(program, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         const QString game = QDir::home().filePath("game.nup");
         Write(game, {});
         Write(mods + "/Kaepora/seed.txt", "7");
-        QSettings().setValue("emulator", emulator);
         QSettings().setValue("gameFile", game);
         window = std::make_unique<Window>();
         window->show();

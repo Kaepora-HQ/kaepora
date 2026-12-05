@@ -1,5 +1,9 @@
 # FAQ
 
+## Kaepora says my seed is in use, but the game is not randomized. Why?
+
+Usually the **Mods folder** in Kaepora is not the folder Lichii loads the game's mods from, so the game starts without the seed. If the window shows **Use Lichii's folder**, click it. Otherwise, right-click the game in Lichii and choose **Open folder → Mods** (**Open Mod Data Location** in older versions of Lichii). In Kaepora, click **Choose…** beside **Mods folder** and pick that folder, then click **Use this seed** again. Then start a new game. On Windows the folder is usually `C:\Users\<you>\AppData\Roaming\lichii\load\0400486024DEC000`.
+
 ## The game runs slowly or stutters. What should I change?
 
 Kaepora plays in Lichii, so how smoothly the game runs depends on Lichii's settings and your computer. Try these in order, and check the game after each one.
