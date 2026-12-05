@@ -453,7 +453,7 @@ void Window::pasteSeedCode() {
                                     QString("This seed code is from Kaepora %1, and this is Kaepora %2. The same seed "
                                             "can be a different game in another version, so both players need the "
                                             "same version.")
-                                        .arg(QString::fromStdString(other.version), QString(KAEPORA_VERSION)));
+                                        .arg(other.version, QString(KAEPORA_VERSION)));
                            },
                            [this](Unreadable) {
                                Tell(this, QMessageBox::Warning,

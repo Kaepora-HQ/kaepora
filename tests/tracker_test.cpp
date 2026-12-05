@@ -33,10 +33,9 @@ static QStringList Shown(const Tracker& tracker, const QStringList& names) {
             shown.append(name + ": no such cell");
             continue;
         }
-        shown.append(
-            QString("%1: %2 %3").arg(name, QString::fromStdString(cell->picture), cell->lit ? "lit" : "unlit") +
-            (cell->count ? QString(" %1").arg(*cell->count) : "") +
-            (cell->count && cell->total ? QString("/%1").arg(*cell->total) : ""));
+        shown.append(QString("%1: %2 %3").arg(name, cell->picture, cell->lit ? "lit" : "unlit") +
+                     (cell->count ? QString(" %1").arg(*cell->count) : "") +
+                     (cell->count && cell->total ? QString("/%1").arg(*cell->total) : ""));
     }
     return shown;
 }
@@ -125,7 +124,7 @@ static QStringList QuestPlaces(const Tracker& tracker) {
     QStringList places;
     for (const CellView& cell : tracker.cells()) {
         if (cell.block == "quest") {
-            places.append(QString("%1 %2: %3").arg(cell.row).arg(cell.column).arg(QString::fromStdString(cell.name)));
+            places.append(QString("%1 %2: %3").arg(cell.row).arg(cell.column).arg(cell.name));
         }
     }
     places.sort();

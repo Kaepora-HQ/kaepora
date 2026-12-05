@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Unzips the macOS package into a new folder and starts its window there, with nothing in the environment but a new home.
-# Checks that the app's signature holds, that its request to GitHub completes, that it loaded Qt, its platform plugin and
-# the Secure Transport plugin from the package, and that every other library it loaded is macOS's own. Qt's HTTP/2 log
-# names each response that arrives whole, whatever its status.
+# Checks that the app's signature holds, that the notices are beside the app, that its request to GitHub completes, that
+# it loaded Qt, its platform plugin and the Secure Transport plugin from the package, and that every other library it
+# loaded is macOS's own. Qt's HTTP/2 log names each response that arrives whole, whatever its status.
 #
 # Usage: tools/check-macos-package.sh <zip>
 set -euo pipefail
@@ -31,6 +31,10 @@ trap cleanup EXIT
 ditto -x -k "$zip" "$folder"
 app=$folder/Kaepora.app
 codesign --verify --deep --strict "$app"
+if [ ! -f "$folder/THIRD_PARTY_NOTICES.txt" ]; then
+    echo "The package holds no THIRD_PARTY_NOTICES.txt beside Kaepora.app" >&2
+    exit 1
+fi
 if [ -e "$app/Contents/PlugIns/tls/libqopensslbackend.dylib" ]; then
     echo "The package holds the OpenSSL plugin, which Qt would prefer to Secure Transport" >&2
     exit 1
@@ -41,7 +45,7 @@ home=$folder/home
 mkdir "$home"
 log=$folder/window.log
 finished='qt.network.http2: stream 1 closed'
-env -i HOME="$home" CFFIXED_USER_HOME="$home" QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES=qt.network.http2.debug=true \
+env -i HOME="$home" CFFIXED_USER_HOME="$home" QT_LOGGING_RULES=qt.network.http2.debug=true \
     "$app/Contents/MacOS/Kaepora" 2> "$log" &
 pid=$!
 for _ in $(seq 150); do
