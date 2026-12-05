@@ -188,9 +188,6 @@ Event ReadEvent(std::string_view data, uint64_t at) {
 
 Entry ReadEntry(std::string_view data, uint64_t at, std::string name) {
     Entry entry{ .name = std::move(name), .main = ReadAt<uint16_t>(data, at + 0x1C) };
-    for (uint16_t i = 0; i < ReadAt<uint16_t>(data, at + 0x18); ++i) {
-        entry.calls.push_back(ReadAt<uint16_t>(data, ReadAt<uint64_t>(data, at) + 2 * i));
-    }
     if (ReadAt<uint16_t>(data, at + 0x1A) != 0) {
         const std::vector<std::string> names = DicNames(data, ReadAt<uint64_t>(data, at + 0x08));
         for (size_t i = 0; i < names.size(); ++i) {
@@ -236,9 +233,6 @@ void CheckIndices(const Flowchart& flowchart) {
     }
     for (const Entry& entry : flowchart.entries) {
         within(entry.name, entry.main, events, "event");
-        for (const uint16_t call : entry.calls) {
-            within(entry.name, call, events, "event");
-        }
     }
 }
 
@@ -555,6 +549,29 @@ struct EntryFields {
     uint64_t variables = 0;
 };
 
+std::vector<uint16_t> ReachedCalls(const Flowchart& flowchart, uint16_t main) {
+    std::vector<uint16_t> calls;
+    std::vector<uint16_t> todo{ main };
+    std::set<uint16_t> seen;
+    while (!todo.empty()) {
+        const uint16_t at = todo.back();
+        todo.pop_back();
+        if (at == NoEvent || !seen.insert(at).second) {
+            continue;
+        }
+        const Event& event = flowchart.events[at];
+        if (event.type == EventType::Subflow || event.type == EventType::SubflowSwitch) {
+            calls.push_back(at);
+        }
+        todo.push_back(event.type == EventType::Fork ? event.join : event.next);
+        todo.insert(todo.end(), event.forks.rbegin(), event.forks.rend());
+        for (const Case& c : event.cases | std::views::reverse) {
+            todo.push_back(c.event);
+        }
+    }
+    return calls;
+}
+
 void WriteFlowchart(Out& out, const Flowchart& flowchart) {
     const uint64_t start = out.data.size();
     out.data += "EVFL";
@@ -603,7 +620,9 @@ void WriteFlowchart(Out& out, const Flowchart& flowchart) {
         out.PointHere(entriesField);
     }
     std::vector<EntryFields> entryFields;
+    std::vector<std::vector<uint16_t>> entryCalls;
     for (const Entry& entry : flowchart.entries) {
+        const std::vector<uint16_t>& calls = entryCalls.emplace_back(ReachedCalls(flowchart, entry.main));
         EntryFields& fields = entryFields.emplace_back(EntryFields{ .calls = out.Pointer() });
         if (entry.variables.empty()) {
             out.Pointer(false);
@@ -612,7 +631,7 @@ void WriteFlowchart(Out& out, const Flowchart& flowchart) {
             fields.names = out.Pointer();
             fields.variables = out.Pointer();
         }
-        out.Put(uint16_t(entry.calls.size()));
+        out.Put(uint16_t(calls.size()));
         out.Put(uint16_t(entry.variables.size()));
         out.Put(entry.main);
         out.Put(uint16_t(0));
@@ -629,9 +648,9 @@ void WriteFlowchart(Out& out, const Flowchart& flowchart) {
     for (size_t i = 0; i < flowchart.entries.size(); ++i) {
         const Entry& entry = flowchart.entries[i];
         out.Align(8);
-        if (!entry.calls.empty()) {
+        if (!entryCalls[i].empty()) {
             out.PointHere(entryFields[i].calls);
-            for (const uint16_t call : entry.calls) {
+            for (const uint16_t call : entryCalls[i]) {
                 out.Put(call);
             }
             out.Align(8);
@@ -930,10 +949,6 @@ std::vector<uint16_t> Reached(const Flowchart& flowchart, uint16_t first) {
         }
     }
     return order;
-}
-
-void ListCall(Flowchart& flowchart, std::string_view entry, uint16_t call) {
-    EntryNamed(flowchart, entry).calls.push_back(call);
 }
 
 } // namespace bfevfl

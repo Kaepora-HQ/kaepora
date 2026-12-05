@@ -2869,6 +2869,40 @@ def flow_reach(flow, blocked=(), roots=None):
     return seen
 
 
+ACTION, SWITCH, FORK, JOIN, SUB_FLOW, SUB_FLOW_SWITCH = range(6)
+
+
+def calls_reached(flow, main):
+    """The sub-flow calls and sub-flow switches of a parsed flow that the main event reaches, in the order the game's
+    files list an entry point's calls: along each next, through a switch's cases and a fork's branches in turn, each to
+    its end, and then on from the fork's join. It does not go into the entry a call calls."""
+    todo, seen, calls = [main], set(), []
+    while todo:
+        index = todo.pop()
+        if index == 0xFFFF or index in seen:
+            continue
+        seen.add(index)
+        event = flow["events"][index]
+        kind, first, second = event[1][0], *struct.unpack_from("<HH", event[1], 2)
+        if kind in (SUB_FLOW, SUB_FLOW_SWITCH):
+            calls.append(index)
+        if kind in (ACTION, JOIN, SUB_FLOW):
+            todo.append(first)
+        if kind in (SWITCH, SUB_FLOW_SWITCH):
+            todo += reversed([struct.unpack_from("<H", event[3], 8 * case + 4)[0] for case in range(first)])
+        if kind == FORK:
+            todo += [second, *reversed(struct.unpack_from(f"<{first}H", event[2]))]
+    return calls
+
+
+def with_listed_calls(flow):
+    for entry in flow["entry points"][1]:
+        calls = calls_reached(flow, struct.unpack_from("<H", entry[0], 4)[0])
+        entry[0] = struct.pack("<H", len(calls)) + entry[0][2:]
+        entry[1] = struct.pack(f"<{len(calls)}H", *calls)
+    return flow
+
+
 def fountain_claims(patch, game, seedgen):
     """In the mod of a seed with the Great Fairies' gifts shuffled, each Great Fairy's paid path writes her claim and
     her return question asks it. remake/fountain_claims.tsv names, for each, the write of GreatFairy_AlreadyAppeared
@@ -4662,7 +4696,8 @@ GET_IN_FLOW = "Event/EventFlow/Dm_SY_GetInEvent.bfevfl.zs"
 
 def sent_on(flow, event, next_event):
     """The parsed flow with the event going on to next_event, or ending its branch where that is None: an action, a join
-    or a sub-flow call by its next event, a switch by each of its cases."""
+    or a sub-flow call by its next event, a switch by each of its cases. Its entry points list the calls they then
+    reach."""
     events = flow["events"]
     index = {named[0]: i for i, named in enumerate(events)}
     sent, target = events[index[event]], struct.pack("<H", 0xFFFF if next_event is None else index[next_event])
@@ -4673,7 +4708,7 @@ def sent_on(flow, event, next_event):
         sent[3] = bytes(cases)
     else:
         sent[1] = sent[1][:2] + target + sent[1][4:]
-    return flow
+    return with_listed_calls(flow)
 
 
 def event_nexts(patch, game):
@@ -4708,7 +4743,7 @@ def entered_at(flow, entry, event):
     names = [name for _, name in flow["entry points"][0][1:]]
     started = flow["entry points"][1][names.index(entry)]
     started[0] = started[0][:4] + struct.pack("<H", index)
-    return flow
+    return with_listed_calls(flow)
 
 
 def event_entries(patch, game):
@@ -5202,7 +5237,7 @@ def a_child_sees_his_own_trade_item(patch, game):
 
 def without_mask(flow):
     """A parsed GossipStone flow in which the mask question goes on to the stone's talk on both answers, and the talk
-    straight on to the stone's message."""
+    straight on to the stone's message. Its entry points list the calls they then reach."""
     events = flow["events"]
     index = {event[0]: i for i, event in enumerate(events)}
     mask_held, mask_worn, navi = index["Event112"], index["Event25"], index["Event39"]
@@ -5212,7 +5247,7 @@ def without_mask(flow):
     query[3] = struct.pack("<IHxxIHxx", 0, talk, 1, talk)
     assert struct.unpack_from("<H", opening[1], 2)[0] == mask_lines, opening[1]
     opening[1] = opening[1][:2] + struct.pack("<H", message) + opening[1][4:]
-    return flow
+    return with_listed_calls(flow)
 
 
 def stone_texts(patch, game):
@@ -5446,6 +5481,26 @@ def seed_plan(patch, game, plan_file):
         needed[size_key(path)] = load_size(size, TEXT_PACK_OVERHEAD)
     entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     assert all(size <= entries[key] for key, size in needed.items()), needed
+
+
+def entry_points_list_the_calls_they_reach(patch, game, plan_file):
+    """In a seed's mod, each entry point of each flow the patcher wrote lists the calls its events reach, in the order
+    the game's files list them."""
+    mod = mod_files(patch, game, json.loads(pathlib.Path(plan_file).read_text()))
+    wrong = []
+    for path in sorted(path for path in mod if path.startswith("Event/EventFlow/")):
+        flow = game.event_flow(mod[path])
+
+        def named(calls):
+            return [f"{flow['events'][i][0]} {flow['events'][i][-2]}:{flow['events'][i][-1]}" for i in calls]
+
+        names, entries = flow["entry points"]
+        for (_, name), entry in zip(names[1:], entries):
+            listed = list(struct.unpack(f"<{len(entry[1]) // 2}H", entry[1]))
+            reached = calls_reached(flow, struct.unpack_from("<H", entry[0], 4)[0])
+            if listed != reached:
+                wrong.append(f"{flow['flowchart']} {name} lists {named(listed)} and reaches {named(reached)}")
+    assert not wrong, "\n".join(wrong)
 
 
 def swapped_string(module, old, new):
@@ -6028,6 +6083,7 @@ def main():
         "a-potion-shop-sells-a-first-blue-fire": a_potion_shop_sells_a_first_blue_fire,
         "kakariko-gate": kakariko_gate,
         "a-child-sees-his-own-trade-item": a_child_sees_his_own_trade_item,
+        "entry-points-list-the-calls-they-reach": entry_points_list_the_calls_they_reach,
     }
     tests[test](patch, game, *rest)
     print(f"{test} passed")

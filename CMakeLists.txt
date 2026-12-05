@@ -733,6 +733,9 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-fixed-seed-plan
         COMMAND ${PATCH_TEST} seed-plan $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 ${PROJECT_SOURCE_DIR}/tests/fixtures/plan-6332265119.json)
+    add_test(NAME patch-entry-points-list-the-calls-they-reach
+        COMMAND ${PATCH_TEST} entry-points-list-the-calls-they-reach $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/plan-6332265119.json)
     foreach(TEST IN ITEMS same_files_as_the_two_programs a_seed_with_shop_goods_shuffled_is_patched
                           a_seed_with_gifts_and_shop_goods_shuffled_is_patched
                           a_seed_with_one_gift_group_shuffled_is_patched

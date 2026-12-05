@@ -941,9 +941,12 @@ first Epona's Song gives the item, bottle or not, and every later one milk.
 
 Each event's row in `RSDB/GameAnalyzedEventInfo` lists the flows it may call, and for 2,312 of the game's 2,319
 flowchart events it is exactly the flows the event reaches through its calls (measured). A call outside its row is
-assumed to hang the game (not seen). The patcher refuses a gate when an event that reaches it reaches a flow its row
-leaves out, and never adds to a row. Every event that reaches a cow's milk entry lists every flow the hand-over reaches,
-and none that reaches the song or the talk does (read). Seen in the game with a seed's mod with "Cows" ticked:
+assumed to hang the game (not seen). Each entry point of a flowchart also lists the calls its own events reach. A call
+into a flow and entry that no listed call names stopped the game when it ran (seen at Dampé's talk after his second
+race chest). The patcher writes every entry point's list from its events, in the order the game's files keep it. It
+refuses a gate when an event that reaches it reaches a flow its row leaves out, and never adds to a row. Every event
+that reaches a cow's milk entry lists every flow the hand-over reaches, and none that reaches the song or the talk does
+(read). Seen in the game with a seed's mod with "Cows" ticked:
 - In the stable, the two copies side by side each gave their own item once, an Empty Bottle to a Link with none and
   then a Piece of Heart to a Link holding it, and milk after; one song started one cow. The autosave held both claims.
 - In the trail's grotto, the copy gave a Blue Rupee once, and to the second song the cow's words for a Link with no

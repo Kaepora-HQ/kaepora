@@ -79,7 +79,6 @@ void AddGates(bfevfl::Flowchart& flow, std::span<const PlannedGate> gates) {
                                .params = { { .key = "ActorName", .value = gate.item } },
                                .flowchart = std::string(GiveFlow),
                                .entry = std::string(GiveEntry) });
-        bfevfl::ListCall(flow, entry, give);
         return question;
     };
     auto head = uint16_t(flow.events.size());

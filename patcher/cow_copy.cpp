@@ -90,9 +90,7 @@ std::map<uint16_t, uint16_t> CopyEntry(bfevfl::Flowchart& flow, std::string_view
         }
         bfevfl::Append(flow, std::move(event));
     }
-    bfevfl::Entry copy{ .name = name, .main = copied.at(source.main), .variables = source.variables };
-    std::ranges::transform(source.calls, std::back_inserter(copy.calls), moved);
-    flow.entries.push_back(std::move(copy));
+    flow.entries.push_back({ .name = name, .main = copied.at(source.main), .variables = source.variables });
     return copied;
 }
 
