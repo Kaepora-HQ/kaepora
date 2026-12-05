@@ -133,7 +133,7 @@ jobs:
           # The About window and its translations link to upstream's source, issues and credits, and so do the
           # installer, the AppStream file and the Arch package. Android, which the fork does not release, names Java
           # classes by upstream's package path.
-          kept=(':!src/lichii/aboutdialog.ui' ':!dist/languages/' ':!dist/installer.nsi' ':!dist/packaging/'
+          kept=(':!src/lichii/about_dialog.cpp' ':!dist/languages/' ':!dist/installer.nsi' ':!dist/packaging/'
             ':!dist/io.github.zortos293.lichii.metainfo.xml' ':!src/android/' ':!src/common/android/')
           unknown=$(git grep -n -i -E "$mention" -- CMakeLists.txt CMakeModules src dist externals "${kept[@]}") ||
             [ $? = 1 ]
