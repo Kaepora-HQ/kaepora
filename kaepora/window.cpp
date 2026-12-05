@@ -673,10 +673,19 @@ void Window::showColors() {
 }
 
 void Window::openSpoilerLog() {
-    const QString log = FolderOf(seeds->currentItem()) + "/spoiler.json";
-    Ask(this, "The spoiler log shows where every shuffled item is. Open it?", "Open spoiler log", [this, log] {
-        if (!QDesktopServices::openUrl(QUrl::fromLocalFile(log))) {
-            Tell(this, QMessageBox::Warning, "No program opened the spoiler log.");
+    const QString folder = FolderOf(seeds->currentItem());
+    const QString log = folder + "/spoiler.json";
+    Ask(this, "The spoiler log shows where every shuffled item is. Open it?", "Open spoiler log", [this, folder, log] {
+        if (QDesktopServices::openUrl(QUrl::fromLocalFile(log))) {
+            return;
+        }
+        if (QDesktopServices::openUrl(QUrl::fromLocalFile(folder))) {
+            Tell(this, QMessageBox::Information,
+                 "No program on this computer is set to open the spoiler log, so Kaepora opened its folder. Open "
+                 "spoiler.json there with a text editor.");
+        } else {
+            Tell(this, QMessageBox::Warning,
+                 "No program opened the spoiler log. It is this file: " + QDir::toNativeSeparators(log));
         }
     });
 }

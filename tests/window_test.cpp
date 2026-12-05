@@ -1150,6 +1150,25 @@ private slots:
         QVERIFY(!QFileInfo::exists(library + "/7/spoiler.json.part"));
     }
 
+    void withNoProgramForTheSpoilerLogItsFolderOpens() {
+        listSeed("8");
+        window = std::make_unique<Window>();
+        window->show();
+        select("8");
+        button("Open spoiler log")->click();
+        // The offscreen platform has no program for any file: it opens nothing and warns.
+        static QObject* const fileManager = this;
+        const QtMessageHandler warn = qInstallMessageHandler([](QtMsgType, const QMessageLogContext&, const QString&) {
+            QDesktopServices::setUrlHandler("file", fileManager, "openUrl");
+        });
+        answer("Open spoiler log");
+        qInstallMessageHandler(warn);
+        QDesktopServices::unsetUrlHandler("file");
+        QCOMPARE(opened, QList<QUrl>{ QUrl::fromLocalFile(library + "/8") });
+        QCOMPARE(box()->text(), QString("No program on this computer is set to open the spoiler log, so Kaepora opened "
+                                        "its folder. Open spoiler.json there with a text editor."));
+    }
+
     void settingsGoIntoTheSeed() {
         QVERIFY(shows("Default settings"));
         chooseForestOutKeysInChestsLensNeverNeeded();
