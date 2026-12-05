@@ -458,6 +458,7 @@ if(Qt6Test_FOUND)
                      theOpeningMovieWaitsForAStartThatCanBeAChild sariasGreetingWaitsForAStartThatCanBeAChild
                      aSeedOfTheLastReleaseListsWhatItsDefaultsShuffled
                      aSeedWhoseSpoilerLogCannotBeReadIsListed settingsAreRemembered
+                     withNoProgramForTheSpoilerLogItsFolderOpens
                      rememberedSettingsWithTheDoorClosedReadItAsVanilla
                      unreadableRememberedSettingsStartAsTheDefaults theWindowShowsTheVersionRunning
                      aNewerVersionShowsTheNotice aNewerVersionAsksInAPopup thePopupsDownloadOpensTheReleasePage
