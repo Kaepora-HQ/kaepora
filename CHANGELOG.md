@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.10.0...v0.11.0) (2026-12-05)
+
+
+### Features
+
+* have Dampé offer another race after his first chest ([919439a](https://github.com/Kaepora-HQ/kaepora/commit/919439a4b28b9f97fe8eb952ca8f8b3204c251da)), closes [#242](https://github.com/Kaepora-HQ/kaepora/issues/242)
+
+
+### Bug Fixes
+
+* leave the cucco glide out of Impa's heart piece and cow ([944851f](https://github.com/Kaepora-HQ/kaepora/commit/944851f4d83e330a8a8c4e97416b9bd5b5447b32))
+* lift Link to the ledge when he turns down Dampé's next race ([5446c89](https://github.com/Kaepora-HQ/kaepora/commit/5446c89647981a3f3731a1fafbd423e8bd3bd373)), closes [#242](https://github.com/Kaepora-HQ/kaepora/issues/242)
+* sell a shuffled shop item once, whichever shopkeeper stands ([d7df818](https://github.com/Kaepora-HQ/kaepora/commit/d7df8186ece41eb18043b7d965f3914194fc3883)), closes [#247](https://github.com/Kaepora-HQ/kaepora/issues/247)
+
 ## [0.10.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.9.1...v0.10.0) (2026-12-04)
 
 
