@@ -81,6 +81,7 @@ std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors);
 
 // Writes into the mod, the folder of a seed put in use, the game's textures that give each entry its color, by the
 // entry's id, and for a texture that other models keep, its copy, those models and the copy's row in the size table.
+// A model the colors change is changed in every copy of it the seed's mod holds too, from the seed's own file.
 // An effect entry's color goes into the game's effect link file, written with its row in the size table raised.
 // Writes nothing for no colors. Throws, naming the file, when the seed's mod holds one of them already.
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,

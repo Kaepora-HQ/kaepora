@@ -950,6 +950,9 @@ if(KAEPORA_GAME_NUP)
                  COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py ${TEST}
                          $<TARGET_FILE:kaepora-put-colors> "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-make-seed>)
     endforeach()
+    add_test(NAME color-copies-kept-texture
+             COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/color_copies_test.py kept-texture
+                     $<TARGET_FILE:kaepora-put-colors> "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-make-seed>)
     if(KAEPORA_TESTED_EFFECT_COLOR_MOD)
         add_test(NAME effect-colors-tested-mod
                  COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py tested-mod

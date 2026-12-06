@@ -265,10 +265,11 @@ def tested_mod(program, game, romfs):
     assert dict(patch_test.read_size_table(table)[1])[key] == dict(patch_test.read_size_table(tested_table)[1])[key]
 
 
-def put_colors(program, game, make_seed, colors, tmp):
-    """A seed made by kaepora-make-seed, and a copy of it with the colors put in, each as its files by path."""
+def put_colors(program, game, make_seed, colors, tmp, seed_text="COLORS"):
+    """A seed made by kaepora-make-seed at the default settings, and a copy of it with the colors put in, each as its
+    files by path."""
     seed, mod = pathlib.Path(tmp, "seed"), pathlib.Path(tmp, "mod")
-    subprocess.run([make_seed, "COLORS", game.nup, seed], check=True, capture_output=True)
+    subprocess.run([make_seed, seed_text, game.nup, seed], check=True, capture_output=True)
     shutil.copytree(seed, mod)
     args = [arg for entry, rgb in colors.items() for arg in (entry, "%02x%02x%02x" % rgb)]
     result = subprocess.run([program, game.nup, mod, *args], capture_output=True, text=True)

@@ -14,6 +14,7 @@
 #include <array>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <ranges>
 #include <stdexcept>
@@ -246,6 +247,24 @@ std::string ModelPath(std::string_view model) {
     return std::format("Model/{0}.{0}.bfres.zs", model);
 }
 
+// The files of the seed's mod, other than this one, that hold a model of this file's name: the copies the patcher made
+// of it, each in a project of its own under the model's own name, `Model/<project>.<model>.bfres.zs`. No model the
+// colors change shares its name with a model of another of the game's projects (read).
+std::vector<std::string> SeedCopies(const std::filesystem::path& romfs, std::string_view model) {
+    const std::string_view name = model.substr(model.find('.'));
+    std::vector<std::string> copies;
+    if (!std::filesystem::exists(romfs / "Model")) {
+        return copies;
+    }
+    for (const auto& file : std::filesystem::directory_iterator(romfs / "Model")) {
+        const std::string path = "Model/" + file.path().filename().string();
+        if (path != model && path.substr(path.find('.')) == name) {
+            copies.push_back(path);
+        }
+    }
+    return copies;
+}
+
 Rgb Tinted(const std::vector<Tint>& tints, Rgb texel) {
     for (const Tint& tint : tints) {
         if (InBand(tint.band, texel)) {
@@ -376,6 +395,7 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     const std::filesystem::path tablePath = romfs / SizeTablePath;
     std::string table = std::filesystem::exists(tablePath) ? Decompress(ReadWhole(tablePath)) : ReadSizeTable(game);
     const std::string dictionary = Dictionary(game, "zs.zsdic");
+    std::map<std::string, std::vector<std::function<std::string(const std::string&)>>> models;
     for (const ColorPart* part : kept) {
         const std::string path = TexturePath(part->copy);
         const std::string bntx = Decompress(game.Read(TexturePath(part->texture)));
@@ -385,10 +405,22 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
             return renamed;
         });
         for (const std::string& model : part->keptBy) {
-            const std::string modelPath = ModelPath(model);
-            const std::string data = Decompress(game.Read(modelPath), dictionary);
-            files[modelPath] = { Named(modelPath, [&] { return RenameModelTexture(data, part->texture, part->copy); }),
-                                 dictionary };
+            models[ModelPath(model)].push_back(
+                [part](const std::string& data) { return RenameModelTexture(data, part->texture, part->copy); });
+        }
+    }
+    for (const auto& [path, changes] : models) {
+        const auto changed = [&](const std::string& file, std::string data) {
+            return Named(file, [&] {
+                for (const auto& change : changes) {
+                    data = change(data);
+                }
+                return data;
+            });
+        };
+        files[path] = { changed(path, Decompress(game.Read(path), dictionary)), dictionary };
+        for (const std::string& copy : SeedCopies(romfs, path)) {
+            files[copy] = { changed(copy, Decompress(ReadWhole(romfs / copy), dictionary)), dictionary };
         }
     }
     if (!effects.empty()) {

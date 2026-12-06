@@ -1897,8 +1897,12 @@ The window writes the colors when a seed is put in use, into its copy in the mod
 stays as it was made. Each texture of the list is rewritten in its own format by the writers of `pictures.h`: ASTC is
 redrawn, BC1 and BC3 keep their blocks with each block's endpoints recolored, and BC7 is written back as ASTC 4x4.
 Where a part names a copy, the models of `kept_by` are rewritten to name it, the game's texture is added under the
-copy's name, and the size table takes the copy's row. A seed's mod that holds one of these files already is refused,
-by the file's name. The encoder writes whole blocks of texels, so a texel outside a band moves too where its block
+copy's name, and the size table takes the copy's row. A model the colors change is changed in every copy of it the
+seed's mod holds too, each from the seed's own file. The patcher copies an item's model for a scene that holds it up
+into a project of its own under the model's own name, `Model/Held_<item>.<model>.bfres.zs`, and no two projects of
+the game hold a model of one name (read). So the Golden Gauntlets keep their silver band in such a scene as well
+(inferred; not seen). A seed's mod that holds one of the files the colors write already is refused, by the file's
+name. The encoder writes whole blocks of texels, so a texel outside a band moves too where its block
 holds texels in the band: by the encoder's loss, and by more where the two colors meet. In a BC1 or BC3 block whose
 endpoints lie either side of a band, the texels between them take a mix of the new color and the kept one.
 
