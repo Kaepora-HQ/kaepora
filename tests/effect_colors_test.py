@@ -4,11 +4,12 @@ Usage: python3 -I -B tests/effect_colors_test.py unchanged|spin-colors|refused|s
            <game.nup>
        python3 -I -B tests/effect_colors_test.py tested-mod <kaepora-effect-colors> <game.nup> \
            <tested mod's romfs folder>
-       python3 -I -B tests/effect_colors_test.py seed-colors|no-effect-colors <kaepora-put-colors> <game.nup> \
-           <kaepora-make-seed>
+       python3 -I -B tests/effect_colors_test.py seed-colors|no-effect-colors|swirl-colors <kaepora-put-colors> \
+           <game.nup> <kaepora-make-seed>
 
 The file is read back by a reader written apart from the patcher's, after the public reproduction of the xlink2 library
-at resource version 36 (github.com/shadowninja108/WoomLink).
+at resource version 36 (github.com/shadowninja108/WoomLink). The spin's swirls are read in the effect bundle's shader
+binary through its program table, where the patcher looks for them by their content.
 """
 
 import csv
@@ -28,8 +29,19 @@ import patch_test  # noqa: E402
 
 EFFECT_LINK = "ELink2/elink2.Product.110.belnk.zs"
 EFFECT_TABLE = pathlib.Path(__file__).resolve().parent.parent / "remake" / "effect_colors.tsv"
-# A tint is written in steps of 1/4096.
-TINT_STEP = 1 / 4096
+LINEAR_STEP = 1 / 4096
+EFFECT_BUNDLE = "Effect/static.Nin_Ounce_NVN2.vsetb.byml.zs"
+# The swirl's color: three channels piecewise linear in its position, compiled into the pixel shader of each of its
+# passes as 26 immediates of MOV (form 0x802) and FFMA (form 0x423) instructions in the 31 from the MOV of 1.0392. Each
+# value below is one channel's key or slope; the two others place the position in the middle segment. Read with
+# nvdisasm in the programs of the spin's two passes, 551 and 552, and the improved spin's, 555 and 556.
+SWIRL_GRADIENT = {0x3E78F8FC: 0, 0x3EE6E6E7: 0, 0x3E189898: 0, 0x3F850503: 0, 0x3E9A9A9B: 0,
+                  0x40A00000: 1, 0x40323232: 1, 0x3F038384: 1, 0x3F139394: 1, 0x41314142: 1, 0x40115151: 1,
+                  0x3E08B447: 1, 0x3EE2CD05: 1,
+                  0x3F79F9FA: 2, 0x40400000: 2, 0x3F800000: 2, 0x4121E1E2: 2, 0x40000000: 2}
+SWIRL_POSITION = {0x4041F07D, 0xBF1B26CB}
+SWIRL_PROGRAMS = {"SpinAttack.Level1Secondary": (551, 552), "SpinAttack.Level2Secondary": (555, 556)}
+SWIRL_END = (38 / 255, 147 / 255, 1)
 GREEN = (0.0, 2.0, 0.0)
 # Three values the game's direct value table lacks, each exact as a float.
 ABSENT = (0.4375, 0.8125, 1.875)
@@ -158,7 +170,7 @@ def expected_tints(colors):
                 continue
             chosen = [linear(channel) for channel in colors[row["entry"]]]
             own = [as_float(float(row[channel])) for channel in ("red", "green", "blue")]
-            values = [math.floor(c / o / TINT_STEP + 0.5) * TINT_STEP for c, o in zip(chosen, own)]
+            values = [math.floor(c / o / LINEAR_STEP + 0.5) * LINEAR_STEP for c, o in zip(chosen, own)]
             tints[user_hash(row["user"]), row["effect_set"]] = dict(zip(("Red", "Green", "Blue"),
                                                                          map(float_bits, values)))
     return tints
@@ -166,6 +178,50 @@ def expected_tints(colors):
 
 def game_link(game):
     return zstd.decompress(game.read(EFFECT_LINK), zstd_dict=game.zs_dictionary)
+
+
+def pixel_shader(bundle, program):
+    """The code of a graphics program's pixel shader, as its offset in the bundle and its size. The bundle's first
+    shader binary holds the offset of its program table at 0x80, from the binary's start as every offset in it. A
+    program's entry in the table is 0x40 bytes with its record at 0x10, which holds a stage's record for each of six
+    stages from 8, the pixel stage's fifth. A stage's record holds its code at 0x10 and its size at 0x18."""
+    binary = bundle.index(b"BNSH")
+    table, = struct.unpack_from("<Q", bundle, binary + 0x80)
+    record, = struct.unpack_from("<Q", bundle, binary + table + 0x40 * program + 0x10)
+    stage, = struct.unpack_from("<Q", bundle, binary + record + 8 + 8 * 4)
+    code, = struct.unpack_from("<Q", bundle, binary + stage + 0x10)
+    size, = struct.unpack_from("<I", bundle, binary + stage + 0x18)
+    return binary + code, size
+
+
+def swirl_immediates(bundle, program):
+    start, size = pixel_shader(bundle, program)
+    words = [(at, struct.unpack_from("<Q", bundle, at)[0]) for at in range(start, start + size, 16)]
+    first = next(n for n, (_, word) in enumerate(words) if word & 0xFFF == 0x802 and word >> 32 == 0x3F850503)
+    found = [(at + 4, word >> 32) for at, word in words[first:first + 31]
+             if word & 0xFFF in (0x802, 0x423) and (word >> 32 in SWIRL_GRADIENT or word >> 32 in SWIRL_POSITION)]
+    assert len(found) == 26, (program, found)
+    return [(at, SWIRL_GRADIENT[value]) for at, value in found if value in SWIRL_GRADIENT]
+
+
+def swirl_end(rgb):
+    most = max(rgb)
+    full = [(channel * 255 + most // 2) // most for channel in rgb] if most else [255, 255, 255]
+    return [math.floor(linear(channel) / LINEAR_STEP + 0.5) * LINEAR_STEP for channel in full]
+
+
+def assert_swirls(game, frame, colors):
+    stored = game.read(EFFECT_BUNDLE)
+    patch_test.assert_same_frame_header(frame, stored)
+    bundle = zstd.decompress(stored, zstd_dict=game.zs_dictionary)
+    expected = bytearray(bundle)
+    for entry, programs in SWIRL_PROGRAMS.items():
+        if entry in colors:
+            end = swirl_end(colors[entry])
+            for at, channel in (immediate for program in programs for immediate in swirl_immediates(bundle, program)):
+                value, = struct.unpack_from("<f", bundle, at)
+                struct.pack_into("<f", expected, at, value * (end[channel] / SWIRL_END[channel]))
+    assert zstd.decompress(frame, zstd_dict=game.zs_dictionary) == expected, "the swirls are not as expected"
 
 
 def write(program, game, colors):
@@ -281,16 +337,18 @@ def put_colors(program, game, make_seed, colors, tmp, seed_text="COLORS"):
 
 
 def seed_colors(program, game, make_seed):
-    """Every entry at a color: the three swords' trails, and the spin without and with magic, the charge's glow
-    included. The mod gains the effect link file and its size table row, and nothing else changes."""
+    """Every entry at a color: the three swords' trails, and the spin without and with magic, the charge's glow and
+    the swirl included. The mod gains the effect link file, its size table row and the effect bundle, which keeps its
+    size, and nothing else changes."""
     colors = {"Trails.KokiriSword": (0x20, 0xC0, 0x40), "Trails.MasterSword": (0x40, 0x60, 0xFF),
               "Trails.BiggoronSword": (0xFF, 0xFF, 0xFF), "SpinAttack.Level1Secondary": (0xFF, 0x40, 0x00),
               "SpinAttack.Level2Secondary": (0x00, 0x80, 0xFF)}
     asked = expected_tints(colors)
     with tempfile.TemporaryDirectory() as tmp:
         seed, mod = put_colors(program, game, make_seed, colors, tmp)
-    assert mod.keys() - seed.keys() == {EFFECT_LINK}
+    assert mod.keys() - seed.keys() == {EFFECT_LINK, EFFECT_BUNDLE}
     assert [path for path in seed if mod[path] != seed[path]] == [patch_test.SIZE_TABLE]
+    assert_swirls(game, mod[EFFECT_BUNDLE], colors)
     link = zstd.decompress(mod[EFFECT_LINK], zstd_dict=game.zs_dictionary)
     new = EffectLink(link)
     assert_only_asked_changed(EffectLink(game_link(game)), new, asked)
@@ -302,16 +360,28 @@ def seed_colors(program, game, make_seed):
 
 
 def no_effect_colors(program, game, make_seed):
-    """With a texture's entry at a color and every effect's at Vanilla, the mod has no effect link file."""
+    """With a texture's entry at a color and every effect's at Vanilla, the mod has no effect link file and no effect
+    bundle."""
     with tempfile.TemporaryDirectory() as tmp:
         seed, mod = put_colors(program, game, make_seed, {"Link.Hair": (0x80, 0x40, 0xC0)}, tmp)
-    assert EFFECT_LINK not in mod and mod.keys() != seed.keys()
+    assert EFFECT_LINK not in mod and EFFECT_BUNDLE not in mod and mod.keys() != seed.keys()
+
+
+def swirl_colors(program, game, make_seed):
+    """The improved spin at a dark color, two of whose channels stay between 0 and 255 at full brightness, and the spin
+    at Vanilla: the improved spin's swirl takes the color and the spin's stays the game's."""
+    colors = {"SpinAttack.Level2Secondary": (0x20, 0x80, 0x40)}
+    with tempfile.TemporaryDirectory() as tmp:
+        seed, mod = put_colors(program, game, make_seed, colors, tmp)
+    assert mod.keys() - seed.keys() == {EFFECT_LINK, EFFECT_BUNDLE}
+    assert_swirls(game, mod[EFFECT_BUNDLE], colors)
 
 
 def main():
     test, program, nup, *rest = sys.argv[1:]
     tests = {"unchanged": unchanged, "spin-colors": spin_colors, "refused": refused, "size-table": size_table,
-             "tested-mod": tested_mod, "seed-colors": seed_colors, "no-effect-colors": no_effect_colors}
+             "tested-mod": tested_mod, "seed-colors": seed_colors, "no-effect-colors": no_effect_colors,
+             "swirl-colors": swirl_colors}
     tests[test](program, patch_test.Game(nup), *rest)
     print(f"{test} passed")
 

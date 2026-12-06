@@ -11,6 +11,7 @@
 #include "sarc.h"
 #include "song_notes.h"
 #include "size_table.h"
+#include "spin_swirl.h"
 #include "table.h"
 
 #include <algorithm>
@@ -20,6 +21,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <tuple>
@@ -183,18 +185,19 @@ std::string GameTexture(const std::string& texture) {
     return texture;
 }
 
-Rgb RandomColor(std::string_view seed, const ColorEntry& entry) {
-    const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
-    const Rgb color{ .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
-    if (!entry.light) {
-        return color;
-    }
+static Rgb FullBrightness(Rgb color) {
     const int most = std::max({ color.red, color.green, color.blue });
     if (most == 0) {
         return { 255, 255, 255 };
     }
     const auto full = [&](uint8_t channel) { return uint8_t((channel * 255 + most / 2) / most); };
     return { full(color.red), full(color.green), full(color.blue) };
+}
+
+Rgb RandomColor(std::string_view seed, const ColorEntry& entry) {
+    const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
+    const Rgb color{ .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
+    return entry.light ? FullBrightness(color) : color;
 }
 
 namespace {
@@ -306,8 +309,8 @@ float Strength(const MaterialPart& part) {
     return std::ranges::max(part.own);
 }
 
-// A tint or a material's value is written in steps of this size, far below what shows, so that the last bit of each
-// system's pow cannot change the value written.
+// A tint, a material's value or the color a swirl ends at is written in steps of this size, far below what shows, so
+// that the last bit of each system's pow cannot change the value written.
 constexpr double WrittenStep = 1.0 / 4096;
 
 float Stepped(double value) {
@@ -414,6 +417,21 @@ std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors) 
     return tints;
 }
 
+SwirlColors SpinSwirlColors(const std::map<std::string, Rgb>& colors) {
+    const auto end = [&](const std::string& entry) -> std::optional<std::array<double, 3>> {
+        const auto color = colors.find(entry);
+        if (color == colors.end()) {
+            return std::nullopt;
+        }
+        Linear linear = ToLinear(FullBrightness(color->second));
+        for (double& channel : linear) {
+            channel = Stepped(channel);
+        }
+        return linear;
+    };
+    return { .spin = end("SpinAttack.Level1Secondary"), .improvedSpin = end("SpinAttack.Level2Secondary") };
+}
+
 std::vector<MaterialValue> MaterialValues(const std::map<std::string, Rgb>& colors) {
     std::vector<MaterialValue> values;
     for (const ColorEntry& entry : ColorEntries()) {
@@ -518,6 +536,10 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     for (const std::string& actor : std::views::keys(drawers)) {
         paths.push_back(ActorPackFile(actor));
     }
+    const SwirlColors swirls = SpinSwirlColors(colors);
+    if (swirls.spin || swirls.improvedSpin) {
+        paths.emplace_back(EffectBundlePath);
+    }
     const std::filesystem::path romfs = mod / "romfs";
     for (const std::string& path : paths) {
         if (std::filesystem::exists(romfs / path)) {
@@ -566,6 +588,11 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
             Named(path, [&] { return SetEffectColors(Decompress(game.Read(path), dictionary), effects); });
         RaiseSize(table, path, link.size(), EffectLinkOverhead);
         files[path] = { std::move(link), dictionary };
+    }
+    if (swirls.spin || swirls.improvedSpin) {
+        const std::string path(EffectBundlePath);
+        files[path] = { Named(path, [&] { return SetSwirlColors(Decompress(game.Read(path), dictionary), swirls); }),
+                        dictionary };
     }
     for (const auto& [path, model] : models) {
         const auto changed = [&](const std::string& file, const auto& read) {

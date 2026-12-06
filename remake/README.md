@@ -2602,8 +2602,8 @@ part of an effect reads is compiled into its program in the `Effect/` bundle.
   their colors; their sparks, edges and glows read the color. Each part's program was read; which program belongs to
   which part is inferred. The sword's trail is `Wpn_Sword_Slash_00`, which five of the six `Weapon_Sword_*` users play,
   all but `Weapon_Sword_DarkLinkSword`, as `Item_DekuStick` and three enemies do (read).
-- Out of the file's reach: the spin's swirl and the sparkles in it, whose color is compiled into its program in
-  `Effect/static`.
+- Out of the file's reach: the spin's large swirl, whose color is compiled into its programs in `Effect/static`. The
+  spin's entries color it there, as the end of this section says.
 
 `effect_colors.tsv` gives each effect entry of `colors.tsv` the calls that take its color: a row for each user and
 effect set, with the set's own color in linear light, its brightest channel at 1. A chosen color becomes each call's
@@ -2623,8 +2623,8 @@ link file. The entries, with SoH's entries each stands for:
   and `RotationCut_ChargeFull`: `Ply_ChargeLv2_Start_00`, `Ply_ChargeLv3_Loop_00` to `_03`,
   `Ply_ChargeLv3_Omen_00`, `Ply_Attack_Rotation_01` and `Ply_Attack_Rotation_Light_01` (read: the calls' paths). The
   Great Fairy's scene when she gives the gift plays some of each with Link's calls, so it shows both colors. Own color:
-  the spin's light blue, (0.122, 0.552, 1), its line light's in-line color in `Effect/static`, for every call. The
-  window says under the group that the large swirl keeps the game's light blue.
+  the spin's light blue, (0.122, 0.552, 1), its line light's in-line color in `Effect/static`, for every call. Each
+  entry colors its swirl in `Effect/static` too.
 - Trails: `Trails.KokiriSword`, `MasterSword` and `BiggoronSword`, SoH's, as `Wpn_Sword_Slash_00` played by
   `Weapon_Sword_Kokiri`, `Weapon_Sword_Master`, and `Weapon_Sword_Biggoron` with the Giant's Knife,
   `Weapon_Sword_Giant` and `Weapon_Sword_BrokenGiant`, as SoH's Biggoron trail holds both. Each sword plays it from
@@ -2642,14 +2642,14 @@ Seen and not seen with these rows:
 
 - The spin, both rows at one color, seen by an agent at its release, at red, green, blue and white, in mods whose
   effect link file `main`'s writer wrote with this tint for every spin and charge call of both users, with the child:
-  the blade, the streak behind it, the sparkles and the light on Link took the color, and the large swirl stayed light
-  blue. At white the blade showed white and its streak cyan.
+  the blade, the streak behind it, the sparkles and the light on Link took the color. Those mods held no effect bundle,
+  and the large swirl stayed light blue. At white the blade showed white and its streak cyan.
 - The charge while the button is held, seen by a player at green: the glow on the sword green. At a color with red it
   is not seen. A look cannot take a picture while a button is held: the emulator's debug server answers one request
   at a time, and a held button is one request.
 - The swords' trails, seen by an agent in mods this writing wrote, at magenta (`#ff00ff`): the Kokiri Sword's in a
-  child's swings at a Deku Baba, the Master Sword's in an adult's swing in the Temple of Time. In the first mod the
-  spin at red showed the blade and the light on Link red and the large swirl light blue.
+  child's swings at a Deku Baba, the Master Sword's in an adult's swing in the Temple of Time. In the first mod, which
+  held no effect bundle, the spin at red showed the blade and the light on Link red and the large swirl light blue.
 - Seen by its neighbors only: the Biggoron Sword's trail, the same call as the Kokiri Sword's and the Master Sword's
   from its own bundle, whose program reads every channel (read). Not seen: the adult's spin.
 - The spin's sets hold line lights, so Link and the ground near them take the color (read; seen).
@@ -2664,6 +2664,47 @@ reproduces the library and has a build for resource version 36, which is 0x24. I
 public program writes the format, dt-12345/xlink2 (github.com/dt-12345/xlink2): a command-line tool and no library,
 under GPL-3.0, a work in progress of one maintainer. It handles version 0x24 on the Switch 2, and it lays the file out
 anew rather than keeping the game's bytes. No library writes the format.
+
+The spin's large swirl takes no color from the effect link file. It is the emitter `MainEffect` of
+`Ply_Attack_Rotation_00`, the spin, and of `Ply_Attack_Rotation_01`, the improved spin, in
+`Effect/static.Nin_Ounce_NVN2.vsetb.byml`, and each emitter draws in two passes. Their pixel shaders are graphics
+programs 551 and 552 for the spin and 555 and 556 for the improved spin in the bundle's first shader binary (inferred
+from the order of the programs: nothing in the bundle names an emitter's program, and counting each effect set's
+emitters and their passes in the set list's order gives as many passes as programs). None of the four reads the call's
+color (read with nvdisasm). Each computes the swirl's color from its position t, a varying from 0 to 1, as three
+channels piecewise linear in t, with keys, as 0 to 255, of (62, 1275, 249) at 0, (115, 710, 765) at 0.2, (38, 131, 255)
+at 0.53 and (38, 147, 255) at 1. It multiplies them by 5t² and noise, so the swirl is brightest at t = 1, light blue.
+The keys and their slopes are 26 immediates of move and fused multiply-add instructions in the 31 that start with a move
+of 1.0392: 24 are a color channel's, and two place t in the middle segment. Each value belongs to one channel only
+(read).
+
+`SetSwirlColors` (`patcher/spin_swirl.h`) finds the four passes by their content: the four bytes of the move's 1.0392
+are in the bundle four times, each the immediate of such a move, in program order, in 1.1.1 and in 1.0.0 (measured). It
+multiplies each color immediate of a pass by its channel's factor, in place, so the gradient keeps its shape and its
+fade, and the bundle keeps its size and its size table row. The passes are the spin's two, then the improved spin's two.
+A channel's factor is the entry's color at full brightness (its largest channel raised to 255, black taken as white), in
+linear light in steps of 1/4096, over the swirl's own color at t = 1, (38, 147, 255) / 255. So a red, a green, a blue
+and a white end the swirl at that color, and no color makes it dark, where the glow and the light take a picked color as
+it is. The writer refuses the bundle, naming the file and saying to set Spin Attack and Improved Spin to Vanilla, when
+the move of 1.0392 starts other than four passes, or when the 31 instructions from a pass's move hold other than 26
+immediates of the gradient's known values. It counts them and does not check which they are. With both spin entries at
+Vanilla a mod has no effect bundle, and with one at Vanilla that entry's passes keep the game's values. The bundle holds
+50 MiB, and a mod with it is 11 MB larger, compressed as "How a mod's files are compressed" says.
+
+- Seen in the game by an agent, in a mod of this writer's bundle alone at level 9, with the spin at red and the improved
+  spin at green: the improved spin's swirl and the sparkles in it green, as a child, after each of two holds, while the
+  blade's glow and its streak kept the game's light blue, as that mod held no effect link file.
+- Seen in the game by an agent, in mods whose effect link file this writing wrote and whose bundle a prototype of this
+  writer wrote, with the spin at red and the improved spin at green, and at blue and white: the improved spin's swirl
+  green and white, as a child and as an adult. At green the blade, its streak and the light on the ground were
+  green too. At white the blade showed white with a pink edge and its streak cyan, as without the swirl. The
+  prototype's bundle at red and green holds the same content as this writer's (measured).
+- Seen in the game, in a mod that held this writing's bundle and effect link file with Spin Attack at red and Improved
+  Spin at green: the two spins' swirls red and green, and the two colors bleed into each other.
+- Not seen: the glow while the button is held, at a color with red. A look's pictures come after the button is let go.
+  An agent's hold of 2 seconds with the gift and magic gave the improved spin, and without them the pictures at red and
+  blue showed a plain sweep with none of the spin's effects, for no reason found.
+- Not seen on 1.0.0: the game testing tool does not run it.
 
 ## A seed's list of checks
 
@@ -2843,10 +2884,12 @@ Kokiri Sword. Nothing failed to load or stalled. Between them these read an even
 file, actor packs with their table rows and size table entries, and a text pack: every kind of file the patcher
 compresses.
 
-A file of more than 8 MiB of content is compressed at level 9, whose window is 4 MiB, within the game's. One thread
-compresses such a file while the other files are done, and level 19 takes about a quarter of a second per MiB.
-Measured on the game's effect bundle, 50 MiB, on a machine of 32 threads at a load of 56 to 83, with 4 of its cores and
-with all:
+A file of more than 8 MiB of content is compressed at level 9, whose window is 4 MiB, within the game's. Among a mod's
+files only the effect bundle that holds the spin's swirl is that large, 50 MiB, and the largest other holds 5.7 MiB
+(measured over seed 7 with every color written). A seed with a spin entry at a color writes it, as every entry starts
+at Random. One thread compresses such a file while the other files are done, and level 19 takes about a quarter of a
+second per MiB. Measured on the game's effect bundle, on a machine of 32 threads at a load of 56 to 83, with 4 of its
+cores and with all:
 
 | | Level 19, 1 thread | Level 19, zstd's workers | Level 9, 1 thread |
 | --- | ---: | ---: | ---: |

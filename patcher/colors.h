@@ -4,6 +4,7 @@
 
 #include "effect_link.h"
 #include "pictures.h"
+#include "spin_swirl.h"
 
 #include <array>
 #include <cstdint>
@@ -105,6 +106,11 @@ std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup);
 // divided by the set's own, channel by channel, in linear light.
 std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors);
 
+// The color each of the spin attack's swirls ends at for these colors, from the color of its entry, Spin Attack's or
+// Improved Spin's: the color at full brightness, so that no color makes the swirl dark, in linear light in steps of
+// 1/4096.
+SwirlColors SpinSwirlColors(const std::map<std::string, Rgb>& colors);
+
 // A value a material entry's color writes: the model file that holds it, which is a copy's where the entry's actors
 // draw one, the material, the parameter by its hash, and the red, green and blue, in linear light.
 struct MaterialValue {
@@ -118,13 +124,14 @@ struct MaterialValue {
 std::vector<MaterialValue> MaterialValues(const std::map<std::string, Rgb>& colors);
 
 // Writes into the mod, the folder of a seed put in use, the textures that give each entry its color, by the entry's id.
-// A copy is written with its models and its row in the size table where its texture or the copy itself takes a color.
-// A model the colors change is changed in every copy of it the seed's mod holds too, from the seed's own file.
-// An effect entry's color goes into the game's effect link file, written with its row in the size table raised. A
-// material entry's color goes into its models, which keep their sizes. A copy of a project gets the project's model and
-// animation files under its name, with the size-table rows of the game's own, and each of its actors draws it: the
-// actor's pack and its row in the actor table name the copy, written with their rows in the size table raised, the
-// pack's model info's too. Writes nothing for no colors. Throws, naming the file, when the seed's mod holds one of them
-// already; the actor table and the size table are the seed's where its mod holds them.
+// A copy is written with its models and its row in the size table where its texture or the copy itself takes a color. A
+// model the colors change is changed in every copy of it the seed's mod holds too, from the seed's own file. An effect
+// entry's color goes into the game's effect link file, written with its row in the size table raised, and a spin
+// entry's into the effect bundle too, which keeps its size. A material entry's color goes into its models, which keep
+// their sizes. A copy of a project gets the project's model and animation files under its name, with the size-table
+// rows of the game's own, and each of its actors draws it: the actor's pack and its row in the actor table name the
+// copy, written with their rows in the size table raised, the pack's model info's too. Writes nothing for no colors.
+// Throws, naming the file, when the seed's mod holds one of them already; the actor table and the size table are the
+// seed's where its mod holds them.
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
                  const std::filesystem::path& mod);

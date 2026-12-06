@@ -3095,6 +3095,16 @@ private slots:
         QCOMPARE(Murmur3(written), 301743300u);
     }
 
+    void aSeedsSwirlColorsAreTheSameOnEverySystem() {
+        std::map<std::string, Rgb> colors;
+        for (const std::string_view id : { "SpinAttack.Level1Secondary", "SpinAttack.Level2Secondary" }) {
+            colors.emplace(id, RandomColor("6332265119", Entry(id)));
+        }
+        const SwirlColors swirls = SpinSwirlColors(colors);
+        QVERIFY(swirls.spin == (std::array{ 31 / 4096.0, 811 / 4096.0, 1.0 }));
+        QVERIFY(swirls.improvedSpin == (std::array{ 884 / 4096.0, 7 / 4096.0, 1.0 }));
+    }
+
     // The choices a player kept name some entries alone. Each keeps its meaning, and an entry with none kept, as every
     // effect and every material entry may be, is Random.
     void aChoiceKeptByAnEarlierBuildKeepsItsMeaning() {
@@ -3114,19 +3124,6 @@ private slots:
                 QVERIFY2(choices.at(entry.id) == EntryColor{}, entry.id.c_str());
             }
         }
-    }
-
-    void theSpinAttackSaysWhatKeepsTheGamesLightBlue() {
-        openWithDefaultColors();
-        QVERIFY(openColors());
-        QVERIFY(shownGroups().contains("Spin Attack"));
-        showGroup("Spin Attack");
-        const QString line = "The large swirl keeps the game's light blue whatever color you choose.";
-        QVERIFY(std::ranges::any_of(colorsWindow()->findChildren<QLabel*>(),
-                                    [&](QLabel* label) { return label->text() == line && label->isVisible(); }));
-        showGroup("Trails");
-        QVERIFY(std::ranges::none_of(colorsWindow()->findChildren<QLabel*>(),
-                                     [&](QLabel* label) { return label->text() == line && label->isVisible(); }));
     }
 
     void everyEntryIsRandomUntilAChoiceIsKept() {

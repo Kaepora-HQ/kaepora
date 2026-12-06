@@ -28,10 +28,6 @@ constexpr char NoColor[] = "?";
 constexpr std::pair<ColorChoice, const char*> ChoiceWords[] = { { ColorChoice::Vanilla, "Vanilla" },
                                                                  { ColorChoice::Random, "Random" },
                                                                  { ColorChoice::Custom, "Custom" } };
-// A line under a group's rows, for the parts of it that keep the game's colors.
-constexpr std::pair<std::string_view, const char*> GroupNotes[] = {
-    { "Spin Attack", "The large swirl keeps the game's light blue whatever color you choose." },
-};
 
 QString ColorsSummary(const ColorChoices& choices) {
     constexpr std::pair<ColorChoice, const char*> Kinds[] = {
@@ -141,13 +137,6 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
         auto* column = new QVBoxLayout(page);
         column->addLayout(header);
         column->addWidget(entries);
-        for (const auto& [noted, note] : GroupNotes) {
-            if (noted == group) {
-                auto* line = new QLabel(note);
-                line->setWordWrap(true);
-                column->addWidget(line);
-            }
-        }
         column->addStretch();
         pages->addWidget(page);
     }

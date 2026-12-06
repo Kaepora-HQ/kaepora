@@ -189,13 +189,13 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 - **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword, the Master Sword and the Biggoron Sword. The Master Sword in its pedestal takes its hilt's color too.
 - **Gloves:** the Goron's Bracelet and its gem, and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
 - **Equipment:** the Boomerang and its gem, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Hylian Shield, the Fairy Ocarina and the Ocarina of Time.
-- **Spin Attack:** the spin attack, and the spin with the magic of the Gift of Improved Spin: the glow on the sword, the sparkles and the light on Link. The large swirl keeps the game's light blue.
+- **Spin Attack:** the spin attack, and the spin with the magic of the Gift of Improved Spin: the glow on the sword, the sparkles, the light on Link and the large swirl around him.
 - **Trails:** the trails of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with it.
 - **World:** the Blocks of Time, the Gossip Stones and the red ice.
 - **Navi:** the middle of Navi's body. Her wings, the white rim and glow around her, the light she casts and the Kokiri's fairies keep the game's colors. While she points something out, her body keeps its color inside the glow she shows at the target, and at a full lock the glow covers her. She has her color in many scenes, such as when you open a large chest, and in some scenes of the story she keeps the game's white.
 - **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, Mido among them, the Gerudo guards and the Iron Knuckles. Saria keeps her own clothes.
 
-An effect, such as a trail or a glow, takes one color. The game mixes it into the effect's own shades, so parts of a trail or a glow can show lighter, darker or a little off the color you pick. **Random** gives an effect a color at full brightness, as an effect's color is its light; a dark color you pick makes a faint effect. **Random** gives Navi a color at full brightness too, as it gives an effect.
+An effect, such as a trail or a glow, takes one color. The game mixes it into the effect's own shades, so parts of a trail or a glow can show lighter, darker or a little off the color you pick. **Random** gives an effect a color at full brightness, as an effect's color is its light; a dark color you pick makes a faint effect, but the spin's large swirl shows its hue at full brightness. **Random** gives Navi a color at full brightness too, as it gives an effect.
 
 Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
 
