@@ -1882,8 +1882,9 @@ before `texture`.
   gives a material's texture.
 - `hue`, `saturation` and `value`: the band of the texture's texels that take the color, as HSV gives a texel's
   color: hue in degrees, wrapping past 360 when the second number is the lower, and saturation and value from 0 to 1.
-- `copy` and `kept_by`: where other models draw the texture too, the models, by name, that keep the game's texture
-  under the name `copy`, a name of the same length.
+- `copy` and `kept_by`: where other models draw the texture too, the models, by name, that draw it under the name
+  `copy`, a name of the same length. The copy keeps the game's colors unless another entry's row names it as its
+  `texture`, and then it takes that entry's color.
 
 An entry with no texture holds its color in effects, which `effect_colors.tsv` gives it (Effect colors, below), or
 in values of materials, which `material_colors.tsv` gives it (Material colors, below).
@@ -1898,15 +1899,16 @@ drawn. Each entry draws its color from the seed's text and its id: the three cha
 The window writes the colors when a seed is put in use, into its copy in the mods folder, so the seed's own folder
 stays as it was made. Each texture of the list is rewritten in its own format by the writers of `pictures.h`: ASTC is
 redrawn, BC1 and BC3 keep their blocks with each block's endpoints recolored, and BC7 is written back as ASTC 4x4.
-Where a part names a copy, the models of `kept_by` are rewritten to name it, the game's texture is added under the
-copy's name, and the size table takes the copy's row. A model the colors change is changed in every copy of it the
-seed's mod holds too, each from the seed's own file. The patcher copies an item's model for a scene that holds it up
-into a project of its own under the model's own name, `Model/Held_<item>.<model>.bfres.zs`, and no two projects of
-the game hold a model of one name (read). So the Golden Gauntlets keep their silver band in such a scene as well
-(inferred; not seen). A seed's mod that holds one of the files the colors write already is refused, by the file's
-name. The encoder writes whole blocks of texels, so a texel outside a band moves too where its block
-holds texels in the band: by the encoder's loss, and by more where the two colors meet. In a BC1 or BC3 block whose
-endpoints lie either side of a band, the texels between them take a mix of the new color and the kept one.
+Where a part's texture or its copy takes a color, the models of `kept_by` are rewritten to name the copy, the game's
+texture is added under the copy's name, recolored where a row names the copy, and the size table takes the copy's row. A
+model the colors change is changed in every copy of it the seed's mod holds too, each from the seed's own file. The
+patcher copies an item's model for a scene that holds it up into a project of its own under the model's own name,
+`Model/Held_<item>.<model>.bfres.zs`, and no two projects of the game hold a model of one name (read). So the Golden
+Gauntlets keep their silver band in such a scene as well (inferred; not seen). A seed's mod that holds one of the files
+the colors write already is refused, by the file's name. The encoder writes whole blocks of texels, so a texel outside a
+band moves too where its block holds texels in the band: by the encoder's loss, and by more where the two colors meet.
+In a BC1 or BC3 block whose endpoints lie either side of a band, the texels between them take a mix of the new color and
+the kept one.
 
 Link's parts. Seen in the game by an agent means, below, in a mod whose colors this writing wrote, from a list that
 held the row, with the part in a color far from the game's: on Link in play and on the Equipment page.
@@ -1918,12 +1920,15 @@ held the row, with the part in a color far from the game's: on Link in play and 
   the band from 54 degrees, seed 7 moved 9,747 of the child's patch's 19,972 texels and 15,709 of the adult's 38,807 by
   more than 16 in a channel; from 64 degrees, 76 and 25. The child's patch is the lacing marks above his belt: seen by
   an agent, magenta in a mod that painted the patch alone, and in the game's olive-brown beside a blue tunic with the
-  band from 64 degrees. Mido and the Fairy Ocarina's holder draw `Angin_Tile_A_Alb` too, and keep it as
-  `Angin_Tile_M_Alb`: seen, Mido in the game's green beside a recolored Link. His model, 5.9 MB, is past zstd's 4 MiB
-  window at level 9, so a mod writes it in a frame that is not single-segment, as the game's own files hold 746 of
-  102,405 (measured), and the game loads it. Saria names a texture of her own. Read and left out: the child's trouser
-  parts `Mt_PantsParts_Player_Child_Alb` and the adult cap's `Mt_Angin_Acs_Player_Adult_Alb` (both BC1) showed no change
-  when recolored.
+  band from 64 degrees. Mido draws `Angin_Tile_A_Alb` too, as his cap and trousers, and keeps it as
+  `Angin_Tile_M_Alb`, which the Kokiri's row colors (below): seen, Mido in the game's green beside a recolored Link.
+  His model, 5.9 MB, is past zstd's 4 MiB window at level 9, so a mod writes it in a frame that is not single-segment,
+  as the game's own files hold 746 of 102,405 (measured), and the game loads it. The Fairy Ocarina's holder, the actor
+  `Item_Ocarina_Fairy_Holder` that the ocarina names, draws `Angin_Tile_A_Alb` too, in its model
+  `Item_OcarinaHolder_Fairy`, and takes the tunic's color. It is the cloth case at Link's hip: seen by an agent, in the
+  tunic's red, holding the Fairy Ocarina before he plays and empty while he plays it. Saria names a texture of her own.
+  Read and left out: the child's trouser parts `Mt_PantsParts_Player_Child_Alb` and the adult cap's
+  `Mt_Angin_Acs_Player_Adult_Alb` (both BC1) showed no change when recolored.
 - The Goron Tunic: `Mt_Angin_Armor_Adult_Goron_Alb` and `Mt_Vest_Armor_Adult_Goron_Alb` (ASTC 8x6). The band takes the
   red cloth at a saturation of 0.3 and above, so the gold trim and the gray armor plates keep the game's colors. Seen.
   The tunic as an item draws the same textures.
@@ -2012,8 +2017,9 @@ What moves outside the gear's bands with seed 7, as above (measured): under 1% o
 texture but four, the bow's 1,653 of 45,732, the hammer's 3,381 of 178,568, the Kokiri Sword's 165 of 5,813 and the
 Silver Gauntlets' 103 of 9,213. The Hylian Shield's are 3,215 of 537,175.
 
-The world and its characters. Every texture below has one layer and needs no copy: every model that draws one is the
-part its row names, or the same part on show (read, every model's materials through the alias table). Three Kokiri
+The world and its characters. Every texture below has one layer and needs no copy of its own: every model that draws
+one is the part its row names, or the same part on show (read, every model's materials through the alias table). Mido's
+cap and trousers are Link's cloth under the copy Link's row gives Mido, which the Kokiri's row colors. Three Kokiri
 models, `Npc_Kokiri_MC_002`, `_003` and `_004`, share `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb`; Nabooru's Iron
 Knuckle armor is drawn by her model and its `_Demo` copy; the Keese's glow by all three Keese, and it shows on the Ice
 Keese alone (seen). Each entry was seen in the game by an agent at two colors far from the game's, in mods the scout
@@ -2031,9 +2037,21 @@ cloths (measured); whether that shows at an edge is unseen.
 | Dog 1 | `Mt_Body_Animal_Dog_Alb.0` (ASTC 5x5) | the white coat; the pads, the nose and the eyes keep theirs | a white dog in the Market at night |
 | Dog 2 | `Mt_Body_Animal_Dog_Alb.1` (ASTC 6x5) | the brown coat; the pink pads keep theirs | the brown dogs in the Market |
 | Gold Skulltula | `Mt_Body_Enemy_Skulltula_Gold_Alb` (ASTC 8x6), `Mt_Body_Specular_Enemy_Skulltula_Gold_Emc` (ASTC 12x12) and `Mt_Obj_Token_Gold_Alb` (ASTC 8x8) | the gold plates, the specular map, which holds most of its gold, and the token's coin; the bone, the brown and the coin's dark eye sockets keep theirs | the Gold Skulltula, and its token held up |
-| Kokiri | `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_WC_001_Alb.00` and `.01` (ASTC 8x5), `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb`, `Mt_Cloth_Npc_Kokiri_MC_001_Alb` and `Mt_Cloth_Npc_Kokiri_WC_Fado_Alb` (BC7, written as ASTC 4x4) | the green cloth; the brown belts and the red and yellow trim keep theirs. Mido and Saria have cloth of their own | a girl, Fado and a boy in the cap; `.01` and the shopkeeper's `MC_001` not |
+| Kokiri | `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_WC_001_Alb.00` and `.01` (ASTC 8x5), `CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb`, `Mt_Cloth_Npc_Kokiri_MC_001_Alb` and `Mt_Cloth_Npc_Kokiri_WC_Fado_Alb` (BC7, written as ASTC 4x4); Mido's copy of Link's cloth, `Angin_Tile_M_Alb` (BC3), and his own `Mt_Cloth_Npc_Kokiri_MC_Mido_Alb` (ASTC 8x5) | the green cloth; the brown belts and the red and yellow trim keep theirs. Mido's cap, vest, undershirt, trousers, boots with their insides and leg wraps take it; his brown belt, wristbands and headband and his beads keep theirs. Saria has cloth of her own | a girl, Fado and a boy in the cap; `.01` and the shopkeeper's `MC_001` not; Mido at his post, in one view with a girl and a boy |
 | Gerudo | `Mt_Cloth_Npc_Gerudo_GEN_004_Alb` (ASTC 8x5) | the purple of the fortress guards, the Gerudo SoH's entry colors; the gold, the skin and the white keep theirs | the guards who catch Link |
 | Iron Knuckles | `Mt_Armor_Enemy_IronKnuckle_Silver_Alb.0`, `.1` and `.2` (ASTC 8x6) and `Mt_Armor_Enemy_MiddleBoss_IronKnuckle_Nabooru_Alb` (ASTC 8x5) | the metal of the Silver, White and Black Iron Knuckles and of Nabooru's; the red cloth and the gold trim keep theirs | all four |
+
+Mido's own cloth holds his vest, his boots and the wraps on his legs, all one dark and light green, and his undershirt
+and the insides of his boots, a pale olive and an olive, beside his brown belt, wristbands and headband and his beads
+(seen by an agent: the texture painted by bands of hue and value, on Mido in the game). Seen in the game: with his band
+from 64 degrees, his undershirt and the insides of his boots stayed the game's green beside an orange vest. To a player
+all of these read as green, so they take the color, and his boots with them: no band of hue tells his boots from his
+vest, and SoH's Kokiri entry colors the Kokiri's boots with their clothes. His band runs from 40 to 165 degrees at a
+saturation of 0.05 and above, and holds 85.4% of the texture's texels: the greens from 64 degrees (76.0%), the
+undershirt's pale olive from 40 to 52 (4.4%) and the olive of his boots' insides and his vest's edging from 52 to 64
+(5.0%). It leaves the browns, tans and reds below 40 degrees and above 165, his belt, straps, wristbands, headband and
+beads among them (14.4%), and the grays (0.15%). His tan beads lie at 32 to 40 degrees, and stay within 8 in a channel
+at orange and blue (measured). Link's cloth is green throughout, so Mido's copy takes the Kokiri's own band whole.
 
 SoH colors the flames around its Fire and Ice Keese, its "Primary" and "Secondary", which in the remake are an
 effect with no known way to color, so the two entries color the body that tells one Keese from the other. The White
@@ -2045,6 +2063,7 @@ second color has no part of her own: her glow follows her body (seen).
 
 What moves outside these bands with seed 7, as above (measured): under 1% of the texels outside them on every texture
 but three, the Gossip Stone's 1,452 of 39,529, the White Iron Knuckle's 1,276 of 59,201 and the Black's 331 of 31,783.
+Mido's cloth moves 75 of 84,375.
 
 ## The heart piece above Dodongo's Cavern
 

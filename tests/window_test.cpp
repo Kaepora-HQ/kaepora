@@ -3159,9 +3159,12 @@ private slots:
 
         GameFile files(QFileInfo(game).filesystemFilePath());
         const auto read = [&](const ColorPart& part) {
-            return std::pair{ Decompress(files.Read("Tex/" + part.texture + ".bntx.zs")),
-                              Decompress(used.value(QString::fromStdString("Tex/" + part.texture + ".bntx.zs"))
-                                             .toStdString()) };
+            const std::string from = GameTexture(part.texture);
+            const std::string original = Decompress(files.Read("Tex/" + from + ".bntx.zs"));
+            return std::pair{
+                from == part.texture ? original : RenameTexture(original, from, part.texture),
+                Decompress(used.value(QString::fromStdString("Tex/" + part.texture + ".bntx.zs")).toStdString())
+            };
         };
         const Band everyTexel{ .hue = { 0, 360 }, .saturation = { 0, 1 }, .value = { 0, 1 } };
         size_t reachWhite = 0;
@@ -3208,32 +3211,26 @@ private slots:
 
         const std::string dictionary = Dictionary(files, "zs.zsdic");
         const std::string table = Decompress(used.value(QString::fromUtf8(SizeTablePath)).toStdString());
-        const std::string tile = "Angin_Tile_A_Alb";
-        const std::string silver = "Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb";
-        for (const auto& [model, texture, copy] :
-             { std::tuple{ "Npc_Kokiri_MC_Mido", tile, std::string("Angin_Tile_M_Alb") },
-               std::tuple{ "Item_OcarinaHolder_Fairy", tile, std::string("Angin_Tile_M_Alb") },
-               std::tuple{ "Armor_Adult_Gauntlet_Gold", silver,
-                           std::string("Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb") } }) {
-            const QString path = QString::fromStdString(std::format("Model/{0}.{0}.bfres.zs", model));
-            QVERIFY2(used.contains(path), qPrintable(path));
-            size_t copies = 0;
-            for (const Material& material : ReadMaterials(Decompress(used.value(path).toStdString(), dictionary))) {
-                QVERIFY(std::ranges::count(material.textures, texture) == 0);
-                copies += std::ranges::count(material.textures, copy);
-            }
-            QVERIFY2(copies > 0, qPrintable(path));
-            const std::string kept =
-                Decompress(used.value(QString::fromStdString("Tex/" + copy + ".bntx.zs")).toStdString());
-            QVERIFY(kept == RenameTexture(Decompress(files.Read("Tex/" + texture + ".bntx.zs")), texture, copy));
-            const uint32_t key = Crc32("Tex/" + copy + ".bntx");
-            bool row = false;
-            for (uint32_t entry = 0; entry < ReadAt<uint32_t>(table, 0x0E); ++entry) {
-                row |= ReadAt<uint32_t>(table, 0x16 + 8 * entry) == key &&
-                       ReadAt<uint32_t>(table, 0x16 + 8 * entry + 4) == AlignUp(kept.size(), 32) + TextureOverhead;
-            }
-            QVERIFY2(row, copy.c_str());
+        const std::string texture = "Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb";
+        const std::string copy = "Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb";
+        const QString gold = "Model/Armor_Adult_Gauntlet_Gold.Armor_Adult_Gauntlet_Gold.bfres.zs";
+        QVERIFY2(used.contains(gold), qPrintable(gold));
+        size_t copies = 0;
+        for (const Material& material : ReadMaterials(Decompress(used.value(gold).toStdString(), dictionary))) {
+            QVERIFY(std::ranges::count(material.textures, texture) == 0);
+            copies += std::ranges::count(material.textures, copy);
         }
+        QVERIFY2(copies > 0, qPrintable(gold));
+        const std::string kept =
+            Decompress(used.value(QString::fromStdString("Tex/" + copy + ".bntx.zs")).toStdString());
+        QVERIFY(kept == RenameTexture(Decompress(files.Read("Tex/" + texture + ".bntx.zs")), texture, copy));
+        const uint32_t key = Crc32("Tex/" + copy + ".bntx");
+        bool row = false;
+        for (uint32_t entry = 0; entry < ReadAt<uint32_t>(table, 0x0E); ++entry) {
+            row |= ReadAt<uint32_t>(table, 0x16 + 8 * entry) == key &&
+                   ReadAt<uint32_t>(table, 0x16 + 8 * entry + 4) == AlignUp(kept.size(), 32) + TextureOverhead;
+        }
+        QVERIFY2(row, copy.c_str());
 
         for (const auto& [path, data] : seed.asKeyValueRange()) {
             if (path != QString::fromUtf8(SizeTablePath) && path != QString::fromUtf8(ActorInfoPath)) {

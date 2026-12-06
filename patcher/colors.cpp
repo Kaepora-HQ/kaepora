@@ -173,6 +173,16 @@ const std::vector<ColorEntry>& ColorEntries() {
     return entries;
 }
 
+std::string GameTexture(const std::string& texture) {
+    for (const ColorEntry& entry : ColorEntries()) {
+        const auto part = std::ranges::find(entry.parts, texture, &ColorPart::copy);
+        if (part != entry.parts.end()) {
+            return part->texture;
+        }
+    }
+    return texture;
+}
+
 Rgb RandomColor(std::string_view seed, const ColorEntry& entry) {
     const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
     const Rgb color{ .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
@@ -431,9 +441,7 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         return;
     }
     GameFile game(nup);
-    // Each texture's tints, in the list's order, and the parts whose texture other models keep.
     std::map<std::string, std::vector<Tint>> tints;
-    std::vector<const ColorPart*> kept;
     for (const ColorEntry& entry : ColorEntries()) {
         const auto color = colors.find(entry.id);
         if (color == colors.end() || entry.parts.empty()) {
@@ -447,7 +455,12 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
             Named(path, [&] { return Luma(MeanLinear(ReadTextures(bntx, names).at(first.texture), first.band)); });
         for (const ColorPart& part : entry.parts) {
             tints[part.texture].push_back({ part.band, ToLinear(color->second), mean });
-            if (!part.copy.empty()) {
+        }
+    }
+    std::vector<const ColorPart*> kept;
+    for (const ColorEntry& entry : ColorEntries()) {
+        for (const ColorPart& part : entry.parts) {
+            if (!part.copy.empty() && (tints.contains(part.texture) || tints.contains(part.copy))) {
                 kept.push_back(&part);
             }
         }
@@ -518,13 +531,17 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     std::vector<std::string> stored;
     for (const auto& texture : tints) {
         queue.push_back(&texture);
-        stored.push_back(game.Read(TexturePath(texture.first)));
+        stored.push_back(game.Read(TexturePath(GameTexture(texture.first))));
     }
     std::vector<std::string> recolored(queue.size());
     ForEachInParallel(queue.size(), [&](size_t i) {
         const auto& [texture, list] = *queue[i];
         recolored[i] = Named(TexturePath(texture), [&] {
-            return RecolorTexture(Decompress(stored[i]), texture, [&](Rgb texel) { return Tinted(list, texel); });
+            std::string bntx = Decompress(stored[i]);
+            if (const std::string from = GameTexture(texture); from != texture) {
+                bntx = RenameTexture(bntx, from, texture);
+            }
+            return RecolorTexture(bntx, texture, [&](Rgb texel) { return Tinted(list, texel); });
         });
     });
     std::map<std::string, Uncompressed> files;
@@ -536,12 +553,12 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     const std::string dictionary = Dictionary(game, "zs.zsdic");
     for (const ColorPart* part : kept) {
         const std::string path = TexturePath(part->copy);
-        const std::string bntx = Decompress(game.Read(TexturePath(part->texture)));
-        files[path].data = Named(path, [&] {
-            std::string renamed = RenameTexture(bntx, part->texture, part->copy);
-            AddSize(table, path, renamed.size(), TextureOverhead);
-            return renamed;
-        });
+        std::string& copy = files[path].data;
+        if (copy.empty()) {
+            const std::string bntx = Decompress(game.Read(TexturePath(part->texture)));
+            copy = Named(path, [&] { return RenameTexture(bntx, part->texture, part->copy); });
+        }
+        AddSize(table, path, copy.size(), TextureOverhead);
     }
     if (!effects.empty()) {
         const std::string path(EffectLinkPath);

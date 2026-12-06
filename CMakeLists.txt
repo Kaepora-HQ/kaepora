@@ -974,6 +974,13 @@ if(KAEPORA_GAME_NUP)
     target_link_libraries(kaepora-split-test PRIVATE kaepora-pictures)
     target_compile_options(kaepora-split-test PRIVATE ${WARNINGS})
     add_test(NAME split COMMAND kaepora-split-test "${KAEPORA_GAME_NUP}")
+
+    add_executable(kaepora-kokiri-colors-test tests/kokiri_colors_test.cpp)
+    target_link_libraries(kaepora-kokiri-colors-test PRIVATE kaepora-pictures)
+    target_compile_options(kaepora-kokiri-colors-test PRIVATE ${WARNINGS})
+    foreach(TEST IN ITEMS kokiri-alone link-alone both the-list)
+        add_test(NAME kokiri-colors-${TEST} COMMAND kaepora-kokiri-colors-test ${TEST} "${KAEPORA_GAME_NUP}")
+    endforeach()
 endif()
 
 if(Qt6_FOUND)

@@ -1,7 +1,7 @@
 group	entry	name	advanced	texture	hue	saturation	value	copy	kept_by
 Link	Link.KokiriTunic	Kokiri Tunic	false	Mt_Vest_Player_Child_Alb	64-180	0.12-1	0-1		
 				Mt_Cloth_Parts_Player_Child_Alb	54-180	0.12-1	0-1		
-				Angin_Tile_A_Alb	54-180	0.12-1	0-1	Angin_Tile_M_Alb	Npc_Kokiri_MC_Mido Item_OcarinaHolder_Fairy
+				Angin_Tile_A_Alb	54-180	0.12-1	0-1	Angin_Tile_M_Alb	Npc_Kokiri_MC_Mido
 				Angin_Tile_A_Dark_Alb	54-180	0.12-1	0-1		
 				Mt_Vest_Player_Adult_Alb	64-180	0.12-1	0-1		
 Link	Link.GoronTunic	Goron Tunic	false	Mt_Angin_Armor_Adult_Goron_Alb	324-18	0.3-1	0-1		
@@ -75,6 +75,8 @@ NPCs	NPC.Kokiri	Kokiri	false	CmnTex_Chara_Mt_Cloth_Npc_Kokiri_WC_001_Alb.00	48-1
 				CmnTex_Chara_Mt_Cloth_Npc_Kokiri_MC_002_Alb	48-165	0.15-1	0-1		
 				Mt_Cloth_Npc_Kokiri_MC_001_Alb	48-165	0.15-1	0-1		
 				Mt_Cloth_Npc_Kokiri_WC_Fado_Alb	48-165	0.15-1	0-1		
+				Angin_Tile_M_Alb	48-165	0.15-1	0-1		
+				Mt_Cloth_Npc_Kokiri_MC_Mido_Alb	40-165	0.05-1	0-1		
 NPCs	NPC.Gerudo	Gerudo	false	Mt_Cloth_Npc_Gerudo_GEN_004_Alb	250-300	0.2-1	0-1		
 NPCs	NPC.IronKnuckles	Iron Knuckles	false	Mt_Armor_Enemy_IronKnuckle_Silver_Alb.0	0-360	0-0.2	0-1		
 				Mt_Armor_Enemy_IronKnuckle_Silver_Alb.1	0-360	0-0.2	0-1		

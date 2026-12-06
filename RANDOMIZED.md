@@ -184,7 +184,7 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 
 **Colors…** chooses a color for these parts, as Ship of Harkinian's cosmetics editor colors them, in its groups:
 
-- **Link:** his three tunics, his linen, his boots and his hair, the Iron Boots and the Hover Boots. Mido keeps his own green.
+- **Link:** his three tunics, his linen, his boots and his hair, the Iron Boots and the Hover Boots. The Kokiri Tunic's color reaches the cloth case at Link's hip that holds the Fairy Ocarina too. Mido never wears Link's tunic color.
 - **Mirror Shield:** its red body and its mirror.
 - **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword, the Master Sword and the Biggoron Sword. The Master Sword in its pedestal takes its hilt's color too.
 - **Gloves:** the Goron's Bracelet and its gem, and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
@@ -193,7 +193,7 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 - **Trails:** the trails of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with it.
 - **World:** the Blocks of Time, the Gossip Stones and the red ice.
 - **Navi:** the middle of Navi's body. Her wings, the white rim and glow around her, the light she casts and the Kokiri's fairies keep the game's colors. While she points something out, her body keeps its color inside the glow she shows at the target, and at a full lock the glow covers her. She has her color in many scenes, such as when you open a large chest, and in some scenes of the story she keeps the game's white.
-- **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, the Gerudo guards and the Iron Knuckles. Mido and Saria keep their own clothes.
+- **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, Mido among them, the Gerudo guards and the Iron Knuckles. Saria keeps her own clothes.
 
 An effect, such as a trail or a glow, takes one color. The game mixes it into the effect's own shades, so parts of a trail or a glow can show lighter, darker or a little off the color you pick. **Random** gives an effect a color at full brightness, as an effect's color is its light; a dark color you pick makes a faint effect. **Random** gives Navi a color at full brightness too, as it gives an effect.
 

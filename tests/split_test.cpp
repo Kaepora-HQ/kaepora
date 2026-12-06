@@ -72,8 +72,6 @@ static std::vector<std::pair<uint32_t, uint32_t>> Entries(std::string_view table
     return entries;
 }
 
-// Mido and the Fairy Ocarina's holder share Link's cloth tile. Seen in the game: with the tile recolored for Link,
-// they keep the game's tile under a copy's name, as this split makes it.
 static void SplitTest(GameFile& game) {
     const std::string tile = "Angin_Tile_A_Alb";
     const std::string copyName = "Angin_Tile_M_Alb";
@@ -84,24 +82,22 @@ static void SplitTest(GameFile& game) {
     Check(Found(copy, copyName) == copyName, "the copy's dictionary finds it by its new name");
     Check(Found(copy, tile).empty(), "the copy's dictionary does not find the old name");
 
-    for (const std::string user : { "Npc_Kokiri_MC_Mido", "Item_OcarinaHolder_Fairy" }) {
-        const std::string model =
-            Decompress(game.Read(std::format("Model/{0}.{0}.bfres.zs", user)), Dictionary(game, "zs.zsdic"));
-        const std::string written = RenameModelTexture(model, tile, copyName);
-        size_t named = 0;
-        size_t renamed = 0;
-        for (const Material& material : ReadMaterials(model)) {
-            named += std::ranges::count(material.textures, tile);
-        }
-        for (const Material& material : ReadMaterials(written)) {
-            renamed += std::ranges::count(material.textures, copyName);
-            Check(std::ranges::count(material.textures, tile) == 0, user + "'s " + material.name + " names the tile");
-        }
-        Check(named > 0 && renamed == named, std::format("{} names the copy {} times for {}", user, renamed, named));
-        const size_t at = model.find('\x10' + std::string(1, '\0') + tile + '\0');
-        Check(at != std::string::npos && OnlyChanged(model, written, at + 2, tile.size()),
-              user + "'s model changes in the tile's name alone");
+    const std::string mido =
+        Decompress(game.Read("Model/Npc_Kokiri_MC_Mido.Npc_Kokiri_MC_Mido.bfres.zs"), Dictionary(game, "zs.zsdic"));
+    const std::string written = RenameModelTexture(mido, tile, copyName);
+    size_t named = 0;
+    size_t renamed = 0;
+    for (const Material& material : ReadMaterials(mido)) {
+        named += std::ranges::count(material.textures, tile);
     }
+    for (const Material& material : ReadMaterials(written)) {
+        renamed += std::ranges::count(material.textures, copyName);
+        Check(std::ranges::count(material.textures, tile) == 0, "Mido's " + material.name + " names the tile");
+    }
+    Check(named > 0 && renamed == named, std::format("Mido names the copy {} times for {}", renamed, named));
+    const size_t at = mido.find('\x10' + std::string(1, '\0') + tile + '\0');
+    Check(at != std::string::npos && OnlyChanged(mido, written, at + 2, tile.size()),
+          "Mido's model changes in the tile's name alone");
 
     std::string table = ReadSizeTable(game);
     const auto before = Entries(table);
@@ -127,8 +123,6 @@ static void SplitTest(GameFile& game) {
                                tile, copyName);
         },
         tile, "a texture no material names is refused");
-    const std::string mido = Decompress(game.Read("Model/Npc_Kokiri_MC_Mido.Npc_Kokiri_MC_Mido.bfres.zs"),
-                                        Dictionary(game, "zs.zsdic"));
     CheckRefused([&] { RenameModelTexture(mido, tile, "Angin_Tile_M_Albedo"); }, tile,
                  "a model's texture renamed to a name of another length is refused");
     // The Bombchu's texture is named by the string of its material's own name.

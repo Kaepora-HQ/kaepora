@@ -26,8 +26,9 @@ struct Band {
     Range value;
 };
 
-// A texture of the game that holds part of an entry's color: its texels in the band take it. Where other models draw
-// the texture too, the models of `keptBy` draw the game's texture under the name `copy`, a name of the same length.
+// A texture that holds part of an entry's color: its texels in the band take it. Where other models draw the texture
+// too, the models of `keptBy` draw it under the name `copy`, a name of the same length, which keeps the game's colors
+// unless another part names the copy as its texture.
 struct ColorPart {
     std::string texture;
     Band band;
@@ -82,6 +83,9 @@ struct ColorEntry {
 // remake/material_colors.tsv gives them.
 const std::vector<ColorEntry>& ColorEntries();
 
+// The game's texture of this name, or, for the copy a part names, that part's texture.
+std::string GameTexture(const std::string& texture);
+
 // The color of an entry in the seed: each channel uniform, from the seed's text and the entry's id alone, so that a
 // seed has the same colors each time and on every system. A light's color keeps its hue at full brightness, its
 // largest channel at 255, since a dark light is a faint one.
@@ -113,8 +117,8 @@ struct MaterialValue {
 // The values the material entries among these colors write, in the list's order.
 std::vector<MaterialValue> MaterialValues(const std::map<std::string, Rgb>& colors);
 
-// Writes into the mod, the folder of a seed put in use, the game's textures that give each entry its color, by the
-// entry's id, and for a texture that other models keep, its copy, those models and the copy's row in the size table.
+// Writes into the mod, the folder of a seed put in use, the textures that give each entry its color, by the entry's id.
+// A copy is written with its models and its row in the size table where its texture or the copy itself takes a color.
 // A model the colors change is changed in every copy of it the seed's mod holds too, from the seed's own file.
 // An effect entry's color goes into the game's effect link file, written with its row in the size table raised. A
 // material entry's color goes into its models, which keep their sizes. A copy of a project gets the project's model and
