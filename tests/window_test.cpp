@@ -1975,6 +1975,51 @@ private slots:
         closeStartWith("Cancel");
     }
 
+    void shufflingGoldSkulltulasTicksTheEchoGem() {
+        button("Settings…")->click();
+        const auto ticked = [&] {
+            itemsToStartWith()->click();
+            QStringList names;
+            for (QCheckBox* box : startWithDialog()->findChildren<QCheckBox*>()) {
+                if (box->isChecked()) {
+                    names << box->text();
+                }
+            }
+            closeStartWith("Cancel");
+            return names;
+        };
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_End);
+        QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("All"));
+        QCOMPARE(ticked(), QStringList{ "Echo Gem" });
+        startWith({ "Kokiri Sword" });
+        dialogButton("OK")->click();
+        QVERIFY(shows("Starts with 1 item, Gold Skulltulas shuffled"));
+
+        // The settings a player kept open as they were, and a move between two shuffled choices keeps the Echo Gem
+        // unticked.
+        button("Settings…")->click();
+        QCOMPARE(ticked(), QStringList{ "Kokiri Sword" });
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_Up);
+        QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("In the overworld"));
+        QCOMPARE(ticked(), QStringList{ "Kokiri Sword" });
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_Home);
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_End);
+        QCOMPARE(ticked(), (QStringList{ "Kokiri Sword", "Echo Gem" }));
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_Home);
+        QCOMPARE(choice("Gold Skulltulas")->currentText(), QString("Vanilla"));
+        QCOMPARE(ticked(), QStringList{ "Kokiri Sword" });
+
+        // An Echo Gem the player ticked stays ticked through a move to a shuffled choice and back.
+        startWith({ "Echo Gem" });
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_End);
+        QCOMPARE(ticked(), QStringList{ "Echo Gem" });
+        QTest::keyClick(choice("Gold Skulltulas"), Qt::Key_Home);
+        QCOMPARE(ticked(), QStringList{ "Echo Gem" });
+        dialogButton("OK")->click();
+        QVERIFY(shows("Starts with 1 item"));
+        QVERIFY(label("Starts with 1 item")->toolTip().split('\n').contains("Start with: Echo Gem"));
+    }
+
     void aClosedForestStartsNoWarpSongThatLandsOutside() {
         button("Settings…")->click();
         const QStringList outside = { "Bolero of Fire", "Serenade of Water", "Requiem of Spirit", "Nocturne of Shadow",
@@ -2266,10 +2311,11 @@ private slots:
         QTest::newRow("trials") << "Ganon's trials" << "None" << "No trials";
         QTest::newRow("shops") << "Shop goods" << "Four per shop shuffled" << "Shop goods shuffled";
         QTest::newRow("shops at random") << "Shop goods" << "A random number per shop" << "Shop goods shuffled";
-        QTest::newRow("dungeon skulltulas") << "Gold Skulltulas" << "In dungeons" << "Dungeon Gold Skulltulas shuffled";
-        QTest::newRow("overworld skulltulas") << "Gold Skulltulas" << "In the overworld"
-                                              << "Overworld Gold Skulltulas shuffled";
-        QTest::newRow("skulltulas") << "Gold Skulltulas" << "All" << "Gold Skulltulas shuffled";
+        QTest::newRow("dungeon skulltulas")
+            << "Gold Skulltulas" << "In dungeons" << "Starts with 1 item, dungeon Gold Skulltulas shuffled";
+        QTest::newRow("overworld skulltulas")
+            << "Gold Skulltulas" << "In the overworld" << "Starts with 1 item, overworld Gold Skulltulas shuffled";
+        QTest::newRow("skulltulas") << "Gold Skulltulas" << "All" << "Starts with 1 item, Gold Skulltulas shuffled";
         QTest::newRow("songs") << "Songs" << "Vanilla" << "Songs not shuffled";
         QTest::newRow("loose items") << "Loose items" << "Vanilla" << "Loose items not shuffled";
         QTest::newRow("kokiri sword") << "Kokiri Sword" << "Shuffled" << "Kokiri Sword shuffled";

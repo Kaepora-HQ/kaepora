@@ -713,7 +713,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                                "their tokens join the shuffle." },
                  { Skulltulas::All, "every Gold Skulltula gives a shuffled item, and the tokens join the shuffle." } })
                << Paragraph{ .text = "A shuffled Gold Skulltula still drops a gold token. Its window names what "
-                                     "you got." });
+                                     "you got." }
+               << Paragraph{ .text = "Moving from Vanilla to a shuffled choice also ticks the Echo Gem under Items, "
+                                     "so a new game starts with it. You can untick it there." });
     AddRow(shuffleForm, GiftsSetting, giftGroups,
            { { .text = "What characters and minigames hand you. A ticked group joins the shuffle. An unticked group "
                        "gives what "
@@ -980,6 +982,26 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         QObject::connect(box, &QComboBox::currentIndexChanged, dialog, showStart);
     }
 
+    // Shuffled Gold Skulltulas start with the Echo Gem unless the player unticks it. Only a move between "Vanilla" and
+    // a shuffled choice changes the tick, and the move back unticks only a gem the move there ticked.
+    auto skulltulasShuffled = std::make_shared<bool>();
+    auto echoGemTicked = std::make_shared<bool>();
+    QObject::connect(skulltulas, &QComboBox::currentIndexChanged, dialog, [=] {
+        const bool shuffled = Selected<Skulltulas>(skulltulas) != Skulltulas::Vanilla;
+        if (shuffled == *skulltulasShuffled) {
+            return;
+        }
+        *skulltulasShuffled = shuffled;
+        const StartStep& echoGem = *std::ranges::find(StartItems, "Echo Gem", &StartStep::item);
+        std::set<StartStep> shown = *startWith;
+        if (shuffled) {
+            *echoGemTicked = shown.insert(echoGem).second;
+        } else if (std::exchange(*echoGemTicked, false)) {
+            shown.erase(echoGem);
+        }
+        showStartWith(shown);
+    });
+
     const auto ticked = [=] {
         std::set<Dungeon> shuffled;
         for (const auto& [dungeon, box] : dungeons) {
@@ -1058,6 +1080,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
         lowestShopPrice->setValue(range.lowest);
         highestShopPrice->setValue(range.highest);
         showPrices();
+        // Settings shown as they were keep their items to start with.
+        *skulltulasShuffled = shown.skulltulas != Skulltulas::Vanilla;
+        *echoGemTicked = false;
         Select(skulltulas, shown.skulltulas);
         showGifts(shown.gifts);
         Select(songs, shown.songs);

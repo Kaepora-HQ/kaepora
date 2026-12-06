@@ -473,7 +473,8 @@ if(Qt6Test_FOUND)
                      oneItemToStartWithIsOneItem cancelLeavesTheItemsToStartWith defaultsClearsTheItemsToStartWith
                      theSongsListHasTheTwelveSongs oneSongToStartWithIsOneSong
                      theSongsRowAndTheSongsThatStrandAChildExplainThemselves theItemsListShowsNoTooltipWithoutWords
-                     anItemStartsOnlyWithItsPlaceShuffled aClosedForestStartsNoWarpSongThatLandsOutside
+                     anItemStartsOnlyWithItsPlaceShuffled shufflingGoldSkulltulasTicksTheEchoGem
+                     aClosedForestStartsNoWarpSongThatLandsOutside
                      songsOnDungeonRewardsWaitForWhatTheyNeed songsAnywhereWaitForAForestThatLetsYoungLinkBackIn
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts

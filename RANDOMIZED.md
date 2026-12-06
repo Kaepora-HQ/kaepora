@@ -50,6 +50,8 @@ Set **Gold Skulltulas** to **In dungeons**, **In the overworld** or **All**, and
 
 The tokens they would have given join the shuffled items, so a token can turn up in a chest. A dungeon you untick under **Shuffled dungeons** keeps its skulltulas as the game has them. With **Vanilla**, every skulltula gives its token.
 
+Moving from **Vanilla** to **In dungeons**, **In the overworld** or **All** also ticks the Echo Gem under **Start**, **Items**, so a new game starts with it. Untick it there to leave it in the seed. Going back to **Vanilla** unticks it again, unless you had ticked it yourself.
+
 ## Gifts
 
 Under **Shuffle**, **Gifts** opens a list. Tick a group, or set **Deku Scrubs**, and what those characters and minigames hand over joins the shuffle. A group left unticked, or at **Vanilla**, gives what the game gives. By default every group but **100 Gold Skulltulas**, **Gerudo Pass**, **Malon's Egg**, **Zelda's Letter**, **Ocarinas** and **Cows** is ticked, and **Deku Scrubs** is at **One Time Rewards**.
