@@ -1361,6 +1361,48 @@
       "flag": "Sequence_IsChildhood"
     },
     {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "8855423962460166888",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "2863011381430310501",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "4942866467657729468",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "12374977777450469396",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "15623121253783701078",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "14519305071033520687",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
+      "file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs",
+      "hash": "1671256346243721333",
+      "flag": "Sequence_IsChildhood",
+      "negated": true
+    },
+    {
       "file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
       "hash": "2935529029587700987",
       "flag": "AllSage_IsAfter_Ready_Exp",

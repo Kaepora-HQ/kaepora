@@ -1369,6 +1369,7 @@ struct Presence {
     std::string_view hash;
     std::string_view flag;
     std::optional<std::string_view> replaces;
+    bool negated = false;
 };
 
 // The gate from the Gerudo Fortress into the Wasteland. The gatekeeper's first talk plays the gate's scene and sets
@@ -1423,10 +1424,12 @@ static constexpr Presence kingZoraIce = { .file = "Banc/ZoraDomain/ZoraDomain_Ad
                                           .replaces = "SageOfWater_IsCompleted_Exp" };
 
 // Zora's River keeps seven invisible walls at its two boulders while both are whole and the Water quest is below
-// Step03 (ZoraRiver_Common_08f0), and the adult's river places them too. SoH lets an adult by with nothing, and with
-// the Door of Time open he can come before the child's Water quest. So in the adult's river they stand only for a
-// child, which is never.
+// Step03 (ZoraRiver_Common_08f0), and each age's river places them. SoH lets an adult by with nothing, and with the
+// Door of Time open he can come before the Water quest. It lets a child leave down the river with the Bronze Scale,
+// and the boulders alone keep out a child with nothing that breaks them. So each river's walls stand only for the
+// other age, which is never.
 static constexpr std::string_view adultRiver = "Banc/ZoraRiver/ZoraRiver_Adult_Static.bcett.byml.zs";
+static constexpr std::string_view childRiver = "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs";
 static constexpr Presence riverWalls[] = {
     { adultRiver, "7850395794748438732", "Sequence_IsChildhood" },
     { adultRiver, "13781426553798151043", "Sequence_IsChildhood" },
@@ -1435,6 +1438,13 @@ static constexpr Presence riverWalls[] = {
     { adultRiver, "9371429508151251838", "Sequence_IsChildhood" },
     { adultRiver, "11266001672277786960", "Sequence_IsChildhood" },
     { adultRiver, "4565321854739336115", "Sequence_IsChildhood" },
+    { .file = childRiver, .hash = "8855423962460166888", .flag = "Sequence_IsChildhood", .negated = true },
+    { .file = childRiver, .hash = "2863011381430310501", .flag = "Sequence_IsChildhood", .negated = true },
+    { .file = childRiver, .hash = "4942866467657729468", .flag = "Sequence_IsChildhood", .negated = true },
+    { .file = childRiver, .hash = "12374977777450469396", .flag = "Sequence_IsChildhood", .negated = true },
+    { .file = childRiver, .hash = "15623121253783701078", .flag = "Sequence_IsChildhood", .negated = true },
+    { .file = childRiver, .hash = "14519305071033520687", .flag = "Sequence_IsChildhood", .negated = true },
+    { .file = childRiver, .hash = "1671256346243721333", .flag = "Sequence_IsChildhood", .negated = true },
 };
 // Lake Hylia keeps an invisible wall around the Hookshot target above the Water Temple's gate while the Water quest is
 // not past Step03, and from outside the temple only Sheik's lesson in the Ice Cavern takes the quest past it. SoH's
@@ -1506,8 +1516,14 @@ static const EventNext sceneAsksNoStep[] = {
     { std::string(doorOfTimeFlow), "Event145", std::nullopt },
 };
 static constexpr Presence doorsUntilTheScene[] = {
-    { "Banc/Market/Market_Child_Static.bcett.byml.zs", "6160701382657199989", doorScenePlayed },
-    { "Banc/Market/Market_Adult_Static.bcett.byml.zs", "1938092608882373604", doorScenePlayed },
+    { .file = "Banc/Market/Market_Child_Static.bcett.byml.zs",
+      .hash = "6160701382657199989",
+      .flag = doorScenePlayed,
+      .negated = true },
+    { .file = "Banc/Market/Market_Adult_Static.bcett.byml.zs",
+      .hash = "1938092608882373604",
+      .flag = doorScenePlayed,
+      .negated = true },
 };
 // With "All dungeons" Zelda's scene in the Temple of Time waits for all eight bosses, and with "Medallions" or "Stones
 // and medallions" for the rewards the bridge waits for, held. The game requests it from her module while AllSage stands
@@ -1530,8 +1546,10 @@ static constexpr ModuleText zeldasOwnModule[] = {
     { zeldasModule, "Area_4729", "Area_a3ca" },
     { zeldasModule, "EventRequestActor_8fbc", "EventRequestActor_1b60" },
 };
-static constexpr Presence zeldasArea = { "Banc/Market/Market_Adult_Static.bcett.byml.zs", "11085071794120779663",
-                                         "AllSage_IsCompleted_Exp" };
+static constexpr Presence zeldasArea = { .file = "Banc/Market/Market_Adult_Static.bcett.byml.zs",
+                                         .hash = "11085071794120779663",
+                                         .flag = "AllSage_IsCompleted_Exp",
+                                         .negated = true };
 // The Prelude's warp lands inside her area, which then does not ask, and starts her scene itself when Rauru's scene
 // after the last sage has played and hers has not. It asks the same expression as her area in place of his scene.
 static constexpr std::pair<std::string_view, std::string_view> preludeArrival = {
@@ -2089,48 +2107,48 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         }
     }
     plan["presences"] = nlohmann::ordered_json::array();
-    const auto addReplacing = [&](const Presence& presence) {
-        plan["presences"].push_back({ { "file", presence.file },
-                                      { "hash", presence.hash },
-                                      { "flag", presence.flag },
-                                      { "replaces", *presence.replaces } });
+    const auto addPresence = [&](const Presence& presence) {
+        nlohmann::ordered_json added = { { "file", presence.file },
+                                         { "hash", presence.hash },
+                                         { "flag", presence.flag } };
+        if (presence.replaces) {
+            added["replaces"] = *presence.replaces;
+        }
+        if (presence.negated) {
+            added["negated"] = true;
+        }
+        plan["presences"].push_back(std::move(added));
     };
-    addReplacing(kingZoraIce);
+    addPresence(kingZoraIce);
     for (const Presence& wall : riverWalls) {
-        plan["presences"].push_back({ { "file", wall.file }, { "hash", wall.hash }, { "flag", wall.flag } });
+        addPresence(wall);
     }
-    addReplacing(waterTempleLockWall);
+    addPresence(waterTempleLockWall);
     if (EarlyColossus(settings)) {
         for (const Presence& gate : colossusGates) {
-            plan["presences"].push_back({ { "file", gate.file }, { "hash", gate.hash }, { "flag", gate.flag } });
+            addPresence(gate);
         }
     }
     const std::span<const RandomizerGet> moatRewards = RewardsAwaited(settings.doorOfTime);
     const std::span<const RandomizerGet> templeRewards = RewardsAwaited(settings.bridge);
     if (!moatRewards.empty()) {
-        plan["presences"].push_back(
-            { { "file", escapeArea.file }, { "hash", escapeArea.hash }, { "flag", escapeArea.flag } });
+        addPresence(escapeArea);
     }
     const bool songOnly = settings.doorOfTime == DoorOfTime::SongOnly;
     if (songOnly) {
         for (const Presence& door : doorsUntilTheScene) {
-            plan["presences"].push_back(
-                { { "file", door.file }, { "hash", door.hash }, { "flag", door.flag }, { "negated", true } });
+            addPresence(door);
         }
     }
     const std::optional<std::string_view> zeldasExpression = ZeldasExpression(settings.bridge);
     if (zeldasExpression) {
-        plan["presences"].push_back({ { "file", zeldasArea.file },
-                                      { "hash", zeldasArea.hash },
-                                      { "flag", zeldasArea.flag },
-                                      { "negated", true } });
+        addPresence(zeldasArea);
     }
     const bool biggoron = std::ranges::find(gifts, RC_DMT_TRADE_CLAIM_CHECK, &RemakeGift::location) != gifts.end();
     const bool passShuffled =
         std::ranges::find(settings.gifts, GerudoPassGroup, &GiftGroup::name) != settings.gifts.end();
     if (std::ranges::find(gifts, RC_HC_MALON_EGG, &RemakeGift::location) != gifts.end()) {
-        plan["presences"].push_back(
-            { { "file", weirdEggHatch.file }, { "hash", weirdEggHatch.hash }, { "flag", weirdEggHatch.flag } });
+        addPresence(weirdEggHatch);
     }
     const auto addText = [&](std::string_view flow, std::string_view event, std::string_view param,
                              std::string_view text) {

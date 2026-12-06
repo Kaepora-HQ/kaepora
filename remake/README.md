@@ -2678,12 +2678,18 @@ the quest on from Ready, and what read Step03 waits for that talk or for the let
 `Logic/ZoraRiver_Common_08f0`, which keeps seven invisible walls at the river's two boulders while the boulders are
 whole and the quest is below Step03.
 
-`Logic/ZoraRiver_Common_08f0` places its seven walls in the adult's river too, `Banc/ZoraRiver/ZoraRiver_Adult_Static`.
-Every adult a closed Door of Time lets out comes after both stone quests, so the walls are gone for him, but with the
-door open he can come before the Water quest. Every mod gives those seven walls a presence on `Sequence_IsChildhood`,
-false for every adult, so they never stand in the adult's river, as SoH lets an adult by with nothing. Seen in the game
+`Logic/ZoraRiver_Common_08f0` places its seven walls in both ages' rivers, `Banc/ZoraRiver/ZoraRiver_Adult_Static` and
+`ZoraRiver_Child_Static`. With the Door of Time open an adult can come before the Water quest, and SoH lets him by with
+nothing. SoH lets a child who reached the upper river from the Lost Woods leave down the river with the Bronze Scale,
+and the river's owl carries him past the walls only once. Every mod gives the adult's walls a presence on
+`Sequence_IsChildhood` and the child's the same presence negated, so the walls stand in neither river. Seen in the game
 with the door open: an adult with no bomb and no hammer, the Water quest at Ready and both boulders whole, walked up the
-river to the waterfall.
+river to the waterfall. Seen in the game by an agent, at Ready with both boulders whole: a child in the water was
+carried over the small waterfall to the river's foot, and a child with nothing that breaks a boulder did not pass from
+the field side. The boulders fill the doorway, the small waterfall's current pushes him back, and rock closes the line's
+west end. At its east end the line also crossed a shelf of the upper river's bank, 5.6 above the pool at the river's
+foot: a child who walked off the shelf's tip landed in that pool, and rock rising from the water stopped every swim and
+dash back up.
 
 Lake Hylia keeps a wall of the same kind. `FldObj_AirWall_All` `2935529029587700987` in
 `Banc/HyruleField/HyruleField_Adult_Dynamic` boxes in the Hookshot target above the Water Temple's gate,

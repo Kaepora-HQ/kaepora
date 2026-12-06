@@ -426,13 +426,20 @@ VINE_HATCH = {"file": "Banc/HyruleCastle/HyruleCastle_Static.bcett.byml.zs", "ha
 KING_ZORA_ICE = {"file": "Banc/ZoraDomain/ZoraDomain_Adult_Alternative_Static.bcett.byml.zs",
                  "hash": "3341274640047764997", "flag": "HavePlayedEvent.SageOfWater_KingZora_IsMelted_Ice",
                  "replaces": "SageOfWater_IsCompleted_Exp"}
-# The seven invisible walls at Zora's River's boulders, in the adult's river, stand only for a child in every seed. They
-# stand while both boulders are whole and the Water quest is below Step03, and SoH lets an adult by with nothing.
-RIVER_WALLS = [{"file": "Banc/ZoraRiver/ZoraRiver_Adult_Static.bcett.byml.zs", "hash": hash,
-                "flag": "Sequence_IsChildhood"}
-               for hash in ("7850395794748438732", "13781426553798151043", "7982339630050931435",
-                            "14077907143773739344", "9371429508151251838", "11266001672277786960",
-                            "4565321854739336115")]
+# The seven invisible walls at Zora's River's boulders stand in neither river in every seed: in the adult's river only
+# for a child, in the child's only for an adult. They stand while both boulders are whole and the Water quest is below
+# Step03, and SoH lets an adult by with nothing and a child down the river with the Bronze Scale.
+ADULT_RIVER_WALLS = [{"file": "Banc/ZoraRiver/ZoraRiver_Adult_Static.bcett.byml.zs", "hash": hash,
+                      "flag": "Sequence_IsChildhood"}
+                     for hash in ("7850395794748438732", "13781426553798151043", "7982339630050931435",
+                                  "14077907143773739344", "9371429508151251838", "11266001672277786960",
+                                  "4565321854739336115")]
+CHILD_RIVER_WALLS = [{"file": "Banc/ZoraRiver/ZoraRiver_Child_Static.bcett.byml.zs", "hash": hash,
+                      "flag": "Sequence_IsChildhood", "negated": True}
+                     for hash in ("8855423962460166888", "2863011381430310501", "4942866467657729468",
+                                  "12374977777450469396", "15623121253783701078", "14519305071033520687",
+                                  "1671256346243721333")]
+RIVER_WALLS = ADULT_RIVER_WALLS + CHILD_RIVER_WALLS
 # The invisible wall around the Hookshot target above the Water Temple's gate stands for no adult in every seed. It
 # stands while the Water quest is not past Step03, and from outside the temple only Sheik's lesson in the Ice Cavern
 # takes the quest past it. SoH's lock waits for the Hookshot alone.
@@ -1304,7 +1311,14 @@ class SeedgenTest(unittest.TestCase):
         # then ask him for a bomb or the hammer.
         for settings in (None, {"Door of Time": "Open"}):
             _, plan = self.generate("12", settings)
-            self.assertEqual(plan["presences"][1:8], RIVER_WALLS, settings)
+            self.assertEqual(plan["presences"][1:8], ADULT_RIVER_WALLS, settings)
+
+    def test_a_child_rides_zoras_river_down_past_its_boulders(self):
+        # SoH lets a child who reached the upper river from the Lost Woods leave it by its front, and with a "Closed"
+        # forest that can be his way out before Queen Gohma. The walls would stop him at the boulders.
+        for settings in (None, {"Kokiri Forest": "Open"}):
+            _, plan = self.generate("12", settings)
+            self.assertEqual(plan["presences"][8:15], CHILD_RIVER_WALLS, settings)
 
     def test_an_adult_pulls_the_water_temples_lock_before_sheiks_lesson(self):
         # A seed can put what the lesson needs behind the Water Temple, and the wall would then shut the temple for
