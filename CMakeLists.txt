@@ -671,7 +671,8 @@ if(KAEPORA_GAME_NUP)
                  dive-depth skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
                  boss-key-copies small-key-copies small-keys-fit-any-lock
-                 loose-item-table loose-spot-keys claims expressions redefined-expressions weapons-bring-containers
+                 loose-item-table loose-spot-keys claims expressions redefined-expressions none-of-expressions
+                 weapons-bring-containers
                  bigger-containers-bring-the-small-one bombs-bring-no-bag goron-shop-waits-for-the-gift
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
                  held-copies held-copy-items

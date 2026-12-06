@@ -363,8 +363,8 @@ Plan ParsePlan(const nlohmann::json& json) {
     for (size_t i = 0; i < expressions.size(); ++i) {
         const PlannedExpression& expression = plan.expressions.emplace_back(
             expressions[i].at("name").get<std::string>(), expressions[i].at("all_of").get<std::vector<std::string>>(),
-            expressions[i].value("redefines", false));
-        if (expression.allOf.empty()) {
+            expressions[i].value("none_of", std::vector<std::string>()), expressions[i].value("redefines", false));
+        if (expression.allOf.empty() && expression.noneOf.empty()) {
             throw std::runtime_error(std::format("expressions[{}]: {} names nothing", i, expression.name));
         }
         if (std::ranges::count(plan.expressions, expression.name, &PlannedExpression::name) > 1) {
@@ -1301,15 +1301,6 @@ static byml::Node Expression(uint32_t hash, const std::vector<std::vector<uint64
     return entry;
 }
 
-static byml::Node AndExpression(uint32_t hash, const std::vector<std::pair<uint64_t, uint32_t>>& reads) {
-    std::vector<std::vector<uint64_t>> operations;
-    for (const auto& [operation, named] : reads) {
-        operations.push_back({ operation, named });
-    }
-    operations.insert(operations.end(), reads.size() - 1, { And });
-    return Expression(hash, operations);
-}
-
 static byml::Node NoneSoldExpression(uint32_t hash, const std::vector<std::string>& counts) {
     std::vector<std::vector<uint64_t>> operations;
     for (const std::string& count : counts) {
@@ -1403,20 +1394,27 @@ static std::optional<std::string> GameDataList(GameFile& game, const std::string
                         std::format("expression \"{}\" has the hash of a value in {}", expression.name, table.key));
                 }
             }
-            std::vector<std::pair<uint64_t, uint32_t>> reads;
-            for (const std::string& name : expression.allOf) {
-                const uint32_t named = Murmur3(name);
-                if (FindHash(Value(*data, "Bool"), named) != nullptr) {
-                    reads.emplace_back(ReadBool, named);
-                } else if (FindHash(Value(*data, "BoolExp"), named) != nullptr) {
-                    reads.emplace_back(ReadExpression, named);
-                } else {
-                    throw std::runtime_error(
-                        std::format("expression \"{}\" names \"{}\", which is no true-or-false value or expression",
-                                    expression.name, name));
+            std::vector<std::vector<uint64_t>> operations;
+            for (const auto& [names, negated] :
+                 { std::pair{ &expression.allOf, false }, { &expression.noneOf, true } }) {
+                for (const std::string& name : *names) {
+                    const uint32_t named = Murmur3(name);
+                    if (FindHash(Value(*data, "Bool"), named) != nullptr) {
+                        operations.push_back({ ReadBool, named });
+                    } else if (FindHash(Value(*data, "BoolExp"), named) != nullptr) {
+                        operations.push_back({ ReadExpression, named });
+                    } else {
+                        throw std::runtime_error(
+                            std::format("expression \"{}\" names \"{}\", which is no true-or-false value or expression",
+                                        expression.name, name));
+                    }
+                    if (negated) {
+                        operations.push_back({ Not });
+                    }
                 }
             }
-            byml::Node defined = AndExpression(hash, reads);
+            operations.insert(operations.end(), expression.allOf.size() + expression.noneOf.size() - 1, { And });
+            byml::Node defined = Expression(hash, operations);
             if (redefined != nullptr) {
                 Value(*redefined, "Values") = std::move(Value(defined, "Values"));
             } else {

@@ -2893,6 +2893,22 @@ def redefined_expressions(patch, game):
     assert save_layout(ours) == save_layout(theirs)
 
 
+def none_of_expressions(patch, game):
+    """An expression of the plan may also name what must be false, and its NOT is written as the game writes its own:
+    here the prison guards' expression, redefined to read the Gerudo Pass where the game's reads the rescue."""
+    prison, taken = "GerudoFortress_GoToPrison_AND_Step01_Exp", "GerudoFortress_GoToPrison"
+    mod = patched(patch, game, plan([]) | {"expressions": [
+        {"name": prison, "all_of": [taken], "none_of": [PASS_HELD], "redefines": True}]})
+    theirs = game.game_data_list(game.read(GAME_DATA_LIST))
+    ours = game.game_data_list(mod[GAME_DATA_LIST])
+    games = next(entry for entry in theirs["Data"]["BoolExp"] if entry["Hash"] == (UINT, murmur3(prison)))
+    assert games["Values"] == [[(UINT64, 0), (UINT64, murmur3(taken))],
+                               [(UINT64, 10), (UINT64, murmur3("SageOfSpirit_IsAfter_Step01_Exp"))],
+                               [(UINT64, 5)], [(UINT64, 3)]], games
+    games["Values"][1] = [(UINT64, 0), (UINT64, murmur3(PASS_HELD))]
+    assert ours["Data"]["BoolExp"] == theirs["Data"]["BoolExp"]
+
+
 def flow_reach(flow, blocked=(), roots=None):
     """The events of a parsed flow that the entry points named in roots reach without passing an event of blocked,
     following each call into another entry of the same flow. With none named, its entry points. A scene's cuts,
@@ -6192,6 +6208,7 @@ def main():
         "claims": claims,
         "expressions": expressions,
         "redefined-expressions": redefined_expressions,
+        "none-of-expressions": none_of_expressions,
         "event-nexts": event_nexts,
         "module-texts": module_texts,
         "module-copies": module_copies,
