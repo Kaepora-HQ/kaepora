@@ -372,8 +372,8 @@ class LogicTest(unittest.TestCase):
 
     def test_the_fortress_cow_hears_eponas_song_from_an_adult_the_gerudo_let_be(self):
         # The cow stands in the shed by the horseback archery range only for an adult, and the Gerudo beside it sends
-        # Link to the prison until the carpenters' rescue has moved the Spirit quest on. Without the rescue, or as a
-        # child who never grows up, Link never plays to it. Epona's Song comes from Malon.
+        # Link to the prison until he holds the Gerudo Pass, which the carpenters' rescue hands over. Without the rescue,
+        # or as a child who never grows up, Link never plays to it. Epona's Song comes from Malon.
         self.assertTrue(self.reachable("GF Cow"))
         self.assertFalse(self.reachable("GF Cow", NO_RESCUE))
         self.assertFalse(self.reachable("GF Cow", NEVER_ADULT))
@@ -387,19 +387,31 @@ class LogicTest(unittest.TestCase):
         self.assertFalse(self.reachable("DMT Chest", *letter, ("HC Malon Egg", "Green Rupee")))
         self.assertTrue(self.reachable("DMT Chest", *letter))
 
-    def test_the_gerudo_let_link_pass_once_the_carpenters_are_free_and_the_gate_asks_for_the_pass(self):
-        # After the last carpenter a scene moves the Spirit quest on. The guards and the archery range follow the
-        # quest, not the pass the scene gives, and the Training Ground's keeper asks for 30 rupees. The gatekeeper opens
-        # the way out to the Wasteland only for a Link who also holds the pass.
+    def test_the_gerudo_let_a_link_with_the_pass_be_before_the_rescue(self):
+        # As SoH's guards follow the card.
         card = ("Link's Pocket", "Gerudo Membership Card")
+        for location in ("GF HBA 1000 Points", "Gerudo Training Ground Lobby Left Chest", "GF Cow", "Wasteland Chest",
+                         "Sheik at Colossus"):
+            self.assertFalse(self.reachable(location, NO_RESCUE), location)
+            self.assertTrue(self.reachable(location, NO_RESCUE, card), location)
+        self.assertFalse(self.reachable("Spirit Temple Child Bridge Chest", NO_RESCUE, card))
+
+    def test_the_pass_takes_an_adult_past_the_first_cells_guard(self):
+        card = ("Link's Pocket", "Gerudo Membership Card")
+        self.assertTrue(self.reachable("GF 1 Torch Carpenter", *NO_BOW_OR_HOOKSHOT, card))
+
+    def test_the_rescue_without_the_pass_leaves_the_gerudo_hostile(self):
+        # As SoH's guards, which catch a Link without the card after the rescue too.
         no_card = ("GF Freed All Carpenters", "Green Rupee")
-        for location in ("GF HBA 1000 Points", "Gerudo Training Ground Lobby Left Chest"):
-            self.assertFalse(self.reachable(location, NO_RESCUE, card), location)
-            self.assertTrue(self.reachable(location, no_card), location)
-        for location in ("Wasteland Chest", "Sheik at Colossus"):
-            self.assertFalse(self.reachable(location, NO_RESCUE, card), location)
+        for location in ("GF HBA 1000 Points", "Gerudo Training Ground Lobby Left Chest", "GF Cow"):
             self.assertFalse(self.reachable(location, no_card), location)
-            self.assertTrue(self.reachable(location, no_card, card), location)
+
+    def test_a_free_fortress_with_the_pass_shuffled_waits_for_the_pass(self):
+        # As SoH's free carpenters with the card shuffled.
+        settings = FORTRESS_FREE | {"Gifts": ["Gerudo Pass"]}
+        self.assertFalse(self.reachable("GF HBA 1000 Points", settings=settings))
+        self.assertTrue(self.reachable("GF HBA 1000 Points", ("KF Mido Top Left Chest", "Gerudo Membership Card"),
+                                       settings=settings))
 
     def test_an_early_requiem_opens_the_spirit_temple_once_the_carpenters_are_free(self):
         # With the Requiem learned as a child, Link warps to the Desert Colossus before the Gerudo Fortress. The
@@ -416,10 +428,10 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("Spirit Temple Child Bridge Chest", *early, no_card))
 
     def test_free_fortress_lets_the_gerudo_accept_link_at_the_start(self):
-        # With the carpenters free from the start the quest stands past the rescue, so the guards, the archery range,
-        # the Training Ground's keeper and the cow's Gerudo let an adult be who never frees a carpenter, and the
-        # gatekeeper opens the gate to the pass the seed starts with. A child the Requiem brings to the Colossus finds
-        # the Spirit Temple open.
+        # With the carpenters free from the start the seed starts with the pass, so the guards, the archery range, the
+        # Training Ground's keeper and the cow's Gerudo let an adult be who never frees a carpenter, and the gatekeeper
+        # opens the gate. The quest stands past the rescue, so a child the Requiem brings to the Colossus finds the
+        # Spirit Temple open.
         for location in ("GF HBA 1000 Points", "Gerudo Training Ground Lobby Left Chest", "GF Cow", "Wasteland Chest"):
             self.assertFalse(self.reachable(location, NO_RESCUE), location)
             self.assertTrue(self.reachable(location, NO_RESCUE, settings=FORTRESS_FREE), location)

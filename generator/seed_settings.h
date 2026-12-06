@@ -422,7 +422,8 @@ inline constexpr GiftGroup GiftGroups[] = {
     { StoryGiftsGroup, "", StoryGiftsGroup,
       "Darunia's dance, his son's thanks, King Zora's thanks, and Zelda's scene in the Temple of Time." },
     { GerudoPassGroup, "", GerudoPassGroup,
-      "what you are handed in the scene after the carpenters' rescue. The Gerudo Pass joins the shuffle." },
+      "what you are handed in the scene after the carpenters' rescue. The Gerudo Pass joins the shuffle, and the "
+      "Gerudo catch you until you hold it, even after the rescue." },
     { "Malon's Egg", "", "Malon's Egg", "what Malon hands you at the castle. Her egg joins the shuffle." },
     { "Zelda's Letter", "", "Zelda's Letter",
       "what Zelda hands you in the castle courtyard. Her letter joins the shuffle." },

@@ -3,7 +3,6 @@
 #include "soh/Enhancements/randomizer/SeedContext.h"
 #include "soh/Enhancements/randomizer/static_data.h"
 #include "soh/Enhancements/randomizer/rng.h"
-#include "soh/Enhancements/randomizer/3drando/fill.hpp"
 #include "soh/Enhancements/randomizer/3drando/playthrough.hpp"
 #include "soh/util.h"
 #include "hints.h"
@@ -427,13 +426,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
                                                               ? CharacterHints(hintTables, settings)
                                                               : std::vector<CharacterHintText>{};
     std::set<RandomizerCheck> named;
-    // The gatekeeper refuses in the rescue's prize line while the pass is shuffled, which free carpenters do with no
-    // rescue. The line names no item.
-    std::map<RandomizerCheck, std::string> lined = items;
-    if (CardPooledWithoutAPlace()) {
-        lined.emplace(RC_TH_FREED_CARPENTERS, PassName);
-    }
-    std::vector<MessageText> messages = PrizeLines(hintTables, lined);
+    std::vector<MessageText> messages = PrizeLines(hintTables, items);
     for (const CharacterHintText& hint : characterHints) {
         named.insert(hint.place);
         messages.push_back(hint.message);

@@ -12,7 +12,7 @@
 void ApplyCheck(Rando::ItemLocation* location);
 
 // Whether event is one that, while the spoiler log's route is made, only its scene's place sets: a dungeon clear, which
-// the boss's blue warp sets, the Gerudo letting Link pass, which the scene after the last carpenter sets, Zelda's scene
+// the boss's blue warp sets, the scene after the last carpenter, which the Spirit Temple's door follows, Zelda's scene
 // in the Temple of Time, which the bridge to Ganon's Castle follows, a giver's talk, which an egg's hatch follows,
 // Zelda's scene at the moat, which the Door of Time follows, or, where her place is shuffled, meeting Zelda in the
 // castle courtyard. Later steps wait for those scenes, which come with those places whatever they give, so the route

@@ -277,8 +277,7 @@ line names the unmodified game's item, which is true only where the seed keeps i
 the finish names the first chest's item; his answer when Link asks about the treasure before a race, and his call in
 the graveyard, name nothing; four say that he lifts Link to the exit, where the game's tell Link to use the Hookshot or
 say that Dampé leaves; and two of his talk before a race, which he picks by the Hookshot in the pouch, say that the
-first prize asks only a finish and name what the heart piece's chest holds. The Wasteland's gatekeeper has one, her
-refusal to a Link with no Gerudo Pass, below with the story gifts.
+first prize asks only a finish and name what the heart piece's chest holds.
 
 - `location`: the SoH location, a chest of `chests.tsv` or a gift of `gifts.tsv`.
 - `file` and `label`: the message, in the English text packs. The patcher keeps the control codes the game's message
@@ -1011,10 +1010,10 @@ first Epona's Song gives the item, bottle or not, and every later one milk.
   (its presence asks `Sequence_IsChildhood` false), so the entry takes a child's gate and an adult's behind one question
   on `Sequence_IsChildhood`, as the game's own flows ask it: a child goes on to the valley cow's claim and an adult to
   the fortress cow's. The fortress cow stands in the shed by the range, and the Gerudo beside it,
-  `Npc_Gerudo_003_Adult`, sends Link to the prison (`GerudoFortress_GotoPrison`) until the Spirit quest is past Step01:
-  her schedule and her AI ask `SageOfSpirit_IsAfter_Step01_Exp` (read). The range's way in asks the same, the
-  carpenters' rescue (`LOGIC_GERUDOS_ACCEPT_LINK`), so the cow's rule asks an adult with Epona's Song and nothing of the
-  Gerudo Pass.
+  `Npc_Gerudo_003_Adult`, sends Link to the prison (`GerudoFortress_GotoPrison`) until the Gerudo accept him: her
+  schedule and her AI ask `SageOfSpirit_IsAfter_Step01_Exp` (read), which a seed where the pass can come first points
+  at the pass (see "Quests"). The range's way in asks the same, the Gerudo Pass, so the cow's rule asks an adult with
+  Epona's Song and nothing more.
 - The other five, `Animal_Cow`, share the one song event and milk entry. Each gets a copy of the plain cow, named
   `Animal_Cow_` and its lowest hash, which its placed cows name, as the house cow is the plain cow's pack with its own
   actor, table and song parameter. The copy's actor takes the valley cow's schedule, whose talk passes on the cow that
@@ -1097,16 +1096,17 @@ The five story places write their quest's step whatever they give: the carpenter
 Step02, Darunia's dance the Fire quest to DodongoCavernOpne, his son's talk the Fire Temple's quest to MoveStatue, which
 moves Darunia's statue and opens his door (with the temple finished the engine refuses the write and the quest stays
 Complete, seen), King Zora's talk the Water quest to Step05, and Zelda's scene the AllSage
-quest to Complete and the Ganon quest to Step01 (read from the flows). The fortress's guards and the archery range
-follow the Spirit quest, the Training Ground's keeper asks for 30 rupees and no card, and the bridge to Ganon's Castle
-follows the Ganon quest, so the rules ask for the scenes, not the Gerudo's card or the Light Arrows. Of the game's
-flows and logic modules, one reads the card: a module that takes two of the fortress's sneak areas away. The program
-also reads it, inferred to be for the fortress's key counter on the screen, and a map picture's table picks its light by
-it (read).
+quest to Complete and the Ganon quest to Step01 (read from the flows). The bridge to Ganon's Castle follows the Ganon
+quest, so the rules ask for Zelda's scene, not the Light Arrows. The fortress's guards and the archery range follow the
+Spirit quest in the game, and the Training Ground's keeper asks for 30 rupees and no card. Where the pass can come apart
+from the rescue they follow the pass instead (see "Quests"), so the rules ask for the Gerudo's card, as SoH's do. Of the
+game's flows and logic modules, one reads the card: a module that takes two of the fortress's sneak areas away. The
+program also reads it, inferred to be for the fortress's key counter on the screen, and a map picture's table picks its
+light by it (read).
 
 From Gerudo Valley's entrance the way to the first carpenter's cell, Shiro's, climbs stairs a guard watches. SoH's rules
 let anyone from the outskirts into its 1 Torch cell, as on the N64 that door stands before any guard. Here the way asks
-what passing a guard asks (`gerudo_fortress.cpp`): a child, the Gerudo accepting Link, or the Bow or the Hookshot. Seen
+what passing a guard asks (`gerudo_fortress.cpp`): a child, the Gerudo Pass, or the Bow or the Hookshot. Seen
 in the game by an agent: an adult at the Spirit quest's Step01 with neither was caught on those stairs by day, by night
 and after a wait at their foot. A catch plays "You there! What do you think you're doing?!" and a scene in the yard, and
 puts him back in Gerudo Valley beside the carpenters' boss with the quest unchanged. The ground to either side of the
@@ -1118,28 +1118,26 @@ The Wasteland's gatekeeper, `Npc_Gerudo_006`, opens the gate in her first talk: 
 plays and `Event63` sets `Gerudo_phantomdesert_gate`, on which `Logic/GerudoFortress_Common_305a` opens the shutter for
 an adult. The same branch sets her talked flag (`Event6`) and writes the Spirit quest's Step02 with no test (`Event61`).
 Her talk's first question (`Event22`) asks the talked flag, and after it `Event106` asks whether the quest is past
-Step03, the walk into the Wasteland. With "Gerudo Pass" ticked, the pass is an item of the pool, and she
-opens the gate only for a Link who holds it, as SoH's gate asks for its card. `Event22` asks `IsGet.Item_Token_Gerudo`,
-so a Link without the pass goes on to her mask question (`Event65`), which goes on to `Event73` on either answer: a talk
-with no next, which the game reaches only from `Event72`, a question whether the adult Link wears the Bunny Hood. Its
-line `Mask_14` now says her refusal. `Event106` asks `Kaepora_HaveTalked_Special_Npc_Gerudo_006_Talk_Event8_Exp`, an
-expression of the mod's own that reads her talked flag, so she talks to a Link with the pass as after the desert once
-she has opened the gate, and her talk for a Link who has not crossed it (`Event0`) goes on to `Event60`, her first talk
-past its mask question. Her later talk goes on from "Remember... When you enter the desert" (`Event3`) to `Event45`,
-"The fact is, the mighty Ganondorf's right hand has yet to return", past "You've mastered the desert, you say?", which a
-Link who has not crossed it now reaches. Her talked flag goes on past her write of Step02, as with the songs shuffled
-(below): after the rescue the write sets Step02 onto Step02, and in any other state it would move the quest the wrong
-way. So without the pass she refuses at every talk and writes nothing, and with it she opens the gate once and writes no
-step. With the place left out the rescue hands over the pass, and her talk asks what the game's does.
+Step03, the walk into the Wasteland. Where Link can hold the pass apart from the rescue, with "Gerudo Pass" ticked or
+the pass started, she follows the pass as every Gerudo does in such a seed (see "Quests"): a Link without it meets her
+as a guard, who catches him, and she talks only to a Link who holds it, as SoH's gate asks for its card (read).
+`Event22` asks `IsGet.Item_Token_Gerudo`, and `Event106` asks
+`Kaepora_HaveTalked_Special_Npc_Gerudo_006_Talk_Event8_Exp`, an expression of the mod's own that reads her talked flag,
+so she talks to a Link with the pass as after the desert once she has opened the gate, and her talk for a Link who has
+not crossed it (`Event0`) goes on to `Event60`, her first talk past its mask question. Her later talk goes on from
+"Remember... When you enter the desert" (`Event3`) to `Event45`, "The fact is, the mighty Ganondorf's right hand has yet
+to return", past "You've mastered the desert, you say?", which a Link who has not crossed it now reaches. Her talked
+flag goes on past her write of Step02, as with the songs shuffled (below): after the rescue the write sets Step02 onto
+Step02, and in any other state it would move the quest the wrong way. So with the pass she opens the gate once and
+writes no step. With the place left out and no pass started, the rescue hands over the pass, and her talk asks what the
+game's does.
 
-Seen in the game, with the rescue's place and the songs shuffled: after the rescue, with no pass, she said she needs
-the Gerudo Pass and the gate stayed shut, with the quest at Step02 and neither the gate's flag nor her talked flag set.
-Before the rescue she catches Link at once, and no talk starts, so a pass found first opens nothing early. With the
-pass and the quest at Step07, her first talk opened the gate, set both flags and left the quest at Step07. Coming back
-from the Wasteland, Link walked in through the open gate. Not yet seen: her later talk's lines.
+Seen in the game, with the rescue's place and the songs shuffled: with the pass and the quest at Step07, her first talk
+opened the gate, set both flags and left the quest at Step07. Coming back from the Wasteland, Link walked in through
+the open gate. Not yet seen: her later talk's lines.
 
-Seen in the game: the scene after the fourth carpenter gave a placed Zora Tunic, the Spirit quest then stood at Step02
-with no card held, and no guard caught Link. Walking into the Wasteland at Step02 wrote Step03. With the pass already
+Seen in the game: the scene after the fourth carpenter gave a placed Zora Tunic, and the Spirit quest then stood at
+Step02 with no card held. Walking into the Wasteland at Step02 wrote Step03. With the pass already
 found, the rescue played the same and gave its item once, and Link still held one pass. King Zora gives through
 horseback archery's call and Zelda through the reward scenes', and each of those has given another item (seen); their
 own scenes have not. Zelda's scene still shows the Light Arrows: two of its events pick the fanfare and the sparkle by
@@ -1439,7 +1437,9 @@ not while Link does not know the Song of Storms. The Bolero's scene marks its ow
 Bolero known.
 
 And it holds two ways out of the Desert Colossus back, for both ages, as does a seed that starts with the Requiem of
-Spirit. With the Requiem learned elsewhere or started, Link can warp to the Colossus before the fortress. The temple's
+Spirit, and a seed in which the Gerudo Pass can come before the rescue (see "Quests"). With the Requiem learned
+elsewhere or started, Link can warp to the Colossus before the fortress, and with the pass he can walk there through
+the gate and the desert. The temple's
 hand chest, Iron Knuckle and Twinrova move the Spirit quest on with no test of its step, and past Step01 the fortress's
 carpenters no longer call for help, no thief comes, and what the rescue gives is lost. So the Spirit Temple's front
 entrance stands only once the quest is past Step01, which the rescue's scene writes, and the way into the Wasteland only
@@ -3453,6 +3453,76 @@ Two presences are among them. King Zora's ice, told with the story gifts above, 
 `Actors/2935529029587700987/Presence/FlagName` of `Banc/HyruleField/HyruleField_Adult_Dynamic`. The tree's wall beside
 it asks a flag of the Water Temple and no quest, so `quest_reads.tsv` has no row for it.
 
+With "Gerudo Pass" ticked among the gifts, or the pass among the "Start with" items, Link can hold the Gerudo Pass
+apart from the carpenters' rescue, and the Gerudo follow the pass, as SoH's guards follow its card. In the game they
+follow the Spirit quest: each reader that decides whether the Gerudo accept Link asks whether `SageOfSpirit` is past
+Step01, which the scene after the last carpenter writes (`SageOfSpirit` `Event146`), and the same scene hands over the
+pass (read). A catch then plays the guard's lines and puts an adult without the Hookshot out by the carpenters' boss at
+the valley's end of the fortress, and jails one with it, in a cell he leaves with it.
+
+The Light sage's quest, `SageOfLight`, stands at Ready in a new game, and only the first pull's last scene writes it,
+to Complete (`AllSage` `Event1`). No flow, module, schedule, placement or pack member of the game names the quest, its
+step value or one of its expressions, and neither does the program, by text, by hash or as a constant its code builds
+(measured). The plan gives its Ready step the pass's record as the value it moves on by (`forced_steps`, as the Forest
+quest's Step03 follows `IsGet.Item_Hookshot`), so the quest goes on to Complete once Link holds the pass. Each reader on
+the pass's side then asks the pass:
+
+| Readers | Files | Edit |
+| --- | --- | --- |
+| Step comparisons that turn a guard on, or make a Gerudo, at Step01 or before: outside, rooms 2, 5 and 6, the archery attendant, the gatekeeper and her partner on the wall | `Logic/GerudoFortress_Level_Exterior_01_a401`, `_Level_Room_02_5d06`, `_Level_Room_05_ee1c`, `_Level_Room_06_ade9`, `Logic/MiniGame_HorsebackArchery_8380`, `Logic/GerudoFortress_Common_1d80`, `_178b` | `SageOfSpirit` and `Step01` read as `SageOfLight` and `Ready` |
+| `SageOfSpirit_IsAfter_Step01_Exp` named by room 6's jail door and its Gerudo once Link is accepted, the schedules of fourteen Gerudo, and the archery attendant's at the archery's Ready step | `_Level_Room_06_ade9`, `_Level_Room_06_1561`, `Npc_Gerudo_003_Adult`, `004`, `006`, `007`, `009` to `018`, and that member of `Pack/AIScheduleParam.pack.zs` | `Kaepora_GerudoPass_Exp`, an expression of the mod's own on the pass |
+| The catch's questions, the jail scene's and a room 2 guard's balloon | `SageOfSpirit` `Event99`, `Event123`, `Event389`; `Dm_Gerudo_0010` `Event40`, `Event93`; `Npc_Gerudo_013` `Event20` | ask `Kaepora_GerudoPass_Exp` |
+| The game's expressions that join the step with another value | `GerudoFortress_GoToPrison_AND_Step01_Exp`, `NPC_Gerudo_005_HaveNotFirstTalk`, `GerudoFortress_Npc_Gerudo_018_LookPrison_After_Step01` | redefined with the pass in the step's place |
+
+Of 196 readers of the step and its expressions, 115 decide whether the Gerudo accept Link, 75 belong to the rescue,
+and the rest tell a later step or a map's state (measured from the game's files). No module, schedule, flow, placement
+or pack member holds readers of both sides, so each file follows one. Two of the game's expressions are read by both,
+`SageOfSpirit_IsAfter_Step01_Exp` and `SageOfSpirit_IsNotAfter_Ready_EXP`, so neither is redefined. The 15 castle
+soldiers share the guards' AI, which names the rescue's expression only as a default, and stay as they are. So do the
+Gerudo's look-at interest and their reaction to a small hit (42 pack members), which catch nobody.
+
+The rescue keeps what is its own: the cells, the thieves and their keys, and the scene after the last carpenter with
+its item. The carpenters are Step01's participants and the cells' modules take the thieves away past Step01, so a
+quest the pass moved would lose the rescue (read). The valley's bridge and tent, the carpenters' boss and the running
+man follow the step, as SoH's follow the rescue. The Spirit Temple's door at the Colossus waits for the rescue too, and
+the gatekeeper's talk asks for the pass and writes no step (both above).
+
+Two writes of `SageOfLight` Complete would let the Gerudo accept a Link without the pass: the first pull's last scene,
+which an adult start plays too, goes on from `Event153` to `Event18`, past `Event1`, and Rauru's write after the first
+pull with "Door of Time" at "Open" or "Song only" names Ready.
+
+With the pass first, the Gerudo let Link be at Step01, or at Ready if he has not met the carpenters' boss, and the
+gate opens. The cells still call, the thieves come, and the rescue plays as in the game and gives its item. The walk
+into the Wasteland at Step01 writes nothing: it writes Step03 at Step02 exactly (read). With the rescue first and no
+pass, the Gerudo catch Link as before it. A "Free" fortress with the pass ticked starts after the rescue without the
+pass, so the same. With the group unticked and no pass started, the rescue hands over the pass in its own scene, or a
+"Free" fortress starts with both, and no file changes.
+
+Seen in the game by an agent, with a seed's mod with only "Gerudo Pass" ticked among the gifts:
+- With the pass and no carpenter free, an adult went up the stairs a guard watches and across the yard by day and was
+  not caught. The same mod without the pass caught him on the stairs: "You there!", "You trespass upon the fortress of
+  the Gerudo! Into a cell with you!", and he stood in Gerudo Valley by the carpenters' tent after the load.
+- After the rescue, with no pass and neither the Bow nor a Hookshot, the same catch and the same lines put him out in
+  the valley by the tent, and so did a "Free" fortress's new game with the pass ticked. With the Hookshot and no pass
+  after the rescue, a guard caught him on the stairs, and the catch threw him into the jail's cell under its high
+  window, its iron door shut, with the quest still at Step02.
+- With the pass and no carpenter free, room 2's guards chatted and one talked to Link, and none caught him. In room 6 he
+  walked among its guards, and guard 018, whose schedule's strings the swap leaves out of sorted order, walked her route
+  to its end and talked as her schedule's default entry says ("How dare you come here..."); none caught him. The
+  gatekeeper talked, the gate's scene played, the gate opened, and the quest stayed at Step01 after her talk and after
+  the walk out onto the sand. The Proving Grounds Attendant took 30 rupees and opened her gate. The archery attendant's
+  talk opened, with her lines for a Link with no horse and no bow, and with the Fairy Bow and Epona she offered her
+  range and asked for his horse.
+- With the pass, Shiro's talk in his cell brought his thief. With her key, his cell opened, the captain's scene played
+  and gave the seed's item, a Red Rupee, the quest went to Step02, Link still held one pass, and he walked off
+  uncaught.
+- With the pass, the gate's flag set and the quest at Step01, Sheik's lesson at the Colossus played to its end and
+  left the quest at Step01. Link then walked into the temple's doorway and stood in its dark with the Colossus's map
+  on the screen, and no load took him into the temple.
+
+Not yet seen: whether the Bow or a Hookshot takes an adult past a guard without the pass, as SoH's rules count; a
+thief dropping her key with the pass held; the first pull with the door open; an adult start.
+
 A mod also rests on a step in these places, where no write changes:
 
 - The pedestal's module, `Logic/Market_Adult_Prefab_89da`, takes the sword's interaction away while `SageOfForest` is
@@ -3493,7 +3563,9 @@ A mod also rests on a step in these places, where no write changes:
   child's pedestal, `Logic/Market_Child_Prefab_e700`, starts the first pull on `AllSage` at Ready exactly in place of
   `DoorOfTime` at Step06 exactly (node 2), and node 5 starts the later pulls on `AllSage` past Ready, as in the game.
   Rauru's write after the first pull, `DoorOfTime` `Event93`, names `SageOfLight`, which `Market_Adult_AllSage_Start`
-  `Event1` completes next. So a pull before Zelda, the stones or the Ocarina of Time leaves `DoorOfTime` at its step,
+  `Event1` completes next. Where the Gerudo follow the pass, the write names that quest's Ready and the scene goes on
+  past `Event1`, so the quest follows the pass alone (see "Quests"). So a pull before Zelda, the stones or the Ocarina
+  of Time leaves `DoorOfTime` at its step,
   and Impa, the escape, the moat's Ocarina of Time and the Song of Time still wait for the child. Seen in the game:
   the door open for a child before Zelda, and after the first pull `DoorOfTime` still at NotReady. Seen in the game
   after a first pull before Zelda: Zelda's scene and letter, Impa's lesson and her send-off came (`DoorOfTime` Step02
@@ -3533,17 +3605,18 @@ A mod also rests on a step in these places, where no write changes:
   his cell's shutter (013 `3863558049542520938`, 014 `12201947902126135747`, 015 `13654920463841843247`, 016
   `13796324535605592497`). `GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped` counts the carpenters helped and
   `_02` the ones left, 4 and 0, which the cells' and the carpenters' boss's talks branch on. `Step_SageOfSpirit`
-  starts at Step02, the step the scene after the last carpenter writes (`SageOfSpirit` `Event146`). The guards, the
-  gate, the archery range, the Training Ground's keeper and the valley's mended bridge follow it (read). The
+  starts at Step02, the step the scene after the last carpenter writes (`SageOfSpirit` `Event146`). The valley's
+  mended bridge follows it, and so do the guards, the gate, the archery range and the Training Ground's keeper unless
+  "Gerudo Pass" is ticked (read). The
   carpenters' boss, `Npc_Hylia_012_Adult`, plays his introduction on the valley path while
   `GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce` is false and writes Step01 with no test (`Event121`), which would
   turn the fortress against Link again, so that value starts true. `HavePlayedEvent.Dm_Gerudo_0023`, the last cell's
   scene, starts true too: the map marks carpenter 016's cell by it. The rescue's place leaves the seed, and the seed
   starts with the Gerudo Pass unless "Gerudo Pass" is ticked. Ticked, the pass joins the pool in place of one Red
-  Rupee with no place of its own, as SoH's pool holds a shuffled card, and the gatekeeper asks for it and refuses in
-  the rescue's prize line (above). Seen in the game by an agent, on saves with these values written by the look: an
-  adult among the fortress's guards by day was not caught; the gatekeeper opened the gate to a Link with the pass, and
-  with "Gerudo Pass" ticked refused one without it; the archery range's and the Proving Grounds' attendants talked,
+  Rupee with no place of its own, as SoH's pool holds a shuffled card, and the Gerudo follow the pass (see
+  "Quests"), so they catch Link from the start until he finds it. Seen in the game by an agent, on saves with these
+  values written by the look: an adult among the fortress's guards by day was not caught; the gatekeeper opened the
+  gate to a Link with the pass; the archery range's and the Proving Grounds' attendants talked,
   and the latter took 30 rupees and opened the gate; the valley's bridge stood mended; carpenter 013's room held an
   open cell with no carpenter, thief or key; the walk into the Wasteland wrote Step03; and the Requiem's landing led
   into the Spirit Temple. Not yet seen: a new game started from the title with the quest at Step02, and the freed
@@ -3557,8 +3630,8 @@ A mod also rests on a step in these places, where no write changes:
   in the game by an agent, with three carpenters' values set and the count at 3: opening the last cell played Shiro's
   talk, the captain's scene and "You got a Gerudo pass!", and the quest went to Step02. Not yet seen: the fight with
   the last thief under "Fast".
-- With the songs shuffled or the Requiem started, the Spirit Temple's door at the Colossus stands on
-  `SageOfSpirit_IsAfter_Step01_Exp` (above).
+- With the songs shuffled, the Requiem started, or the Gerudo Pass shuffled or started, the Spirit Temple's door at the
+  Colossus stands on `SageOfSpirit_IsAfter_Step01_Exp` (above).
 - With "Malon's Egg" ticked, the area at the top of the castle's vines stands only for a Link who got the Weird Egg. It
   hatches the Chicken while `Goto_HyruleCastle` is at Step03, the step Malon's talk writes.
 - With "Ganon's trials" at "None", nothing writes `Defeat_Ganon` Step04, and the boss door's write of Step05 goes
@@ -3572,7 +3645,8 @@ A mod also rests on a step in these places, where no write changes:
   Rauru's entry goes on from `Event142`, its preload of the temple, to `Event96`, the move there, past his films
   `Dm_SageRoom_0000` and `Dm_SageRoom_0005`. The move starts `AllSage` `Market_Adult_AllSage_Start`, whose entry starts
   at `Event2`, past Sheik's films `Dm_TimeTemple_0050` and `Dm_TimeTemple_0055`. From there it stands Link by the
-  pedestal and writes `AllSage` Step01, `SageOfForest` Step01 and `SageOfLight` Complete, as every first pull does.
+  pedestal and writes `AllSage` Step01, `SageOfForest` Step01 and `SageOfLight` Complete, as every first pull does,
+  but for the last where the Gerudo follow the pass (see "Quests").
   `Sequence_IsChildhood` starts false, and the pull's films `HavePlayedEvent.Dm_TimeTemple_0030` and `_0040` start
   played. The start gives the Master Sword, and what Rauru's place holds in place of `Dm_SageRoom_0005` `Event48`.
   `DoorOfTime` stays at NotReady, so Impa, the escape, the moat's Ocarina of Time and the Song of Time still wait for

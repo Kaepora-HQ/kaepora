@@ -348,10 +348,12 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_gerudo_pass_stays_at_the_rescue_unless_its_group_is_ticked
                      free_fortress_starts_after_the_rescue free_fortress_starts_with_the_pass
                      free_fortress_shuffles_the_pass_without_its_place
+                     the_gerudo_follow_the_pass_when_it_is_shuffled the_gerudo_follow_the_rescue_when_the_pass_comes_with_it
+                     the_gerudo_follow_a_started_pass the_temple_waits_for_the_rescue_when_the_pass_is_shuffled
                      fast_fortress_frees_three_carpenters the_goron_gifts_give_what_is_placed
                      the_100_token_reward_gives_the_seeds_item
                      the_100_token_reward_is_in_reach_in_every_seed
-                     the_route_names_the_rescue_and_zeldas_scene_before_what_waits_for_them
+                     the_route_names_the_pass_the_rescue_and_zeldas_scene_before_what_waits_for_them
                      a_seed_with_the_pass_the_tunic_and_the_arrows_elsewhere_reaches_ganon
                      each_great_fairy_gives_her_placed_item_and_asks_her_own_bool_on_a_return
                      a_great_fairy_may_hold_an_item_another_place_gives

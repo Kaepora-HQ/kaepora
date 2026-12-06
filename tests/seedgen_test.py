@@ -413,8 +413,8 @@ SON_EXPRESSIONS = [{"name": f"Kaepora_{flag.removesuffix('_Exp')}_AND_DoorOpen_E
                     "all_of": [flag, "SageOfFire_Step02_DoorOpen"]}
                    for flag in ("SageOfFire_IsCompleted_Exp", "SageOfFire_FromCrater", "SageOfFire_FromCrater_FarJr",
                                 "SageOfFire_FromDeathMt", "SageOfFire_FromDeathMt2")]
-# With the rescue's place shuffled, the gatekeeper's question whether the quest is past the desert asks her talked flag
-# instead, through an expression of the plan's own.
+# Where Link can hold the Gerudo Pass apart from the rescue, the gatekeeper's question whether the quest is past the
+# desert asks her talked flag instead, through an expression of the plan's own.
 GATEKEEPER_EXPRESSION = {"name": "Kaepora_HaveTalked_Special_Npc_Gerudo_006_Talk_Event8_Exp",
                          "all_of": ["HaveTalked_Special.Npc_Gerudo_006_Talk_Event8"]}
 # King Zora's ice in the domain an adult sees once the Water quest is complete stands there until his thaw has played,
@@ -453,16 +453,78 @@ HYLIA_TREE_WALL = {"file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.bym
                    "hash": "9829790505452123995", "flag": "AllSage_IsAfter_Ready_Exp",
                    "replaces": "WaterTemple_Room07_00"}
 EVERY_PLANS_PRESENCES = [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL, HYLIA_TREE_WALL]
-# In every seed that shuffles the songs, the Desert Colossus's way into the Wasteland stands only once the fortress's
-# gate is open, and the Spirit Temple's front entrance only once the carpenters are free, in both ages' files.
+# In every seed that shuffles the songs, or lets the Gerudo Pass come apart from the rescue, the Desert Colossus's way
+# into the Wasteland stands only once the fortress's gate is open, and the Spirit Temple's front entrance only once the
+# carpenters are free, in both ages' files.
 COLOSSUS_GATES = [{"file": f"Banc/DesertColossus/DesertColossus_{age}_Static.bcett.byml.zs", "hash": hash, "flag": flag}
                   for age, hash, flag in (("Adult", "12141577802165947392", "Gerudo_phantomdesert_gate"),
                                           ("Adult", "13187812046230253833", "SageOfSpirit_IsAfter_Step01_Exp"),
                                           ("Child", "18409754566529742762", "Gerudo_phantomdesert_gate"),
                                           ("Child", "15448624735210695325", "SageOfSpirit_IsAfter_Step01_Exp"))]
-# With the temple open before the desert, the gatekeeper's first talk writes no Step02, in every seed that shuffles the
-# songs.
+# With the temple open before the desert, or the pass before the rescue, the gatekeeper's first talk writes no Step02.
 SPIRIT_STEPS_KEPT = [{"flow": "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs", "event": "Event6", "next": "Event59"}]
+# Where Link can hold the Gerudo Pass apart from the rescue, the Gerudo ask the pass where the game asks the rescue (read
+# from the game's files). The Light sage's quest, which nothing else reads, moves on from Ready once Link holds the pass.
+SPIRIT_QUEST = "Work/Challenge/SageOfSpirit.game__challenge__Challenge.gyml"
+RESCUED = "SageOfSpirit_IsAfter_Step01_Exp"
+PASS_HELD = "Kaepora_GerudoPass_Exp"
+LIGHT_FOLLOWS_THE_PASS = [{"quest": "SageOfLight", "step": "Ready", "flag": "IsGet.Item_Token_Gerudo"}]
+# The guards outside, in rooms 2, 5 and 6, the archery attendant, the gatekeeper and her partner on the wall.
+GERUDO_STEP_MODULES = [f"Logic/{name}.logic.module.ainb" for name in (
+    "GerudoFortress_Level_Exterior_01_a401", "GerudoFortress_Level_Room_02_5d06", "GerudoFortress_Level_Room_05_ee1c",
+    "GerudoFortress_Level_Room_06_ade9", "MiniGame_HorsebackArchery_8380", "GerudoFortress_Common_1d80",
+    "GerudoFortress_Common_178b")]
+# Room 6's jail door and its Gerudo once Link is accepted, and the schedules of the Gerudo who guard or talk once he is.
+GERUDO_EXPRESSION_FILES = [
+    "Logic/GerudoFortress_Level_Room_06_ade9.logic.module.ainb",
+    "Logic/GerudoFortress_Level_Room_06_1561.logic.module.ainb",
+    *(f"Component/AIScheduleParam/Npc_Gerudo_{number}.game__component__AIScheduleParam.bgyml"
+      for number in ("003_Adult", "004", "006", "007", "009", "010", "011", "012", "013", "014", "015", "016", "017",
+                     "018"))]
+GERUDO_MODULE_TEXTS = [{"file": file, "from": old, "to": new} for file in GERUDO_STEP_MODULES
+                       for old, new in ((SPIRIT_QUEST, "Work/Challenge/SageOfLight.game__challenge__Challenge.gyml"),
+                                        ("Step01", "Ready"))] + [
+    {"file": file, "from": RESCUED, "to": PASS_HELD} for file in GERUDO_EXPRESSION_FILES]
+# The archery attendant's schedule at the archery's Ready step, which has no talk until Link is accepted.
+GERUDO_PACK_TEXTS = [{"pack": "Pack/AIScheduleParam.pack.zs",
+                      "member": "Component/AIScheduleParam/Minigame_HorsebackArchery_Ready_Npc_Gerudo_008"
+                                ".game__component__AIScheduleParam.bgyml",
+                      "from": RESCUED, "to": PASS_HELD}]
+# The catch's questions, the jail scene's and a room 2 guard's balloon.
+GERUDO_QUESTIONS = [{"flow": f"Event/EventFlow/{flow}.bfevfl.zs", "event": event, "param": "GameDataName",
+                     "text": PASS_HELD}
+                    for flow, event in (("SageOfSpirit", "Event99"), ("SageOfSpirit", "Event123"),
+                                        ("SageOfSpirit", "Event389"), ("Dm_Gerudo_0010", "Event40"),
+                                        ("Dm_Gerudo_0010", "Event93"), ("Npc_Gerudo_013", "Event20"))]
+# The pass, and the game's expressions that join the rescue with another value, each with the pass in its place.
+GERUDO_EXPRESSIONS = [
+    {"name": PASS_HELD, "all_of": ["IsGet.Item_Token_Gerudo"]},
+    {"name": "GerudoFortress_GoToPrison_AND_Step01_Exp", "all_of": ["GerudoFortress_GoToPrison"],
+     "none_of": ["IsGet.Item_Token_Gerudo"], "redefines": True},
+    {"name": "NPC_Gerudo_005_HaveNotFirstTalk", "all_of": ["IsGet.Item_Token_Gerudo"],
+     "none_of": ["GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_005"], "redefines": True},
+    {"name": "GerudoFortress_Npc_Gerudo_018_LookPrison_After_Step01",
+     "all_of": ["GerudoFortress_NPCGerudo018_LookPrison", "IsGet.Item_Token_Gerudo"], "redefines": True}]
+# The first pull's last scene goes on past its write of the Light sage's quest complete.
+FIRST_PULL_LEAVES_THE_LIGHT_QUEST = {"flow": "Event/EventFlow/AllSage.bfevfl.zs", "event": "Event153",
+                                     "next": "Event18"}
+
+
+def pass_edits(plan):
+    return {"forced_steps": plan.get("forced_steps", []),
+            "module_texts": [text for text in plan["module_texts"] if text["from"] in (SPIRIT_QUEST, "Step01", RESCUED)],
+            "pack_texts": plan.get("pack_texts", []),
+            "event_texts": [text for text in plan["event_texts"] if text["text"] == PASS_HELD],
+            "expressions": [expression for expression in plan["expressions"]
+                            if expression in GERUDO_EXPRESSIONS],
+            "event_nexts": [next_event for next_event in plan["event_nexts"]
+                            if next_event == FIRST_PULL_LEAVES_THE_LIGHT_QUEST]}
+
+
+GERUDO_FOLLOW_THE_PASS = {"forced_steps": LIGHT_FOLLOWS_THE_PASS, "module_texts": GERUDO_MODULE_TEXTS,
+                          "pack_texts": GERUDO_PACK_TEXTS, "event_texts": GERUDO_QUESTIONS,
+                          "expressions": GERUDO_EXPRESSIONS, "event_nexts": [FIRST_PULL_LEAVES_THE_LIGHT_QUEST]}
+GERUDO_FOLLOW_THE_RESCUE = {kind: [] for kind in GERUDO_FOLLOW_THE_PASS}
 # The windmill man starts his lesson while it has not played, and the Bolero's scene marks itself played, not the
 # Bolero known, in every seed that shuffles the songs.
 SONG_FIXES = [
@@ -1313,7 +1375,8 @@ class SeedgenTest(unittest.TestCase):
         # The game's ice in the domain after the Water Temple never stands, so a Link who finished the temple first
         # would never get what King Zora hands over.
         for settings, presences in ((CHESTS_ALONE, EVERY_PLANS_PRESENCES + [ZELDAS_AREA]),
-                                    (CHESTS_ALONE | {"Gifts": GIFT_GROUPS}, EVERY_PLANS_PRESENCES + [ZELDAS_AREA, VINE_HATCH])):
+                                    (CHESTS_ALONE | {"Gifts": GIFT_GROUPS},
+                                     EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA, VINE_HATCH])):
             _, plan = self.generate("12", settings)
             self.assertEqual(plan["presences"], presences, settings)
 
@@ -2391,7 +2454,7 @@ class SeedgenTest(unittest.TestCase):
         target = {"flow": "Event/EventFlow/Dm_LostWood_0040.bfevfl.zs", "event": "Event38", "next": "Event35"}
         self.assertEqual(([entry for entry in plan["event_nexts"] if entry != target], plan["expressions"]),
                          (story["event_nexts"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, EIGHT_BOSSES,
-                                                 GATEKEEPER_EXPRESSION]))
+                                                 GATEKEEPER_EXPRESSION, *GERUDO_EXPRESSIONS]))
         self.assertNotIn("GetSwordBigGoron_ElapsedTime", plan["start_values"])
 
     def test_with_malons_place_shuffled_the_vine_hatch_asks_for_the_weird_egg(self):
@@ -2429,9 +2492,9 @@ class SeedgenTest(unittest.TestCase):
         self.assertTrue(elsewhere)
 
     def test_a_child_meets_zelda_with_what_the_lost_dog_holds(self):
-        # A child brings the lost dog home at night from the start. Seed 10 puts the Weird Egg there, and its route
+        # A child brings the lost dog home at night from the start. Seed 11 puts the Weird Egg there, and its route
         # takes the egg to wake Talon on the way to Zelda.
-        log, _ = self.generate("10", GIFTS_SHUFFLED)
+        log, _ = self.generate("11", GIFTS_SHUFFLED)
         self.assertIn("Market Lost Dog", playthrough_steps(log))
         without_the_dog = {**log["locations"], "Market Lost Dog": "Green Rupee"}
         self.assertFalse(reach.reachable("Song from Impa", *without_the_dog.items(), settings=log["settings"]))
@@ -2495,7 +2558,6 @@ class SeedgenTest(unittest.TestCase):
             spoiler, plan = self.generate("1", settings)
             self.assertEqual(plan["start_items"].count("Item_Token_Gerudo"), 1, settings)
             self.assertNotIn("GF Freed All Carpenters", spoiler["locations"] | playthrough_steps(spoiler))
-            self.assertNotIn(GATEKEEPER_EXPRESSION, plan["expressions"])
 
     def test_free_fortress_shuffles_the_pass_without_its_place(self):
         # As SoH's free carpenters with the card shuffled. A seed that starts with the pass leaves it out of the pool, as
@@ -2510,6 +2572,37 @@ class SeedgenTest(unittest.TestCase):
         spoiler, plan = self.generate("1", settings | {"Start with": ["Gerudo Pass"]})
         self.assertNotIn("Item_Token_Gerudo", placed_remake_items(spoiler, plan).values())
         self.assertEqual(plan["start_items"].count("Item_Token_Gerudo"), 1)
+
+    def test_the_gerudo_follow_the_pass_when_it_is_shuffled(self):
+        # As SoH's guards follow the card. Rauru's write after the first pull with the door open names the Light sage's
+        # quest at Ready, so it leaves the quest where the pass puts it.
+        for settings in (PASS_SHUFFLED, FORTRESS_FREE | PASS_SHUFFLED, PASS_SHUFFLED | {"Door of Time": "Open"}):
+            _, plan = self.generate("1", settings)
+            self.assertEqual(pass_edits(plan), GERUDO_FOLLOW_THE_PASS, settings)
+        self.assertIn(RAURU_NAMES_THE_LIGHT_SAGE, plan["event_texts"])
+        self.assertIn(RAURU_NAMES_THE_LIGHT_SAGE | {"param": "StepName", "text": "Ready"}, plan["event_texts"])
+
+    def test_the_gerudo_follow_the_rescue_when_the_pass_comes_with_it(self):
+        # The rescue hands over the pass, or a free fortress starts both, so the pass and the rescue come together.
+        for settings in ({}, FORTRESS_FAST, FORTRESS_FREE, {"Door of Time": "Open"}):
+            _, plan = self.generate("1", settings)
+            self.assertEqual(pass_edits(plan), GERUDO_FOLLOW_THE_RESCUE, settings)
+        self.assertNotIn(RAURU_NAMES_THE_LIGHT_SAGE | {"param": "StepName", "text": "Ready"}, plan["event_texts"])
+
+    def test_the_gerudo_follow_a_started_pass(self):
+        # A seed that starts with the pass lets Link through before the rescue, so the gatekeeper's talk keeps the step
+        # and the Spirit Temple's door at the Colossus waits for the rescue, with the songs where the game has them.
+        _, plan = self.generate("1", CHESTS_ALONE | {"Start with": ["Gerudo Pass"]})
+        self.assertEqual(pass_edits(plan), GERUDO_FOLLOW_THE_PASS)
+        self.assertEqual([entry for entry in plan["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
+        self.assertEqual(plan["presences"], EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA])
+
+    def test_the_temple_waits_for_the_rescue_when_the_pass_is_shuffled(self):
+        # The pass opens the gate to the desert before the rescue, with the songs where the game has them too.
+        _, plan = self.generate("1", CHESTS_ALONE | {"Gifts": ["Gerudo Pass"]})
+        self.assertEqual(plan["presences"], EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA])
+        _, plan = self.generate("1", CHESTS_ALONE)
+        self.assertEqual(plan["presences"], EVERY_PLANS_PRESENCES + [ZELDAS_AREA])
 
     def test_fast_fortress_frees_three_carpenters(self):
         # The quest's step, the rescue's place and its pass stay as Vanilla has them.
@@ -2554,21 +2647,30 @@ class SeedgenTest(unittest.TestCase):
                 self.assertTrue(reach.reachable("Kak 100 Gold Skulltula Reward", *log["locations"].items(),
                                                 settings=log["settings"]), (skulltulas, seed))
 
-    def test_the_route_names_the_rescue_and_zeldas_scene_before_what_waits_for_them(self):
-        # The Gerudo let Link pass after the last carpenter's scene, and the bridge follows Zelda's scene, whatever
-        # their places give. So the route names each place before any step that waits for it.
-        other = set()
+    def test_the_route_names_the_pass_the_rescue_and_zeldas_scene_before_what_waits_for_them(self):
+        # The Gerudo let Link pass once he holds the Gerudo Pass, the Spirit Temple's door at the Colossus follows the
+        # last carpenter's scene, and the bridge follows Zelda's scene, whatever their places give. So the route names
+        # each before any step that waits for it, and a route can take a Training Ground, archery or Wasteland step
+        # before the rescue.
+        other, early = set(), set()
         for seed in map(str, range(660, 680)):
             log, _ = self.generate(seed, GIFTS_SHUFFLED)
             sphere = {step: number for number, steps in enumerate(log["playthrough"].values()) for step in steps}
+            held = {item: number for number, steps in reversed(list(enumerate(log["playthrough"].values())))
+                    for item in steps.values()}
             for step, number in sphere.items():
                 if step.startswith(("Gerudo Training Ground", "Wasteland", "GF HBA")):
+                    self.assertLess(held.get("Gerudo Membership Card", number), number, (seed, step))
+                    if number < sphere.get("GF Freed All Carpenters", number + 1):
+                        early.add(seed)
+                if step.startswith("Spirit Temple"):
                     self.assertLess(sphere.get("GF Freed All Carpenters", number), number, (seed, step))
                 if step.startswith("Ganon's Castle") or step == "Ganon":
                     self.assertLess(sphere.get("Market ToT Light Arrow Cutscene", number), number, (seed, step))
             other |= {location for location in ("GF Freed All Carpenters", "Market ToT Light Arrow Cutscene")
                       if location in sphere and (STORY_GIFTS[location], log["locations"][location]) not in ITEM_PAIRS}
         self.assertEqual(other, {"GF Freed All Carpenters", "Market ToT Light Arrow Cutscene"})
+        self.assertTrue(early)
 
     def test_a_seed_with_the_pass_the_tunic_and_the_arrows_elsewhere_reaches_ganon(self):
         # Seed 2 puts the Gerudo Pass in the heart piece's chest of Dampé's race, the Zora Tunic at Kakariko's
@@ -2845,15 +2947,15 @@ class SeedgenTest(unittest.TestCase):
 
     def test_with_the_songs_anywhere_a_song_is_found_wherever_a_seed_puts_an_item(self):
         # As SoH's "Anywhere", the songs are items of the general fill, so a song may be what a Gold Skulltula leaves,
-        # what anyone or a cow hands over, or what is handed over where the game gives a stone or a medallion: seed 6
+        # what anyone or a cow hands over, or what is handed over where the game gives a stone or a medallion: seed 5
         # puts one at each. Every place that teaches a song hands over what it holds with its lesson cut out.
         settings = SONGS_ANYWHERE | SHOPS_SHUFFLED | SKULLTULAS_SHUFFLED | REWARDS_SHUFFLED | {
             "Gifts": [*GIFT_GROUPS, "Cows"]}
-        spoiler, plan = self.assert_hints_are_true("6", settings)
+        spoiler, plan = self.assert_hints_are_true("5", settings)
         self.assertEqual(spoiler["settings"]["Songs"], "Anywhere")
         holders = {HOLDERS[location] for location, item in spoiler["locations"].items() if spoiler_item(item) in SONGS}
         missing = {"Gold Skulltula", "gift", "cow", "stone or medallion"} - holders
-        self.assertFalse(missing, f"seed 6 puts no song at {sorted(missing)}: pin a seed that puts one at each")
+        self.assertFalse(missing, f"seed 5 puts no song at {sorted(missing)}: pin a seed that puts one at each")
         self.assert_song_places_hand_over_with_no_lesson(spoiler, plan)
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
@@ -2980,25 +3082,27 @@ class SeedgenTest(unittest.TestCase):
 
     def test_a_route_reaches_the_colossus_only_with_a_way_out(self):
         # The Desert Colossus's way into the Wasteland stands only once an adult has walked into the Wasteland from the
-        # fortress, a walk no route names, so Link leaves the Colossus by another warp song or comes on foot. Seed 1's
-        # route takes a step there before the carpenters' rescue, and seed 2's, with gifts shuffled, after it.
-        for seed, settings, before in (("1", SONGS_SHUFFLED, True), ("2", GIFTS_SHUFFLED | SONGS_SHUFFLED, False)):
+        # fortress, a walk no route names, so Link leaves the Colossus by another warp song or comes on foot through the
+        # gate the Gerudo Pass opens. Before the carpenters' rescue, seed 1's route warps there and seed 2's, with gifts
+        # shuffled, walks in.
+        for seed, settings, walks in (("1", SONGS_SHUFFLED, False), ("2", GIFTS_SHUFFLED | SONGS_SHUFFLED, True)):
             log, _ = self.generate(seed, settings)
             spheres = list(log["playthrough"].values())
             there = next(number for number, steps in enumerate(spheres)
                          if any(step.startswith(("Colossus", "Spirit Temple")) or step == "Sheik at Colossus"
                                 for step in steps))
             rescue = next(number for number, steps in enumerate(spheres) if "GF Freed All Carpenters" in steps)
-            self.assertEqual(there < rescue, before, seed)
+            self.assertLess(there, rescue, seed)
             held = collections.Counter(item for steps in spheres[:there] for item in steps.values())
             # Both ages walk on from where the Minuet, the Serenade, the Nocturne and the Prelude land them. An adult
             # gets across the crater from the Bolero's landing with the Hookshot or the Hover Boots.
             warps_out = held.keys() & {"Minuet of Forest", "Serenade of Water", "Nocturne of Shadow",
                                        "Prelude of Light"} or held["Bolero of Fire"] and (
                 held["Progressive Hookshot"] or held["Hover Boots"])
-            rescued = any("GF Freed All Carpenters" in steps for steps in spheres[:there])
-            walks_in = rescued and held["Lens of Truth"] and (held["Hover Boots"] or held["Progressive Hookshot"] >= 2)
+            walks_in = held["Gerudo Membership Card"] and held["Lens of Truth"] and (
+                held["Hover Boots"] or held["Progressive Hookshot"] >= 2)
             self.assertTrue(warps_out or walks_in, (seed, spheres[there]))
+            self.assertEqual(bool(walks_in), walks, seed)
 
     def test_seed_text_ignores_case(self):
         upper = self.run_seedgen("OWL")
@@ -3014,10 +3118,10 @@ class SeedgenTest(unittest.TestCase):
             self.assert_hints_are_true(seed, EVERY_SETTING_CHANGED)
 
     def test_a_place_called_foolish_holds_nothing_the_seed_needs(self):
-        # With the Kokiri Sword shuffled, seed 196's route takes nothing in Kokiri Forest but the Deku Shield on the
+        # With the Kokiri Sword shuffled, seed 37's route takes nothing in Kokiri Forest but the Deku Shield on the
         # Kokiri Shop's kept shelf, and no place of the forest holds a major item, so SoH's rule alone would call the
         # forest foolish. The seed draws foolish hints, which the hint check finds true.
-        spoiler, _ = self.assert_hints_are_true("196", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
+        spoiler, _ = self.assert_hints_are_true("37", GIFTS_SHUFFLED | SKULLTULAS_SHUFFLED | SONGS_SHUFFLED
                                                 | LOOSE_SHUFFLED | REWARDS_SHUFFLED | SWORD_SHUFFLED)
         steps = playthrough_steps(spoiler)
         self.assertEqual({step: item for step, item in steps.items() if step.startswith("KF ")},

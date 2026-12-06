@@ -370,13 +370,16 @@ struct AdultStart {
     std::string raurusGift;
 };
 
-// The plan the patcher reads: each actor of each shuffled chest, in table order, with the remake item placed there,
-// with the songs shuffled the Desert Colossus's ways out that wait for the carpenters' rescue and the fortress's gate,
-// and with Malon's place shuffled the vine climb's hatch that waits for the Weird Egg's record. Then the event flow
-// strings every seed changes, and each site of each shuffled gift with its item and the text that keeps the Stone of
-// Agony's guide shut after the 20-token reward. With the rescue's place shuffled, the gatekeeper's talk asks for the
-// Gerudo Pass. With the songs shuffled, the windmill's and the Bolero's lessons then name their own lesson where they
-// named their song, and each song place's lesson takes the melody type, the line and the gift of the song placed there.
+// The plan the patcher reads: each actor of each shuffled chest, in table order, with the remake item placed there, the
+// Desert Colossus's ways out that wait for the carpenters' rescue and the fortress's gate wherever Link can reach the
+// Colossus before the rescue (the songs shuffled, the Requiem started, or the Gerudo Pass shuffled or started), and
+// with Malon's place shuffled the vine climb's hatch that waits for the Weird Egg's record. Then the event flow strings
+// every seed changes, and each site of each shuffled gift with its item and the text that keeps the Stone of Agony's
+// guide shut after the 20-token reward. Where Link can hold the Gerudo Pass apart from the rescue, the gatekeeper's
+// talk and the Gerudo's questions, modules, schedules and expressions ask for the pass where the game's ask for the
+// rescue, and the Light sage's quest follows the pass. With the songs shuffled, the windmill's and the Bolero's lessons
+// then name their own lesson where they named their song, and each song place's lesson takes the melody type, the line
+// and the gift of the song placed there.
 // A song place that holds no song gives its item, with its lesson cut out by remake/lesson_cuts.tsv.
 // Then the saved values a new game starts with that the rules or the settings count on, the gossip stones' texts, the
 // messages the seed rewrites or adds, with the event that shows each one added and the event that brings each one the

@@ -29,16 +29,16 @@ using namespace Rando;
 static bool placementFailure = false;
 
 // The places whose scene sets what later steps wait for, whatever the place gives, and what each sets: the place after
-// each boss and the dungeon its blue warp clears, the scene after the last carpenter and the Gerudo letting Link pass,
-// Zelda's scene in the Temple of Time, which the bridge to Ganon's Castle follows, the talks of Malon at the castle
-// and of adult Anju, after which each one's egg found hatches, and Zelda's scene at the moat, which the Door of Time
-// follows.
+// each boss and the dungeon its blue warp clears, the scene after the last carpenter, which the Spirit Temple's door
+// follows, Zelda's scene in the Temple of Time, which the bridge to Ganon's Castle follows, the talks of Malon at the
+// castle and of adult Anju, after which each one's egg found hatches, and Zelda's scene at the moat, which the Door of
+// Time follows.
 static constexpr std::pair<RandomizerCheck, LogicVal> everySeedsScenePlaces[] = {
     { RC_QUEEN_GOHMA, LOGIC_DEKU_TREE_CLEAR },     { RC_KING_DODONGO, LOGIC_DODONGOS_CAVERN_CLEAR },
     { RC_BARINADE, LOGIC_JABU_JABUS_BELLY_CLEAR }, { RC_PHANTOM_GANON, LOGIC_FOREST_TEMPLE_CLEAR },
     { RC_VOLVAGIA, LOGIC_FIRE_TEMPLE_CLEAR },      { RC_MORPHA, LOGIC_WATER_TEMPLE_CLEAR },
     { RC_BONGO_BONGO, LOGIC_SHADOW_TEMPLE_CLEAR }, { RC_TWINROVA, LOGIC_SPIRIT_TEMPLE_CLEAR },
-    { RC_TH_FREED_CARPENTERS, LOGIC_GERUDOS_ACCEPT_LINK }, { RC_TOT_LIGHT_ARROWS_CUTSCENE, LOGIC_SHEIK_REVEALS_ZELDA },
+    { RC_TH_FREED_CARPENTERS, LOGIC_RESCUE_SCENE }, { RC_TOT_LIGHT_ARROWS_CUTSCENE, LOGIC_SHEIK_REVEALS_ZELDA },
     { RC_HC_MALON_EGG, LOGIC_MET_MALON_AT_CASTLE },
     { RC_KAK_ANJU_AS_ADULT, LOGIC_MET_ADULT_ANJU },
     { RC_HF_OCARINA_OF_TIME_ITEM, LOGIC_MOAT_SCENE },

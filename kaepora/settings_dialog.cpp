@@ -787,12 +787,14 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                                            "grow up at any time." } }));
     AddRow(worldForm, GerudoFortressSetting, gerudoFortress,
            Explained(GerudoFortressChoices,
-                     { { GerudoFortress::Vanilla, "as in the game. The Gerudo hold four carpenters, and they catch you "
-                                                  "until you have freed all four." },
+                     { { GerudoFortress::Vanilla, "as in the game. The Gerudo hold four carpenters and catch you "
+                                                  "until you hold the Gerudo Pass. Freeing all four hands you the "
+                                                  "pass, unless Gerudo Pass is among the Gifts." },
                        { GerudoFortress::Fast, "three carpenters are free from the start. You free the last one." },
-                       { GerudoFortress::Free, "all four are free from the start. The Gerudo let you pass, the bridge "
-                                               "in Gerudo Valley is mended, and you start with the Gerudo Pass unless "
-                                               "Gerudo Pass is among the Gifts." } }));
+                       { GerudoFortress::Free, "all four are free from the start, and the bridge in Gerudo Valley is "
+                                               "mended. You start with the Gerudo Pass, so the Gerudo let you pass. "
+                                               "If Gerudo Pass is among the Gifts, the pass is shuffled and they "
+                                               "catch you until you hold it." } }));
     AddRow(worldForm, BridgeSetting, bridge,
            Explained(BridgeChoices,
                      { { Bridge::Vanilla, "the bridge appears once Zelda has met you in the Temple of Time as an "

@@ -1478,11 +1478,12 @@ struct Presence {
 static constexpr std::string_view gatekeeperFlow = "Event/EventFlow/Npc_Gerudo_006.bfevfl.zs";
 static constexpr std::string_view gateOpen = "Gerudo_phantomdesert_gate";
 
-// Presences of every seed in which Link can warp to the Desert Colossus before the Gerudo Fortress. The Spirit Temple
-// moves the Spirit quest on with no test of its step, and past Step01 the carpenters no longer call for help and no
-// thief comes. So the temple's front entrance stands, for both ages, only once the carpenters are free. A walk in from
-// the Wasteland lands at the Colossus's way into the Wasteland, so that way stands once the fortress's gate is open,
-// and the way back through the Wasteland never ends outside a shut gate.
+// Presences of every seed in which Link can reach the Desert Colossus before the carpenters are free: he warps there
+// before the Gerudo Fortress, or the Gerudo Pass takes him through the gate and the desert. The Spirit Temple moves the
+// Spirit quest on with no test of its step, and past Step01 the carpenters no longer call for help and no thief comes.
+// So the temple's front entrance stands, for both ages, only once the carpenters are free. A walk in from the Wasteland
+// lands at the Colossus's way into the Wasteland, so that way stands once the fortress's gate is open, and the way back
+// through the Wasteland never ends outside a shut gate.
 static constexpr std::string_view colossusAdult = "Banc/DesertColossus/DesertColossus_Adult_Static.bcett.byml.zs";
 static constexpr std::string_view colossusChild = "Banc/DesertColossus/DesertColossus_Child_Static.bcett.byml.zs";
 static constexpr std::string_view pastSpiritStep01 = "SageOfSpirit_IsAfter_Step01_Exp";
@@ -1497,14 +1498,12 @@ static constexpr Presence colossusGates[] = {
 // move the quest the wrong way.
 static const EventNext gatekeeperKeepsTheStep = { std::string(gatekeeperFlow), "Event6", "Event59" };
 
-// With "Gerudo Pass" ticked, the Gerudo Pass is an item of the pool, and the gatekeeper opens the gate only
-// for a Link who holds it. Her talk's first question (Event22) asks for the pass in place of her talked flag, and her
-// question whether the quest is past the walk into the Wasteland (Event106) asks the talked flag instead, through an
-// expression of the mod's own. With the pass, a Link she has not talked to goes on (Event0) to her first talk past its
-// question about Link's mask. Without it, he reaches that question (Event65), which goes on to her refusal (Event73), a
-// talk the game reaches only from Event72, which asks whether the adult Link she talks to wears the Bunny Hood. Once
-// she has opened the gate, her later talk goes on (Event3) past "You've mastered the desert, you say?", which a Link
-// who has not crossed it now reaches.
+// Where Link can hold the Gerudo Pass apart from the rescue, the gatekeeper talks only to a Link who holds it, as every
+// Gerudo there follows the pass. Her talk's first question (Event22) asks for the pass in place of her talked flag, and
+// her question whether the quest is past the walk into the Wasteland (Event106) asks the talked flag instead, through
+// an expression of the mod's own. A Link she has not talked to goes on (Event0) to her first talk past its question
+// about Link's mask. Once she has opened the gate, her later talk goes on (Event3) past "You've mastered the desert,
+// you say?", which a Link who has not crossed it now reaches.
 static constexpr std::string_view gatekeeperTalked = "Kaepora_HaveTalked_Special_Npc_Gerudo_006_Talk_Event8_Exp";
 static constexpr std::string_view gatekeeperTalkedFlag = "HaveTalked_Special.Npc_Gerudo_006_Talk_Event8";
 static constexpr EventText gatekeeperTexts[] = {
@@ -1513,8 +1512,74 @@ static constexpr EventText gatekeeperTexts[] = {
 };
 static const EventNext gatekeeperNexts[] = {
     { std::string(gatekeeperFlow), "Event0", "Event60" },
-    { std::string(gatekeeperFlow), "Event65", "Event73" },
     { std::string(gatekeeperFlow), "Event3", "Event45" },
+};
+
+// Each Gerudo asks whether she accepts Link by whether the Spirit quest is past Step01, which the scene after the last
+// carpenter writes (read). Where Link can hold the Gerudo Pass apart from the rescue, each asks the pass, as SoH's
+// guards ask for the card. The Light sage's quest stands at Ready in a new game, and nothing in the game reads it
+// (measured), so it can follow the pass. The cells, the thieves and their keys, the valley's bridge, the tent, the
+// carpenters' boss, the running man and the rescue's item read the step alone, and keep it.
+static constexpr std::string_view spiritQuest = "Work/Challenge/SageOfSpirit.game__challenge__Challenge.gyml";
+static constexpr std::string_view lightQuest = "Work/Challenge/SageOfLight.game__challenge__Challenge.gyml";
+static constexpr std::string_view passRecord = "IsGet.Item_Token_Gerudo";
+static constexpr std::string_view passHeld = "Kaepora_GerudoPass_Exp";
+// The guards outside, in rooms 2, 5 and 6, the archery attendant, and the gatekeeper and her partner on the wall.
+static constexpr std::string_view gerudoStepModules[] = {
+    "Logic/GerudoFortress_Level_Exterior_01_a401.logic.module.ainb",
+    "Logic/GerudoFortress_Level_Room_02_5d06.logic.module.ainb",
+    "Logic/GerudoFortress_Level_Room_05_ee1c.logic.module.ainb",
+    "Logic/GerudoFortress_Level_Room_06_ade9.logic.module.ainb",
+    "Logic/MiniGame_HorsebackArchery_8380.logic.module.ainb",
+    "Logic/GerudoFortress_Common_1d80.logic.module.ainb",
+    "Logic/GerudoFortress_Common_178b.logic.module.ainb",
+};
+// Room 6's jail door and the Gerudo who stands there once Link is accepted, and the schedules of the Gerudo who guard
+// with no talk until then or talk once he is.
+static constexpr std::string_view gerudoExpressionFiles[] = {
+    "Logic/GerudoFortress_Level_Room_06_ade9.logic.module.ainb",
+    "Logic/GerudoFortress_Level_Room_06_1561.logic.module.ainb",
+    "Component/AIScheduleParam/Npc_Gerudo_003_Adult.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_004.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_006.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_007.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_009.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_010.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_011.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_012.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_013.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_014.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_015.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_016.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_017.game__component__AIScheduleParam.bgyml",
+    "Component/AIScheduleParam/Npc_Gerudo_018.game__component__AIScheduleParam.bgyml",
+};
+// The archery attendant's schedule at the archery's Ready step has no talk until Link is accepted.
+static constexpr std::string_view participantSchedules = "Pack/AIScheduleParam.pack.zs";
+static constexpr std::string_view archeryAttendantReady =
+    "Component/AIScheduleParam/Minigame_HorsebackArchery_Ready_Npc_Gerudo_008.game__component__AIScheduleParam.bgyml";
+// The catch's lines and where it takes Link, the jail scene's jailer, and a room 2 guard's balloon.
+static constexpr EventText gerudoQuestions[] = {
+    { "Event/EventFlow/SageOfSpirit.bfevfl.zs", "Event99", "GameDataName", passHeld },
+    { "Event/EventFlow/SageOfSpirit.bfevfl.zs", "Event123", "GameDataName", passHeld },
+    { "Event/EventFlow/SageOfSpirit.bfevfl.zs", "Event389", "GameDataName", passHeld },
+    { "Event/EventFlow/Dm_Gerudo_0010.bfevfl.zs", "Event40", "GameDataName", passHeld },
+    { "Event/EventFlow/Dm_Gerudo_0010.bfevfl.zs", "Event93", "GameDataName", passHeld },
+    { "Event/EventFlow/Npc_Gerudo_013.bfevfl.zs", "Event20", "GameDataName", passHeld },
+};
+// The game's expressions that join the rescue with another value: room 6's guards on a Link being taken to the prison,
+// the Gerudo who greets Link outside once, and room 6's guard who watches the prison.
+struct GerudoExpression {
+    std::string_view name;
+    std::vector<std::string_view> allOf;
+    std::vector<std::string_view> noneOf;
+};
+static const GerudoExpression gerudoExpressions[] = {
+    { "GerudoFortress_GoToPrison_AND_Step01_Exp", { "GerudoFortress_GoToPrison" }, { passRecord } },
+    { "NPC_Gerudo_005_HaveNotFirstTalk", { passRecord }, { "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_005" } },
+    { "GerudoFortress_Npc_Gerudo_018_LookPrison_After_Step01",
+      { "GerudoFortress_NPCGerudo018_LookPrison", passRecord },
+      {} },
 };
 
 // In the domain an adult sees once the Water Sage's quest is complete, King Zora's ice stands only while that quest is
@@ -1888,6 +1953,11 @@ static nlohmann::ordered_json AllHeld(std::string_view name, std::span<const Ran
 // names the Light sage's quest, which the next scene completes.
 static constexpr EventText rauruCompletesTheDoor = { "Event/EventFlow/DoorOfTime.bfevfl.zs", "Event93", "ChallengeName",
                                                      "SageOfLight" };
+// Where the Gerudo follow the pass, two writes would complete the Light sage's quest without it: Rauru's above, and the
+// first pull's last scene's (Event1), which every first pull and an adult start play.
+static constexpr EventText rauruLeavesTheLightQuest = { "Event/EventFlow/DoorOfTime.bfevfl.zs", "Event93", "StepName",
+                                                        "Ready" };
+static const EventNext firstPullLeavesTheLightQuest = { "Event/EventFlow/AllSage.bfevfl.zs", "Event153", "Event18" };
 
 // An adult start. A new game's first scene is the Chamber of Sages, named once in each sequence module that names
 // Kokiri Forest's, and its first event Rauru's scene in place of Navi waking Link.
@@ -1969,6 +2039,12 @@ static bool StartsWith(const SeedSettings& settings, std::string_view actor) {
 // Requiem, or the seed starts with it.
 static bool EarlyColossus(const SeedSettings& settings) {
     return settings.songs != Songs::Vanilla || StartsWith(settings, "Item_Melody_SpiritRequiem");
+}
+
+// Link can hold the Gerudo Pass apart from the rescue. A free fortress with the pass unshuffled starts both together.
+static bool GerudoFollowThePass(const SeedSettings& settings) {
+    return std::ranges::find(settings.gifts, GerudoPassGroup, &GiftGroup::name) != settings.gifts.end() ||
+           StartsWith(settings, PassName);
 }
 
 // The four carpenters the Gerudo hold, in the order "Fast" frees them. SoH's Fast leaves its 1 Torch carpenter, nearest
@@ -2232,7 +2308,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     addPresence(waterTempleLockWall);
     addPresence(hyliaTreeWall);
-    if (EarlyColossus(settings)) {
+    const bool followThePass = GerudoFollowThePass(settings);
+    if (EarlyColossus(settings) || followThePass) {
         for (const Presence& gate : colossusGates) {
             addPresence(gate);
         }
@@ -2253,8 +2330,6 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         addPresence(zeldasArea);
     }
     const bool biggoron = std::ranges::find(gifts, RC_DMT_TRADE_CLAIM_CHECK, &RemakeGift::location) != gifts.end();
-    const bool passShuffled =
-        std::ranges::find(settings.gifts, GerudoPassGroup, &GiftGroup::name) != settings.gifts.end();
     if (std::ranges::find(gifts, RC_HC_MALON_EGG, &RemakeGift::location) != gifts.end()) {
         addPresence(weirdEggHatch);
     }
@@ -2283,8 +2358,11 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             addText(flow, event, param, text);
         }
     }
-    if (passShuffled) {
+    if (followThePass) {
         for (const auto& [flow, event, param, text] : gatekeeperTexts) {
+            addText(flow, event, param, text);
+        }
+        for (const auto& [flow, event, param, text] : gerudoQuestions) {
             addText(flow, event, param, text);
         }
     }
@@ -2297,6 +2375,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     if (doorOpened || songOnly) {
         addText(rauruCompletesTheDoor.flow, rauruCompletesTheDoor.event, rauruCompletesTheDoor.param,
                 rauruCompletesTheDoor.text);
+        if (followThePass) {
+            addText(rauruLeavesTheLightQuest.flow, rauruLeavesTheLightQuest.event, rauruLeavesTheLightQuest.param,
+                    rauruLeavesTheLightQuest.text);
+        }
     }
     if (zeldasExpression) {
         const auto& [flow, event] = preludeArrival;
@@ -2346,13 +2428,16 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         target != gifts.end()) {
         addNext(items.at(target->location) == targetLargeBag ? targetLargeBagBranch : targetMediumBagBranch);
     }
-    if (passShuffled) {
+    if (followThePass) {
         for (const EventNext& next : gatekeeperNexts) {
             addNext(next);
         }
     }
-    if (passShuffled || EarlyColossus(settings)) {
+    if (followThePass || EarlyColossus(settings)) {
         addNext(gatekeeperKeepsTheStep);
+    }
+    if (followThePass) {
+        addNext(firstPullLeavesTheLightQuest);
     }
     if (zeldasExpression) {
         for (const EventNext& next : pastTheLastSageCheck) {
@@ -2391,6 +2476,22 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     if (!templeRewards.empty()) {
         addModuleTexts(preludeReadsTheMedallion);
+    }
+    if (followThePass) {
+        for (const std::string_view module : gerudoStepModules) {
+            const ModuleText texts[] = { { module, spiritQuest, lightQuest }, { module, "Step01", "Ready" } };
+            addModuleTexts(texts);
+        }
+        for (const std::string_view file : gerudoExpressionFiles) {
+            const ModuleText texts[] = { { file, pastSpiritStep01, passHeld } };
+            addModuleTexts(texts);
+        }
+        plan["pack_texts"] = nlohmann::ordered_json::array({ { { "pack", participantSchedules },
+                                                               { "member", archeryAttendantReady },
+                                                               { "from", pastSpiritStep01 },
+                                                               { "to", passHeld } } });
+        plan["forced_steps"] = nlohmann::ordered_json::array(
+            { { { "quest", "SageOfLight" }, { "step", "Ready" }, { "flag", passRecord } } });
     }
     plan["event_entries"] = nlohmann::ordered_json::array();
     if (adultStart) {
@@ -2606,9 +2707,19 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         plan["expressions"].push_back(
             { { "name", biggoronGiven }, { "all_of", nlohmann::ordered_json::array({ biggoronClaim }) } });
     }
-    if (passShuffled) {
+    if (followThePass) {
         plan["expressions"].push_back(
             { { "name", gatekeeperTalked }, { "all_of", nlohmann::ordered_json::array({ gatekeeperTalkedFlag }) } });
+        plan["expressions"].push_back(
+            { { "name", passHeld }, { "all_of", nlohmann::ordered_json::array({ passRecord }) } });
+        for (const auto& [name, allOf, noneOf] : gerudoExpressions) {
+            nlohmann::ordered_json& redefined =
+                plan["expressions"].emplace_back(nlohmann::ordered_json{ { "name", name }, { "all_of", allOf } });
+            if (!noneOf.empty()) {
+                redefined["none_of"] = noneOf;
+            }
+            redefined["redefines"] = true;
+        }
     }
     plan["cow_copies"] = nlohmann::ordered_json::array();
     plan["gates"] = nlohmann::ordered_json::array();
@@ -2640,8 +2751,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     for (int token = 0; token < settings.tokens; ++token) {
         plan["start_items"].push_back(TokenName);
     }
-    // As SoH's, free carpenters start the pass their rescue gives, unless the pass is shuffled.
-    if (settings.gerudoFortress == GerudoFortress::Free && !passShuffled && !StartsWith(settings, PassName)) {
+    // As SoH's, free carpenters start the pass their rescue gives, unless the pass is shuffled or started.
+    if (settings.gerudoFortress == GerudoFortress::Free && !followThePass) {
         plan["start_items"].push_back(PassName);
     }
     if (adultStart) {

@@ -95,7 +95,8 @@ struct PlannedModuleText {
     std::string to;
 };
 
-// A string of a member of an actor or schedule pack, swapped as a module's string is.
+// A string of a member of an actor or schedule pack, swapped as a module's string is. The archery attendant's
+// schedule at the archery's Ready step follows the Gerudo Pass this way.
 struct PlannedPackText {
     std::string pack; // RomFS path of the pack
     std::string member;
@@ -145,7 +146,7 @@ struct PlannedPresence {
 // An expression of the mod's own, or one of the game's that it redefines, true while every Bool and expression of
 // allOf is and none of noneOf: each one of the game data list or a claim of the plan. An expression query can name it,
 // and none can name a Bool. A redefined expression keeps the game's entry and hash, so whatever names it reads the
-// plan's.
+// plan's. The prison guards' expression asks for a Link being taken to the prison without the Gerudo Pass this way.
 struct PlannedExpression {
     std::string name;
     std::vector<std::string> allOf;
@@ -166,7 +167,7 @@ struct PlannedScheduleEntry {
 
 // A step of a quest that moves on to the quest's next step once a saved true-or-false value or expression holds, from
 // that step only, as the game moves the Forest quest on from Step03 once Link holds the Hookshot. The quest table names
-// the value on the step.
+// the value on the step. The Light sage's quest follows the Gerudo Pass this way.
 struct PlannedForcedStep {
     std::string quest; // the quest's name, as SageOfLight
     std::string step;
