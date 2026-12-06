@@ -54,6 +54,17 @@ private slots:
         QCOMPARE(GameValues(lichii.port).read(wanted), (std::vector<quint32>{ Murmur3("Title") }));
     }
 
+    void readsAPerActorKeyByItsNumber() {
+        FakeLichii lichii({ { "13609975487234437568", Key, 0 }, { "Found", Bool, 1 }, { "341792603838029977", Key, 1 } });
+        GameValues game(lichii.port);
+        const std::vector<SavedValue> wanted = {
+            { "13609975487234437568", Key }, { "Found", Bool }, { "341792603838029977", Key }
+        };
+        QCOMPARE(game.read(wanted), (std::vector<quint32>{ 0, 1, 1 }));
+        lichii.set("13609975487234437568", 1);
+        QCOMPARE(game.read(wanted), (std::vector<quint32>{ 1, 1, 1 }));
+    }
+
     void saysTheGameIsStartingUntilItsDataIsThere() {
         FakeLichii lichii({ { "Found", Bool, 1 } });
         GameValues game(lichii.port);

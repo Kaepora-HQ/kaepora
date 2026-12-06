@@ -14,6 +14,7 @@
 #include <QtEndian>
 
 #include <algorithm>
+#include <charconv>
 #include <functional>
 #include <map>
 #include <optional>
@@ -121,7 +122,13 @@ private:
     }
 
     static int Width(ValueType type) {
-        return type == Bool ? 1 : type == String64 ? 64 : 4;
+        return type == Bool || type == Key ? 1 : type == String64 ? 64 : 4;
+    }
+
+    static quint64 KeyNumber(std::string_view name) {
+        quint64 key = 0;
+        std::from_chars(name.data(), name.data() + name.size(), key);
+        return key;
     }
 
     void onItsThread(const std::function<void()>& call) {
@@ -157,7 +164,7 @@ private:
     }
 
     static void write(char* bytes, const FakeValue& value) {
-        if (value.type == Bool) {
+        if (value.type == Bool || value.type == Key) {
             *bytes = char(value.value);
         } else if (value.type == String64) {
             *std::ranges::copy(value.text, bytes).out = 0;
@@ -171,7 +178,7 @@ private:
         for (const quint64 program : programs) {
             place(QByteArray::fromHex("010000005c70c4039070c403"), program);
         }
-        QByteArray manager(0x8 + 0x60 * 17, 0);
+        QByteArray manager(0xC68, 0);
         for (const Table& table : Tables) {
             std::vector<const FakeValue*> held;
             for (const FakeValue& value : values) {
@@ -200,6 +207,26 @@ private:
             qToLittleEndian(place(pairs), head + 0x18);
             qToLittleEndian(quint32(MapCapacity), head + 0x24);
         }
+        // The per-actor keys: their count, the address of their list, and 16 bytes a key in the order of its number,
+        // with its value at +0xC.
+        std::vector<const FakeValue*> keys;
+        for (const FakeValue& value : values) {
+            if (value.type == Key) {
+                keys.push_back(&value);
+            }
+        }
+        std::ranges::sort(keys, {}, [](const FakeValue* key) { return KeyNumber(key->name); });
+        QByteArray list(0x10 * keys.size(), 0);
+        for (size_t index = 0; index < keys.size(); ++index) {
+            qToLittleEndian(KeyNumber(keys[index]->name), list.data() + index * 0x10);
+            write(list.data() + index * 0x10 + 0xC, *keys[index]);
+        }
+        const quint64 listAt = place(list);
+        for (size_t index = 0; index < keys.size(); ++index) {
+            addresses[keys[index]->name] = listAt + index * 0x10 + 0xC;
+        }
+        qToLittleEndian(quint32(keys.size()), manager.data() + 0xC58);
+        qToLittleEndian(listAt, manager.data() + 0xC60);
         QByteArray pointer(8, 0);
         qToLittleEndian(place(manager), pointer.data());
         const QByteArray slot = pointer;

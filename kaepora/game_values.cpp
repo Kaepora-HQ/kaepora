@@ -7,6 +7,7 @@
 #include <QtEndian>
 
 #include <algorithm>
+#include <charconv>
 
 // main's first 12 bytes in version 1.1.1, and where in Lichii's memory main loads.
 constexpr char ProgramStart[] = "010000005c70c4039070c403";
@@ -34,8 +35,15 @@ constexpr Table Tables[] = { { ValueType::Bool, 0, 0x18, 0x16, 1 },
                              { ValueType::String64, 16, 0x108, 0x74, 64 } };
 constexpr qsizetype TablesSize = TableSpacing * std::ranges::max(Tables, {}, &Table::slot).slot + TableHeadSize;
 
-// The largest table, Bool, holds 11,292 values, so no map of the game's has 2^20 pairs.
-constexpr quint32 MostPairs = 1 << 20;
+// The manager + KeysHead holds the count of the per-actor keys and, 8 bytes on, the address of their list: KeySize bytes
+// a key, in the order of its 64-bit number, which comes first, with its value's byte at KeyValue. Count and address
+// stay put while the game runs, and a load or a new game changes the values in place (measured in a running game).
+constexpr quint64 KeysHead = 0xC58;
+constexpr qsizetype KeySize = 0x10;
+constexpr quint64 KeyValue = 0xC;
+
+// The largest table, Bool, holds 11,292 values and the key list 11,660, so no map or list of the game's has 2^20.
+constexpr quint32 MostEntries = 1 << 20;
 
 // The most bytes Lichii returns from one read.
 constexpr qsizetype ReadLimit = 64 * 1024;
@@ -111,6 +119,10 @@ std::vector<quint32> GameValues::read(std::span<const SavedValue> values) {
     }
     std::vector<quint32> read;
     for (const SavedValue& value : values) {
+        if (value.type == ValueType::Key) {
+            read.push_back(readMemory(keyAt(value), 1)[0] != 0);
+            continue;
+        }
         const Table& table = *std::ranges::find(Tables, value.type, &Table::type);
         const char* head = tables.constData() + TableSpacing * table.slot;
         const quint64 entry = qFromLittleEndian<quint64>(head + 0x10) + indexOf(value, head) * table.stride;
@@ -162,7 +174,7 @@ quint64 GameValues::indexOf(const SavedValue& value, const char* head) {
     if (index.empty()) {
         const quint32 count = qFromLittleEndian<quint32>(head + 0x8);
         const quint32 capacity = qFromLittleEndian<quint32>(head + 0x24);
-        if (capacity >= MostPairs) {
+        if (capacity >= MostEntries) {
             throw GameUnreadable("The game's values are not where version 1.1.1 keeps them.");
         }
         const QByteArray pairs = readMemory(qFromLittleEndian<quint64>(head + 0x18), capacity * 8);
@@ -178,4 +190,26 @@ quint64 GameValues::indexOf(const SavedValue& value, const char* head) {
         throw GameUnreadable("The game holds no value named " + value.name + ".");
     }
     return found->second;
+}
+
+quint64 GameValues::keyAt(const SavedValue& value) {
+    if (indexes.byKey.empty()) {
+        const QByteArray head = readMemory(indexes.manager + KeysHead, 0x10);
+        const quint32 count = qFromLittleEndian<quint32>(head.first(4).constData());
+        if (count >= MostEntries) {
+            throw GameUnreadable("The game's values are not where version 1.1.1 keeps them.");
+        }
+        indexes.keys = qFromLittleEndian<quint64>(head.sliced(8).constData());
+        const QByteArray list = readMemory(indexes.keys, count * KeySize);
+        for (quint32 at = 0; at < count; ++at) {
+            indexes.byKey.emplace(qFromLittleEndian<quint64>(list.constData() + at * KeySize), at);
+        }
+    }
+    quint64 key = 0;
+    std::from_chars(value.name.data(), value.name.data() + value.name.size(), key);
+    const auto found = indexes.byKey.find(key);
+    if (found == indexes.byKey.end()) {
+        throw GameUnreadable("The game holds no value named " + value.name + ".");
+    }
+    return indexes.keys + found->second * KeySize + KeyValue;
 }

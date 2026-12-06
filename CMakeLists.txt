@@ -520,7 +520,7 @@ if(Qt6Test_FOUND)
     target_link_libraries(kaepora-game-values-test PRIVATE kaepora-game-values kaepora-patch-files Qt6::Test)
     target_compile_options(kaepora-game-values-test PRIVATE ${WARNINGS})
     foreach(TEST IN ITEMS readsAValueOfEachTypeByName readsAValueTheGameNamesOnlyByItsHash
-                          saysTheGameIsStartingUntilItsDataIsThere refusesWhenNothingListens
+                          readsAPerActorKeyByItsNumber saysTheGameIsStartingUntilItsDataIsThere refusesWhenNothingListens
                           refusesWhenLichiiRunsAnotherProgram refusesWhenTheProgramIsFoundTwice
                           aWatchReportsTheFirstReadAndEachChange aWatchSaysWhyBeforeItsFirstRead
                           aWatchSaysWhyItLostTheGameAndFindsItAgainAtAnotherAddress)
