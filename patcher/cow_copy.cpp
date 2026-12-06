@@ -59,15 +59,6 @@ byml::Node& CopyRow(byml::Node& table, std::string_view from, const std::string&
     return *table.array.insert(at, std::move(row));
 }
 
-uint16_t ActorIndex(const bfevfl::Flowchart& flow, std::string_view name) {
-    const auto actor =
-        std::ranges::find_if(flow.actors, [&](const bfevfl::Actor& a) { return a.name == name && a.subName.empty(); });
-    if (actor == flow.actors.end()) {
-        throw std::runtime_error(std::format("the cow flow declares no {}", name));
-    }
-    return uint16_t(actor - flow.actors.begin());
-}
-
 // Copies the entry point and every event it reaches in its flow, in the order they are reached, under the new name.
 // Returns the index each copied event takes.
 std::map<uint16_t, uint16_t> CopyEntry(bfevfl::Flowchart& flow, std::string_view entry, const std::string& name) {
@@ -92,14 +83,6 @@ std::map<uint16_t, uint16_t> CopyEntry(bfevfl::Flowchart& flow, std::string_view
     }
     flow.entries.push_back({ .name = name, .main = copied.at(source.main), .variables = source.variables });
     return copied;
-}
-
-bfevfl::Value& ParamValue(bfevfl::Event& event, std::string_view key) {
-    const auto param = std::ranges::find(event.params, key, &bfevfl::Param::key);
-    if (param == event.params.end()) {
-        throw std::runtime_error(std::format("the plain cow's song call has no {}", key));
-    }
-    return param->value;
 }
 
 } // namespace
@@ -161,7 +144,7 @@ std::array<std::string, 2> AddCowCopyEvents(bfevfl::Flowchart& flow, byml::Node&
     const std::string suffix = Suffix(name);
     const std::string song = std::format("{}_{}", PlainSong, suffix);
     const std::string milk = std::format("{}_{}", PlainMilk, suffix);
-    const uint16_t plain = ActorIndex(flow, PlainCow);
+    const uint16_t plain = bfevfl::ActorNamed(flow, PlainCow);
     bfevfl::Actor declared = flow.actors[plain];
     declared.name = name;
     flow.actors.push_back(std::move(declared));
@@ -174,9 +157,9 @@ std::array<std::string, 2> AddCowCopyEvents(bfevfl::Flowchart& flow, byml::Node&
         if (event.type != bfevfl::EventType::Subflow) {
             continue;
         }
-        ParamValue(event, "Cow") = name;
-        ParamValue(event, "EventName") = MilkEvent(name);
-        ParamValue(event, "Actor") = bfevfl::ActorName{ .name = name };
+        bfevfl::ParamValue(event, "Cow") = name;
+        bfevfl::ParamValue(event, "EventName") = MilkEvent(name);
+        bfevfl::ParamValue(event, "Actor") = bfevfl::ActorName{ .name = name };
     }
     // The milk: the plain one's events, with the plain cow's lines spoken by the copy, as the house cow's copy of them
     // is the plain one's with its own actor.

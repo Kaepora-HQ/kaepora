@@ -6,9 +6,10 @@
 // an item that brings magic, the size table if a file outgrows its entry or is new, the game data list if the plan
 // names start values, start items or shop slots or skips the opening, the actor packs that let a bomb out of the bag
 // with no strength, the logic module that lets every adult put the Master Sword back, the Temple of Time's placement
-// with Sheik waiting behind the sword, Dodongo's Cavern's placement with its Lizalfos waiting for no scene, and the
-// pouch table in which the Fairy Bow and the Fairy Slingshot bring their quiver and bullet bag. Under exefs/ is the
-// patch to the game's program (program_patch.h).
+// with Sheik waiting behind the sword, Dodongo's Cavern's placement with its Lizalfos waiting for no scene, the pouch
+// table in which the Fairy Bow and the Fairy Slingshot bring their quiver and bullet bag, and the get flow with the
+// flows whose adds call its count of what a get counts for (get_credit.h). Under exefs/ is the patch to the game's
+// program (program_patch.h).
 #pragma once
 
 #include <nlohmann/json.hpp>
@@ -205,9 +206,9 @@ struct PlannedCowCopy {
 };
 
 // A dungeon item under a name of its own: the item's kind, then the DungeonInfo place it counts for, as
-// Map_ForestTemple. A chest, a loose spot or a gift gives it by that name, and the program patch counts it for that
-// place wherever it is found: it sets the saved value counts names, as DungeonInfo.ForestTemple.IsGetMap, and for a
-// small key adds 1 to the place's two key counts too. It is a copy of the game's item.
+// Map_ForestTemple. A chest, a loose spot or a gift gives it by that name, and the get flow counts it for that place
+// wherever it is found: it sets the saved value counts names, as DungeonInfo.ForestTemple.IsGetMap, and for a small key
+// adds 1 to the place's two key counts too. It is a copy of the game's item.
 struct PlannedDungeonItemCopy {
     std::string name;
     std::string item;

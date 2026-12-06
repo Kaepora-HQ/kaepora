@@ -7,6 +7,7 @@
 #include "cow_copy.h"
 #include "game_file.h"
 #include "gate.h"
+#include "get_credit.h"
 #include "msbt.h"
 #include "new_actor.h"
 #include "program_patch.h"
@@ -573,6 +574,7 @@ Plan ParsePlan(const nlohmann::json& json) {
 using byml::Find;
 using byml::FindOrAdd;
 using byml::FloatOf;
+using byml::Text;
 
 static byml::Node* FindHash(byml::Node& array, uint64_t hash) {
     const auto found = std::ranges::find_if(array.array, [&](byml::Node& item) {
@@ -1013,11 +1015,6 @@ static std::string Shown(const StartValue& value) {
             }
         },
         value);
-}
-
-static std::string Text(byml::Node& row, std::string_view key) {
-    const byml::Node* value = Find(row, key);
-    return value == nullptr ? "" : value->string;
 }
 
 static bool IsTrue(byml::Node& row, std::string_view key) {
@@ -1487,12 +1484,7 @@ static void AskExpression(bfevfl::Flowchart& flow, const PlannedEventExpression&
         flow.actors[event.actor].queries[event.verb] != AsksValue) {
         throw std::runtime_error(std::format("the event is no {}", AsksValue));
     }
-    std::vector<std::string>& queries = flow.actors[event.actor].queries;
-    auto query = std::ranges::find(queries, AsksExpression);
-    if (query == queries.end()) {
-        query = queries.emplace(queries.end(), AsksExpression);
-    }
-    event.verb = uint16_t(query - queries.begin());
+    event.verb = bfevfl::Verb(flow.actors[event.actor].queries, AsksExpression);
     event.params = { { .key = "GameDataName", .value = asked.expression } };
 }
 
@@ -2635,6 +2627,14 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             changedFlows.insert(scrubFlow);
         }
     }
+    // After the plan's own edits, so that a credit goes on wherever an add goes, and before the gates are checked, so
+    // that their events are checked with the credit's call.
+    AddCredit(flowAt(FlowPath(game, std::string(GetFlow))), plan.dungeonItemCopies, DungeonScenes(game));
+    for (const std::string_view name : CreditedFlows) {
+        const std::string path = FlowPath(game, std::string(name));
+        CallCredit(flowAt(path));
+        changedFlows.insert(path);
+    }
     // The events a cow's copy adds, and the claims, each a Bool of the mod's own that the game keeps in the save.
     std::vector<std::string> saved = plan.claims;
     std::optional<byml::Document> settings;
@@ -2675,11 +2675,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                          });
     }
 
-    std::vector<std::string> copyNames;
-    std::ranges::transform(plan.dungeonItemCopies, std::back_inserter(copyNames), &PlannedDungeonItemCopy::name);
     std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),
-                                              ProgramPatch(plan.cutscenesSkipped, copyNames,
-                                                           plan.smallKeysFitAnyLock) } };
+                                              ProgramPatch(plan.cutscenesSkipped, plan.smallKeysFitAnyLock) } };
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };

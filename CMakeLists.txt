@@ -100,7 +100,7 @@ endif()
 
 add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patcher/compression.cpp
                                        patcher/cow_copy.cpp patcher/effect_link.cpp patcher/game_file.cpp
-                                       patcher/gate.cpp patcher/layouts.cpp
+                                       patcher/gate.cpp patcher/get_credit.cpp patcher/layouts.cpp
                                        patcher/materials.cpp patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp
                                        patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp
                                        patcher/held_model.cpp patcher/song_notes.cpp patcher/spin_swirl.cpp
@@ -678,9 +678,10 @@ if(KAEPORA_GAME_NUP)
                  song-notes song-copies gift-songs
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
-                 dive-depth skulltulas
+                 dive-depth program-patch-records skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
-                 boss-key-copies small-key-copies small-keys-fit-any-lock
+                 boss-key-copies small-key-copies small-keys-fit-any-lock every-add-credits-its-item
+                 dungeon-items-count-where-named
                  loose-item-table loose-spot-keys claims expressions redefined-expressions weapons-bring-containers
                  bigger-containers-bring-the-small-one bombs-bring-no-bag goron-shop-waits-for-the-gift
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
@@ -695,6 +696,9 @@ if(KAEPORA_GAME_NUP)
                  kakariko-arrival-movie-plays sword-scene-left-out sword-scene-kept both-stones-before-zelda)
         add_test(NAME patch-${test} COMMAND ${PATCH_TEST} ${test} $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")
     endforeach()
+    add_test(NAME patch-credit-calls-are-listed
+             COMMAND ${PATCH_TEST} credit-calls-are-listed $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-fountain-claims COMMAND ${PATCH_TEST} fountain-claims $<TARGET_FILE:kaepora-patch>
                                                 "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-fountain-hand-overs COMMAND ${PATCH_TEST} fountain-hand-overs $<TARGET_FILE:kaepora-patch>

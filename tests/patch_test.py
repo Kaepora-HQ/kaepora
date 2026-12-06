@@ -714,6 +714,11 @@ def carried(patch, game, path):
     return game.placement(every_mod(patch, game).get(path) or game.read(path))
 
 
+def carried_flow(patch, game, path):
+    """An event flow as every mod carries it, which a plan's own edits change further."""
+    return game.event_flow(every_mod(patch, game).get(path) or game.read(path))
+
+
 def patched(patch, game, plan, part="romfs"):
     """The files of the plan's mod in the part, but in the RomFS for those every mod carries as they are."""
     written = mod_files(patch, game, plan, part)
@@ -814,7 +819,7 @@ def tested_song_mod(patch, game, romfs):
     for path, theirs in tested.items():
         assert_same_frame_header(ours[path], theirs)
     _, entries, names = read_size_table(zstd.decompress(ours.pop(SIZE_TABLE)))
-    _, expected, expected_names = raised_pouch_entry(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
+    _, expected, expected_names = every_mod_raises(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
     keys = {size_key(path) for path in noted}
     assert ([entry for entry in entries if entry[0] not in keys], names) == \
         ([entry for entry in expected if entry[0] not in keys], expected_names)
@@ -900,7 +905,7 @@ def tested_colossus_mod(patch, game, romfs):
     for path in (COLOSSUS_ADULT_STATIC, COLOSSUS_CHILD_STATIC):
         assert_same_file(game, path, ours[path], tested[path])
     assert read_size_table(zstd.decompress(ours[SIZE_TABLE])) == \
-        raised_pouch_entry(patch, game, zstd.decompress(tested[SIZE_TABLE]))
+        every_mod_raises(patch, game, zstd.decompress(tested[SIZE_TABLE]))
 
 
 # The texts every plan carries that no played mod this test reads has.
@@ -970,7 +975,7 @@ def tested_first_gifts_mod(patch, game, romfs):
     mod = patched(patch, game, plan(chests, event_texts=texts))
     tested = files(pathlib.Path(romfs))
     assert read_size_table(zstd.decompress(mod.pop(SIZE_TABLE))) == \
-        raised_pouch_entry(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
+        every_mod_raises(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
     assert sorted(mod) == sorted(tested), sorted(mod)
     for path, data in tested.items():
         assert_same_file(game, path, mod[path], data)
@@ -1029,7 +1034,7 @@ def tested_message_text_mod(patch, game, romfs):
     for path in ENGLISH_PACKS:
         assert_same_file(game, path, mod[path], tested[path])
     assert read_size_table(zstd.decompress(mod[SIZE_TABLE])) == \
-        raised_pouch_entry(patch, game, zstd.decompress(tested[SIZE_TABLE]))
+        every_mod_raises(patch, game, zstd.decompress(tested[SIZE_TABLE]))
 
 
 def tested_added_item_mod(patch, game, romfs):
@@ -1061,6 +1066,8 @@ def tested_hammer_room_mod(patch, game, mod_file):
 
 # The function that adds an item to Link's pouch writes the dive depth with a call to the game's set-float function.
 DIVE_DEPTH_WRITE, SET_FLOAT, GET_FLOAT = 0x1110480, 0x44C5D0, 0x607F70
+# The pouch add's write of the lift level, and the routines in zero space that it and the dive depth's write call.
+LIFT_LEVEL_WRITE, KEEP_HIGHER, KEEP_DEEPER = 0x11103C0, 0x3C46F14, 0x3C46C00
 # Zero space after the program's code that no built-in patch of Lichii writes, from its FPS Unlock movie routine to the
 # code tomvita's cheats write after the game loads (src/core/file_sys/patch_manager.cpp and
 # docs/nx2/ocarina-dynamic-fps.md, zortos293/Lichii nx2 at 8e7348b260).
@@ -1090,11 +1097,25 @@ def is_branch(word):
 
 def tested_program_mod(patch, game, mod):
     """The patch to the game's program that the game ran: with it, a weaker strength item left Link's lift level where
-    it was, a boss key or map from a small chest counted for its dungeon, and a Silver Scale after the Golden left the
-    dive depth at 9."""
+    it was, and a Silver Scale after the Golden left the dive depth at 9. Each record of ours is one of its."""
     tested = files(pathlib.Path(mod) / "exefs")
     ours = patched(patch, game, plan([]), part="exefs")
-    assert ours == tested, (sorted(ours), sorted(tested))
+    assert sorted(ours) == sorted(tested), (sorted(ours), sorted(tested))
+    (path,) = tested
+    assert ips_records(ours[path]).items() <= ips_records(tested[path]).items()
+
+
+def program_patch_records(patch, game):
+    """A plan's program patch keeps Link's lift level and dive depth from dropping, at the pouch add's two writes, and
+    with scenes skipped holds the skip word as well. A plan with dungeon items named for their dungeons holds no more:
+    the get flow counts those, and the game's own map, compass and boss key from any chest."""
+    copies = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], "Map_ForestTemple")], loose_items=[
+        (*IMPAS_HOUSE_HEART_PIECE, "SmallKey_ShadowTemple")], event_texts=[(*BOTTLE_GIFT, "BossKey_FireTemple")])
+    copies["dungeon_item_copies"] = ["Map_ForestTemple", "SmallKey_ShadowTemple", "BossKey_FireTemple"]
+    for planned, skip in ((plan([]), set()), (plan([], cutscenes_skipped=True), {SKIP_PROMPT_CHOICE}), (copies, set())):
+        (ips,) = patched(patch, game, planned, part="exefs").values()
+        assert set(ips_records(ips)) == {LIFT_LEVEL_WRITE, KEEP_HIGHER, DIVE_DEPTH_WRITE, KEEP_DEEPER} | skip, \
+            sorted(map(hex, ips_records(ips)))
 
 
 def dive_depth(patch, game):
@@ -1460,7 +1481,7 @@ def start_steps(patch, game):
     mod = patched(patch, game, plan([], start_items=START_STEPS))
     assert sorted(mod) == [GAME_DATA_LIST, SIZE_TABLE], sorted(mod)
     assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, expected)
-    header, entries, names = raised_pouch_entry(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
+    header, entries, names = every_mod_raises(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
     size = load_size(len(zstd.decompress(mod[GAME_DATA_LIST], zstd_dict=game.zs_dictionary)))
     entries = [(key, size if key == size_key(GAME_DATA_LIST) else entry) for key, entry in entries]
     assert read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, entries, names)
@@ -1774,7 +1795,7 @@ def shop(patch, game):
     for path in chest[1]:
         actor(placements[path], STORMS_GROTTO_CHEST)["Dynamic"]["Drop__DropActor"] = chest[2]
 
-    _, entries, _ = raised_pouch_entry(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
+    _, entries, _ = every_mod_raises(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
     def needs(path, dictionary, overhead=264):
         return size_key(path), load_size(len(zstd.decompress(mod[path], zstd_dict=dictionary)), overhead)
 
@@ -2473,7 +2494,7 @@ def song_table(patch, game):
 
     def flow(path):
         if path not in expected:
-            expected[path] = game.event_flow(game.read(path))
+            expected[path] = carried_flow(patch, game, path)
         return expected[path]
 
     for place, song in zip(rows, rows[1:] + rows[:1]):
@@ -2532,23 +2553,23 @@ def tested_skulltula_mod(patch, game, romfs):
     tested = files(pathlib.Path(romfs))
     mod = patched(patch, game, plan([], skulltulas=[(*SIDE_ROOM_SKULLTULA, "Item_Boomerang")]))
     copy = f"Pack/Actor/{TOKEN}_Item_Boomerang.pack.zs"
-    assert_as_the_game_ran(game, mod, tested, rebuilt=[DODONGO_STATIC, copy, ACTOR_INFO])
+    assert_as_the_game_ran(patch, game, mod, tested, rebuilt=[DODONGO_STATIC, copy, ACTOR_INFO])
     expected = with_lizalfos_standing(game.placement(tested[DODONGO_STATIC]))
     assert game.placement(mod[DODONGO_STATIC]) == expected
 
 
-def assert_as_the_game_ran(game, mod, tested, rebuilt=()):
+def assert_as_the_game_ran(patch, game, mod, tested, rebuilt=()):
     """The mod's files are those of a mod the game ran with the game's own rows for the weapons: the same files and
-    frames, the pouch table with the weapons' rows changed, and its size table entry raised to fit. A rebuilt file is
-    the caller's to check, and its size table entry is the game's raised to fit it, as for every file the patcher
-    writes."""
+    frames, the pouch table with the weapons' rows changed, and its size table entry raised to fit, with the entries
+    every mod raises. A rebuilt file is the caller's to check, and its size table entry is the game's raised to fit it,
+    as for every file the patcher writes."""
     assert sorted(mod) == sorted(tested), (sorted(mod), sorted(tested))
     for path, data in tested.items():
         assert_same_frame_header(mod[path], data)
     mod, tested = dict(mod), dict(tested)
     pouch = zstd.decompress(mod.pop(POUCH_ACTOR_INFO))
     assert byml(pouch) == with_containers(byml(zstd.decompress(tested.pop(POUCH_ACTOR_INFO))))
-    header, entries, names = read_size_table(zstd.decompress(tested.pop(SIZE_TABLE)))
+    header, entries, names = every_mod_raises(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
     entries = dict(entries)
     pouch_key = size_key(POUCH_ACTOR_INFO)
     entries[pouch_key] = max(entries[pouch_key], load_size(len(pouch)))
@@ -2637,7 +2658,7 @@ def tested_pickup_mod(patch, game, romfs):
     spot, tested_spot = game.placement(mod[path]), game.placement(tested[path])
     actor(tested_spot, h)["Translate"] = actor(spot, h)["Translate"]
     assert spot == tested_spot
-    assert_as_the_game_ran(game, mod, tested, rebuilt=[pack, path])
+    assert_as_the_game_ran(patch, game, mod, tested, rebuilt=[pack, path])
 
 
 def body_members(files, name):
@@ -3003,7 +3024,7 @@ def fountain_hand_overs(patch, game, seedgen):
     names = [name for _, name in theirs["entry points"][0][1:]]
     castle = theirs["entry points"][1][names.index(called["HC Great Fairy Reward"])]
     first = theirs["events"][struct.unpack_from("<H", castle[0], 4)[0]][0]
-    expected = game.event_flow(game.read(GET_IN_EVENT))
+    expected = carried_flow(patch, game, GET_IN_EVENT)
     for entry in set(called.values()) - {called["HC Great Fairy Reward"]}:
         entered_at(expected, entry, first)
     mod = patched(patch, game, generated_plan(seedgen, "1", {"Gifts": ["Great Fairies"]}))
@@ -3025,10 +3046,10 @@ def talks(actor, action, given):
 def ways_through(flow, entry, state, noted=talks):
     """Each way through an entry point of a parsed flow, as what noted gives for its actions in order (by default the
     messages its talks show) with the state it ends in, for a Link whose equipped slots and saved values state holds:
-    ("slot", n) for slot n, and a Bool, an enum or an expression by its name. A switch named in state takes the case
-    state gives it. A yes-or-no question takes case 0 for yes. A random choice and any other question take each case. A
-    write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow walks it; a
-    call into another flow is passed over."""
+    ("slot", n) for slot n, and a Bool, an enum, an expression or a text by its name. A switch named in state takes the
+    case state gives it. A yes-or-no question takes case 0 for yes. A question on a text that state does not hold, a
+    random choice and any other question take each case. A write of a Bool or an enum holds for the rest of the way. A
+    call into an entry point of the same flow walks it; a call into another flow is passed over."""
     events, (names, entries) = flow["events"], flow["entry points"]
     starts = {name: struct.unpack_from("<H", point[0], 4)[0] for (_, name), point in zip(names[1:], entries)}
 
@@ -3078,6 +3099,8 @@ def ways_through(flow, entry, state, noted=talks):
                 elif query in ("EventQueryIsGameDataBool", "EventQueryIsGameDataBoolExp"):
                     answer = 0 if state[given["GameDataName"]] else 1
                 elif query == "EventQueryIsGameDataEnum":
+                    answer = 0 if state[given["GameDataName"]] == given["Value"] else 1
+                elif query == "EventQueryIsGameDataString64" and given["GameDataName"] in state:
                     answer = 0 if state[given["GameDataName"]] == given["Value"] else 1
                 elif query == "EventQueryCheckIsEquippedDynamicEquipment":
                     answer = 0 if state[("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little"))] else 1
@@ -3684,13 +3707,207 @@ def loose_items(patch, game):
         assert entries[size_key(path)] == load_size(size, PACK_OVERHEAD), path
 
 
-# AwardDungeonItem's branch for an item that is none of the game's map, compass and boss key, and the end of the
-# routine, where the branch goes in a mod with no copy of a dungeon item.
-NONE_OF_THE_THREE, AWARD_DONE = 0x3C46E14, 0x3C46E6C
-MMH3, SET_BOOL_BY_HASH = 0x1739E0, 0x682B20
-# Zero space after the program's code that no built-in patch of Lichii writes, from its second solver steps routine to
-# its sound gate (src/core/file_sys/patch_manager.cpp, Kaepora-HQ/Lichii nx2 at b1510716d3).
-COPIES_ROOM = range(0x3C464FC, 0x3C46800)
+GET_FLOW, CREDIT = "GetPouchContent", "KaeporaCredit"
+# What adds an item to Link's pouch in the game's flows. A pouch add names its item in UI_MessageTargetActorName when
+# its IsSetMessageTargetActorName is true, a pickup's own add after its EventTriggerSetOwnNameToMessage, and a shop's
+# two puts name nothing.
+POUCH_ADD = ("PouchSystemActor", "EventTriggerAddOrRemovePouchContent")
+OWN_ADD = ("PouchContentGuestPerformer", "EventTriggerAddOwnToPouch")
+SHOP_PUTS = {("Npc_EventStarter", "EventTriggerShopItemPutInPouch"), ("Npc_EventStarter", "EventTriggerGetItemAtShop")}
+# The flows whose entry points give a place's item whatever the place: the chests', the pickups' and the shops'.
+GIVING_FLOWS = ["Dm_SY_Treasurebox", "Dm_SY_TreasureboxSmall", "Dm_SY_Get", "DisplayShop"]
+GATE_HAND_OVER = ("Dm_SY_GetInEvent", "GetInEvent_NotLookatObjectTurnOff")
+DUNGEON_ACTIONS = {"Item_Dungeon_Map": "EventGetDungeonMap", "Item_Dungeon_Compass": "EventGetDungeonCompass",
+                   "Item_Dungeon_BossKey": "EventGetDungeonBossKey"}
+
+
+def flow_path(game, name):
+    """The event flow the game loads under the name: its update's copy, numbered by version, where it has one."""
+    stem = f"Event/EventFlow/{name}."
+    return max((path for path in game.files
+                if path.startswith(stem) and re.fullmatch(r"(\d+\.)?bfevfl\.zs", path[len(stem):])),
+               key=lambda path: (len(path), path))
+
+
+def mod_flows(game, mod):
+    """A function that gives the parsed flow of a name as the mod has it, or the game where the mod leaves it."""
+    @functools.cache
+    def flow(name):
+        path = flow_path(game, name)
+        return game.event_flow(mod.get(path) or game.read(path))
+    return flow
+
+
+def next_events(event):
+    """The events of a parsed flow that the event goes on to: its next, its cases, or its forks and their join."""
+    kind, first, second = event[1][0], *struct.unpack_from("<HH", event[1], 2)
+    if kind in (ACTION, JOIN, SUB_FLOW):
+        return [first]
+    if kind in (SWITCH, SUB_FLOW_SWITCH):
+        return [struct.unpack_from("<H", event[3], 8 * case + 4)[0] for case in range(first)]
+    if kind == FORK:
+        return [*struct.unpack_from(f"<{first}H", event[2]), second]
+    return []
+
+
+def events_reached(flows, name, first):
+    """Each event, as its flow's name and its index, that the event of the named flow reaches, through every call into
+    another entry point, of its flow or another, and the calls those make."""
+    todo, seen = [(name, first)], set()
+    while todo:
+        at = todo.pop()
+        if at[1] == 0xFFFF or at in seen:
+            continue
+        seen.add(at)
+        event = flows(at[0])["events"][at[1]]
+        todo += [(at[0], index) for index in next_events(event)]
+        if event[1][0] in (SUB_FLOW, SUB_FLOW_SWITCH):
+            called = event[-2] or at[0]
+            todo.append((called, entry_point(flows(called), event[-1])[0]))
+    return seen
+
+
+def credit_writes(flow, name, state=None):
+    """What the get flow's credit writes, in order, for a get that names the item, by Link's saved values in state: a
+    Bool or an enum as it is set, an Int's addition, a Float as it is set, or a game action alone."""
+    def written(actor, action, given):
+        if actor == "GameSystemActor":
+            return (action,)
+        if action in ("EventTriggerSetGameDataBool", "EventTriggerSetGameDataEnum"):
+            return given["GameDataName"], given["Value"] if action.endswith("Enum") else given["Value"] != bytes(4)
+        if action == "EventTriggerAddOrSubGameDataInt":
+            return given["GameDataName"], "+", struct.unpack("<i", given["Value"])[0]
+        if action == "EventTriggerSetGameDataFloat":
+            return given["GameDataName"], struct.unpack("<f", given["Value"])[0]
+        return None
+
+    assert CREDIT in [entry for _, entry in flow["entry points"][0][1:]], f"{flow['flowchart']} has no {CREDIT}"
+    (way,) = ways_through(flow, CREDIT, {"UI_MessageTargetActorName": name, **(state or {})}, written)
+    return list(way[0])
+
+
+def every_add_credits_its_item(patch, game):
+    """Every event that adds an item to Link's pouch and that a place a seed fills reaches goes on to the get flow's
+    KaeporaCredit, and the call goes on to the event the add went on to. The add has named the item first: a pouch add
+    by its IsSetMessageTargetActorName, a pickup's own add by the name it set on every way to it, and a shop's put by a
+    copy of the shop's selected item into the name right before the call. The places are each gift, reward and song
+    place of remake/, every entry point of the chests', pickups' and shops' flows, and a gate's hand-over. An add of a
+    fixed item that no table of remake/ changes needs no credit when the item is none of those a get counts for: a
+    dungeon item, a strength item or a scale."""
+    flows = mod_flows(game, every_mod(patch, game))
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(POUCH_ACTOR_INFO)))}
+    counted = {*DUNGEON_ACTIONS, SMALL_KEY} | {name for name, row in rows.items()
+                                              if row.get("ExpansionAvility") in ("LiftGradeUP", "DiveDepthUP")}
+    named = {(pathlib.PurePath(row["flow"]).name.split(".")[0], row["event"])
+             for table in ("gifts.tsv", "rewards.tsv") for row in remake_table(table)}
+    named |= {(pathlib.PurePath(row["gift"]).name.split(".")[0], row["gift"].split(":")[1])
+              for row in remake_table("songs.tsv")}
+    starts = [(GATE_HAND_OVER[0], entry_point(flows(GATE_HAND_OVER[0]), GATE_HAND_OVER[1])[0])]
+    starts += [(name, entry_point(flows(name), entry)[0])
+               for name in GIVING_FLOWS for _, entry in flows(name)["entry points"][0][1:]]
+    starts += [(name, next(i for i, e in enumerate(flows(name)["events"]) if e[0] == event)) for name, event in named]
+    reached = set().union(*(events_reached(flows, name, first) for name, first in starts))
+    wrong, credited = [], 0
+    for name, index in sorted(reached):
+        flow = flows(name)
+        add = readable(flow, index)
+        verb = (add.get("actor"), add.get("verb"))
+        if verb not in (POUCH_ADD, OWN_ADD, *SHOP_PUTS) or verb == POUCH_ADD and add["values"]["Num"] <= 0:
+            continue
+        event = flow["events"][index][0]
+        item = add["values"].get("Actor")
+        if verb == POUCH_ADD and item in rows and (name, event) not in named and item not in counted:
+            continue
+        theirs = game.event_flow(game.read(flow_path(game, name)))
+        if verb == POUCH_ADD and not add["values"]["IsSetMessageTargetActorName"]:
+            wrong.append(f"{name} {event} adds {item} and names nothing")
+        if verb == OWN_ADD:
+            naming = {i for i, e in enumerate(theirs["events"])
+                      if e[1][0] == ACTION and readable(theirs, i)["verb"] == "EventTriggerSetOwnNameToMessage"}
+            if index in flow_reach(theirs, naming):
+                wrong.append(f"{name} {event} is reached without its pickup naming itself")
+        after = add["next"]
+        if verb in SHOP_PUTS:
+            copy = readable(flow, after) if after != 0xFFFF else {}
+            if (copy.get("verb"), copy.get("values")) != ("EventTriggerCopyGameDataString64", {
+                    "SrcGameDataName": "Shop_SelectItemName", "DstGameDataName": "UI_MessageTargetActorName",
+                    "Index": -1, "SrcIndex": -1}):
+                wrong.append(f"{name} {event} goes on to no copy of the selected item's name")
+                continue
+            after = copy["next"]
+        call = readable(flow, after) if after != 0xFFFF else {}
+        if call.get("calls") != ["" if name == GET_FLOW else GET_FLOW, CREDIT]:
+            wrong.append(f"{name} {event} goes on to no call of {GET_FLOW}:{CREDIT}")
+            continue
+        game_next = readable(theirs, next(i for i, e in enumerate(theirs["events"]) if e[0] == event))["next"]
+        if (call["next"] == 0xFFFF) != (game_next == 0xFFFF) or call["next"] != 0xFFFF and \
+                flow["events"][call["next"]][0] != theirs["events"][game_next][0]:
+            wrong.append(f"{name} {event}'s credit goes on elsewhere than the add went")
+        credited += 1
+    assert not wrong, "\n".join(wrong)
+    # The add of the get flow, the named item hand-over's three, the pickup's with Link and without him, the shop's
+    # five puts, and Saria's and the moat's ocarinas.
+    assert credited == 13, credited
+
+
+def credit_calls_are_listed(patch, game, seedgen):
+    """Each event that reaches a call of the get flow's KaeporaCredit, through any call, has the get flow among the
+    flows its row in RSDB/GameAnalyzedEventInfo lets it call, or is an event of the get flow: a call outside them stops
+    the game. So in every mod, and in the mod of a seed that shuffles everything, whose gates, cow copies and event
+    edits add events, rows and calls."""
+    for mod in every_mod(patch, game), mod_files(patch, game, generated_plan(seedgen, "1", EVERY_SHUFFLE)):
+        flows = mod_flows(game, mod)
+        listed = {row["__RowId"]: set(row.get("SubFlowList", ()))
+                  for row in byml(zstd.decompress(mod.get(ANALYZED_EVENTS) or game.read(ANALYZED_EVENTS)))}
+
+        @functools.cache
+        def reaches_credit(name, entry):
+            return any(flows(at)["events"][index][-2:] in ([GET_FLOW, CREDIT], ["", CREDIT])
+                       for at, index in events_reached(flows, name, entry_point(flows(name), entry)[0])
+                       if flows(at)["events"][index][1][0] == SUB_FLOW)
+
+        missing = []
+        for row in byml(zstd.decompress(mod.get(EVENT_SETTING) or game.read(EVENT_SETTING))):
+            if not row.get("FlowchartFileName"):
+                continue
+            name = pathlib.PurePath(row["FlowchartFileName"]).name.split(".")[0]
+            entry = row.get("EntryPointName") or flows(name)["entry points"][0][1][1]
+            if name != GET_FLOW and reaches_credit(name, entry) and GET_FLOW not in listed[row["__RowId"]]:
+                missing.append(f"{row['__RowId']} ({name}:{entry})")
+        assert not missing, missing
+
+
+def dungeon_items_count_where_named(patch, game):
+    """A get of a dungeon item named for its dungeon counts for that dungeon wherever it is found. The get flow's
+    KaeporaCredit, asked for the copy's name in a scene that counts for another place or for none, sets the copy's
+    place's value for a map, a compass or a boss key, and for a small key adds one to the place's key count and its
+    total and marks the place as having had a key. In a scene that counts for its own place, it runs the large chest's
+    action for the copy's kind, which counts it for the dungeon Link stands in as the game's own item, with the key
+    panel's show. The game's own map, compass and boss key run that action from any chest. Any other name writes
+    nothing."""
+    copies = ["Map_ForestTemple", "Compass_WaterTemple", "BossKey_FireTemple", "SmallKey_ShadowTemple",
+              "SmallKey_GerudoFortress"]
+    planned = plan([])
+    planned["dungeon_item_copies"] = copies
+    flow = mod_flows(game, mod_files(patch, game, planned))(GET_FLOW)
+
+    def writes(name, scene="KokiriForest_Child"):
+        return credit_writes(flow, name, {"Sequence_CurrentBanc": scene})
+
+    for copy, value, scene in (("Map_ForestTemple", "IsGetMap", "ForestTemple"),
+                               ("Compass_WaterTemple", "IsGetCompass", "WaterTemple"),
+                               ("BossKey_FireTemple", "IsGetBossKey", "FireTemple")):
+        place = copy.split("_")[1]
+        assert writes(copy) == writes(copy, "ShadowTemple") == [(f"DungeonInfo.{place}.{value}", True)], copy
+        assert writes(copy, scene) == [(DUNGEON_ACTIONS[f"Item_Dungeon_{copy.split('_')[0]}"],)], copy
+    for place, scene in (("ShadowTemple", "ShadowTemple"), ("GerudoFortress", "GerudoFortress_Adult")):
+        key = [(f"DungeonInfo.{place}.SmallKeyNum", "+", 1), (f"DungeonInfo.{place}.SmallKeyTotalNum", "+", 1),
+               (f"DungeonInfo.{place}.IsGetSmallKeyOnce", True)]
+        assert writes(f"SmallKey_{place}") == writes(f"SmallKey_{place}", "ForestTemple") == key, place
+        assert writes(f"SmallKey_{place}", scene) == [("EventGetDungeonSmallKey",)], place
+    for item, action in DUNGEON_ACTIONS.items():
+        assert writes(item) == writes(item, "ForestTemple") == [(action,)], item
+    assert writes("Map_FireTemple") == writes("Item_Range_Bow") == writes(SMALL_KEY) == []
 
 
 # The game's small key gives itself through the pouch add's case that counts it for the dungeon Link stands in, and its
@@ -3752,18 +3969,13 @@ def assert_dungeon_item_copies(game, mod, copies, other_actors):
 def dungeon_item_copies(patch, game):
     """A copy of a map or a compass named for its dungeon is an item of its own: its pack under its name, which it
     gives itself by, its rows, and its two icons with their rows in the size table. A loose spot's pickup gives the
-    copy under the copy's names. The program patch then sends AwardDungeonItem's last branch to a routine in free space,
-    which hashes the saved value's name and sets it, and a plan with no copy carries no routine."""
+    copy under the copy's names."""
     in_chest, at_spot, from_gift = "Map_ForestTemple", "Compass_WaterTemple", "Map_FireTemple"
     copies = {in_chest: "Item_Dungeon_Map", at_spot: "Item_Dungeon_Compass", from_gift: "Item_Dungeon_Map"}
     planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, at_spot)],
                    event_texts=[(*BOTTLE_GIFT, from_gift)])
     planned["dungeon_item_copies"] = list(copies)
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
-        result = run(patch, game, planned, tmp)
-        assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    mod = mod_files(patch, game, planned)
     pickup = f"Obj_PickupShield_{at_spot}"
     ours = assert_dungeon_item_copies(game, mod, copies, {pickup})
     components = resolved(game.pack(mod[f"Pack/Actor/{pickup}.pack.zs"]),
@@ -3772,95 +3984,26 @@ def dungeon_item_copies(patch, game):
     assert ours[ACTOR_INFO][pickup]["ActorName"] == at_spot
     assert ours[POUCH_ACTOR_INFO][pickup] == ours[POUCH_ACTOR_INFO][at_spot] | {"__RowId": pickup}
 
-    (ips,) = exefs.values()
-    records = ips_records(ips)
-    (word,) = struct.unpack("<I", records.pop(NONE_OF_THE_THREE))
-    routine = NONE_OF_THE_THREE + 4 * (((word >> 5) & 0x7FFFF) - (1 << 19 if word >> 23 & 1 else 0))
-    assert word >> 24 == 0x34 and routine in COPIES_ROOM, hex(word)
-    code = records.pop(routine)
-    strings = records.pop(routine + len(code))
-    assert routine + len(code) + len(strings) - 1 in COPIES_ROOM, (len(code), len(strings))
-    words = [word for (word,) in struct.iter_unpack("<I", code)]
-    targets = {branch_target(routine + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
-    assert {t for t in targets if t not in range(routine, routine + len(code))} == {MMH3, SET_BOOL_BY_HASH, AWARD_DONE}
-    assert {b"Map_", b"Compass_", b"DungeonInfo.", b"IsGetMap", b"IsGetCompass"} <= set(strings.split(b"\0")), strings
-    (plain,) = patched(patch, game, plan([]), part="exefs").values()
-    assert records == ips_records(plain)
-
-
-# The routine's cbz for a name that is neither a map nor a compass, which goes to its end in a mod with no boss key
-# named for its dungeon.
-COMPASS_MISS = 0x3C46530
-
 
 def boss_key_copies(patch, game):
     """A boss key named for its dungeon is a copy of the game's boss key as a map's copy is, given by a chest or a
-    gift. A plan with one carries the routine's part for boss keys: the routine's branch for a name that is neither a
-    map nor a compass goes to it, and it sets the place's IsGetBossKey and then the unsaved Bool the game's boss key
-    node sets, through the routine's own name search and hash."""
+    gift."""
     in_chest, from_gift = "BossKey_ForestTemple", "BossKey_InsideGanonCastle"
     planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], event_texts=[(*BOTTLE_GIFT, from_gift)])
     planned["dungeon_item_copies"] = [in_chest, from_gift]
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
-        result = run(patch, game, planned, tmp)
-        assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
-    assert_dungeon_item_copies(game, mod, {in_chest: "Item_Dungeon_BossKey", from_gift: "Item_Dungeon_BossKey"}, set())
-
-    (ips,) = exefs.values()
-    records = ips_records(ips)
-    (word,) = struct.unpack("<I", records.pop(NONE_OF_THE_THREE))
-    routine = NONE_OF_THE_THREE + 4 * (((word >> 5) & 0x7FFFF) - (1 << 19 if word >> 23 & 1 else 0))
-    code = records.pop(routine)
-    records.pop(routine + len(code))
-    (miss,) = struct.unpack("<I", records.pop(COMPASS_MISS))
-    assert miss >> 24 == 0xB4 and COMPASS_MISS in range(routine, routine + len(code)), hex(miss)
-    part = COMPASS_MISS + 4 * (((miss >> 5) & 0x7FFFF) - (1 << 19 if miss >> 23 & 1 else 0))
-    part_code = records.pop(part)
-    strings = records.pop(part + len(part_code))
-    assert part in COPIES_ROOM and part + len(part_code) + len(strings) - 1 in COPIES_ROOM, hex(part)
-    words = [word for (word,) in struct.iter_unpack("<I", part_code)]
-    targets = {branch_target(part + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
-    outside = {t for t in targets if t not in range(part, part + len(part_code))}
-    assert SET_BOOL_BY_HASH in outside and outside - {SET_BOOL_BY_HASH} <= set(range(routine, routine + len(code)))
-    # mov w2, #0xA9B8 and movk w2, #0xFA99, lsl #16: the boss key node's unsaved Bool.
-    assert {0x52953702, 0x72BF5322} <= set(words)
-    assert {b"BossKey_", b"IsGetBossKey"} <= set(strings.split(b"\0")), strings
-    (plain,) = patched(patch, game, plan([]), part="exefs").values()
-    assert records == ips_records(plain)
-
-
-# The boss key part's cbz for a name that is no boss key, which goes to the routine's end in a mod with no small key
-# named for its dungeon.
-BOSS_KEY_MISS = 0x3C4660C
-ADD_INT_BY_HASH = 0xFC42D0
-
-
-def cbz_target(at, word):
-    """Where the cbz instruction at the address goes."""
-    assert word >> 24 & 0x7F == 0x34, hex(word)
-    offset = word >> 5 & 0x7FFFF
-    return at + 4 * (offset - (1 << 19) if offset >> 18 else offset)
+    assert_dungeon_item_copies(game, mod_files(patch, game, planned),
+                               {in_chest: "Item_Dungeon_BossKey", from_gift: "Item_Dungeon_BossKey"}, set())
 
 
 def small_key_copies(patch, game):
     """A small key named for its dungeon is a copy of the game's small key, given by a chest, a loose spot or a gift,
-    which gives itself through NotPushToPouch, a loose spot's pickup of it too. A plan with one carries the routine's
-    part for small keys: the branch of the part before it for a name that part does not take goes to it, and it adds 1
-    to the place's SmallKeyNum and SmallKeyTotalNum by their hashes, as the game's key counter does, and sets the
-    place's IsGetSmallKeyOnce. It sets no request to show the key panel, which shows the count of the place Link stands
-    in. With a boss key named too, the boss key part's branch goes to it."""
+    which gives itself through NotPushToPouch, a loose spot's pickup of it too."""
     in_chest, at_spot, from_gift = "SmallKey_ForestTemple", "SmallKey_ShadowTemple", "SmallKey_GerudoTrainingGround"
     copies = {in_chest: SMALL_KEY, at_spot: SMALL_KEY, from_gift: SMALL_KEY}
     planned = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], in_chest)], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, at_spot)],
                    event_texts=[(*BOTTLE_GIFT, from_gift)])
     planned["dungeon_item_copies"] = list(copies)
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
-        result = run(patch, game, planned, tmp)
-        assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    mod = mod_files(patch, game, planned)
     pickup = f"Obj_PickupShield_{at_spot}"
     assert_dungeon_item_copies(game, mod, copies, {pickup})
     pickup_pack = game.pack(mod[f"Pack/Actor/{pickup}.pack.zs"])
@@ -3869,38 +4012,6 @@ def small_key_copies(patch, game):
     assert (gives["PouchActor"], gives["SpecialDeal"]) == (f"Work/Actor/{at_spot}.engine__actor__ActorParam.gyml",
                                                            (UINT, NOT_PUSH_TO_POUCH)), gives
 
-    (ips,) = exefs.values()
-    records = ips_records(ips)
-    (word,) = struct.unpack("<I", records.pop(NONE_OF_THE_THREE))
-    routine = cbz_target(NONE_OF_THE_THREE, word)
-    code = records.pop(routine)
-    records.pop(routine + len(code))
-    (miss,) = struct.unpack("<I", records.pop(COMPASS_MISS))
-    part = cbz_target(COMPASS_MISS, miss)
-    part_code = records.pop(part)
-    strings = records.pop(part + len(part_code))
-    assert part in COPIES_ROOM and part + len(part_code) + len(strings) - 1 in COPIES_ROOM, hex(part)
-    words = [word for (word,) in struct.iter_unpack("<I", part_code)]
-    targets = {branch_target(part + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
-    outside = {t for t in targets if t not in range(part, part + len(part_code))}
-    assert {ADD_INT_BY_HASH, SET_BOOL_BY_HASH} <= outside, outside
-    assert outside - {ADD_INT_BY_HASH, SET_BOOL_BY_HASH} <= set(range(routine, routine + len(code))), outside
-    # Neither half of UI_RequestSmallKeyCountUpDemo's hash, 0xC8718647, which the game's key credit sets, is built.
-    assert not [word for word in words if word & 0xFF800000 in (0x52800000, 0x72800000) and
-                (word >> 5 & 0xFFFF) in (0x8647, 0xC871)], words
-    assert {b"SmallKey_", b"SmallKeyNum", b"SmallKeyTotalNum", b"IsGetSmallKeyOnce"} <= set(strings.split(b"\0"))
-    (plain,) = patched(patch, game, plan([]), part="exefs").values()
-    assert records == ips_records(plain)
-
-    planned["event_texts"][0]["text"] = "BossKey_FireTemple"
-    planned["dungeon_item_copies"] = [in_chest, at_spot, "BossKey_FireTemple"]
-    (ips,) = patched(patch, game, planned, part="exefs").values()
-    records = ips_records(ips)
-    boss_key = cbz_target(COMPASS_MISS, struct.unpack("<I", records[COMPASS_MISS])[0])
-    (boss_key_miss,) = struct.unpack("<I", records[BOSS_KEY_MISS])
-    assert BOSS_KEY_MISS in range(boss_key, boss_key + len(records[boss_key])), hex(boss_key)
-    assert cbz_target(BOSS_KEY_MISS, boss_key_miss) == part and records[part] == part_code, hex(boss_key_miss)
-
 
 # The places a seed with one kind of small key sends to its shared count: the pouch add's credit of a small key to the
 # dungeon Link stands in, the large chest's key node's search for that dungeon and the branch after it, the key
@@ -3908,7 +4019,10 @@ def small_key_copies(patch, game):
 POUCH_ADD_KEY_CREDIT, KEY_CREDIT = 0x1110758, 0x33AC500
 LARGE_CHEST_KEY_SEARCH, LARGE_CHEST_KEY_END = 0x28CB3B0, 0x28CB3C8
 KEY_COUNTER, KEY_COUNT, KEY_TOTAL = 0x3283160, 0xB2B260, 0x3282D00
-GET_INT_BY_HASH = 0x837070
+GET_INT_BY_HASH, ADD_INT_BY_HASH, SET_BOOL_BY_HASH = 0x837070, 0xFC42D0, 0x682B20
+# Zero space after the program's code that no built-in patch of Lichii writes, from its second solver steps routine to
+# its sound gate (src/core/file_sys/patch_manager.cpp, Kaepora-HQ/Lichii nx2 at b1510716d3).
+SHARED_KEYS_ROOM = range(0x3C464FC, 0x3C46800)
 # The places with locks, whose first-key mark the map page asks before it shows their keys.
 PLACES_WITH_LOCKS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "BottomOfTheWell",
                      "GerudoTrainingGround", "InsideGanonCastle", "GerudoFortress"]
@@ -3919,20 +4033,19 @@ def small_keys_fit_any_lock(patch, game):
     SmallKeyNum and SmallKeyTotalNum. The pouch add's key credit and the large chest's key node call it in place of the
     credit to the dungeon Link stands in, and the key counter and the two getters go to it, so a key counts and a lock
     reads and spends the same count wherever Link stands. A key found marks every place with locks as having had one.
-    The routine takes the room the small key part of the routine for named copies would, every other record is the
-    plain plan's, and beside the map routine and the boss key part each part keeps its own records."""
+    Every other record is the plain plan's, with dungeon items named for their dungeons too."""
     planned = plan([])
     planned["small_keys_fit_any_lock"] = True
     (ips,) = patched(patch, game, planned, part="exefs").values()
     records = ips_records(ips)
     (credit,) = struct.unpack("<I", records.pop(POUCH_ADD_KEY_CREDIT))
     routine = branch_target(POUCH_ADD_KEY_CREDIT, credit)
-    assert credit >> 26 == 0b100101 and routine in COPIES_ROOM, hex(credit)
+    assert credit >> 26 == 0b100101 and routine in SHARED_KEYS_ROOM, hex(credit)
     search, after = struct.unpack("<II", records.pop(LARGE_CHEST_KEY_SEARCH))
     assert search >> 26 == 0b100101 and branch_target(LARGE_CHEST_KEY_SEARCH, search) == routine, hex(search)
     assert after >> 26 == 0b000101 and branch_target(LARGE_CHEST_KEY_SEARCH + 4, after) == LARGE_CHEST_KEY_END
     code = records.pop(routine)
-    assert routine + len(code) - 1 in COPIES_ROOM, len(code)
+    assert routine + len(code) - 1 in SHARED_KEYS_ROOM, len(code)
     entries = {}
     for at in (KEY_COUNTER, KEY_COUNT, KEY_TOTAL):
         (word,) = struct.unpack("<I", records.pop(at))
@@ -4003,7 +4116,7 @@ BOSS_KEYS_ANYWHERE_SEED = "1"
 def boss_keys_anywhere(patch, game, seedgen):
     """A seed whose boss keys lie anywhere names each for its dungeon, wherever it lands: its pack, and its name, get
     line and caption in each English text pack with the dungeon named as the game's sentences name it, and the game's
-    own message whole in every other language. The mod carries the routine's part for boss keys."""
+    own message whole in every other language. The get flow's credit counts each found outside every dungeon."""
     planned = generated_plan(seedgen, BOSS_KEYS_ANYWHERE_SEED,
                              {"Boss keys": "Anywhere", "Ganon's boss key": "Anywhere"})
     copies = planned["dungeon_item_copies"]
@@ -4012,11 +4125,7 @@ def boss_keys_anywhere(patch, game, seedgen):
     assert max(map(len, copies)) <= 31, copies
     folders = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "InsideGanonCastle"]
     assert sorted(copies) == sorted(f"BossKey_{folder}" for folder in folders), copies
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
-        result = run(patch, game, planned, tmp)
-        assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    mod = mod_files(patch, game, planned)
     assert all(f"Pack/Actor/{copy}.pack.zs" in mod for copy in copies), sorted(mod)
     words = {"BossKey_ForestTemple": ("Forest Temple Boss Key", "You found the boss key for the Forest Temple!",
                                       "With this, you'll be able to enter the chamber\n"
@@ -4035,8 +4144,8 @@ def boss_keys_anywhere(patch, game, seedgen):
                 copied = game_texts[f"Item_Dungeon_BossKey_{end}"]
                 expected = opening(copied) + line.encode() if path in ENGLISH_PACKS else copied
                 assert texts[f"{copy}_{end}"] == expected, (path, copy, end)
-    (ips,) = exefs.values()
-    assert COMPASS_MISS in ips_records(ips)
+    flow = mod_flows(game, mod)(GET_FLOW)
+    assert all(credit_writes(flow, copy, {"Sequence_CurrentBanc": "KokiriForest_Child"}) for copy in copies)
 
 
 # A seed whose small keys lie anywhere.
@@ -4046,7 +4155,7 @@ SMALL_KEYS_ANYWHERE_SEED = "1"
 def small_keys_anywhere(patch, game, seedgen):
     """A seed whose small keys lie anywhere names each for its dungeon, wherever it lands: its pack, and its name, get
     line and caption in each English text pack with the dungeon named as the game's sentences name it, and the game's
-    own message whole in every other language. The mod carries the routine's part for small keys."""
+    own message whole in every other language. The get flow's credit counts each found outside every dungeon."""
     planned = generated_plan(seedgen, SMALL_KEYS_ANYWHERE_SEED, {"Small keys": "Anywhere"})
     copies = planned["dungeon_item_copies"]
     # A gift or a cow raises its item by at most 31 characters of the item's name (the game's main at 0x26AA854), and
@@ -4055,11 +4164,7 @@ def small_keys_anywhere(patch, game, seedgen):
     folders = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "BottomOfTheWell",
                "GerudoTrainingGround", "InsideGanonCastle"]
     assert sorted(copies) == sorted(f"SmallKey_{folder}" for folder in folders), copies
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
-        result = run(patch, game, planned, tmp)
-        assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+    mod = mod_files(patch, game, planned)
     assert all(f"Pack/Actor/{copy}.pack.zs" in mod for copy in copies), sorted(mod)
     words = {"SmallKey_ForestTemple": ("Forest Temple Small Key", "You found a small key for the Forest Temple!",
                                        "You can use it to unlock doors in the Forest Temple,\n"
@@ -4082,8 +4187,8 @@ def small_keys_anywhere(patch, game, seedgen):
                 copied = game_texts[f"{SMALL_KEY}_{end}"]
                 expected = opening(copied) + line.encode() if path in ENGLISH_PACKS else copied
                 assert texts[f"{copy}_{end}"] == expected, (path, copy, end)
-    (ips,) = exefs.values()
-    assert COMPASS_MISS in ips_records(ips)
+    flow = mod_flows(game, mod)(GET_FLOW)
+    assert all(credit_writes(flow, copy, {"Sequence_CurrentBanc": "KokiriForest_Child"}) for copy in copies)
 
 
 # A seed whose small keys fit any lock.
@@ -4107,7 +4212,7 @@ def any_key_fits_any_lock(patch, game, seedgen):
     assert not [path for path in mod if "SmallKey_" in path], sorted(mod)
     (ips,) = exefs.values()
     records = ips_records(ips)
-    assert POUCH_ADD_KEY_CREDIT in records and NONE_OF_THE_THREE not in records, sorted(map(hex, records))
+    assert POUCH_ADD_KEY_CREDIT in records, sorted(map(hex, records))
     data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
     defaults = {entry["Hash"][1]: entry["DefaultValue"] for kind in ("Int", "Bool") for entry in data[kind]}
     started = {f"DungeonInfo.FinalBattleField.{member}": (INT, 2) for member in ("SmallKeyNum", "SmallKeyTotalNum")}
@@ -4491,13 +4596,17 @@ def weapon_copies(patch, game):
 def weapons_bring_containers(patch, game):
     """In every mod, getting the Bow or the Slingshot gives what its small container gives: the limit of its arrows or
     seeds, filled, and the container itself, which a shop asks for before it sells arrows or seeds. Every other row is
-    the game's, and the size table takes the larger table."""
+    the game's, and the size table takes the larger table and the larger flows of the get flow's credit."""
     mod = every_mod(patch, game)
     table = byml(zstd.decompress(game.read(POUCH_ACTOR_INFO)))
     assert byml(zstd.decompress(mod[POUCH_ACTOR_INFO])) == with_containers(table)
     header, entries, names = read_size_table(zstd.decompress(game.read(SIZE_TABLE)))
-    size = load_size(len(zstd.decompress(mod[POUCH_ACTOR_INFO])))
-    expected = [(key, max(entry, size) if key == size_key(POUCH_ACTOR_INFO) else entry) for key, entry in entries]
+    sizes = {size_key(POUCH_ACTOR_INFO): load_size(len(zstd.decompress(mod[POUCH_ACTOR_INFO])))}
+    for path in mod:
+        if path.startswith("Event/EventFlow/"):
+            size = len(zstd.decompress(mod[path], zstd_dict=game.zs_dictionary))
+            sizes[size_key(path)] = load_size(size, EVENT_FLOW_OVERHEAD)
+    expected = [(key, max(entry, sizes.get(key, 0))) for key, entry in entries]
     assert read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, expected, names)
 
 
@@ -4568,12 +4677,12 @@ def goron_shop_waits_for_the_gift(patch, game):
     assert changed[-1] - changed[0] < 16, changed
 
 
-def raised_pouch_entry(patch, game, table):
-    """A decompressed size table, read, with the pouch table's entry as every mod raises it."""
+def every_mod_raises(patch, game, table):
+    """A decompressed size table, read, with each entry raised as every mod raises it: the pouch table's, and the get
+    flow's and those of the flows that call its credit."""
     header, entries, names = read_size_table(table)
-    pouch = size_key(POUCH_ACTOR_INFO)
-    raised = dict(read_size_table(zstd.decompress(every_mod(patch, game)[SIZE_TABLE]))[1])[pouch]
-    return header, [(key, max(size, raised) if key == pouch else size) for key, size in entries], names
+    raised = dict(read_size_table(zstd.decompress(every_mod(patch, game)[SIZE_TABLE]))[1])
+    return header, [(key, max(size, raised.get(key, 0))) for key, size in entries], names
 
 
 def read_size_table(data):
@@ -4607,7 +4716,7 @@ def size_table_entries(patch, game):
     # what its entry lets the game load.
     chests = rotated(game) + [(LONGSHOT_CHEST, [WATER_STATIC], "Item_DekuStickBundle_Small")]
     game_frame = game.read(SIZE_TABLE)
-    header, entries, names = raised_pouch_entry(patch, game, zstd.decompress(game_frame))
+    header, entries, names = every_mod_raises(patch, game, zstd.decompress(game_frame))
     mod = patched(patch, game, plan(chests))
     changed = sorted({path for _, files, _ in chests for path in files})
     assert sorted(mod) == sorted(changed + [SIZE_TABLE, SWORD_FLOW]), sorted(mod)
@@ -4718,7 +4827,7 @@ def gift_size_table(patch, game):
     byte of the table is every mod's, and the flow, read apart from the patcher, is the game's with the one parameter
     changed."""
     path = DINS_FIRE_GIFT[0]
-    header, entries, names = raised_pouch_entry(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
+    header, entries, names = every_mod_raises(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
     mod = patched(patch, game, plan([], event_texts=[(*DINS_FIRE_GIFT, "Item_HeavyBoot")]))
     assert sorted(mod) == sorted([path, SIZE_TABLE]), sorted(mod)
     data = zstd.decompress(mod[path], zstd_dict=game.zs_dictionary)
@@ -4792,7 +4901,7 @@ def event_nexts(patch, game):
     assert sorted(mod) == sorted([BIGGORON_FLOW, GET_IN_FLOW]), sorted(mod)
     expected = {}
     for flow, event, next_event in nexts:
-        expected[flow] = sent_on(expected.get(flow) or game.event_flow(game.read(flow)), event, next_event)
+        expected[flow] = sent_on(expected.get(flow) or carried_flow(patch, game, flow), event, next_event)
     for flow, flowchart in expected.items():
         assert game.event_flow(mod[flow]) == flowchart, flow
 
@@ -5193,13 +5302,23 @@ POTION_GOODS = "Component/ShopParam/Npc_Hylia_020_Shop.game__component__ShopPara
 
 
 def shop_flow(patch, game):
+    """The shops' flow as every mod carries it: each event of the game's, but for the two questions sent on and the
+    next of each put, which goes on to the get flow's credit (every_add_credits_its_item)."""
     mod = every_mod(patch, game)
     assert SHOP_FLOW in mod, sorted(mod)
     expected = game.event_flow(game.read(SHOP_FLOW))
     for event, next_event in SHOP_FLOW_NEXTS:
         sent_on(expected, event, next_event)
     flow = game.event_flow(mod[SHOP_FLOW])
-    assert flow == expected, [ours[0] for ours, theirs in zip(flow["events"], expected["events"]) if ours != theirs]
+    puts = {i for i in range(len(expected["events"]))
+            if (readable(expected, i).get("actor"), readable(expected, i).get("verb")) in SHOP_PUTS}
+
+    def but_puts_next(events):
+        return [[*event[:1], event[1][:2] + event[1][4:], *event[2:]] if i in puts else event
+                for i, event in enumerate(events[:len(expected["events"])])]
+
+    ours, theirs = but_puts_next(flow["events"]), but_puts_next(expected["events"])
+    assert ours == theirs, [mine[0] for mine, game_event in zip(ours, theirs) if mine != game_event]
     return flow
 
 
@@ -5378,7 +5497,7 @@ def stone_texts(patch, game):
     game's pack with the two messages changed. Both grow past their size table entries, and the entries are raised.
     The stones' flow, read apart from the patcher, sends the mask question on to the stone's message, and keeps its
     size."""
-    header, entries, names = raised_pouch_entry(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
+    header, entries, names = every_mod_raises(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
     packs = ENGLISH_PACKS
     planned = [(KOKIRI_STONE, TESTED_STONE_TEXT), (SHORT_RUMOR_STONE, LONG_STONE_TEXT)]
     mod = patched(patch, game, plan([], stone_texts=planned))
@@ -5422,7 +5541,7 @@ def message_texts(patch, game):
     pack is the game's with the planned messages changed, each after the control codes the game's message opens
     with: Mido's face and voice, and none for a sign. A stone's text goes into the same packs in the same write. Both
     packs grow past their size table entries, and the entries are raised."""
-    header, entries, names = raised_pouch_entry(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
+    header, entries, names = every_mod_raises(patch, game, zstd.decompress(game.read(SIZE_TABLE)))
     planned = [(MIDO_MESSAGES, MIDO_TALK, MIDO_TEXT), (SIGN_MESSAGES, MASK_SHOP_SIGN, SIGN_TEXT)]
     mod = patched(patch, game, plan([], stone_texts=[(KOKIRI_STONE, TESTED_STONE_TEXT)], message_texts=planned))
     assert sorted(mod) == sorted(ENGLISH_PACKS + [STONE_FLOW, SIZE_TABLE]), sorted(mod)
@@ -6138,10 +6257,14 @@ def main():
         "tested-shop-goods-mod": tested_shop_goods_mod,
         "tested-kept-goods-mods": tested_kept_goods_mods,
         "dive-depth": dive_depth,
+        "program-patch-records": program_patch_records,
         "skulltulas": skulltulas,
         "skulltula-table": skulltula_table,
         "goods-and-copies": goods_and_copies,
         "dungeon-item-copies": dungeon_item_copies,
+        "every-add-credits-its-item": every_add_credits_its_item,
+        "credit-calls-are-listed": credit_calls_are_listed,
+        "dungeon-items-count-where-named": dungeon_items_count_where_named,
         "boss-key-copies": boss_key_copies,
         "small-key-copies": small_key_copies,
         "small-keys-fit-any-lock": small_keys_fit_any_lock,

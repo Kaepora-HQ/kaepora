@@ -2184,8 +2184,7 @@ path found without the Lens of Truth.
 ## A dungeon item outside its dungeon
 
 The game counts a dungeon item for the dungeon Link stands in, and outside every dungeon for none (read in the program:
-the pouch add's small key case, the large chest's dungeon item nodes and every mod's own routine for the map, the
-compass and the boss key each find the current dungeon first). The game's own small key put in Mido's chest counted for
+the pouch add's small key case and the large chest's dungeon item nodes each find the current dungeon first). The game's own small key put in Mido's chest counted for
 no place, and one put in the Forest Temple opened no lock of the Fire Temple (seen in the game).
 
 So a map or a compass that may be found outside its dungeon is an item of its own, named for the dungeon it counts for:
@@ -2217,31 +2216,47 @@ compass). Each copy has its item's picture and shadow under its own name, `UI/Te
 the size table row of the game's own picture it copies: the game gives every picture under those two folders its size
 rounded up to 32, plus 8,264 (measured over the update's 257 rows).
 
-A mod with a copy carries one more part of the program patch. `AwardDungeonItem`'s branch for an item that is none of
-the game's three goes to a routine at `0x3C46500`, in the 772 bytes up to `0x3C46800` that no built-in patch of Lichii
-writes (`src/core/file_sys/patch_manager.cpp` at the fork's `nx2` `b1510716d3`, read 2026-11-30). For an item named
-`Map_` or `Compass_` and a place, the routine builds the saved value's name, such as
-`DungeonInfo.ForestTemple.IsGetMap`, hashes it with the game's mmh3 (`0x1739E0`) and sets the Bool by that hash
-(`0x682B20`), as the game's own flow action that sets a value by its name does (read in the program). It is 204 bytes of
-code and 49 of strings. A mod with a boss key copy also carries the routine's part for boss keys at `0x3C46600`, 72
-bytes of code and 22 of strings, and the routine's branch for a name that is neither a map nor a compass goes there. For
-an item named `BossKey_` and a place it sets the place's `IsGetBossKey` the same way, then the unsaved Bool
-`0xFA99A9B8` that the large chest's boss key node sets after the boss key (read in the program). A mod with a small key
-copy carries the routine's part for small keys at `0x3C46660`, 116 bytes of code and 57 of strings, and the branch for
-a name the part before it does not take goes there: the boss key part's, or with no boss key copy the base routine's
-after the compass. For an item named `SmallKey_` and a place, it does what the game's key counter does for a key found
-(`0x3283160`): it adds 1 to the place's `SmallKeyNum` and `SmallKeyTotalNum` by their hashes, with the function the
-game's flow action for adding to a value by its name calls (`0xFC42D0`), and sets its `IsGetSmallKeyOnce`. It leaves
-out two things the game does for its own key (all read in the program). The counter also passes
-`Item_Dungeon_SmallKey`, 1 and 7 to `0x110D0B0` when the object at `[0x4E6B718]` exists; what reads that is unknown.
-The pouch add's key credit sets `UI_RequestSmallKeyCountUpDemo` after the counter (`0x33AC500`), which asks the key
-panel to count up to the count of the place Link stands in; a copy found outside its dungeon would count up a number
-that is not its own. The three parts end at `0x3C4670D`, 243 bytes short of the room's end. No item of the game has a
-name that starts with any of the four. A mod with no copy carries none of it, so its program patch is the one the game ran
-before.
+The get flow counts a copy wherever it is found (`patcher/get_credit.h`). Every add that gives a place's item goes on to
+a call of the get flow's entry point `KaeporaCredit`, which asks the name the add left in `UI_MessageTargetActorName`
+and writes what the get counts for. Found in a scene that counts for the copy's place, a copy counts as the game's own
+item does there: the credit runs the large chest's action for its kind, `GameSystemActor.EventGetDungeonMap`,
+`EventGetDungeonCompass`, `EventGetDungeonBossKey` or `EventGetDungeonSmallKey`, which counts it for the dungeon Link
+stands in, the key panel's show with it. The scene is the one `Sequence_CurrentBanc` names, and it counts for the place
+its `Scene/Component/DungeonParam` names in `TargetGameData`, the mmh3 of the place's name: each dungeon's own scene,
+`GerudoFortress_Adult` for the fortress (read in the game's files). Found anywhere else, the copy sets the saved value it
+counts, such as `DungeonInfo.ForestTemple.IsGetMap`, and a small key adds 1 to its place's `SmallKeyNum` and
+`SmallKeyTotalNum` too, what the game's key counter does for a key found (`0x3283160`, read in the program). No panel
+shows then, as the panel shows the dungeon Link stands in. No item of the game has a name that starts with `Map_`,
+`Compass_`, `BossKey_` or `SmallKey_`.
 
-A mod whose small keys fit any lock carries, in place of the part for small keys, which it never needs, a routine that
-keeps one shared count at `0x3C46660`: `DungeonInfo.FinalBattleField`'s `SmallKeyNum` and `SmallKeyTotalNum`, a saved
+The same credit counts the game's own map, compass and boss key from any chest: it runs the large chest's action for
+them too, and only a large chest's own events count them otherwise, as the pouch add's `NotPushToPouch` case counts
+them for no dungeon (read in the game's files and program). A large chest gives these three by its own events and never
+through an add, so none counts twice.
+
+The adds that go on to the credit are every add that a place of a seed reaches through its calls: the get flow's own
+add in `GetPouchContent`, the three adds of `Dm_SY_GetInEvent`'s hand-overs, the pickup's own add in `Dm_SY_Get` and in
+`Dm_SY_Get_WithoutPlayer`, the shop's two puts and three gets in `DisplayShop`, and Saria's and the moat's ocarinas in
+`Dm_Kokiri_0155` and `Dm_MelodyGet_Time`. The patcher finds them in those flows by what they do: a pouch add of more
+than none that names its item, a pickup's own add, which names its item first, and a shop's put. A shop's put names
+nothing, so a copy of `Shop_SelectItemName` into the name comes before the call, the name the shop's own get window
+copies before it opens. Every other add of the game's flows takes something away, fills a bottle, or gives an item no
+place of a seed sets: a song a lesson teaches, the Master Sword, a business scrub's goods or the boss rush's items (read
+over the game's 901 flows). Every event of
+the game that reaches a call of the credit lets its row in `RSDB/GameAnalyzedEventInfo` call the get flow, as a call
+outside that list stops the game (measured with the mod's flows).
+
+Seen in the game by an agent, with the credit and a program patch of the skip word alone, each copy counted for its own
+dungeon and no other: the Forest Temple's boss key from Mido's top right chest, its map from the Kokiri Sword chest and
+its compass from the House of Skulltula's first reward; the Water Temple's map from the Gerudo Fortress cow, its small
+key from the crater's loose spot and its compass from a Gold Skulltula's token in the Great Deku Tree; and the Shadow
+Temple's compass from Darunia. Found in the Forest Temple's first room, its small key copy raised the temple's count
+from 0 to 1 and the key panel showed 1; no picture caught the count-up itself. The game's own boss key from a small
+chest in the Forest Temple counted and opened the boss door (seen with an earlier build of the credit).
+
+A mod whose small keys fit any lock carries, in its program patch, a routine that keeps one shared count at
+`0x3C46660`, in the 772 bytes up to `0x3C46800` that no built-in patch of Lichii writes (`src/core/file_sys/patch_manager.cpp`
+at the fork's `nx2` `b1510716d3`, read 2026-11-30): `DungeonInfo.FinalBattleField`'s `SmallKeyNum` and `SmallKeyTotalNum`, a saved
 place of Ganon's last battlefield that no lock or key of the game counts (read in the game's files). Six words of the
 game go to it. The pouch add's credit of a small key to the dungeon Link stands in (its call of `0x33AC500` at
 `0x1110758`) and the large chest's key node's search for that dungeon (`0x28CB3B0`, and the branch after it) call its
@@ -2252,7 +2267,7 @@ key, takes one from the shared count while it holds one, as the game's counter d
 place's count (`0xB2B260`) and total (`0x3282D00`), which a lock and the map page read, answer the shared ones, read by
 hash (`0x837070`). The counter and the getters are reached only by calls, never through a pointer in the program's data
 (measured). The routine is 224 bytes of code and 44 of hashes, and ends at `0x3C4676C`, 148 bytes short of the room's
-end, so it fits beside the map routine and the boss key part. `llvm-mc` and `ld.lld` make the same bytes from its
+end. `llvm-mc` and `ld.lld` make the same bytes from its
 source, linked at `0x3C46660` against the program, and each word the six replace is the program's own (measured). The
 Treasure Chest Game keeps its keys in `MiniGame_SmallKeyNum`, a count of its own that its doors read and spend by name,
 and the routine leaves it alone (read; seen by an agent with the routine at `0x3C46500`: the keeper's key and a door
@@ -2332,11 +2347,12 @@ and nothing writes or clears a dungeon's `DungeonInfo` values when Link enters i
 tree was ever entered, stayed in that same record after the player's first walk into the tree, and the tree's map page
 showed it.
 
-Not seen: a boss key copy found inside another dungeon, as most are at "Any dungeon". Read in the program: found in the
-Forest Temple, the Fire Temple's copy sets the Fire Temple's `IsGetBossKey` alone, which is saved, so the Forest
-Temple's boss door stays chained. The unsaved request the copy sets after it is read by the HUD's key panel alone, no
-boss door or map page: the panel plays its appear once, as for the game's own boss key, and clears the request at once.
-Whether that appear shows the boss key's picture is not read.
+Not seen: a boss key copy found inside another dungeon, as most are at "Any dungeon". Read in the flow the patcher
+writes: found in the Forest Temple, the Fire Temple's copy sets the Fire Temple's `IsGetBossKey` alone, which is saved,
+so the Forest Temple's boss door stays chained. Only in its own dungeon does a copy run the large chest's boss key
+action, which also sets an unsaved request, `0xFA99A9B8`, that the HUD's key panel alone reads, no boss door or map
+page: the panel plays its appear once, as for the game's own boss key, and clears the request at once (read in the
+program). Whether that appear shows the boss key's picture is not read.
 
 With "Small keys" at "Any dungeon", "Overworld" or "Anywhere", each small key of a shuffled dungeon is such a copy
 wherever it lands, as `SmallKey_ForestTemple`, the two keys of the loose spots too once "Loose items" shuffles them. Its
