@@ -117,17 +117,12 @@ std::vector<std::string> Tracker::pictures() const {
 bool Tracker::take(std::span<const quint32> read) {
     assert(read.size() == saved.size());
     const std::vector<CellView> shown = cells();
-    const quint32 menu = read[read.size() - 2];
-    if (menu == Murmur3("Title")) {
-        playing.reset();
-    } else if (menu == Murmur3("None") && read.back() != Murmur3("")) {
-        playing.emplace(read.begin(), read.end());
-    }
+    play.take(read);
     return cells() != shown;
 }
 
 bool Tracker::inPlay() const {
-    return playing.has_value();
+    return play.read().has_value();
 }
 
 void Tracker::setQuestGroup(QuestGroup group) {
@@ -142,10 +137,10 @@ std::vector<CellView> Tracker::cells() const {
         }
         CellView& view = views.emplace_back(cell.view);
         view.picture = cell.stages.front().picture;
-        if (!playing) {
+        if (!play.read()) {
             continue;
         }
-        const std::vector<quint32>& read = *playing;
+        const std::vector<quint32>& read = *play.read();
         for (const Stage& stage : cell.stages) {
             if (saved[stage.value].type == ValueType::Int ? qint32(read[stage.value]) >= qint32(stage.when)
                                                           : read[stage.value] == stage.when) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_values.h"
+#include "play.h"
 
 #include <optional>
 #include <span>
@@ -23,10 +24,6 @@ struct CellView {
 };
 
 enum class QuestGroup { Bosses, Rewards };
-
-inline const SavedValue MenuState{ "0x578d41e1", ValueType::Enum };
-// Empty from the boot until a game's first scene, while the menu state already reads None.
-inline const SavedValue Scene{ "Sequence_CurrentBanc", ValueType::String64 };
 
 class Tracker {
 public:
@@ -61,6 +58,6 @@ private:
 
     std::vector<SavedValue> saved;
     std::vector<Cell> table;
-    std::optional<std::vector<quint32>> playing;
+    InPlay play;
     QuestGroup group = QuestGroup::Bosses;
 };
