@@ -1454,6 +1454,14 @@ static constexpr Presence waterTempleLockWall = { .file = "Banc/HyruleField/Hyru
                                                   .hash = "2935529029587700987",
                                                   .flag = "AllSage_IsAfter_Ready_Exp",
                                                   .replaces = "SageOfWater_IsAfter_Step03_Exp" };
+// Lake Hylia's big tree keeps an invisible wall that only the hook hits in front of the vines over its hollow, where its
+// Gold Skulltula sits, until the Water Temple Longshot Chest is opened, whatever the chest holds. SoH gives the
+// skulltula to an adult with the Longshot, and a seed can put what the chest needs at the tree. So the wall stands only
+// while AllSage is not past Ready, which is never for an adult.
+static constexpr Presence hyliaTreeWall = { .file = "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
+                                            .hash = "9829790505452123995",
+                                            .flag = "AllSage_IsAfter_Ready_Exp",
+                                            .replaces = "WaterTemple_Room07_00" };
 
 // The presence every seed that shuffles Malon's place carries. The area at the top of the vine climb in the castle
 // grounds hatches the Chicken for any Link while the castle quest is at Step03, the step her talk writes
@@ -2124,6 +2132,7 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         addPresence(wall);
     }
     addPresence(waterTempleLockWall);
+    addPresence(hyliaTreeWall);
     if (EarlyColossus(settings)) {
         for (const Presence& gate : colossusGates) {
             addPresence(gate);

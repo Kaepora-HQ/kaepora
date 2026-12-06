@@ -2713,6 +2713,16 @@ drops the lesson's write (read). Seen in the game: with the quest Complete and t
 chest's scene played Sheik's lesson, its notes played along for a Link with no ocarina, it taught the song its place
 held, and the quest stayed Complete.
 
+The big tree on the lake's islet keeps a wall of the same kind in the same file, `FldObj_AirWall_Hookshot`
+`9829790505452123995`, a plate only the hook hits, over the vines in front of the hollow at the tree's top, where its
+Gold Skulltula sits. It stands while `WaterTemple_Room07_00` is false, and only the opening of the Water Temple Longshot
+Chest sets that flag, whatever the chest holds (`Logic/WaterTemple_Level_Room_07_Prefab_aa21`, read). SoH gives the
+skulltula to an adult with the Longshot. Every mod points that presence at `AllSage_IsAfter_Ready_Exp`, still negated,
+so the wall never stands for an adult. The child's tree keeps its own and holds no skulltula. Seen in the game by an
+agent at night from the Serenade's warp pad, with the chest never opened: on 0.10.0 the Longshot stopped below the
+vines, and with the edit it caught them, Link climbed into the hollow, and the sword took the skulltula and its token.
+With the wall gone the Hookshot did not reach the vines from there.
+
 The first walk from Hyrule Field into the Market, the entry `Dm_SY_BancChangeArrive_Market` of the same flow, plays the
 Market's scene and then calls `Goto_HyruleCastle_EntryMarket`, whose `Event51` sets `Goto_HyruleCastle` to Step02_01
 with no test. A child who reached the castle from the Temple of Time without that walk can stand at Step03 or Step04,
@@ -3046,7 +3056,8 @@ shown again got only his line about carrying it, and Anju gave nothing.
 Two presences are among them. King Zora's ice, told with the story gifts above, is `SageOfWater` at `Complete` on
 `Actors/3341274640047764997/Presence/FlagName` of `Banc/ZoraDomain/ZoraDomain_Adult_Alternative_Static` in
 `quest_reads.tsv`. Lake Hylia's wall, told with Zora's River above, is `SageOfWater` past `Step03` on
-`Actors/2935529029587700987/Presence/FlagName` of `Banc/HyruleField/HyruleField_Adult_Dynamic`.
+`Actors/2935529029587700987/Presence/FlagName` of `Banc/HyruleField/HyruleField_Adult_Dynamic`. The tree's wall beside
+it asks a flag of the Water Temple and no quest, so `quest_reads.tsv` has no row for it.
 
 A mod also rests on a step in these places, where no write changes:
 

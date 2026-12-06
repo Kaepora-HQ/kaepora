@@ -446,6 +446,13 @@ RIVER_WALLS = ADULT_RIVER_WALLS + CHILD_RIVER_WALLS
 WATER_TEMPLE_LOCK_WALL = {"file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
                           "hash": "2935529029587700987", "flag": "AllSage_IsAfter_Ready_Exp",
                           "replaces": "SageOfWater_IsAfter_Step03_Exp"}
+# The invisible wall that stops the hook in front of the vines on Lake Hylia's big tree stands for no adult in every
+# seed. It stands until the Water Temple Longshot Chest is opened, whatever the chest holds. SoH gives the tree's
+# Gold Skulltula to an adult with the Longshot.
+HYLIA_TREE_WALL = {"file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
+                   "hash": "9829790505452123995", "flag": "AllSage_IsAfter_Ready_Exp",
+                   "replaces": "WaterTemple_Room07_00"}
+EVERY_PLANS_PRESENCES = [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL, HYLIA_TREE_WALL]
 # In every seed that shuffles the songs, the Desert Colossus's way into the Wasteland stands only once the fortress's
 # gate is open, and the Spirit Temple's front entrance only once the carpenters are free, in both ages' files.
 COLOSSUS_GATES = [{"file": f"Banc/DesertColossus/DesertColossus_{age}_Static.bcett.byml.zs", "hash": hash, "flag": flag}
@@ -1300,9 +1307,8 @@ class SeedgenTest(unittest.TestCase):
     def test_plan_keeps_king_zoras_ice_until_he_is_thawed(self):
         # The game's ice in the domain after the Water Temple never stands, so a Link who finished the temple first
         # would never get what King Zora hands over.
-        for settings, presences in ((CHESTS_ALONE, [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL, ZELDAS_AREA]),
-                                    (CHESTS_ALONE | {"Gifts": GIFT_GROUPS},
-                                     [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL, ZELDAS_AREA, VINE_HATCH])):
+        for settings, presences in ((CHESTS_ALONE, EVERY_PLANS_PRESENCES + [ZELDAS_AREA]),
+                                    (CHESTS_ALONE | {"Gifts": GIFT_GROUPS}, EVERY_PLANS_PRESENCES + [ZELDAS_AREA, VINE_HATCH])):
             _, plan = self.generate("12", settings)
             self.assertEqual(plan["presences"], presences, settings)
 
@@ -1326,6 +1332,13 @@ class SeedgenTest(unittest.TestCase):
         for settings in (None, {"Door of Time": "Open"}):
             _, plan = self.generate("12", settings)
             self.assertIn(WATER_TEMPLE_LOCK_WALL, plan["presences"], settings)
+
+    def test_an_adult_longshots_onto_lake_hylias_tree_before_the_longshot_chest(self):
+        # A seed can put what the Water Temple Longshot Chest needs at the tree, and the wall would then keep the tree's
+        # Gold Skulltula out of reach for good.
+        for settings in (None, SKULLTULAS_SHUFFLED):
+            _, plan = self.generate("12", settings)
+            self.assertIn(HYLIA_TREE_WALL, plan["presences"], settings)
 
     def test_scrub_seeds_and_the_large_magic_jar_are_placed(self):
         # SoH has neither item. Each shuffled chest that holds one gives it to the pool, named as the game names it.
@@ -2754,8 +2767,7 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(plan["event_texts"], QUEST_TEXTS + SONG_FIXES + texts)
         self.assertEqual(plan["event_numbers"], numbers)
         self.assertEqual(len(numbers), 26)
-        self.assertEqual(plan["presences"],
-                         [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES + [ZELDAS_AREA])
+        self.assertEqual(plan["presences"], EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA])
         self.assertEqual([entry for entry in plan["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
 
     def assert_song_places_hand_over_with_no_lesson(self, spoiler, plan):
@@ -2789,8 +2801,7 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(placed[location], SONGS[spoiler["locations"][location]]["song"], location)
         others = {location for location in spoiler["locations"] if location not in SONG_REWARD_PLACES}
         self.assertFalse({spoiler_item(spoiler["locations"][location]) for location in others} & SONGS.keys())
-        self.assertEqual(plan["presences"],
-                         [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES + [ZELDAS_AREA])
+        self.assertEqual(plan["presences"], EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA])
         self.assertEqual(self.route_out_of_reach(spoiler), [])
 
     def test_with_songs_on_dungeon_rewards_a_started_songs_place_holds_an_item_of_the_pool(self):
@@ -2878,10 +2889,9 @@ class SeedgenTest(unittest.TestCase):
         # the forest, so its way out stands open.
         _, requiem = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Requiem of Spirit"]})
         _, bolero = self.generate("21", CHESTS_ALONE | CLOSED_DEKU | {"Start with": ["Bolero of Fire"]})
-        self.assertEqual(requiem["presences"],
-                         [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL] + COLOSSUS_GATES + [ZELDAS_AREA])
+        self.assertEqual(requiem["presences"], EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA])
         self.assertEqual([entry for entry in requiem["event_nexts"] if entry in SPIRIT_STEPS_KEPT], SPIRIT_STEPS_KEPT)
-        self.assertEqual(bolero["presences"], [KING_ZORA_ICE] + RIVER_WALLS + [WATER_TEMPLE_LOCK_WALL, ZELDAS_AREA])
+        self.assertEqual(bolero["presences"], EVERY_PLANS_PRESENCES + [ZELDAS_AREA])
         self.assertFalse([entry for entry in bolero["event_nexts"] if entry in SPIRIT_STEPS_KEPT])
 
     def test_loose_items_shuffled(self):

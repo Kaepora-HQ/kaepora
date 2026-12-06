@@ -303,6 +303,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_adult_passes_zoras_rivers_boulders_before_the_water_quest
                      a_child_rides_zoras_river_down_past_its_boulders
                      an_adult_pulls_the_water_temples_lock_before_sheiks_lesson
+                     an_adult_longshots_onto_lake_hylias_tree_before_the_longshot_chest
                      a_seller_left_off_the_route_stands_in_for_no_step a_route_buys_what_fills_a_bottle_after_a_bottle
                      bridge_always_open no_trials
                      the_kokiri_sword_stays_in_its_chest_at_vanilla

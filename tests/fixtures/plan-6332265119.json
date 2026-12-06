@@ -1409,6 +1409,12 @@
       "replaces": "SageOfWater_IsAfter_Step03_Exp"
     },
     {
+      "file": "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
+      "hash": "9829790505452123995",
+      "flag": "AllSage_IsAfter_Ready_Exp",
+      "replaces": "WaterTemple_Room07_00"
+    },
+    {
       "file": "Banc/Market/Market_Adult_Static.bcett.byml.zs",
       "hash": "11085071794120779663",
       "flag": "AllSage_IsCompleted_Exp",
