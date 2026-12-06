@@ -1,8 +1,9 @@
 # Remake tables
 
 The generator builds these into the program and checks them when it starts, all but the quest tables, which no program
-reads, and `tracker.tsv`, `colors.tsv` and `effect_colors.tsv`, which the window builds in. The patcher builds in
-`stones.tsv` and `shop_goods.tsv` too. With the game file, `tests/remake_tables_test.py` checks the tables against the game's own files.
+reads, and `tracker.tsv`, `colors.tsv`, `effect_colors.tsv` and `material_colors.tsv`, which the window builds in. The
+patcher builds in `stones.tsv` and `shop_goods.tsv` too. With the game file, `tests/remake_tables_test.py` checks the
+tables against the game's own files.
 
 `chests.tsv` has a row for every chest of the remake, 212 in all, and for every SoH chest location of the vanilla
 dungeon layouts, so it is the list of which chests are shuffled and why the others are not. A SoH loose item that the
@@ -1884,7 +1885,8 @@ before `texture`.
 - `copy` and `kept_by`: where other models draw the texture too, the models, by name, that keep the game's texture
   under the name `copy`, a name of the same length.
 
-An entry with no texture holds its color in effects, which `effect_colors.tsv` gives it (Effect colors, below).
+An entry with no texture holds its color in effects, which `effect_colors.tsv` gives it (Effect colors, below), or
+in values of materials, which `material_colors.tsv` gives it (Material colors, below).
 
 An entry's color is the mean color of its first row's band, each texel counted by its alpha, so that row's texture is
 ASTC, BC1, BC3 or BC7, which the patcher reads. Every texel in a band of the entry's rows takes the color at its own
@@ -2679,6 +2681,75 @@ place untaken, comma separated, as `Step_SubEvent_GetSwordBigGoron not in NotRea
 leaves `Ready` as she gives. With the game file, a test checks that each record a table names is a saved value of its
 type and that a new game starts it untaken. The Ocarina of Time and the Song of Time share one record,
 `HavePlayedEvent.Dm_MelodyGet_Time`, as one scene gives both.
+
+## Material colors
+
+A material of a model holds values of four floats that its shader reads, each named by the 64-bit hash of its name
+(`patcher/materials.h`). Some of them color a part, such as Navi's body. A hash means different things in different
+shaders: on Link's cloth `68e131e7` is red while the cloth draws green (read), so only the values seen to color a part
+are rows.
+
+`material_colors.tsv` gives each material entry of `colors.tsv` the values that take its color, a row for each value:
+
+- `entry`: the entry's id in `colors.tsv`.
+- `model`: the model, as its file is named, `Model/<model>.bfres.zs`: its project, a dot, and the model's name.
+- `material` and `parameter`: the material, by name, and the value, by its hash. Every material of the name in the
+  model takes it.
+- `red`, `green` and `blue`: the value in the game, in linear light, to four places. Each value's fourth float stays
+  as the game has it.
+- `light`: whether the entry's color is a light, as an effect's is. It is the same on every row of an entry.
+- `copy` and `drawn_by`: where the model's project draws the model for other actors too, the actors of `drawn_by` draw
+  a copy of the project named `copy`, which holds the written model, and every other actor draws the game's.
+
+An entry's color in the game, its Vanilla swatch, is its strongest value: the value whose brightest channel is the
+brightest, the first of the entry's rows among equals. A chosen color becomes each value as the color in linear light
+times the value's strength, its brightest channel over the strongest value's, in steps of 1/4096. So the values keep
+the game's strengths, the one against the other, none passes full brightness, and the strongest value takes the
+chosen color itself. Each model a row names is written whole, at its own size, and keeps its row in the size table.
+With every material entry at Vanilla, a mod has none of these files.
+
+Navi is drawn bright: the middle of her body takes the value's color, and her wings, the white rim of her body and
+the glow around her stay white (seen at blue, red and green). Her entry is a light: its random color keeps the hue
+the seed draws at full brightness, its largest channel at 255, as an effect's does, so her body is never darker in its
+brightest channel than the game draws it. A picked color is taken as it is. The light she casts on what is around her
+does not follow the value: with her body blue, red, green and the game's white, the walls beside her in the Forest
+Temple's east hall read the same within six levels of 255 a channel (measured on the pictures of runs
+`20261206-185449-nw5q`, `-185655-nqv2`, `-185837-bamx` and `-193335-n5xb`). In mods that also set the colors of her
+effect set `Npc_Navi_Wait_00` in `Effect/static`, to red, green and blue in one and orange in another, those walls
+took red and orange (seen by an agent). So her light follows those colors (inferred). That file is 9.27 MB as the game
+stores it, and no row writes it.
+
+Navi's model, `Npc_Navi.Npc_Navi`, is also the model of the Kokiri's fairies: `Npc_Fairy`, `Npc_Fairy_Saria` and
+`Dm_Npc_Fairy` draw it, and `Npc_Navi_Color` gives them another frame of the body's albedo, a 1x1 texture, red for
+them and white for her (read). The value is one for all of them. So Navi's actor, `Npc_Navi`, draws a copy of the
+project, `Npc_Navi_Colored`: her pack's model info, `Component/ModelInfo/Npc_Navi.engine__component__ModelInfo.bgyml`,
+and her row in the actor table name it, the written model is `Model/Npc_Navi_Colored.Npc_Navi.bfres.zs`, and the
+project's animation file, which holds `Npc_Navi_Color`, is copied to `Model/Npc_Navi_Colored.anim.bfres.zs`. No other
+pack holds her model info (measured over every actor pack). The model and the animation file take the size table's
+rows of the game's own, as they are as large; the model info's row and the pack's are raised by their growth, and the
+actor table's. The actor table is the seed's where its mod holds one. A mod with Navi at a color gains three files,
+the model, the animation file and her pack, about 0.23 MB in all, and writes the actor table again.
+
+A scene casts Navi in one of two ways (read from each scene's flow). 50 flows cast her own actor, `Npc_Navi`, which
+draws the copy, and name its clips by paths of their own: among them the scene of opening a large chest
+(`Dm_SY_Treasurebox`), Gohma's introduction, a Great Fairy's, and the five scenes of a sage's medallion. In the scene
+of opening the Kokiri Sword's chest, which a seed at the default settings plays, Navi flew about Link in her color
+and the scene ended with the sword held up (seen by an agent, run `20261206-213613-mgag`). 78 flows cast her through
+`Dm_Npc_Navi`, whose model, `Npc_Navi.Dm_Npc_Navi`, holds the same value on `Mt_Body_Dm` (0.72, 0.67, 0.59) and is
+drawn by `Dm_Npc_Fairy_HighModel` too (read). It is not in the row, so in those scenes she keeps the game's white
+(inferred). A row would need a copy of that project's model, 1.67 MB in every mod with Navi at a color.
+
+The entries, with SoH's entries and the words of the window:
+
+- Navi: `Navi.IdlePrimary`, SoH's "Idle Primary", named Navi in the group Navi: `e647277d` on `Mt_Body` and
+  `Mt_Body_AlphaMask` of her model, her body. Seen by an agent on this writing's mods at blue, red and green, by day
+  in Kokiri Forest and in the Forest Temple's dark east hall, and at blue in the scene of a large chest: the middle of
+  her body in the color, and at the game's white without a row. A Kokiri girl's fairy beside a blue Navi kept the
+  game's pink (run `20261206-193131-8wku`). Seen in the game: a blue Navi beside Link by day and in the dark hall,
+  the light she casts on its walls as the game has it, and the Kokiri girl's fairy in the game's pink beside her. At a
+  target her body keeps its blue inside the target's glow while she points something out, and the glow covers her at
+  a full lock. SoH's "Idle Secondary", her outer color, has no row: no part of her holds it apart from her body's
+  value.
 
 ## How a mod's files are compressed
 

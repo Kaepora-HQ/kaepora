@@ -12,6 +12,7 @@
 #include "tests/fake_lichii.h"
 #include "kaepora/window.h"
 #include "materials.h"
+#include "new_actor.h"
 #include "pictures.h"
 #include "size_table.h"
 #include "version.h"
@@ -3035,13 +3036,15 @@ private slots:
         QCOMPARE(Hex(RandomColor("OWL", Entry("Link.Hair"))), QString("#696e08"));
     }
 
-    // An effect's color is its light: a random one keeps its hue at full brightness, and a texture's is as drawn.
-    void anEffectsRandomColorIsAtFullBrightness() {
+    // An effect's color is its light, and so is Navi's: a random one keeps its hue at full brightness, and any other
+    // is as drawn.
+    void aLightsRandomColorIsAtFullBrightness() {
+        QCOMPARE(std::ranges::count(ColorEntries(), "Navi.IdlePrimary", &ColorEntry::id), 1);
         for (int seed = 1; seed <= 50; ++seed) {
             for (const ColorEntry& entry : ColorEntries()) {
                 const Rgb color = RandomColor(std::to_string(seed), entry);
                 const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
-                if (entry.effects.empty()) {
+                if (entry.effects.empty() && entry.id != "Navi.IdlePrimary") {
                     QCOMPARE(color, (Rgb{ uint8_t(bits), uint8_t(bits >> 8), uint8_t(bits >> 16) }));
                 } else {
                     QCOMPARE(std::max({ color.red, color.green, color.blue }), uint8_t(255));
@@ -3070,8 +3073,30 @@ private slots:
         QCOMPARE(Murmur3(written), 298798796u);
     }
 
+    // Every system runs this test, so each writes these values for a seed with every material entry at Random.
+    void aSeedsMaterialValuesAreTheSameOnEverySystem() {
+        std::map<std::string, Rgb> colors;
+        for (const ColorEntry& entry : ColorEntries()) {
+            if (!entry.materials.empty()) {
+                colors.emplace(entry.id, RandomColor("6332265119", entry));
+            }
+        }
+        QCOMPARE(colors.size(), size_t(1));
+        std::string written;
+        for (const MaterialValue& value : MaterialValues(colors)) {
+            written += std::format("{} {} {:016x} {:08x} {:08x} {:08x}\n", value.path, value.material, value.parameter,
+                                   std::bit_cast<uint32_t>(value.rgb[0]), std::bit_cast<uint32_t>(value.rgb[1]),
+                                   std::bit_cast<uint32_t>(value.rgb[2]));
+        }
+        QCOMPARE(QString::fromStdString(written.substr(0, written.find('\n'))),
+                 QString("Model/Npc_Navi_Colored.Npc_Navi.bfres.zs Mt_Body e647277d46e8c1d8 3e7c0000 3f793000 "
+                         "3f800000"));
+        QCOMPARE(std::ranges::count(written, '\n'), 2);
+        QCOMPARE(Murmur3(written), 1392910787u);
+    }
+
     // The choices a player kept name some entries alone. Each keeps its meaning, and an entry with none kept, as every
-    // effect may be, is Random.
+    // effect and every material entry may be, is Random.
     void aChoiceKeptByAnEarlierBuildKeepsItsMeaning() {
         QSettings().remove("colors");
         QSettings().setValue("colors/Link.Hair", "Vanilla");
@@ -3083,9 +3108,9 @@ private slots:
         QCOMPARE(choices.at("Swords.KokiriBlade"),
                  (EntryColor{ .choice = ColorChoice::Custom, .picked = { 0x12, 0x34, 0x56 } }));
         QCOMPARE(choices.at("Link.Boots"), EntryColor{});
-        QVERIFY(choices.contains("Trails.KokiriSword"));
+        QVERIFY(choices.contains("Trails.KokiriSword") && choices.contains("Navi.IdlePrimary"));
         for (const ColorEntry& entry : ColorEntries()) {
-            if (!entry.effects.empty()) {
+            if (entry.parts.empty()) {
                 QVERIFY2(choices.at(entry.id) == EntryColor{}, entry.id.c_str());
             }
         }
@@ -3211,7 +3236,7 @@ private slots:
         }
 
         for (const auto& [path, data] : seed.asKeyValueRange()) {
-            if (path != QString::fromUtf8(SizeTablePath)) {
+            if (path != QString::fromUtf8(SizeTablePath) && path != QString::fromUtf8(ActorInfoPath)) {
                 QVERIFY2(used.value(path) == data, qPrintable(path));
             }
         }
@@ -3324,8 +3349,8 @@ private slots:
         QVERIFY(openColors());
         advanced()->setChecked(true);
         // The order in which SoH's groups first appear in its cosmeticOptions.
-        const QStringList groups{ "Link",      "Mirror Shield", "Swords", "Gloves", "Equipment",
-                                  "Spin Attack", "Trails",      "World",  "NPCs" };
+        const QStringList groups{ "Link",   "Mirror Shield", "Swords", "Gloves", "Equipment", "Spin Attack",
+                                  "Trails", "World",         "Navi",   "NPCs" };
         QCOMPARE(shownGroups(), groups);
         for (const QString& group : groups) {
             showGroup(group);
@@ -3468,10 +3493,25 @@ private slots:
         QCOMPARE(Shown(first.swatch), QString("?"));
         QVERIFY(QTest::qWaitFor([&] { return Shown(first.swatch) != "?"; }, MakeTimeout));
         GameFile file(QFileInfo(game).filesystemFilePath());
+        const std::string dictionary = Dictionary(file, "zs.zsdic");
         for (const ColorEntry& entry : ColorEntries()) {
             const ColorRow row = showEntry(entry);
-            if (entry.parts.empty()) {
+            if (!entry.effects.empty()) {
                 QCOMPARE(Shown(row.swatch), Hex(Srgb(entry.effects.front().own)));
+                continue;
+            }
+            if (!entry.materials.empty()) {
+                std::array<float, 3> strongest{};
+                for (const MaterialPart& part : entry.materials) {
+                    const std::vector<Material> materials =
+                        ReadMaterials(Decompress(file.Read("Model/" + part.model + ".bfres.zs"), dictionary));
+                    const auto value =
+                        std::ranges::find(materials, part.material, &Material::name)->parameters.at(part.parameter);
+                    if (std::max({ value[0], value[1], value[2] }) > std::ranges::max(strongest)) {
+                        strongest = { value[0], value[1], value[2] };
+                    }
+                }
+                QCOMPARE(Shown(row.swatch), Hex(Srgb(strongest)));
                 continue;
             }
             const ColorPart& part = entry.parts.front();

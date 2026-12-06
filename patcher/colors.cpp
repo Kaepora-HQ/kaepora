@@ -1,11 +1,15 @@
 #include "colors.h"
 
+#include "byml.h"
 #include "bytes.h"
 #include "compression.h"
 #include "game_file.h"
 #include "materials.h"
 #include "mod.h"
+#include "new_actor.h"
 #include "parallel.h"
+#include "sarc.h"
+#include "song_notes.h"
 #include "size_table.h"
 #include "table.h"
 
@@ -25,6 +29,9 @@ static constexpr char colorTable[] = {
 };
 static constexpr char effectTable[] = {
 #embed "../remake/effect_colors.tsv"
+};
+static constexpr char materialTable[] = {
+#embed "../remake/material_colors.tsv"
 };
 
 // Digits with a point and more digits after it, or none. The point is read by hand, as std::stof reads the decimal mark
@@ -117,11 +124,45 @@ static std::vector<ColorEntry> ReadEntries() {
             throw std::runtime_error(where + "an effect's own color has every channel above 0 and its brightest at 1");
         }
         entry->effects.push_back({ .user = std::string(fields[1]), .effectSet = std::string(fields[2]), .own = own });
+        entry->light = true;
+    }
+    line = 1;
+    for (const auto& fields : ReadTable("remake/material_colors.tsv", { materialTable, sizeof materialTable },
+                                        "entry\tmodel\tmaterial\tparameter\tred\tgreen\tblue\tlight\tcopy\tdrawn_by")) {
+        const std::string where = std::format("remake/material_colors.tsv line {}: ", ++line);
+        const auto& [id, model, material, parameter, red, green, blue, light, copy, drawnBy] =
+            std::tie(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], fields[6], fields[7], fields[8],
+                     fields[9]);
+        const auto entry = std::ranges::find(entries, id, &ColorEntry::id);
+        if (entry == entries.end()) {
+            throw std::runtime_error(std::format("{}remake/colors.tsv has no entry {}", where, id));
+        }
+        uint64_t hash = 0;
+        const auto [end, error] = std::from_chars(parameter.data(), parameter.data() + parameter.size(), hash, 16);
+        if (error != std::errc() || end != parameter.data() + parameter.size()) {
+            throw std::runtime_error(std::format("{}\"{}\" is not a hash", where, parameter));
+        }
+        if (model.find('.') == std::string_view::npos || (light != "true" && light != "false") ||
+            (!entry->materials.empty() && entry->light != (light == "true")) || copy.empty() != drawnBy.empty()) {
+            throw std::runtime_error(where + "a model is named <project>.<model>, light is true or false for every "
+                                             "value of an entry, and a copy is named with the actors that draw it");
+        }
+        MaterialPart& part = entry->materials.emplace_back(
+            MaterialPart{ .model = std::string(model),
+                          .material = std::string(material),
+                          .parameter = hash,
+                          .own = { Decimal(where, red), Decimal(where, green), Decimal(where, blue) },
+                          .copy = std::string(copy) });
+        for (const auto actor : std::views::split(drawnBy, ' ')) {
+            part.drawnBy.emplace_back(actor.begin(), actor.end());
+        }
+        entry->light = light == "true";
     }
     for (const ColorEntry& entry : entries) {
-        if (entry.parts.empty() == entry.effects.empty()) {
-            throw std::runtime_error(
-                std::format("{}: an entry holds its color in textures or in effects, one of the two", entry.id));
+        if (!entry.parts.empty() + !entry.effects.empty() + !entry.materials.empty() != 1) {
+            throw std::runtime_error(std::format(
+                "{}: an entry holds its color in textures, in effects or in values of materials, one of the three",
+                entry.id));
         }
     }
     return entries;
@@ -135,7 +176,7 @@ const std::vector<ColorEntry>& ColorEntries() {
 Rgb RandomColor(std::string_view seed, const ColorEntry& entry) {
     const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
     const Rgb color{ .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
-    if (entry.effects.empty()) {
+    if (!entry.light) {
         return color;
     }
     const int most = std::max({ color.red, color.green, color.blue });
@@ -243,8 +284,28 @@ std::string TexturePath(std::string_view texture) {
     return std::format("Tex/{}.bntx.zs", texture);
 }
 
-std::string ModelPath(std::string_view model) {
-    return std::format("Model/{0}.{0}.bfres.zs", model);
+std::string AnimationFile(std::string_view project) {
+    return std::format("Model/{}.anim.bfres.zs", project);
+}
+
+std::string ActorPackFile(std::string_view actor) {
+    return std::format("Pack/Actor/{}.pack.zs", actor);
+}
+
+float Strength(const MaterialPart& part) {
+    return std::ranges::max(part.own);
+}
+
+// A tint or a material's value is written in steps of this size, far below what shows, so that the last bit of each
+// system's pow cannot change the value written.
+constexpr double WrittenStep = 1.0 / 4096;
+
+float Stepped(double value) {
+    return float(std::round(value / WrittenStep) * WrittenStep);
+}
+
+std::string ModelFile(std::string_view model) {
+    return std::format("Model/{}.bfres.zs", model);
 }
 
 // The files of the seed's mod, other than this one, that hold a model of this file's name: the copies the patcher made
@@ -263,6 +324,25 @@ std::vector<std::string> SeedCopies(const std::filesystem::path& romfs, std::str
         }
     }
     return copies;
+}
+
+std::pair<std::string_view, std::string_view> ProjectAndModel(std::string_view model) {
+    const size_t dot = model.find('.');
+    return { model.substr(0, dot), model.substr(dot + 1) };
+}
+
+std::string WrittenModelFile(const MaterialPart& part) {
+    return part.copy.empty() ? ModelFile(part.model)
+                             : ModelFile(std::format("{}.{}", part.copy, ProjectAndModel(part.model).second));
+}
+
+void DrawCopy(byml::Node& drawn, std::string_view actor, const MaterialPart& part) {
+    const auto [project, model] = ProjectAndModel(part.model);
+    byml::Node& named = Value(drawn, "ModelProjectName");
+    if (named.string != project || Value(drawn, "FmdbName").string != model) {
+        throw std::runtime_error(std::format("{} does not draw {}", actor, part.model));
+    }
+    named.string = part.copy;
 }
 
 Rgb Tinted(const std::vector<Tint>& tints, Rgb texel) {
@@ -287,8 +367,10 @@ std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup) {
     GameFile game(nup);
     std::map<std::string, Rgb> colors;
     for (const ColorEntry& entry : ColorEntries()) {
-        if (!entry.effects.empty()) {
-            const auto [red, green, blue] = entry.effects.front().own;
+        if (!entry.effects.empty() || !entry.materials.empty()) {
+            const auto [red, green, blue] =
+                entry.effects.empty() ? std::ranges::max_element(entry.materials, {}, Strength)->own
+                                      : entry.effects.front().own;
             colors.emplace(entry.id, Rgb{ SrgbChannel(red), SrgbChannel(green), SrgbChannel(blue) });
             continue;
         }
@@ -303,9 +385,6 @@ std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup) {
 }
 
 std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors) {
-    // A tint is written in steps of this size, far below what shows, so that the last bit of each system's pow cannot
-    // change the value written.
-    constexpr double TintStep = 1.0 / 4096;
     std::vector<EffectColor> tints;
     for (const ColorEntry& entry : ColorEntries()) {
         const auto color = colors.find(entry.id);
@@ -316,13 +395,34 @@ std::vector<EffectColor> EffectColors(const std::map<std::string, Rgb>& colors) 
         for (const EffectPart& part : entry.effects) {
             std::array<float, 3> tint{};
             for (size_t channel = 0; channel < tint.size(); ++channel) {
-                tint[channel] = float(std::round(chosen[channel] / part.own[channel] / TintStep) * TintStep);
+                tint[channel] = Stepped(chosen[channel] / part.own[channel]);
             }
             tints.push_back(
                 { .user = part.user, .effectSet = part.effectSet, .red = tint[0], .green = tint[1], .blue = tint[2] });
         }
     }
     return tints;
+}
+
+std::vector<MaterialValue> MaterialValues(const std::map<std::string, Rgb>& colors) {
+    std::vector<MaterialValue> values;
+    for (const ColorEntry& entry : ColorEntries()) {
+        const auto color = colors.find(entry.id);
+        if (color == colors.end() || entry.materials.empty()) {
+            continue;
+        }
+        const Linear chosen = ToLinear(color->second);
+        const double strongest = Strength(*std::ranges::max_element(entry.materials, {}, Strength));
+        for (const MaterialPart& part : entry.materials) {
+            const double strength = Strength(part) / strongest;
+            values.push_back({ .path = WrittenModelFile(part),
+                               .material = part.material,
+                               .parameter = part.parameter,
+                               .rgb = { Stepped(chosen[0] * strength), Stepped(chosen[1] * strength),
+                                        Stepped(chosen[2] * strength) } });
+        }
+    }
+    return values;
 }
 
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
@@ -356,15 +456,54 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     for (const std::string& texture : std::views::keys(tints)) {
         paths.push_back(TexturePath(texture));
     }
+    struct ModelChanges {
+        std::string from;
+        std::vector<std::function<std::string(const std::string&)>> changes;
+    };
+    std::map<std::string, ModelChanges> models;
     for (const ColorPart* part : kept) {
         paths.push_back(TexturePath(part->copy));
         for (const std::string& model : part->keptBy) {
-            paths.push_back(ModelPath(model));
+            const std::string path = ModelFile(std::format("{0}.{0}", model));
+            ModelChanges& changes = models[path];
+            changes.from = path;
+            changes.changes.push_back(
+                [part](const std::string& data) { return RenameModelTexture(data, part->texture, part->copy); });
         }
     }
     const std::vector<EffectColor> effects = EffectColors(colors);
     if (!effects.empty()) {
         paths.emplace_back(EffectLinkPath);
+    }
+    std::map<std::string, const MaterialPart*> drawers;
+    std::map<std::string, std::string_view> copies;
+    for (const ColorEntry& entry : ColorEntries()) {
+        if (!colors.contains(entry.id)) {
+            continue;
+        }
+        for (const MaterialPart& part : entry.materials) {
+            models[WrittenModelFile(part)].from = ModelFile(part.model);
+            for (const std::string& actor : part.drawnBy) {
+                drawers.emplace(actor, &part);
+            }
+            if (!part.copy.empty()) {
+                copies.emplace(part.copy, ProjectAndModel(part.model).first);
+            }
+        }
+    }
+    for (const MaterialValue& value : MaterialValues(colors)) {
+        models.at(value.path).changes.push_back([value](const std::string& data) {
+            return SetMaterialParameter(data, value.material, value.parameter, value.rgb);
+        });
+    }
+    for (const std::string& path : std::views::keys(models)) {
+        paths.push_back(path);
+    }
+    for (const std::string& copy : std::views::keys(copies)) {
+        paths.push_back(AnimationFile(copy));
+    }
+    for (const std::string& actor : std::views::keys(drawers)) {
+        paths.push_back(ActorPackFile(actor));
     }
     const std::filesystem::path romfs = mod / "romfs";
     for (const std::string& path : paths) {
@@ -395,7 +534,6 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
     const std::filesystem::path tablePath = romfs / SizeTablePath;
     std::string table = std::filesystem::exists(tablePath) ? Decompress(ReadWhole(tablePath)) : ReadSizeTable(game);
     const std::string dictionary = Dictionary(game, "zs.zsdic");
-    std::map<std::string, std::vector<std::function<std::string(const std::string&)>>> models;
     for (const ColorPart* part : kept) {
         const std::string path = TexturePath(part->copy);
         const std::string bntx = Decompress(game.Read(TexturePath(part->texture)));
@@ -404,24 +542,6 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
             AddSize(table, path, renamed.size(), TextureOverhead);
             return renamed;
         });
-        for (const std::string& model : part->keptBy) {
-            models[ModelPath(model)].push_back(
-                [part](const std::string& data) { return RenameModelTexture(data, part->texture, part->copy); });
-        }
-    }
-    for (const auto& [path, changes] : models) {
-        const auto changed = [&](const std::string& file, std::string data) {
-            return Named(file, [&] {
-                for (const auto& change : changes) {
-                    data = change(data);
-                }
-                return data;
-            });
-        };
-        files[path] = { changed(path, Decompress(game.Read(path), dictionary)), dictionary };
-        for (const std::string& copy : SeedCopies(romfs, path)) {
-            files[copy] = { changed(copy, Decompress(ReadWhole(romfs / copy), dictionary)), dictionary };
-        }
     }
     if (!effects.empty()) {
         const std::string path(EffectLinkPath);
@@ -430,7 +550,59 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         RaiseSize(table, path, link.size(), EffectLinkOverhead);
         files[path] = { std::move(link), dictionary };
     }
-    if (!kept.empty() || !effects.empty()) {
+    for (const auto& [path, model] : models) {
+        const auto changed = [&](const std::string& file, const auto& read) {
+            return Named(file, [&] {
+                std::string data = read();
+                for (const auto& change : model.changes) {
+                    data = change(data);
+                }
+                return data;
+            });
+        };
+        files[path] = { changed(path, [&] { return Decompress(game.Read(model.from), dictionary); }), dictionary };
+        if (path != model.from) {
+            AddSizeOf(table, path, model.from);
+        }
+        for (const std::string& copy : SeedCopies(romfs, path)) {
+            files[copy] = { changed(copy, [&] { return Decompress(ReadWhole(romfs / copy), dictionary); }),
+                            dictionary };
+        }
+    }
+    for (const auto& [copy, project] : copies) {
+        const std::string path = AnimationFile(copy);
+        files[path] = { Decompress(game.Read(AnimationFile(project)), dictionary), dictionary };
+        AddSizeOf(table, path, AnimationFile(project));
+    }
+    const std::string packDictionary = drawers.empty() ? std::string() : Dictionary(game, "pack.zsdic");
+    if (!drawers.empty()) {
+        const std::filesystem::path seedActors = romfs / ActorInfoPath;
+        byml::Document actors = byml::Parse(Decompress(
+            std::filesystem::exists(seedActors) ? ReadWhole(seedActors) : game.Read(std::string(ActorInfoPath))));
+        for (const auto& [actor, part] : drawers) {
+            const std::string path = ActorPackFile(actor);
+            sarc::Files pack = ActorPack(game, packDictionary, actor);
+            files[path] = { Named(path,
+                                  [&] {
+                                      const std::string member = ModelInfoPath(actor);
+                                      std::string& info = pack.at(member);
+                                      const size_t overhead = Overhead(table, member, info.size());
+                                      byml::Document drawn = byml::Parse(info);
+                                      DrawCopy(drawn.root, actor, *part);
+                                      info = byml::Write(drawn);
+                                      RaiseSize(table, member, info.size(), overhead);
+                                      std::string data = sarc::Write(pack, sarc::ActorPackAlignment);
+                                      RaiseSize(table, path, data.size(), ActorPackOverhead);
+                                      return data;
+                                  }),
+                            packDictionary };
+            Named(std::string(ActorInfoPath), [&] { DrawCopy(Row(actors.root, actor), actor, *part); });
+        }
+        std::string data = byml::Write(actors);
+        RaiseSize(table, ActorInfoPath, data.size(), ActorInfoOverhead);
+        files[std::string(ActorInfoPath)].data = std::move(data);
+    }
+    if (!kept.empty() || !effects.empty() || !drawers.empty()) {
         files[std::string(SizeTablePath)].data = std::move(table);
     }
     for (const auto& [path, frame] : Compress(files)) {

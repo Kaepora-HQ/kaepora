@@ -192,9 +192,10 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 - **Spin Attack:** the spin attack, and the spin with the magic of the Gift of Improved Spin: the glow on the sword, the sparkles and the light on Link. The large swirl keeps the game's light blue.
 - **Trails:** the trails of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with it.
 - **World:** the Blocks of Time and the Gossip Stones.
+- **Navi:** the middle of Navi's body. Her wings, the white rim and glow around her, the light she casts and the Kokiri's fairies keep the game's colors. While she points something out, her body keeps its color inside the glow she shows at the target, and at a full lock the glow covers her. She has her color in many scenes, such as when you open a large chest, and in some scenes of the story she keeps the game's white.
 - **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, the Gerudo guards and the Iron Knuckles. Mido and Saria keep their own clothes.
 
-An effect, such as a trail or a glow, takes one color. The game mixes it into the effect's own shades, so parts of a trail or a glow can show lighter, darker or a little off the color you pick. **Random** gives an effect a color at full brightness, as an effect's color is its light; a dark color you pick makes a faint effect.
+An effect, such as a trail or a glow, takes one color. The game mixes it into the effect's own shades, so parts of a trail or a glow can show lighter, darker or a little off the color you pick. **Random** gives an effect a color at full brightness, as an effect's color is its light; a dark color you pick makes a faint effect. **Random** gives Navi a color at full brightness too, as it gives an effect.
 
 Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
 

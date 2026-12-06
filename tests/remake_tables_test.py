@@ -13,6 +13,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import effect_colors_test  # noqa: E402
+import material_colors_test  # noqa: E402
 import patch_test  # noqa: E402
 import quests  # noqa: E402
 import shop_goods  # noqa: E402
@@ -291,6 +292,10 @@ EFFECT_ROWS = [
 ]
 
 
+MATERIAL_ROWS = [("Navi.IdlePrimary", "Npc_Navi.Npc_Navi", material, "e647277d46e8c1d8")
+                 for material in ("Mt_Body", "Mt_Body_AlphaMask")]
+
+
 class RemakeTablesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -466,6 +471,24 @@ class RemakeTablesTest(unittest.TestCase):
                 missing.append((entry, user, effect_set))
         self.assertEqual(missing, [])
 
+    def test_every_material_color_row_is_a_value_of_its_model_as_the_game_holds_it(self):
+        rows = read_tsv("material_colors.tsv")
+        self.assertEqual([(row["entry"], row["model"], row["material"], row["parameter"]) for row in rows],
+                         MATERIAL_ROWS)
+        actors = {row["__RowId"]: row for row in patch_test.byml(patch_test.zstd.decompress(
+            self.game.read(patch_test.ACTOR_INFO)))}
+        wrong = []
+        for row in rows:
+            model = material_colors_test.model(self.game, self.game.read(material_colors_test.model_path(row["model"])))
+            held = material_colors_test.four_float_values(model).get(row["material"], {}).get(int(row["parameter"], 16))
+            table = [float(row[channel]) for channel in ("red", "green", "blue")]
+            if not held or any(abs(ours - theirs) > 0.00005 for _, value in held
+                               for ours, theirs in zip(table, value)):
+                wrong.append((row["model"], row["material"], row["parameter"], held))
+            for actor in filter(None, row["drawn_by"].split(" ")):
+                if f"{actors[actor]['ModelProjectName']}.{actors[actor]['FmdbName']}" != row["model"]:
+                    wrong.append((actor, row["model"]))
+        self.assertEqual(wrong, [])
 
 if __name__ == "__main__":
     GAME, PATCH = sys.argv[1:3]

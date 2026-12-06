@@ -21,8 +21,8 @@ std::string NotePath(std::string_view song);
 // bounds, the place its vertices start in the pool, and its material's color change.
 std::string NoteModel(std::string_view rupee, std::string_view song);
 
-// The member of each pack of the song that names the song's model.
-std::string ModelInfoPath(std::string_view song);
+// The member of an actor's pack that names its model, where the actor has a model info of its own.
+std::string ModelInfoPath(std::string_view actor);
 
 // The song's pack, its model the note.
 void ShowNote(sarc::Files& songPack, std::string_view song);

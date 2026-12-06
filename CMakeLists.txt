@@ -489,7 +489,8 @@ if(Qt6Test_FOUND)
                      theChecksFollowTheSeedInUseAndCloseWithoutOneOrWithTheWindow
                      aReadSentForOneSeedNeverReachesTheNextSeedsList
                      aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
-                     anEffectsRandomColorIsAtFullBrightness aSeedsEffectTintsAreTheSameOnEverySystem
+                     aLightsRandomColorIsAtFullBrightness aSeedsEffectTintsAreTheSameOnEverySystem
+                     aSeedsMaterialValuesAreTheSameOnEverySystem
                      aChoiceKeptByAnEarlierBuildKeepsItsMeaning
                      theSpinAttackSaysWhatKeepsTheGamesLightBlue
                      everyEntryIsRandomUntilAChoiceIsKept colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings
@@ -953,6 +954,11 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME color-copies-kept-texture
              COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/color_copies_test.py kept-texture
                      $<TARGET_FILE:kaepora-put-colors> "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-make-seed>)
+    foreach(TEST IN ITEMS seed-colors navi-copy)
+        add_test(NAME material-colors-${TEST}
+                 COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/material_colors_test.py ${TEST}
+                         $<TARGET_FILE:kaepora-put-colors> "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-make-seed>)
+    endforeach()
     if(KAEPORA_TESTED_EFFECT_COLOR_MOD)
         add_test(NAME effect-colors-tested-mod
                  COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py tested-mod

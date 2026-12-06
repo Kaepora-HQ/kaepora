@@ -1,0 +1,3 @@
+entry	model	material	parameter	red	green	blue	light	copy	drawn_by
+Navi.IdlePrimary	Npc_Navi.Npc_Navi	Mt_Body	e647277d46e8c1d8	0.7312	0.6775	0.5954	true	Npc_Navi_Colored	Npc_Navi
+Navi.IdlePrimary	Npc_Navi.Npc_Navi	Mt_Body_AlphaMask	e647277d46e8c1d8	0.7312	0.6775	0.5954	true	Npc_Navi_Colored	Npc_Navi

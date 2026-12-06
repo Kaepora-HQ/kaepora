@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <format>
+#include <span>
 #include <stdexcept>
 
 namespace {
@@ -85,8 +86,8 @@ std::vector<Material> ReadMaterials(std::string_view model) {
     return materials;
 }
 
-std::string SetMaterialParameter(std::string_view model, std::string_view material, uint64_t parameter,
-                                 const std::array<float, 4>& value) {
+static std::string SetFloats(std::string_view model, std::string_view material, uint64_t parameter,
+                             std::span<const float> value) {
     std::string written(model);
     bool found = false;
     for (const size_t fmat : MaterialsAt(model)) {
@@ -100,12 +101,24 @@ std::string SetMaterialParameter(std::string_view model, std::string_view materi
             throw std::runtime_error(std::format("{}: material {} has no parameter {:016x} of four floats",
                                                  NameAt(model, FresName), material, parameter));
         }
-        WriteAt(written, named->valueAt, value);
+        for (size_t i = 0; i < value.size(); ++i) {
+            WriteAt(written, named->valueAt + i * sizeof(float), value[i]);
+        }
     }
     if (!found) {
         throw std::runtime_error(std::format("{}: no material {}", NameAt(model, FresName), material));
     }
     return written;
+}
+
+std::string SetMaterialParameter(std::string_view model, std::string_view material, uint64_t parameter,
+                                 const std::array<float, 4>& value) {
+    return SetFloats(model, material, parameter, value);
+}
+
+std::string SetMaterialParameter(std::string_view model, std::string_view material, uint64_t parameter,
+                                 const std::array<float, 3>& value) {
+    return SetFloats(model, material, parameter, value);
 }
 
 std::string RenameModelTexture(std::string_view model, std::string_view from, std::string_view to) {
