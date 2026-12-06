@@ -2843,6 +2843,21 @@ Kokiri Sword. Nothing failed to load or stalled. Between them these read an even
 file, actor packs with their table rows and size table entries, and a text pack: every kind of file the patcher
 compresses.
 
+A file of more than 8 MiB of content is compressed at level 9, whose window is 4 MiB, within the game's. One thread
+compresses such a file while the other files are done, and level 19 takes about a quarter of a second per MiB.
+Measured on the game's effect bundle, 50 MiB, on a machine of 32 threads at a load of 56 to 83, with 4 of its cores and
+with all:
+
+| | Level 19, 1 thread | Level 19, zstd's workers | Level 9, 1 thread |
+| --- | ---: | ---: | ---: |
+| Time on 4 cores | 21.7 to 31.2 s | 4.9 to 8.5 s | 0.50 to 0.58 s |
+| Time on 32 | 13.0 to 21.6 s | 8.4 to 14.4 s | 0.47 to 0.60 s |
+| Peak memory | 185 MB | 253 MB | 115 MB |
+| The file | 9.02 MB | 9.19 MB | 11.02 MB |
+
+Level 9 is where one thread stops paying: levels 6 to 8 give 12.1 to 12.3 MB in the same time, and levels 10 to 12
+save 0.1 MB in twice the time or more (measured the same way).
+
 ## Quests
 
 A quest is one saved value, `Step_<quest>`, and the game moves it as Link acts. A write names the step it sets, and asks

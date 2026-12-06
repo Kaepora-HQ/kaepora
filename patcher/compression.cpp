@@ -10,8 +10,12 @@
 #include <vector>
 
 // Level 19 is zstd's highest level whose window is 8 MiB, the game's own: a frame of up to 8 MiB of content is a single
-// segment, and a larger one has an 8 MiB window, as the game's frames are.
+// segment, as the game's are.
 constexpr int Level = 19;
+// A file of more content takes level 19 a quarter to half a second per MiB on one thread. Level 9 takes the effect
+// bundle, 50 MiB, in half a second for a fifth more bytes, and its window of 4 MiB is within the game's.
+constexpr size_t LargeFile = 8 << 20;
+constexpr int LargeFileLevel = 9;
 
 static size_t Check(size_t result) {
     if (ZSTD_isError(result)) {
@@ -50,7 +54,8 @@ static std::string Compress(std::string_view data, std::string_view dictionary) 
     // libzstd's defaults give the frame header the game's files have: the content size, the dictionary ID when there
     // is a dictionary, and no checksum.
     frame.resize(Check(ZSTD_compress_usingDict(context.get(), frame.data(), frame.size(), data.data(), data.size(),
-                                               dictionary.data(), dictionary.size(), Level)));
+                                               dictionary.data(), dictionary.size(),
+                                               data.size() > LargeFile ? LargeFileLevel : Level)));
     return frame;
 }
 
