@@ -663,7 +663,7 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-pack-roundtrip COMMAND kaepora-patch-pack-roundtrip "${KAEPORA_GAME_NUP}")
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values
-                 start-value-names-a-quest-step start-items
+                 start-value-names-a-quest-step start-items forced-steps
                  start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
                  song-notes song-copies gift-songs
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors

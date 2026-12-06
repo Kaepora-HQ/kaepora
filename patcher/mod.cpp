@@ -531,6 +531,18 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("schedule_entries[{}]: {}", i, e.what()));
         }
     }
+    if (json.contains("forced_steps")) {
+        const auto forced = json.at("forced_steps").get<std::vector<nlohmann::json>>();
+        for (size_t i = 0; i < forced.size(); ++i) {
+            try {
+                plan.forcedSteps.emplace_back(forced[i].at("quest").get<std::string>(),
+                                              forced[i].at("step").get<std::string>(),
+                                              forced[i].at("flag").get<std::string>());
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("forced_steps[{}]: {}", i, e.what()));
+            }
+        }
+    }
     plan.openingSkipped = json.at("opening_skipped").get<bool>();
     plan.cutscenesSkipped = json.at("cutscenes_skipped").get<bool>();
     for (const auto& [key, list] : { std::pair{ "skulltulas", &plan.skulltulas },
@@ -1805,15 +1817,40 @@ constexpr std::string_view FieldArrived = "HyruleField_ArriveEntrance";
 constexpr std::string_view LostDogModules[] = { "Logic/HrlMarket_Child_Dog_Prefab_7574.logic.module.ainb",
                                                 "Logic/Market_Child_Prefab_f3a2.logic.module.ainb" };
 
-static std::string QuestTableWithTheLostDogReady(GameFile& game) {
+static std::string EditedQuestTable(GameFile& game, const std::vector<PlannedForcedStep>& forcedSteps,
+                                    const std::map<uint32_t, std::string_view>& flags) {
     try {
         byml::Document table = byml::Parse(Decompress(game.Read(std::string(QuestTable))));
-        const auto row =
-            std::ranges::find(table.root.array, LostDogQuest, [](byml::Node& entry) { return Text(entry, "__RowId"); });
-        if (row == table.root.array.end() || Text(*row, "DependFlagName") != LetterShown) {
+        const auto row = [&](std::string_view quest) {
+            return std::ranges::find(table.root.array, quest, [](byml::Node& entry) { return Text(entry, "__RowId"); });
+        };
+        const auto dog = row(LostDogQuest);
+        if (dog == table.root.array.end() || Text(*dog, "DependFlagName") != LetterShown) {
             throw std::runtime_error(std::format("{} does not wait for {}", LostDogQuest, LetterShown));
         }
-        std::erase_if(row->dict, [](const byml::Entry& entry) { return entry.key == "DependFlagName"; });
+        std::erase_if(dog->dict, [](const byml::Entry& entry) { return entry.key == "DependFlagName"; });
+        for (const PlannedForcedStep& forced : forcedSteps) {
+            try {
+                const auto quest = row(std::format("Work/Challenge/{}.game__challenge__Challenge.gyml", forced.quest));
+                if (quest == table.root.array.end()) {
+                    throw std::runtime_error("the table has no such quest");
+                }
+                std::vector<byml::Node>& steps = Find(*quest, "Steps")->array;
+                const auto step =
+                    std::ranges::find(steps, forced.step, [](byml::Node& entry) { return Text(entry, "Name"); });
+                if (step == steps.end()) {
+                    throw std::runtime_error("the quest has no such step");
+                }
+                byml::Node* follows = Find(*step, "ForceProgressGameData");
+                if (!follows->string.empty()) {
+                    throw std::runtime_error(std::format("the step already moves on once {} holds", follows->string));
+                }
+                CheckFlag(flags, forced.flag);
+                follows->string = forced.flag;
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("{} of {}: {}", forced.step, forced.quest, e.what()));
+            }
+        }
         return byml::Write(table);
     } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", QuestTable, e.what())); }
 }
@@ -2697,7 +2734,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         addToRomfs(path, ScheduleWithoutCastleEntry(game, path));
     }
     addToRomfs(PouchTable, PouchTableWithFirstTradeItems(game));
-    compressToRomfs(QuestTable, QuestTableWithTheLostDogReady(game));
     std::map<std::string, std::string> editedFiles;
     const auto editFile = [&](const std::string& path, const std::function<void(std::string&)>& edit) {
         auto file = editedFiles.find(path);
@@ -2740,6 +2776,9 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const std::string gameTable = ReadSizeTable(game);
     std::string table = gameTable;
     bool tableChanged = false;
+    std::string questTable = EditedQuestTable(game, plan.forcedSteps, flags);
+    tableChanged |= RaiseSize(table, QuestTable, questTable.size(), RsdbTableOverhead);
+    compressToRomfs(QuestTable, std::move(questTable));
     for (auto& [path, data] : EditedSchedules(game, packDictionary, plan.scheduleEntries, flags)) {
         // The game loads a schedule into a heap sized by its own entry, whose overhead over the schedule's size differs
         // from schedule to schedule.
@@ -2851,7 +2890,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             }
         }
         const std::string data = byml::Write(rows);
-        const size_t overhead = path == ActorInfoPath ? ActorInfoOverhead : ActorTableOverhead;
+        const size_t overhead = path == ActorInfoPath ? ActorInfoOverhead : RsdbTableOverhead;
         tableChanged |= RaiseSize(table, path, data.size(), overhead);
         compressToRomfs(path, data);
     }
@@ -2859,7 +2898,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         for (const auto& [path, events] :
              { std::pair{ EventSettingPath, &*settings }, { AnalyzedEventPath, &*analyzed } }) {
             const std::string data = byml::Write(*events);
-            tableChanged |= RaiseSize(table, path, data.size(), ActorTableOverhead);
+            tableChanged |= RaiseSize(table, path, data.size(), RsdbTableOverhead);
             compressToRomfs(path, data);
         }
     }

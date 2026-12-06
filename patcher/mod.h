@@ -154,6 +154,15 @@ struct PlannedScheduleEntry {
     std::string talk;
 };
 
+// A step of a quest that moves on to the quest's next step once a saved true-or-false value or expression holds, from
+// that step only, as the game moves the Forest quest on from Step03 once Link holds the Hookshot. The quest table names
+// the value on the step.
+struct PlannedForcedStep {
+    std::string quest; // the quest's name, as SageOfLight
+    std::string step;
+    std::string flag;
+};
+
 // An item a shop slot sells at a price, once.
 struct ItemSale {
     std::string item;
@@ -243,6 +252,7 @@ struct Plan {
     // Schedule files that lose their last entry, the one on the castle quest complete.
     std::vector<std::string> castleEntriesRemoved;
     std::vector<PlannedScheduleEntry> scheduleEntries;
+    std::vector<PlannedForcedStep> forcedSteps;
     bool openingSkipped;
     bool cutscenesSkipped;
     std::vector<PlannedActorItem> skulltulas;

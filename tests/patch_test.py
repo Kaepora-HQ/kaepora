@@ -3608,6 +3608,29 @@ def lost_dog_from_the_start(patch, game, seedgen):
             assert mod.get(path, game.read(path)) == game.read(path), (settings, path)
 
 
+LIGHT_QUEST = "Work/Challenge/SageOfLight.game__challenge__Challenge.gyml"
+
+
+def forced_steps(patch, game):
+    """A step the plan forces names the plan's flag in the quest table, as the Forest quest's Step03 names the
+    Hookshot's record, so the game moves the quest on from that step once the flag holds. The rest of the table is every
+    mod's. The flag's name grows the table, and its size table entry grows by as much, as the game loads a table in a
+    heap its entry sizes."""
+    theirs = byml(zstd.decompress(every_mod(patch, game)[QUEST_TABLE]))
+    mod = mod_files(patch, game, plan([]) | {
+        "forced_steps": [{"quest": "SageOfLight", "step": "Ready", "flag": PASS_HELD}]})
+    light = next(row for row in theirs if row["__RowId"] == LIGHT_QUEST)
+    ready, = (step for step in light["Steps"] if step["Name"] == "Ready")
+    assert ready["ForceProgressGameData"] == "", ready
+    ready["ForceProgressGameData"] = PASS_HELD
+    assert byml(zstd.decompress(mod[QUEST_TABLE])) == theirs
+    sizes = [len(zstd.decompress(data)) for data in (game.read(QUEST_TABLE), mod[QUEST_TABLE])]
+    assert load_size(sizes[1], 0) > load_size(sizes[0], 0), sizes
+    game_entry = dict(read_size_table(zstd.decompress(game.read(SIZE_TABLE)))[1])[size_key(QUEST_TABLE)]
+    entry = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])[size_key(QUEST_TABLE)]
+    assert entry == game_entry + load_size(sizes[1], 0) - load_size(sizes[0], 0), (entry, game_entry, sizes)
+
+
 def started_songs(patch, game, seedgen):
     """A seed that starts with songs knows them from a new game on, with the songs shuffled or not, and as an adult:
     its mod's list starts both records of each started song set, and of no other song."""
@@ -5913,6 +5936,20 @@ def bad_input(patch, game):
         good | {"expressions": [reads_dance, reads_dance]}, ["plan.json", "expressions", ours, "twice"])
     plans["no expressions"] = (
         {key: value for key, value in good.items() if key != "expressions"}, ["plan.json", "expressions"])
+    forced = {"quest": "SageOfLight", "step": "Ready", "flag": PASS_HELD}
+    for name, (entry, named) in {
+        "forced step not this shape": ({"quest": "SageOfLight", "step": "Ready"}, ["plan.json", "forced_steps[0]"]),
+        "forced step of a quest the table lacks": (
+            dict(forced, quest="SageOfDarkness"), [QUEST_TABLE, "Ready of SageOfDarkness", "no such quest"]),
+        "forced step the quest lacks": (
+            dict(forced, step="Step01"), [QUEST_TABLE, "Step01 of SageOfLight", "no such step"]),
+        "forced step that already follows a value": (
+            dict(forced, quest="SageOfForest", step="Step03"),
+            [QUEST_TABLE, "Step03 of SageOfForest", "IsGet.Item_Hookshot"]),
+        "forced step on a flag not in the list": (
+            dict(forced, flag="IsGet.Item_Nowhere"), [QUEST_TABLE, "IsGet.Item_Nowhere", "game data list"]),
+    }.items():
+        plans[name] = (good | {"forced_steps": [entry]}, named)
     valid_melody = dict(zip(("flow", "event", "param"), IMPA_EXAMPLE), value=MINUET)
     numbers = {
         "event number not this shape": (
@@ -6191,6 +6228,7 @@ def main():
         "first-visit-scenes": first_visit_scenes,
         "deku-nuts-drop-from-the-start": deku_nuts_drop_from_the_start,
         "lost-dog-from-the-start": lost_dog_from_the_start,
+        "forced-steps": forced_steps,
         "started-songs": started_songs,
         "sarias-greeting": sarias_greeting,
         "tutorial-messages": tutorial_messages,
