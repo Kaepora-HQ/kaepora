@@ -12,6 +12,7 @@
 #include "program_patch.h"
 #include "sarc.h"
 #include "size_table.h"
+#include "sold_count.h"
 #include "song_notes.h"
 #include "table.h"
 
@@ -827,13 +828,10 @@ struct SoldOnce {
 };
 
 static SoldOnce SellOnce(const PlannedShopSlot& slot, const Shopkeeper& keeper) {
-    const auto count = [&](const Shopkeeper& seller) {
-        return std::format("Shop_SoldNum.{}.{}", seller.actor, slot.slot);
-    };
-    SoldOnce copy{ .count = count(keeper) };
+    SoldOnce copy{ .count = SoldCount(keeper.actor, slot.slot) };
     for (const Shopkeeper& other : slot.shopkeepers) {
         if (other.actor != keeper.actor) {
-            copy.otherCounts.push_back(count(other));
+            copy.otherCounts.push_back(SoldCount(other.actor, slot.slot));
         }
     }
     if (!copy.otherCounts.empty()) {

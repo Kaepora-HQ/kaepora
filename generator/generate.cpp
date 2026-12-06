@@ -7,6 +7,7 @@
 #include "soh/Enhancements/randomizer/3drando/playthrough.hpp"
 #include "soh/util.h"
 #include "hints.h"
+#include "overloaded.h"
 #include "remake.h"
 #include "seed_text.h"
 #include "setup.h"
@@ -98,6 +99,39 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
         log["hints from characters"][Rando::StaticData::GetLocation(hint.hint)->GetName()].push_back(hint.plain);
     }
     return log.dump(4) + "\n";
+}
+
+static nlohmann::ordered_json Taken(const Record& record) {
+    using json = nlohmann::ordered_json;
+    return std::visit(
+        Overloaded{ [](const TakenBool& value) { return json{ { "bool", value.name } }; },
+                    [](const TakenInt& value) { return json{ { "int", value.name }, { "at_least", value.atLeast } }; },
+                    [](const TakenEnum& value) { return json{ { "enum", value.name }, { "none_of", value.noneOf } }; },
+                    [](const TakenKey& value) { return json{ { "key", value.hash } }; } },
+        record);
+}
+
+// Each area of remake/places.tsv that holds a place of the seed, in the table's order, with the scenes Link stands in
+// there and its places in SoH's order of locations, each with the saved values that tell it taken. A place is filed
+// under the area a hint names for it.
+static std::string ChecksList(std::vector<std::pair<RandomizerCheck, std::vector<Record>>> places) {
+    std::ranges::sort(places, {}, &std::pair<RandomizerCheck, std::vector<Record>>::first);
+    nlohmann::ordered_json areas = nlohmann::ordered_json::array();
+    for (const RemakeArea& area : LoadRemakeAreas()) {
+        nlohmann::ordered_json listed = nlohmann::ordered_json::array();
+        for (const auto& [location, records] : places) {
+            if (Rando::StaticData::GetLocation(location)->GetArea() != area.area) {
+                continue;
+            }
+            nlohmann::ordered_json taken = nlohmann::ordered_json::array();
+            std::ranges::transform(records, std::back_inserter(taken), Taken);
+            listed.push_back({ { "name", Rando::StaticData::GetLocation(location)->GetName() }, { "taken", taken } });
+        }
+        if (!listed.empty()) {
+            areas.push_back({ { "name", area.name }, { "scenes", area.scenes }, { "places", listed } });
+        }
+    }
+    return nlohmann::ordered_json{ { "areas", areas } }.dump(2) + "\n";
 }
 
 static std::optional<DungeonItems> DungeonItemsChoice(const RemakeChest& place, const SeedSettings& settings) {
@@ -407,8 +441,27 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
     const std::vector<StoneHint> hints = settings.gossipStones == GossipStones::GiveHints
                                              ? PickHints(hintTables, items, named)
                                              : std::vector<StoneHint>{};
+    std::vector<std::pair<RandomizerCheck, std::vector<Record>>> places;
+    for (const RemakeChest& place : locations) {
+        if (place.shuffled) {
+            places.emplace_back(place.location, place.records);
+        }
+    }
+    for (const RemakeShopSlot& slot : shops.shuffled) {
+        places.emplace_back(slot.location, slot.records);
+    }
+    for (const RemakeGift& gift : gifts) {
+        places.emplace_back(gift.location, gift.records);
+    }
+    for (const RemakeSkulltula& skulltula : skulltulas) {
+        places.emplace_back(skulltula.location, skulltula.records);
+    }
+    for (const RemakeSongPlace& place : songs) {
+        places.emplace_back(place.location, place.records);
+    }
     return { SpoilerLog(seed, settings, adultStart.has_value(), locations, shops, gifts, skulltulas, songs, hints,
                         characterHints),
              RemakePlan(seed, chests, looseItems, shops, gifts, skulltulas, songs, settings, items, hints, messages,
-                        adultStart) };
+                        adultStart),
+             ChecksList(std::move(places)) };
 }

@@ -8,7 +8,27 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
+
+// A saved value of the game that tells a place taken, and what it holds once the place is: a Bool true, an Int at or
+// above a number, an Enum at none of some choices, or the per-actor key of a placed actor on. A key is named by the
+// actor's hash, as the tables write it.
+struct TakenBool {
+    std::string name;
+};
+struct TakenInt {
+    std::string name;
+    int atLeast;
+};
+struct TakenEnum {
+    std::string name;
+    std::vector<std::string> noneOf;
+};
+struct TakenKey {
+    std::string hash;
+};
+using Record = std::variant<TakenBool, TakenInt, TakenEnum, TakenKey>;
 
 // A SoH location and the remake chest it is, or the item that lies loose there. Where the remake has no chest for a
 // chest location, actors is empty.
@@ -32,6 +52,9 @@ struct RemakeChest {
     std::string item;
     RandomizerGet sohItem;
     bool shuffled;
+    // The place is taken when any of these holds: each actor's chest opened, or the pickup's key, unless the table
+    // names another record.
+    std::vector<Record> records;
 
     // The first actor's Banc folder, the remake's name for the scene the chest stands in.
     std::string Folder() const;
@@ -54,6 +77,8 @@ struct RemakeShopSlot {
     int slot;
     std::vector<Shopkeeper> shopkeepers;
     std::vector<Shelf> shelves;
+    // Each shopkeeper's count of the slot's sales at 1. A shuffled slot sells once, whichever shopkeeper sells it.
+    std::vector<Record> records;
 };
 
 // A SoH song location and the remake scene that teaches its song. The lesson's flow passes the song's melody type to
@@ -71,11 +96,14 @@ struct RemakeSongPlace {
     std::string line; // the message the example events show, by its file and label
     std::string giftFlow;
     std::string giftEvent;
+    // The gift's scene played.
+    std::vector<Record> records;
 };
 
 // The chests of remake/chests.tsv that stand for a location, read from the copy built into the program, one per
 // location. Throws when a table names an unknown location or item, repeats a hash, repeats a location for anything but
-// another copy of its chest, gives an unshuffled row no note, or leaves out a chest location of SoH's vanilla layouts.
+// another copy of its chest, gives an unshuffled row no note, gives a location's rows two records, or leaves out a
+// chest location of SoH's vanilla layouts.
 std::vector<RemakeChest> LoadRemakeChests();
 
 // The items of remake/loose_items.tsv, read from the copy built into the program, each one actor that gives its
@@ -160,6 +188,8 @@ struct RemakeGift {
     // A reward's or a gift's scene shows its own item as an actor of its flow's cast, made by its name, which the plan
     // renames to the item placed there. None where the scene cannot show another item.
     std::optional<std::string> cast;
+    // The table's record, a claim of the mod's own, or for a reward its scene played.
+    std::vector<Record> records;
 };
 
 struct GroupedGift {
@@ -172,9 +202,10 @@ struct GroupedGift {
 // gate and the filler as what it adds to the pool, as SoH's pool takes junk for its cows. Throws when a row names an
 // unknown location or group, a location of the chest table, a flow that is not an event flow under Event/EventFlow/, or
 // an item that is not one SoH item of remake/items.tsv, when the rows of a location name different items, groups,
-// places or casts, when a group of "Gifts" has no row, when a claim's location is no gift's or has a claim already, its
-// flow is not its gift's, or its name is not Kaepora_Once_ and a number, or when a cow's location is a gift's, its
-// placements are not a file and a hash each, or it names no flow, entry or age of any, child or adult.
+// places, casts or records, when a group of "Gifts" has no row, when a claim's location is no gift's or has a claim
+// already, its flow is not its gift's, or its name is not Kaepora_Once_ and a number, when a cow's location is a
+// gift's, its placements are not a file and a hash each, or it names no flow, entry or age of any, child or adult, or
+// when a gift has no record or both a record and a claim.
 std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests);
 
 // The places of remake/rewards.tsv that hand over a Spiritual Stone or a medallion, read and checked as the gifts are,
@@ -196,6 +227,8 @@ struct RemakeSkulltula {
     RemakeChest::Actor actor;
     std::string item{ TokenName };
     RandomizerGet sohItem = RG_GOLD_SKULLTULA_TOKEN;
+    // The skulltula's key, which turns on as Link takes its token.
+    std::vector<Record> records;
 };
 
 // The skulltulas of remake/skulltulas.tsv, read from the copy built into the program. A skulltula that stands outside
@@ -207,6 +240,18 @@ std::vector<RemakeSkulltula> LoadRemakeSkulltulas();
 // song location, repeats one or its melody, names a song that is not the location's, or names a flow or a message
 // outside the event flows' folders, or when the table leaves a song location out.
 std::vector<RemakeSongPlace> LoadRemakeSongs();
+
+// An area of remake/places.tsv: its SoH area, its name in the game, and the scenes of the game that make it up, as
+// Sequence_CurrentBanc names them.
+struct RemakeArea {
+    RandomizerCheckArea area;
+    std::string name;
+    std::vector<std::string> scenes;
+};
+
+// The areas of remake/places.tsv, read from the copy built into the program, in its order. One scene can make up
+// several areas.
+std::vector<RemakeArea> LoadRemakeAreas();
 
 struct RemakeStone {
     std::string label;

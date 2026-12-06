@@ -1,11 +1,11 @@
-"""Write the spoiler log and the plan of every seed below under every group of settings below, so that CI can compare
-the files Linux, Windows and macOS make.
+"""Write the spoiler log, the plan and the list of checks of every seed below under every group of settings below, so
+that CI can compare the files Linux, Windows and macOS make.
 
 Usage: python3 -I tests/same_seeds.py <kaepora-seedgen> <folder> [<part>/<parts>]
-Writes <folder>/<settings>/<n>.spoiler.json and <n>.plan.json, where n is the seed's place in SEEDS. Stops at the
-first seed that fails. With <part>/<parts>, such as 1/2, writes only the seeds whose place leaves part - 1 when divided
-by parts, under every group of settings, so the runs of parts 1 to <parts> together write the files of one run
-without a part.
+Writes <folder>/<settings>/<n>.spoiler.json, <n>.plan.json and <n>.checks.json, where n is the seed's place in SEEDS.
+Stops at the first seed that fails. With <part>/<parts>, such as 1/2, writes only the seeds whose place leaves part - 1
+when divided by parts, under every group of settings, so the runs of parts 1 to <parts> together write the files of one
+run without a part.
 """
 
 import concurrent.futures
@@ -84,12 +84,14 @@ def main():
         (folder / name).mkdir(parents=True)
         for n in places:
             out = folder / name / f"{n:03}"
-            runs.append([seedgen, SEEDS[n], f"{out}.spoiler.json", f"{out}.plan.json", json.dumps(settings)])
+            runs.append([seedgen, SEEDS[n], f"{out}.spoiler.json", f"{out}.plan.json", json.dumps(settings),
+                         f"{out}.checks.json"])
     for name, settings in FIXED_SEED_ONLY.items():
         if 0 in places:
             (folder / name).mkdir(parents=True)
             out = folder / name / "000"
-            runs.append([seedgen, FIXED_SEED, f"{out}.spoiler.json", f"{out}.plan.json", json.dumps(settings)])
+            runs.append([seedgen, FIXED_SEED, f"{out}.spoiler.json", f"{out}.plan.json", json.dumps(settings),
+                         f"{out}.checks.json"])
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
         for _ in pool.map(lambda args: subprocess.run(args, check=True, stdout=subprocess.DEVNULL), runs):
             pass

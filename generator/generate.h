@@ -12,6 +12,7 @@
 struct GeneratedSeed {
     std::string spoilerLog;      // the text of the spoiler log file
     nlohmann::ordered_json plan; // what the patcher reads
+    std::string checks;          // the text of checks.json, the list of the places the seed shuffles
 };
 
 // Places the items for the seed and proves the seed can be finished. Starts SoH's randomizer on the first call.

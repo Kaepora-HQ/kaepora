@@ -604,6 +604,11 @@ GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge
                                               "Longshot", "Golden Gauntlets", "Megaton Hammer", "Bomb Bag (20 bombs)",
                                               "Hover Boots"]}
 ALL_CHECKS_REACHABLE = {"All checks reachable": "On"}
+# Songs anywhere can put a warp song in the forest, which then must be open.
+EVERY_PLACE_SHUFFLED = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["100 Gold Skulltulas", "Gerudo Pass", "Malon's Egg",
+                                                             "Zelda's Letter", "Ocarinas", "Cows"],
+                        "Shop goods": "Seven per shop shuffled", "Gold Skulltulas": "All", "Songs": "Anywhere",
+                        "Dungeon rewards": "Shuffled", "Kokiri Sword": "Shuffled", "Kokiri Forest": "Open"}
 
 STONES = {row["label"]: row["location"] for row in read_tsv("stones.tsv")}
 PLACE_BY_AREA_PREFIX = {row["area"]: row["says"] for row in read_tsv("places.tsv")}
@@ -3584,6 +3589,26 @@ class SeedgenTest(unittest.TestCase):
                              (without_hints["locations"], without_hints["playthrough"], plan_without_hints["chests"]))
             self.assertTrue(spoiler["hints"])
             self.assertEqual((without_hints["hints"], plan_without_hints["stone_texts"]), ({}, []))
+
+    def test_a_seeds_checks_name_each_place_it_shuffles_once_under_its_area(self):
+        areas = {row["name"] for row in read_tsv("places.tsv")}
+        for seed, settings in (("1", {}), ("2", EVERY_PLACE_SHUFFLED)):
+            out = pathlib.Path(self.tmp.name) / seed
+            out.mkdir()
+            result = subprocess.run([SEEDGEN, seed, out / "spoiler.json", out / "plan.json", json.dumps(settings),
+                                     out / "checks.json"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            spoiler, checks = (json.loads((out / name).read_text()) for name in ("spoiler.json", "checks.json"))
+            # A slot a shop count leaves sells the game's goods again and again.
+            shuffled = [name for name, placed in spoiler["locations"].items()
+                        if not spoiler_item(placed).startswith("Buy ")]
+            listed = [(area["name"], place["name"], place["taken"]) for area in checks["areas"]
+                      for place in area["places"]]
+            self.assertEqual(sorted(name for _, name, _ in listed), sorted(shuffled))
+            self.assertLessEqual({area for area, _, _ in listed}, areas)
+            self.assertTrue(all(taken for _, _, taken in listed))
+        # Saria stands on the bridge in Kokiri Forest, and the hints name her place there.
+        self.assertIn(("Kokiri Forest", "LW Gift From Saria"), [(area, name) for area, name, _ in listed])
 
     def test_fixed_seed_matches_fixture(self):
         spoiler, plan = self.run_seedgen(FIXED_SEED, CHESTS_ALONE)

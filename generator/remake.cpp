@@ -1,6 +1,8 @@
 #include "remake.h"
 #include "setup.h"
 
+#include "patcher/sold_count.h"
+
 #include "soh/Enhancements/randomizer/3drando/fill.hpp"
 #include "soh/Enhancements/randomizer/3drando/shops.hpp"
 #include "soh/Enhancements/randomizer/SeedContext.h"
@@ -108,6 +110,42 @@ static std::vector<std::vector<std::string>> ReadTable(const std::string& name, 
     return rows;
 }
 
+// A table's record of a place taken: a Bool's name; an Int's name, " >= " and a whole number; or an Enum's name,
+// " not in " and the choices that leave the place untaken, comma separated.
+static Record ParseRecord(const std::string& where, const std::string& text) {
+    constexpr std::string_view atLeast = ">= ";
+    constexpr std::string_view notIn = "not in ";
+    const size_t space = text.find(' ');
+    const std::string name = text.substr(0, space);
+    const std::string reading = space == std::string::npos ? "" : text.substr(space + 1);
+    if (!name.empty() && reading.empty()) {
+        return TakenBool{ name };
+    }
+    if (!name.empty() && reading.starts_with(atLeast)) {
+        int number = 0;
+        const char* last = reading.data() + reading.size();
+        const auto [end, error] = std::from_chars(reading.data() + atLeast.size(), last, number);
+        if (error == std::errc() && end == last) {
+            return TakenInt{ name, number };
+        }
+    }
+    if (!name.empty() && reading.starts_with(notIn)) {
+        const std::vector<std::string> choices = SohUtils::StringSplit(reading.substr(notIn.size()), ",");
+        if (std::ranges::none_of(choices, &std::string::empty)) {
+            return TakenEnum{ name, choices };
+        }
+    }
+    Fail(where + "the record \"" + text +
+         "\" is not a Bool's name, an Int's name >= a number, or an Enum's name not in its choices");
+}
+
+// The record that a flow's scene played: HavePlayedEvent and the event setting the flow's file is named for, the file's
+// name up to its first dot.
+static TakenBool Played(std::string_view flow) {
+    const std::string_view file = flow.substr(flow.rfind('/') + 1);
+    return { std::format("HavePlayedEvent.{}", file.substr(0, file.find('.'))) };
+}
+
 std::string RemakeChest::Actor::Folder() const {
     const std::string& file = files.front();
     size_t start = file.find('/') + 1;
@@ -193,9 +231,11 @@ std::vector<RemakeChest> LoadRemakeChests() {
     const std::map<std::string, std::vector<RandomizerGet>> items = LoadItems();
     std::vector<RemakeChest> chests;
     std::map<RandomizerCheck, size_t> locations;
+    std::map<RandomizerCheck, std::string> records;
     std::set<std::string> hashes;
     size_t line = 1;
-    for (const auto& row : ReadTable("remake/chests.tsv", chestTable, "location\thash\tfiles\titem\tshuffled\tnote")) {
+    for (const auto& row :
+         ReadTable("remake/chests.tsv", chestTable, "location\thash\tfiles\titem\tshuffled\tnote\trecord")) {
         const std::string where = "remake/chests.tsv line " + std::to_string(++line) + ": ";
         const std::string& name = row[0];
         const std::string& hash = row[1];
@@ -203,6 +243,7 @@ std::vector<RemakeChest> LoadRemakeChests() {
         const std::string& item = row[3];
         const std::string& shuffled = row[4];
         const std::string& note = row[5];
+        const std::string& record = row[6];
 
         if (hash.empty() != files.empty() || (hash.empty() && !item.empty())) {
             Fail(where + "a row with no remake chest leaves hash, files and item empty");
@@ -222,14 +263,17 @@ std::vector<RemakeChest> LoadRemakeChests() {
             CheckSceneFiles(where, actor);
         }
         if (name.empty()) {
-            if (hash.empty() || shuffled == "yes") {
-                Fail(where + "a row with no location is a remake chest that is not shuffled");
+            if (hash.empty() || shuffled == "yes" || !record.empty()) {
+                Fail(where + "a row with no location is a remake chest that is not shuffled, with no record");
             }
             continue;
         }
         auto location = Rando::StaticData::locationNameToEnum.find(name);
         if (location == Rando::StaticData::locationNameToEnum.end()) {
             Fail(where + "\"" + name + "\" is not a SoH location");
+        }
+        if (records.try_emplace(location->second, record).first->second != record) {
+            Fail(where + "\"" + record + "\" is not the record of the location's other rows");
         }
 
         auto candidates = items.find(item);
@@ -257,6 +301,15 @@ std::vector<RemakeChest> LoadRemakeChests() {
             chests[index->second].actors.push_back(actor);
         }
     }
+    for (RemakeChest& chest : chests) {
+        if (const std::string& record = records.at(chest.location); !record.empty()) {
+            chest.records = { ParseRecord("remake/chests.tsv: ", record) };
+            continue;
+        }
+        for (const RemakeChest::Actor& actor : chest.actors) {
+            chest.records.push_back(TakenBool{ "IsTreasureBoxOpen." + actor.hash });
+        }
+    }
 
     for (const Rando::Location& location : Rando::StaticData::GetLocationTable()) {
         if (location.GetActorID() == ACTOR_EN_BOX && location.GetQuest() != RCQUEST_MQ &&
@@ -273,7 +326,7 @@ std::vector<RemakeChest> LoadRemakeLooseItems() {
     std::set<RandomizerCheck> locations;
     std::set<std::string> hashes;
     size_t line = 1;
-    for (const auto& row : ReadTable("remake/loose_items.tsv", looseItemTable, "location\thash\tfiles\titem")) {
+    for (const auto& row : ReadTable("remake/loose_items.tsv", looseItemTable, "location\thash\tfiles\titem\trecord")) {
         const std::string where = std::format("remake/loose_items.tsv line {}: ", ++line);
         const auto location = Rando::StaticData::locationNameToEnum.find(row[0]);
         if (location == Rando::StaticData::locationNameToEnum.end() ||
@@ -293,7 +346,12 @@ std::vector<RemakeChest> LoadRemakeLooseItems() {
         if (sohItem != Rando::StaticData::GetLocation(location->second)->GetVanillaItem()) {
             Fail(where + "\"" + row[3] + "\" is not the remake item for what the location gives in SoH");
         }
-        looseItems.push_back({ location->second, { actor }, row[3], sohItem, true });
+        looseItems.push_back({ .location = location->second,
+                               .actors = { actor },
+                               .item = row[3],
+                               .sohItem = sohItem,
+                               .shuffled = true,
+                               .records = { row[4].empty() ? Record(TakenKey{ hash }) : ParseRecord(where, row[4]) } });
     }
     return looseItems;
 }
@@ -459,7 +517,7 @@ static std::string ItemPhrase(const std::string& where, const std::vector<std::s
 
 static const std::vector<std::vector<std::string>>& PlaceRows() {
     static const std::vector<std::vector<std::string>> rows =
-        ReadTable("remake/places.tsv", placeTable, "area\tlabel\tname\tsays");
+        ReadTable("remake/places.tsv", placeTable, "area\tlabel\tname\tsays\tscenes");
     return rows;
 }
 
@@ -479,6 +537,20 @@ std::string_view Name(const Dungeon& dungeon) {
 
 std::string_view Says(const Dungeon& dungeon) {
     return PlaceRow(dungeon)[3];
+}
+
+std::vector<RemakeArea> LoadRemakeAreas() {
+    std::vector<RemakeArea> areas;
+    size_t line = 1;
+    for (const auto& row : PlaceRows()) {
+        RemakeArea& area = areas.emplace_back();
+        area.area = AreaNamed(std::format("remake/places.tsv line {}: ", ++line), row[0]);
+        area.name = row[2];
+        if (!row[4].empty()) {
+            area.scenes = SohUtils::StringSplit(row[4], ",");
+        }
+    }
+    return areas;
 }
 
 RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, const std::vector<RemakeShopSlot>& shops,
@@ -702,6 +774,7 @@ std::vector<RemakeShopSlot> LoadRemakeShops() {
         for (const std::string& cell : SohUtils::StringSplit(row[3], ",")) {
             const size_t colon = cell.find(':');
             slot.shopkeepers.push_back({ .actor = cell.substr(0, colon), .goodsList = cell.substr(colon + 1) });
+            slot.records.push_back(TakenInt{ SoldCount(slot.shopkeepers.back().actor, slot.slot), 1 });
         }
         for (const std::string& cell : SohUtils::StringSplit(row[4], ",")) {
             const size_t colon = cell.rfind(':');
@@ -815,12 +888,17 @@ static std::vector<RemakeGift> LoadGives(const std::string& file, const std::vec
     return gifts;
 }
 
+// The claim of the mod's own on which Biggoron gives once with his place shuffled: Kaepora_Once_ and the hash of his
+// placement.
+static constexpr std::string_view biggoronClaim = "Kaepora_Once_14299450766367161284";
+
 std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests) {
     const std::string file = "remake/gifts.tsv";
-    const auto rows = ReadTable(file, giftTable, std::string(GivesHeader) + "\tgroup\tplace\tcast");
+    const auto rows = ReadTable(file, giftTable, std::string(GivesHeader) + "\tgroup\tplace\tcast\trecord");
     std::map<RandomizerCheck, GiftGroup> groups;
     std::map<RandomizerCheck, std::string> places;
     std::map<RandomizerCheck, std::string> casts;
+    std::map<RandomizerCheck, std::string> records;
     size_t line = 1;
     for (const auto& row : rows) {
         const std::string where = std::format("{} line {}: ", file, ++line);
@@ -834,6 +912,9 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
         }
         if (casts.try_emplace(location, row[8]).first->second != row[8]) {
             Fail(where + "\"" + row[8] + "\" is not the cast of the location's other rows");
+        }
+        if (records.try_emplace(location, row[9]).first->second != row[9]) {
+            Fail(where + "\"" + row[9] + "\" is not the record of the location's other rows");
         }
     }
     // A gift that stands outside its location's SoH area moves the location into the area of its place, as a skulltula
@@ -852,6 +933,9 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
     for (RemakeGift& gift : LoadGives(file, rows, chests)) {
         if (const std::string& cast = casts.at(gift.location); !cast.empty()) {
             gift.cast = cast;
+        }
+        if (const std::string& record = records.at(gift.location); !record.empty()) {
+            gift.records = { ParseRecord(file + ": ", record) };
         }
         gifts.push_back({ groups.at(gift.location), std::move(gift) });
     }
@@ -882,8 +966,11 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
                          "adult");
         }
         gifts.push_back({ *std::ranges::find(GiftGroups, CowsGroup, &GiftGroup::name),
-                          RemakeGift{ .location = location, .item = std::string(FillerName), .sohItem = Filler,
-                                      .gate = std::move(gate) } });
+                          RemakeGift{ .location = location,
+                                      .item = std::string(FillerName),
+                                      .sohItem = Filler,
+                                      .gate = gate,
+                                      .records = { TakenBool{ gate.claim } } } });
     }
     for (const GiftGroup& group : GiftGroups) {
         if (std::ranges::count(gifts, group, &GroupedGift::group) == 0) {
@@ -904,10 +991,20 @@ std::vector<GroupedGift> LoadRemakeGifts(const std::vector<RemakeChest>& chests)
                  "\" is no gift of remake/gifts.tsv, has a claim already or another flow, or \"" + row[4] +
                  "\" is not Kaepora_Once_ and a number");
         }
+        grouped->gift.records.push_back(TakenBool{ row[4] });
         grouped->gift.claim =
             RemakeGift::Claim{ .name = row[4],
                                .paid = { .flow = row[1], .event = row[2], .param = "GameDataName" },
                                .question = { .flow = row[1], .event = row[3], .param = "GameDataName" } };
+    }
+    for (auto& [group, gift] : gifts) {
+        if (gift.location == RC_DMT_TRADE_CLAIM_CHECK) {
+            gift.records.push_back(TakenBool{ std::string(biggoronClaim) });
+        }
+        if (gift.records.size() != 1) {
+            Fail(file + ": \"" + Rando::StaticData::GetLocation(gift.location)->GetName() +
+                 "\" has no record, or both a record and a claim");
+        }
     }
     return gifts;
 }
@@ -916,6 +1013,9 @@ std::vector<RemakeGift> LoadRemakeRewards(const std::vector<RemakeChest>& chests
     const std::string file = "remake/rewards.tsv";
     const auto rows = ReadTable(file, rewardTable, std::string(GivesHeader) + "\tcast");
     std::vector<RemakeGift> rewards = LoadGives(file, rows, chests);
+    for (RemakeGift& reward : rewards) {
+        reward.records = { Played(reward.sites.front().flow) };
+    }
     for (const auto& row : rows) {
         if (!row[6].empty()) {
             std::ranges::find(rewards, LocationNamed(file + ": ", row[0]), &RemakeGift::location)->cast = row[6];
@@ -956,7 +1056,7 @@ std::vector<RemakeSkulltula> LoadRemakeSkulltulas() {
         if (const std::string& pairing = row[4]; pairing != "certain" && (pairing != "likely" || row[5].empty())) {
             Fail(where + "the pairing is neither certain nor likely, or a likely row has no note");
         }
-        skulltulas.push_back({ .location = location->second, .actor = actor });
+        skulltulas.push_back({ .location = location->second, .actor = actor, .records = { TakenKey{ hash } } });
     }
     for (const Rando::Location& location : Rando::StaticData::GetLocationTable()) {
         if (location.GetRCType() == RCTYPE_SKULL_TOKEN && location.GetQuest() != RCQUEST_MQ &&
@@ -1004,6 +1104,7 @@ std::vector<RemakeSongPlace> LoadRemakeSongs() {
             !place.line.starts_with("EventFlowMsg/")) {
             Fail(where + "a melody that is not a whole number or repeats, or a flow, gift or line out of place");
         }
+        place.records = { Played(place.giftFlow) };
         places.push_back(std::move(place));
     }
     for (const Rando::Location& location : Rando::StaticData::GetLocationTable()) {
@@ -1476,8 +1577,6 @@ static constexpr Presence weirdEggHatch = { .file = "Banc/HyruleCastle/HyruleCas
 // gives once on a claim of the mod's own, as SoH's Biggoron gives once on a flag of its own, and the quest never
 // completes.
 static constexpr std::string_view biggoronFlow = "Event/EventFlow/Npc_Goron_Biggoron_Adult.bfevfl.zs";
-// Kaepora_Once_ and the hash of Biggoron's placement.
-static constexpr std::string_view biggoronClaim = "Kaepora_Once_14299450766367161284";
 // His question at the hand-over whether the quest is complete asks an expression, and an expression query reads no
 // Bool, so it asks this expression of the mod's own, which reads the claim. His plain talk asks the same question
 // (Event238) only past Step10, which no seed that shuffles his place reaches, so it keeps the game's question.

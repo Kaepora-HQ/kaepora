@@ -69,6 +69,23 @@ def read_tsv(name):
 GRAMMAR = 201
 
 
+# The save file index the game data list gives a value no save keeps.
+UNSAVED = 0xFFFFFFFF
+
+
+def read_record(record):
+    """A table's record of a place taken: the saved value it names, the value's type, and whether a value of it reads
+    taken."""
+    name, _, reading = record.partition(" ")
+    if reading.startswith(">= "):
+        return name, "Int", lambda value: value >= int(reading.removeprefix(">= "))
+    if reading.startswith("not in "):
+        choices = [patch_test.murmur3(choice) for choice in reading.removeprefix("not in ").split(",")]
+        return name, "Enum", lambda value: value not in choices
+    assert not reading, record
+    return name, "Bool", bool
+
+
 def without_grammar_codes(text):
     shown, at = bytearray(), 0
     while at < len(text):
@@ -414,6 +431,28 @@ class RemakeTablesTest(unittest.TestCase):
             if name and (entry is None or kind == "Enum" and choice not in entry["RawValues"]):
                 missing.append((name, kind, choice))
         self.assertEqual(missing, [])
+
+    def test_every_record_a_table_names_is_a_saved_value_of_its_type_that_a_new_game_starts_untaken(self):
+        data = self.game.game_data_list(self.game.read(patch_test.GAME_DATA_LIST))["Data"]
+        wrong = []
+        for table in ("chests.tsv", "loose_items.tsv", "gifts.tsv"):
+            for row in read_tsv(table):
+                if not row["record"]:
+                    continue
+                name, kind, taken = read_record(row["record"])
+                entry = next((e for e in data[kind] if e["Hash"][1] == patch_test.murmur3(name)), None)
+                choices = row["record"].partition(" not in ")[2].split(",") if kind == "Enum" else []
+                if (entry is None or entry["SaveFileIndex"][1] == UNSAVED or taken(entry["DefaultValue"][1])
+                        or not set(choices) <= set(entry.get("RawValues", []))):
+                    wrong.append((table, row["location"], row["record"]))
+        self.assertEqual(wrong, [])
+
+    def test_every_scene_an_area_names_is_a_scene_of_the_game(self):
+        banc = zstd_decompressed(self.game, "RSDB/GameBancInfo.Product.111.rstbl.byml.zs", None)
+        scenes = {row["__RowId"] for row in patch_test.byml(banc)}
+        named = [scene for row in read_tsv("places.tsv") for scene in row["scenes"].split(",") if scene]
+        self.assertTrue(named)
+        self.assertLessEqual(set(named), scenes)
 
     def test_every_effect_color_row_is_a_call_its_user_plays(self):
         rows = [(row["entry"], row["user"], row["effect_set"]) for row in read_tsv("effect_colors.tsv")]

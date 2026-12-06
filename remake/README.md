@@ -25,6 +25,8 @@ first row's item is what the location adds to the pool.
   every other location keeps its item.
 - `note`: for a row that is not shuffled, why, in one sentence. For a shuffled row, what else its chest does, if
   anything.
+- `record`: the saved value that tells the location taken, where it is not its chests' own `IsTreasureBoxOpen.<hash>`,
+  in the form "A seed's list of checks" gives, and empty otherwise. Every row of a location names the same record.
 
 A shuffled chest or loose spot whose item the start makes useless adds a Red Rupee to the pool in its stead, as SoH's
 pool leaves such items out: a key whose row, "Small keys" or "Boss keys", is at "Not needed", Ganon's boss key with
@@ -174,7 +176,13 @@ codes the game puts before a noun.
   `LocationMsg/Location.msbt`. `says` is what a hint says: the name, with `the` where the game's text writes one before
   it, the end of the name, as "Ganondorf's Castle" for "Inside Ganondorf's Castle", or the name as the game writes it
   inside a sentence, as "Lord Jabu-Jabu's belly". A test checks that it is. A dungeon's `label` is its folder in the
-  game's files. Its `name`, which its banner shows, is what the window and a seed's settings call it.
+  game's files. Its `name`, which its banner shows, is what the window and a seed's settings call it. `scenes` are the
+  game's scenes that make up the area, comma separated, as `RSDB/GameBancInfo` names them and `Sequence_CurrentBanc`
+  holds them while Link stands there. A dungeon's is its `label`. Any other area's are the `label`, `_` and the age, as
+  `KokiriForest_Child`, and Kakariko Village and Zora's Domain each have a third, `_Adult_Alternative`. Three rows list
+  other scenes: the game holds Lake Hylia and Lon Lon Ranch inside Hyrule Field's scenes, so their rows list those, and
+  Inside Ganondorf's Castle lists the castle grounds an adult walks, `GanonCastle`, where two of its places stand. A
+  scene that several rows list is part of each of their areas.
 - `item_names.tsv` names each remake item of `items.tsv`. `label` is in `ActorMsg/PouchContent.msbt`: the game names an
   item by its actor's `ActorNameRef`, which for some items is another actor. `article` is `a`, `an`, `the` or empty.
 
@@ -238,6 +246,9 @@ is found.
 - `hash` and `files`: the pickup's actor hash, and every romfs scene file that places it, comma separated. Ten heart
   pieces stand in both a child's and an adult's file under one hash.
 - `item`: what the pickup gives, by the remake's name, and so what it adds to the pool when shuffled.
+- `record`: the saved value that tells the location taken, where it is not the pickup's key, and empty otherwise. The
+  two keys' rows name their rooms' flags, which were seen to turn on as the key was taken; the key the patcher gives
+  their spots was never seen on.
 
 With "Loose items" at "Shuffled", each row joins the shuffle as a chest does, and its item joins the pool. The two keys
 follow "Small keys" as their dungeon's chests do, and a dungeon left out of the shuffle keeps its loose items.
@@ -528,6 +539,9 @@ what the game gives, and the plan names none of its places.
   in the scene the game names Ganondorf's Castle, where `skulltulas.tsv` places that scene's skulltula too.
 - `cast`: the actor of the flow that shows the location's own item in its scene, which the flow makes by its name, as
   in `rewards.tsv`, and empty for a scene that shows none this way. Every row of a location names the same cast.
+- `record`: the saved value that tells the location taken, in the form "A seed's list of checks" gives. Every row of a
+  location names the same record. It is empty for a Great Fairy, whose claim in `fountain_claims.tsv` is her record,
+  and for Biggoron, whose record is the claim the generator gives him.
 
 Six scenes show their place's own item as their `cast` actor, and a place that holds another item shows that item: the
 plan renames the actor to it (`cast_names`), once for each flow of the place and under the actor's own sub-name, as a
@@ -2625,6 +2639,42 @@ reproduces the library and has a build for resource version 36, which is 0x24. I
 public program writes the format, dt-12345/xlink2 (github.com/dt-12345/xlink2): a command-line tool and no library,
 under GPL-3.0, a work in progress of one maintainer. It handles version 0x24 on the Switch 2, and it lays the file out
 anew rather than keeping the game's bytes. No library writes the format.
+
+## A seed's list of checks
+
+A seed's folder holds `checks.json` beside `spoiler.json`: every place the seed shuffles, by area, with the saved values
+that tell it taken. The client's Checks window reads it with the spoiler log and follows the running game. The file is
+read by later releases, so it holds only the game's own names and plain numbers.
+
+`areas` follow the order of `places.tsv`, and an area with no place of the seed is left out. Each has its `name`, its
+`scenes`, and its `places` in SoH's order of locations. A place is listed under the area a hint names for it, after the
+`place` columns of `gifts.tsv` and `skulltulas.tsv`. Each place has the spoiler log's `name` and a list `taken`: the
+place is taken when any entry holds.
+
+- `{"bool": name}`: a Bool that is true.
+- `{"int": name, "at_least": number}`: an Int at or above the number.
+- `{"enum": name, "none_of": [choice, ...]}`: an Enum at none of the choices.
+- `{"key": hash}`: the per-actor key of a placed actor, by the actor's hash in decimal as the tables write it, on. Seen
+  in the game: a Gold Skulltula's key and a loose item's key turn on as the get text closes, and stay on through scene
+  changes, a save and a load. A skulltula's kill is another value, which no save keeps.
+
+Each kind of place takes its record from its table, by one rule:
+
+- a chest: `IsTreasureBoxOpen.<hash>` of each of its chests, so a chest the files keep twice has two;
+- a loose item and a Gold Skulltula: the key of its `hash`;
+- a shop slot: `Shop_SoldNum.<shopkeeper>.<slot>` at 1 for each of its shopkeepers, the count the patcher keeps at one
+  sale;
+- a reward and a song place: `HavePlayedEvent` of its flow's scene, as `HavePlayedEvent.Dm_Kokiri_0130` for Queen
+  Gohma's, the flow's file name up to its first dot;
+- a cow: its claim, from `cows.tsv`; a Great Fairy: her claim, from `fountain_claims.tsv`; Biggoron: his claim;
+- any other gift, the Treasure Chest Game's prize and the two loose keys: the table's `record`.
+
+A table's `record` is a Bool's name; an Int's name, `>=` and a number, as `GhostShop_CouponNum >= 500` for the Big Poe
+buyer, whose count goes up by 100 at a sale and then gives; or an Enum's name, `not in` and the choices that leave the
+place untaken, comma separated, as `Step_SubEvent_GetSwordBigGoron not in NotReady,Ready` for adult Anju, whose quest
+leaves `Ready` as she gives. With the game file, a test checks that each record a table names is a saved value of its
+type and that a new game starts it untaken. The Ocarina of Time and the Song of Time share one record,
+`HavePlayedEvent.Dm_MelodyGet_Time`, as one scene gives both.
 
 ## How a mod's files are compressed
 

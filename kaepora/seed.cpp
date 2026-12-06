@@ -20,6 +20,7 @@ void MakeSeed(const std::string& seed, const SeedSettings& settings, const std::
         for (const auto& [path, data] : files) {
             WriteFile(seedDir / path, data);
         }
+        WriteFile(seedDir / "checks.json", generated.checks);
         // The log makes the folder a whole seed, so it takes its name only once it is written in full.
         WriteFile(seedDir / "spoiler.json.part", generated.spoilerLog);
         std::filesystem::rename(seedDir / "spoiler.json.part", seedDir / "spoiler.json");

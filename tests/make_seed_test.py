@@ -32,14 +32,16 @@ class MakeSeedTest(unittest.TestCase):
 
     def test_same_files_as_the_two_programs(self):
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
-        result = subprocess.run([SEEDGEN, "7", spoiler, plan], capture_output=True, text=True)
+        checks = self.tmp / "checks.json"
+        result = subprocess.run([SEEDGEN, "7", spoiler, plan, "{}", checks], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         result = subprocess.run([PATCH, NUP, plan, mod], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
         result = self.make_seeds(("7", self.tmp / "seed"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(files(self.tmp / "seed"), {**files(mod), "spoiler.json": spoiler.read_bytes()})
+        self.assertEqual(files(self.tmp / "seed"),
+                         {**files(mod), "spoiler.json": spoiler.read_bytes(), "checks.json": checks.read_bytes()})
 
     def test_a_seed_with_shop_goods_shuffled_is_patched(self):
         spoiler, plan, mod = self.tmp / "spoiler.json", self.tmp / "plan.json", self.tmp / "mod"
