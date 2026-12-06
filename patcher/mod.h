@@ -95,6 +95,14 @@ struct PlannedModuleText {
     std::string to;
 };
 
+// A string of a member of an actor or schedule pack, swapped as a module's string is.
+struct PlannedPackText {
+    std::string pack; // RomFS path of the pack
+    std::string member;
+    std::string from;
+    std::string to;
+};
+
 // A gossip stone says the message whose label is its name.
 struct PlannedStoneText {
     std::string label;
@@ -244,6 +252,7 @@ struct Plan {
     std::vector<PlannedEventNext> eventNexts;
     std::vector<PlannedModuleCopy> moduleCopies;
     std::vector<PlannedModuleText> moduleTexts;
+    std::vector<PlannedPackText> packTexts;
     std::vector<PlannedEventEntry> eventEntries;
     std::vector<PlannedCastName> castNames;
     // By name, or for a value the save names only by its hash, by 0x and its eight hex digits.

@@ -676,7 +676,7 @@ if(KAEPORA_GAME_NUP)
                  bigger-containers-bring-the-small-one bombs-bring-no-bag goron-shop-waits-for-the-gift
                  weapon-copies event-numbers event-nexts event-ends event-entries gates cow-copies reward-cast-poses
                  held-copies held-copy-items
-                 module-texts module-copies event-expressions song-table
+                 module-texts module-copies pack-texts event-expressions song-table
                  fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire a-shuffled-slot-sells-once the-kokiri-shop-gives-no-shield

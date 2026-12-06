@@ -5132,6 +5132,25 @@ def module_texts(patch, game):
     assert Ainb(ours).nodes == expected
 
 
+ARCHERY_READY = ("Component/AIScheduleParam/Minigame_HorsebackArchery_Ready_Npc_Gerudo_008"
+                 ".game__component__AIScheduleParam.bgyml")
+
+
+def pack_texts(patch, game):
+    """A plan swaps a string of a member of a pack for one no longer, as it swaps one of a logic module: the new string
+    takes the old one's place and NUL bytes the rest, so the member keeps its size, and every other member of the pack
+    is the game's. Here the archery attendant's schedule at the archery's Ready step has no talk while Link holds no
+    Gerudo Pass, in place of while the Spirit quest is not past Step01."""
+    old, new = "SageOfSpirit_IsAfter_Step01_Exp", PASS_HELD
+    mod = patched(patch, game, plan([]) | {"pack_texts": [
+        {"pack": PARTICIPANT_SCHEDULES, "member": ARCHERY_READY, "from": old, "to": new}]})
+    assert sorted(mod) == [PARTICIPANT_SCHEDULES], sorted(mod)
+    theirs, ours = game.pack(game.read(PARTICIPANT_SCHEDULES)), game.pack(mod[PARTICIPANT_SCHEDULES])
+    entry = byml(theirs[ARCHERY_READY])["ConditionalSchedule"][1]
+    assert entry["ConditionFlag"] == old and entry["EventEntry"] == [], entry
+    assert ours == theirs | {ARCHERY_READY: swapped_string(theirs[ARCHERY_READY], old, new)}
+
+
 ZELDAS_MODULE = "Logic/Market_Adult_Prefab_c668.logic.module.ainb"
 PRELUDE_MODULE = "Logic/Market_Adult_Prefab_edc2.logic.module.ainb"
 # Zelda's area in the Temple of Time, which stands until AllSage is complete.
@@ -6015,6 +6034,19 @@ def bad_input(patch, game):
     }
     for name, (entry, named) in swaps.items():
         plans[name] = (good | {"module_texts": [valid_swap, entry]}, named)
+    pack_text = {"pack": PARTICIPANT_SCHEDULES, "member": ARCHERY_READY, "from": "SageOfSpirit_IsAfter_Step01_Exp",
+                 "to": PASS_HELD}
+    for name, (entry, named) in {
+        "pack text not this shape": ({"pack": PARTICIPANT_SCHEDULES, "member": ARCHERY_READY, "from": "Step01"},
+                                     ["plan.json", "pack_texts[0]"]),
+        "pack text longer": (dict(pack_text, to=pack_text["from"] + "X"), ["plan.json", "pack_texts[0]", "longer"]),
+        "pack text of a member the pack lacks": (
+            dict(pack_text, member=MIDO_SCHEDULE), [PARTICIPANT_SCHEDULES, MIDO_SCHEDULE]),
+        "pack text not in the member": (
+            dict(pack_text, **{"from": "SageOfSpirit_IsAfter_Step99_Exp"}),
+            [PARTICIPANT_SCHEDULES, ARCHERY_READY, "SageOfSpirit_IsAfter_Step99_Exp", "once"]),
+    }.items():
+        plans[name] = (good | {"pack_texts": [entry]}, named)
     plans["module copy larger than the module it replaces"] = (
         good | {"module_copies": [{"file": PRELUDE_MODULE, "copy_of": ZELDAS_MODULE}]},
         [PRELUDE_MODULE, ZELDAS_MODULE, "larger"])
@@ -6212,6 +6244,7 @@ def main():
         "event-nexts": event_nexts,
         "module-texts": module_texts,
         "module-copies": module_copies,
+        "pack-texts": pack_texts,
         "event-expressions": event_expressions,
         "event-ends": event_ends,
         "event-entries": event_entries,

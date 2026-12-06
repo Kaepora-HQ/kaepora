@@ -472,6 +472,21 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("module_texts[{}]: {}", i, e.what()));
         }
     }
+    if (json.contains("pack_texts")) {
+        const auto packs = json.at("pack_texts").get<std::vector<nlohmann::json>>();
+        for (size_t i = 0; i < packs.size(); ++i) {
+            try {
+                const PlannedPackText& text = plan.packTexts.emplace_back(
+                    packs[i].at("pack").get<std::string>(), packs[i].at("member").get<std::string>(),
+                    packs[i].at("from").get<std::string>(), packs[i].at("to").get<std::string>());
+                if (text.to.size() > text.from.size()) {
+                    throw std::runtime_error(std::format("\"{}\" is longer than \"{}\"", text.to, text.from));
+                }
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("pack_texts[{}]: {}", i, e.what()));
+            }
+        }
+    }
     const auto nexts = json.at("event_nexts").get<std::vector<nlohmann::json>>();
     std::set<std::pair<std::string, std::string>> sent;
     for (size_t i = 0; i < nexts.size(); ++i) {
@@ -2769,6 +2784,26 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     for (const PlannedModuleText& text : plan.moduleTexts) {
         swap(text.file, text.from, text.to);
+    }
+    std::map<std::string, sarc::Files> textPacks;
+    for (const PlannedPackText& text : plan.packTexts) {
+        try {
+            auto pack = textPacks.find(text.pack);
+            if (pack == textPacks.end()) {
+                pack =
+                    textPacks.emplace(text.pack, sarc::Parse(Decompress(game.Read(text.pack), packDictionary))).first;
+            }
+            const auto member = pack->second.find(text.member);
+            if (member == pack->second.end()) {
+                throw std::runtime_error("the pack has no such member");
+            }
+            SwapString(member->second, text.from, text.to);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("{}: {}: {}", text.pack, text.member, e.what()));
+        }
+    }
+    for (const auto& [path, files] : textPacks) {
+        compressToRomfs(path, sarc::Write(files, sarc::ActorPackAlignment), packDictionary);
     }
     editFile(std::string(GoronCityAdultModule), GoronShopWaitsForTheGift);
     const std::string gameTable = ReadSizeTable(game);
