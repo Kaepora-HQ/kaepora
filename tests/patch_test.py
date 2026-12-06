@@ -34,8 +34,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
-           a-potion-shop-sells-a-first-blue-fire|a-shuffled-slot-sells-once|kakariko-gate| \
-           a-child-sees-his-own-trade-item|schedule-entry| \
+           a-potion-shop-sells-a-first-blue-fire|a-shuffled-slot-sells-once|the-kokiri-shop-gives-no-shield| \
+           kakariko-gate|a-child-sees-his-own-trade-item|schedule-entry| \
            module-texts|module-copies|event-expressions <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
 
@@ -5236,6 +5236,25 @@ def a_potion_shop_sells_a_first_blue_fire(patch, game):
         assert ordered(byml(ours[POTION_GOODS])) == ordered(expected), path
 
 
+KOKIRI_SHOPKEEPER_FLOW = "Event/EventFlow/Npc_Kokiri_001_Shop_Child.bfevfl.zs"
+
+
+def the_kokiri_shop_gives_no_shield(patch, game):
+    """In every mod the Kokiri shopkeeper's talk gives no Deku Shield. Once the Deku Tree's quest is past Step02, until
+    Gohma's warp or until Link meets Zelda, the game's talk calls present_DekuSheld, which hands a Link with no Deku
+    Shield on his arm a Deku Shield and ends the talk without the shop. Every mod starts that entry at its return for a
+    held shield, Event82, so the talk goes on to the shop, and the flow is the game's otherwise."""
+    flow = game.event_flow(every_mod(patch, game).get(KOKIRI_SHOPKEEPER_FLOW) or game.read(KOKIRI_SHOPKEEPER_FLOW))
+    gifts = [flow["events"][i][0] for i in sorted(reached(flow, "present_DekuSheld"))
+             if flow["events"][i][1][0] in (4, 5) and [5, "Obj_Shield_Deku"] in flow["events"][i][2][1]]
+    assert gifts == [], gifts
+    expected = game.event_flow(game.read(KOKIRI_SHOPKEEPER_FLOW))
+    names = [name for _, name in expected["entry points"][0][1:]]
+    entry = expected["entry points"][1][names.index("present_DekuSheld")]
+    entry[0] = entry[0][:4] + struct.pack("<H", [event[0] for event in expected["events"]].index("Event82"))
+    assert flow == with_listed_calls(expected)
+
+
 TRIFORCE_MARK_FLOW = "Event/EventFlow/TriForcePoint.bfevfl.zs"
 SUMMIT_OWL_FLOW = "Event/EventFlow/Npc_Kaepora_DeathMountainTrail.bfevfl.zs"
 
@@ -6153,6 +6172,7 @@ def main():
         "a-child-comes-back-with-the-sword-he-left-with": a_child_comes_back_with_the_sword_he_left_with,
         "a-child-buys-a-tunic": a_child_buys_a_tunic,
         "a-potion-shop-sells-a-first-blue-fire": a_potion_shop_sells_a_first_blue_fire,
+        "the-kokiri-shop-gives-no-shield": the_kokiri_shop_gives_no_shield,
         "kakariko-gate": kakariko_gate,
         "a-child-sees-his-own-trade-item": a_child_sees_his_own_trade_item,
         "entry-points-list-the-calls-they-reach": entry_points_list_the_calls_they_reach,

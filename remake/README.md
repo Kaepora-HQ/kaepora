@@ -363,6 +363,20 @@ In every mod that question goes on to its yes, `Event497`, and both shopkeepers'
 asks for an empty bottle before it sells any goods that fill one (`Event325`, read), so the logic asks for a bottle at
 those purchases too.
 
+The Kokiri Shop's full-stock shopkeeper hands a child a Deku Shield. Once the Deku Tree's quest, `Meet_DekuTree`, is
+past Step02, and until Gohma's warp completes `Get_StoneOfForest` or Zelda completes `Goto_HyruleCastle`, his talk in
+`Npc_Kokiri_001_Shop_Child` calls its entry `present_DekuSheld`. There `Event45` asks whether a Deku Shield is on Link's
+arm. With one it returns at `Event82` to the shop; with none he gives Link a Deku Shield and the talk ends without the
+shop (read). He gives one again each time Link comes back with none (seen). In the game Mido lets a child reach the
+Great Deku Tree only with a sword and a shield on, so the gift replaces a lost shield in a forest the child cannot leave
+before Gohma. In a seed with Kokiri Forest open, Mido stands aside (seen), and the tree's meeting asks only that it has
+not played (read). So a child with no shield walks into the gift, and a seed may never send him to Gohma. The logic
+counts only a bought Deku Shield, as SoH's does, and the gift would make the Deku Shields a seed places and sells
+pointless. In every mod the entry starts at `Event82`, and the shopkeeper opens his shop to a child with or without a
+shield and gives nothing. Seen in the game by an agent, at the state the tree's meeting leaves: a child with no shield
+talked to him twice, and each time he greeted Link, offered "I'd like to browse.", and gave no shield. With the game's
+goods on the shelves, a child with no shield bought the Deku Shield for 40 rupees, and it went on his arm.
+
 The adult's Zora Shop opens only once the Water Sage's quest is complete, and no edit changes that. Seen in the game: an
 adult with Blue Fire found plain ice at the shop's door in the frozen domain, and Blue Fire used on it did nothing and
 left the bottle empty. Read from the game's files: the frozen domain places a static ice actor there, `Obj_RedIce_A_03`,

@@ -2114,6 +2114,14 @@ constexpr std::string_view PotionGoodsList = "Npc_Hylia_020_Shop";
 constexpr uint32_t BlueFireSlot = 4;
 constexpr std::string_view BlueFireGoods = "Shop_Bottle_BlueFire";
 
+// Once the Deku Tree's quest is past Step02, until Gohma's warp or until Link meets Zelda, the Kokiri shopkeeper's talk
+// calls this flow's present_DekuSheld. Its first event asks whether a Deku Shield is on Link's arm. With one it returns
+// at Event82 to the shop; with none he gives Link a Deku Shield and the talk ends without the shop. Every mod starts
+// the entry at Event82, so he gives no shield and opens his shop.
+constexpr std::string_view KokiriShopkeeperFlow = "Event/EventFlow/Npc_Kokiri_001_Shop_Child.bfevfl.zs";
+constexpr std::string_view ShieldGift = "present_DekuSheld";
+constexpr std::string_view ShieldHeldReturn = "Event82";
+
 // The text pack with each planned stone saying its text, and each planned message its text after the codes the game's
 // message opens with. Another language's pack keeps the game's words, and a copy there says its copied message whole.
 static std::string TextPack(GameFile& game, const std::string& path, const std::string& dictionary, const Plan& plan,
@@ -2597,6 +2605,10 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         if (bfevfl::SetNext(flowAt(shopFlow), event, next)) {
             changedFlows.insert(shopFlow);
         }
+    }
+    const std::string kokiriShopkeeper(KokiriShopkeeperFlow);
+    if (bfevfl::SetEntry(flowAt(kokiriShopkeeper), ShieldGift, ShieldHeldReturn)) {
+        changedFlows.insert(kokiriShopkeeper);
     }
     // The events a cow's copy adds, and the claims, each a Bool of the mod's own that the game keeps in the save.
     std::vector<std::string> saved = plan.claims;
