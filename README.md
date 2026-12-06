@@ -78,6 +78,18 @@ To capture the window itself instead:
 2. Key the background color out with a **Color Key** filter, or choose a background color that suits your layout.
 3. Do not minimize the tracker. OBS cannot capture a minimized window.
 
+### Checks
+
+The checks window lists every place your seed shuffles, area by area, with how many of each area's places you have taken. A place shows what it held once you take it, and nothing before, so the list never tells you where an item is. It shows what the running game holds: a place you took and then lost by loading an older save shows as not taken again.
+
+1. Use a seed and start the game with **Play**. The window reads the game through Lichii, as the tracker does.
+2. Click **Checks**.
+3. To find a place, an area, or an item you have taken, type in the search field.
+4. Tick **Hide taken** to show only the places you have not taken.
+5. **Follow Link** opens the area Link walks into and closes the others. The game keeps Lake Hylia and Lon Lon Ranch inside Hyrule Field, so there it opens all three. Untick it to open areas yourself.
+
+A seed made by an older version of Kaepora has no list of its checks. Make a new seed to follow its checks.
+
 ## What a seed changes
 
 A seed moves the items that chests hold. With the default settings, it also moves what characters and minigames hand you, the items that lie in the open, the songs, and the stones and medallions among the bosses and Rauru, as Ship of Harkinian's default settings do. Its settings decide what joins the shuffle and how the game starts. Adult Link can put the Master Sword back at any time, to be a child again before the Forest Temple. [What is randomized](RANDOMIZED.md) has every part, and <https://kaepora.org/randomized> shows the same page with the current counts.

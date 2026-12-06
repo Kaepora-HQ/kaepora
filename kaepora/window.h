@@ -1,5 +1,6 @@
 #pragma once
 
+#include "checks.h"
 #include "generator/seed_settings.h"
 #include "pictures.h"
 
@@ -8,8 +9,10 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 
+class ChecksWindow;
 class ColorsWindow;
 class QFileInfo;
 class QFormLayout;
@@ -23,7 +26,8 @@ enum class QuestGroup;
 
 class Window : public QWidget {
 public:
-    Window();
+    // The trackers read the game through Lichii's debug server on this port, and Play starts Lichii with it.
+    explicit Window(quint16 port);
     ~Window() override;
 
 protected:
@@ -46,10 +50,14 @@ private:
     void deleteSeed();
     void play();
     void openTracker();
+    void openChecks();
+    std::optional<Checks> checksInUse();
+    void showChecks(Checks listed);
     void refresh(QString select = {});
     void updateButtons();
     QString seedNamedBy(const char* fileName) const;
 
+    const quint16 port;
     const QString library; // holds a folder for each seed made
     QString inUse;         // the seed in the mods folder, as of the last refresh
     QuestGroup questGroup; // the tracker's quest group for the seed in use, as of the last refresh
@@ -61,6 +69,8 @@ private:
     QPointer<ColorsWindow> colorsWindow;
     QThread* readingPictures = nullptr;
     QPointer<TrackerWindow> tracker;
+    QPointer<ChecksWindow> checks;
+    QString checksSeed; // the seed whose checks the checks window follows
     SeedSettings newSeedSettings;
 
     QLineEdit* gameFile;
@@ -78,6 +88,7 @@ private:
     QPushButton* deleteButton;
     QPushButton* playButton;
     QPushButton* trackerButton;
+    QPushButton* checksButton;
     QLabel* status;
     QLabel* trackerStatus;
 };

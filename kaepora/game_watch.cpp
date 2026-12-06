@@ -23,6 +23,9 @@ void GameWatch::run() {
                 }
             } while (!stop.try_acquire_for(ReadPause));
             return;
+        } catch (const NoSuchValue&) {
+            last.reset();
+            emit lacking();
         } catch (const GameUnreadable& failed) {
             last.reset();
             emit unreadable(QString::fromUtf8(failed.what()));

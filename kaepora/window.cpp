@@ -1,5 +1,6 @@
 #include "window.h"
 
+#include "checks_window.h"
 #include "color_choices.h"
 #include "colors.h"
 #include "colors_dialog.h"
@@ -53,6 +54,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <optional>
@@ -129,6 +131,22 @@ static QString Program(const QString& emulator) {
 
 static std::filesystem::path Path(const QString& path) {
     return QFileInfo(path).filesystemFilePath();
+}
+
+static std::string ReadText(const QString& path) {
+    std::ifstream file(Path(path), std::ios::binary);
+    if (!file) {
+        throw std::runtime_error(QDir::toNativeSeparators(path).toStdString() + " could not be read.");
+    }
+    return { std::istreambuf_iterator<char>(file), {} };
+}
+
+// The checks of the seed in the folder, or none for a seed made by a release that kept no list of them.
+static std::optional<Checks> ChecksOf(const QString& folder) {
+    if (!QFileInfo::exists(folder + "/checks.json")) {
+        return std::nullopt;
+    }
+    return Checks(ReadText(folder + "/checks.json"), ReadText(folder + "/spoiler.json"));
 }
 
 // MakeSeed writes the spoiler log last, so a folder without one is not a whole seed.
@@ -283,7 +301,8 @@ static void Ask(QWidget* window, const QString& question, const QString& action,
     box->open();
 }
 
-Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/kaepora/seeds") {
+Window::Window(quint16 port)
+    : port(port), library(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/kaepora/seeds") {
     setWindowTitle("Kaepora");
     auto* form = new QFormLayout;
     // The Mac's style keeps a form's fields at their size hint, which leaves a wide window empty at both sides.
@@ -332,8 +351,10 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     deleteButton = new QPushButton("Delete");
     playButton = new QPushButton("Play");
     trackerButton = new QPushButton("Tracker");
+    checksButton = new QPushButton("Checks");
     auto* seedButtons = new QVBoxLayout;
-    for (QPushButton* button : { useButton, spoilerButton, codeButton, deleteButton, playButton, trackerButton }) {
+    for (QPushButton* button :
+         { useButton, spoilerButton, codeButton, deleteButton, playButton, trackerButton, checksButton }) {
         seedButtons->addWidget(button);
     }
     seedButtons->addStretch();
@@ -375,6 +396,7 @@ Window::Window() : library(QStandardPaths::writableLocation(QStandardPaths::Gene
     connect(deleteButton, &QPushButton::clicked, this, &Window::deleteSeed);
     connect(playButton, &QPushButton::clicked, this, &Window::play);
     connect(trackerButton, &QPushButton::clicked, this, &Window::openTracker);
+    connect(checksButton, &QPushButton::clicked, this, &Window::openChecks);
     refresh();
 }
 
@@ -394,12 +416,16 @@ Window::~Window() {
         readingPictures->wait();
     }
     delete tracker;
+    delete checks;
 }
 
-// The tracker closes with the window, so Kaepora ends when its window closes.
+// The tracker and the checks window close with the window, so Kaepora ends when its window closes.
 void Window::closeEvent(QCloseEvent* event) {
     if (tracker != nullptr) {
         tracker->close();
+    }
+    if (checks != nullptr) {
+        checks->close();
     }
     QWidget::closeEvent(event);
 }
@@ -718,7 +744,7 @@ void Window::play() {
     lichii.setArguments({ "-g", gameFile->text() });
     // The tracker reads the game through Lichii's debug server, which listens only when this names its port.
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.insert("EDEN_NX2_DEBUG_SERVER", QString("127.0.0.1:%1").arg(DebugServerPort));
+    environment.insert("EDEN_NX2_DEBUG_SERVER", QString("127.0.0.1:%1").arg(port));
     lichii.setProcessEnvironment(environment);
     if (!lichii.startDetached()) {
         Tell(this, QMessageBox::Critical, "The emulator did not start.");
@@ -753,7 +779,7 @@ void Window::openTracker() {
             return;
         }
         trackerStatus->clear();
-        tracker = new TrackerWindow(DebugServerPort, TrackerPagePort, std::move(*pictures));
+        tracker = new TrackerWindow(port, TrackerPagePort, std::move(*pictures));
         tracker->setQuestGroup(questGroup);
         tracker->setAttribute(Qt::WA_DeleteOnClose);
         connect(tracker, &TrackerWindow::statusChanged, trackerStatus, &QLabel::setText);
@@ -764,6 +790,39 @@ void Window::openTracker() {
     trackerStatus->show();
     readingPictures->start();
     updateButtons();
+}
+
+void Window::openChecks() {
+    if (checks != nullptr) {
+        checks->showNormal();
+        checks->raise();
+        checks->activateWindow();
+        return;
+    }
+    if (std::optional<Checks> listed = checksInUse()) {
+        showChecks(std::move(*listed));
+    }
+}
+
+// A checks window follows one seed, the seed in use as it opens. It takes the place on screen the last one left.
+void Window::showChecks(Checks listed) {
+    checksSeed = inUse;
+    checks = new ChecksWindow(port, std::move(listed));
+    checks->setAttribute(Qt::WA_DeleteOnClose);
+    checks->show();
+}
+
+// The checks of the seed in use, or none, once the player is told why.
+std::optional<Checks> Window::checksInUse() {
+    try {
+        if (std::optional<Checks> listed = ChecksOf(QDir(library).filePath(inUse))) {
+            return listed;
+        }
+        Tell(this, QMessageBox::Information,
+             "This seed was made by an older Kaepora, which kept no list of its checks. Make a new seed to follow its "
+             "checks.");
+    } catch (const std::exception& e) { Tell(this, QMessageBox::Critical, QString::fromUtf8(e.what())); }
+    return std::nullopt;
 }
 
 // Lists the library and reads which seed the mods folder holds. The selection stays, or moves to the seed given.
@@ -808,6 +867,14 @@ void Window::refresh(QString select) {
     if (tracker != nullptr) {
         tracker->setQuestGroup(questGroup);
     }
+    // While a seed is put in use, the mods folder holds none.
+    if (checks != nullptr && putting == nullptr && inUse != checksSeed) {
+        checks->close();
+        checks = nullptr;
+        if (std::optional<Checks> listed = inUse.isEmpty() ? std::nullopt : checksInUse()) {
+            showChecks(std::move(*listed));
+        }
+    }
     seeds->resizeColumnToContents(0);
     seeds->setColumnWidth(0, seeds->columnWidth(0) + seeds->fontMetrics().horizontalAdvance("MM"));
     status->setText(making != nullptr    ? "Creating seed…"
@@ -831,6 +898,8 @@ void Window::updateButtons() {
                            putting == nullptr);
     colorsButton->setEnabled(putting == nullptr);
     trackerButton->setEnabled(readingPictures == nullptr && !gameFile->text().isEmpty());
+    checksButton->setEnabled(!inUse.isEmpty());
+    checksButton->setToolTip(inUse.isEmpty() ? "Use a seed to follow its checks." : QString());
 }
 
 // The seed named by the file of this name in the mods folder's Kaepora folder. Empty when there is none. A folder with

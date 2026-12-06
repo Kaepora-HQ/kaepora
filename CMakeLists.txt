@@ -183,8 +183,8 @@ if(Qt6_FOUND AND Qt6_VERSION VERSION_LESS 6.12)
     message(FATAL_ERROR "The window needs Qt 6.12 or later, and the Qt found is ${Qt6_VERSION}.")
 endif()
 if(Qt6_FOUND)
-    add_library(kaepora-game-values STATIC kaepora/game_values.cpp kaepora/game_watch.cpp kaepora/play.cpp
-                                           kaepora/tracker.cpp)
+    add_library(kaepora-game-values STATIC kaepora/checks.cpp kaepora/game_values.cpp kaepora/game_watch.cpp
+                                           kaepora/play.cpp kaepora/tracker.cpp)
     set_target_properties(kaepora-game-values PROPERTIES AUTOMOC ON)
     target_include_directories(kaepora-game-values PUBLIC kaepora)
     target_link_libraries(kaepora-game-values PUBLIC Qt6::Network PRIVATE kaepora-patch-files)
@@ -195,7 +195,8 @@ if(Qt6_FOUND)
     target_link_libraries(kaepora-tracker-page PUBLIC Qt6::Gui Qt6::Network)
     target_compile_options(kaepora-tracker-page PRIVATE ${WARNINGS})
 
-    add_library(kaepora-tracker-window STATIC kaepora/tracker_painter.cpp kaepora/tracker_window.cpp)
+    add_library(kaepora-tracker-window STATIC kaepora/checks_window.cpp kaepora/tracker_painter.cpp
+                                              kaepora/tracker_window.cpp)
     set_target_properties(kaepora-tracker-window PROPERTIES AUTOMOC ON)
     target_link_libraries(kaepora-tracker-window PUBLIC kaepora-game-values kaepora-tracker-page Qt6::Widgets)
     target_compile_options(kaepora-tracker-window PRIVATE ${WARNINGS})
@@ -484,6 +485,9 @@ if(Qt6Test_FOUND)
                      theGiftsListHasTheGroups everyGiftGroupShowsAsGiftsShuffled
                      aSeedOfAReleaseWithGiftsShuffledListsItsTwentyOneGifts
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
+                     theChecksButtonWaitsForASeedInUse aSeedMadeBeforeTheListOfChecksSaysSo
+                     theChecksFollowTheSeedInUseAndCloseWithoutOneOrWithTheWindow
+                     aReadSentForOneSeedNeverReachesTheNextSeedsList
                      aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
                      anEffectsRandomColorIsAtFullBrightness aSeedsEffectTintsAreTheSameOnEverySystem
                      aChoiceKeptByAnEarlierBuildKeepsItsMeaning
@@ -564,6 +568,24 @@ if(Qt6Test_FOUND)
                           aNewWindowServesThePageAsTheLastLeftIt browserSourceSaysWhenAnotherProgramHoldsThePort)
         add_test(NAME tracker_window_${TEST} COMMAND kaepora-tracker-window-test ${TEST})
         set_tests_properties(tracker_window_${TEST} PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+    endforeach()
+
+    add_executable(kaepora-checks-test tests/checks_test.cpp)
+    set_target_properties(kaepora-checks-test PROPERTIES AUTOMOC ON)
+    target_link_libraries(kaepora-checks-test PRIVATE kaepora-tracker-window kaepora-patch-files Qt6::Test)
+    target_compile_options(kaepora-checks-test PRIVATE ${WARNINGS})
+    foreach(TEST IN ITEMS nothingIsTakenAtTheTitleOrBeforeAGamesFirstScene eachRecordMarksItsPlaceTakenWithWhatItHeld
+                          theTitleClearsTheMarksAndANewGameShowsNone
+                          linksSceneMakesItsAreaCurrentAndASceneOfNoAreaKeepsIt aShopSlotOfOneRupeeSaysRupee
+                          aListOrALogNotAsASeedWritesItIsRefused theWindowFollowsTheGameInItsOwnWords
+                          aSceneOfSeveralAreasMakesEachOfThemCurrent theTitleClosesEveryAreaWhileFollowLinkIsOn
+                          followLinkOpensEveryAreaOfLinksScene
+                          theWindowSaysWhyItCannotReadTheGame aGameThatLacksAValueOfTheSeedWasNotStartedWithIt
+                          followLinkOpensLinksAreaAloneAndOffLeavesTheListAsItIs
+                          searchOpensEveryAreaWithAMatchAndFollowLinkWaits
+                          hideTakenHidesTakenPlacesAndAnAreaWithNothingLeft aNewWindowOpensAsTheLastWasLeft)
+        add_test(NAME checks_${TEST} COMMAND kaepora-checks-test ${TEST})
+        set_tests_properties(checks_${TEST} PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     endforeach()
 
     add_executable(kaepora-tracker-page-test tests/tracker_page_test.cpp)

@@ -187,7 +187,7 @@ quint64 GameValues::indexOf(const SavedValue& value, const char* head) {
     }
     const auto found = index.find(Hash(value.name));
     if (found == index.end()) {
-        throw GameUnreadable("The game holds no value named " + value.name + ".");
+        throw NoSuchValue("The game holds no value named " + value.name + ".");
     }
     return found->second;
 }
@@ -209,7 +209,7 @@ quint64 GameValues::keyAt(const SavedValue& value) {
     std::from_chars(value.name.data(), value.name.data() + value.name.size(), key);
     const auto found = indexes.byKey.find(key);
     if (found == indexes.byKey.end()) {
-        throw GameUnreadable("The game holds no value named " + value.name + ".");
+        throw NoSuchValue("The game holds no value named " + value.name + ".");
     }
     return indexes.keys + found->second * KeySize + KeyValue;
 }

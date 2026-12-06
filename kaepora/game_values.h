@@ -26,6 +26,11 @@ struct GameUnreadable : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
+// The game holds no value of a name asked for.
+struct NoSuchValue : GameUnreadable {
+    using GameUnreadable::GameUnreadable;
+};
+
 // Its calls block.
 class GameValues {
 public:

@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
     QApplication::setApplicationName("kaepora");
     // Names the desktop file, so the desktop shows the window with its icon.
     QApplication::setDesktopFileName("org.kaepora.Kaepora");
-    Window window;
+    Window window(DebugServerPort);
     window.show();
     return app.exec();
 }

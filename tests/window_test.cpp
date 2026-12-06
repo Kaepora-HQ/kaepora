@@ -7,7 +7,9 @@
 #include "generator/seed_code.h"
 #include "kaepora/color_choices.h"
 #include "kaepora/game_values.h"
+#include "kaepora/checks_window.h"
 #include "kaepora/tracker_window.h"
+#include "tests/fake_lichii.h"
 #include "kaepora/window.h"
 #include "materials.h"
 #include "pictures.h"
@@ -60,12 +62,15 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <format>
 #include <functional>
 #include <memory>
 #include <string>
+#include <thread>
 #include <tuple>
 
 using Files = QMap<QString, QByteArray>;
@@ -152,6 +157,13 @@ static Rgb WrittenMean(const Picture& game, Picture written, const Band& band) {
         written.rgba[texel + 3] = InBand(band, color) ? game.rgba[texel + 3] : char(0);
     }
     return MeanColor(written, { .hue = { 0, 360 }, .saturation = { 0, 1 }, .value = { 0, 1 } });
+}
+
+// A port no program listens on.
+static quint16 ClosedPort() {
+    QTcpServer closed;
+    closed.listen(QHostAddress::LocalHost);
+    return closed.serverPort();
 }
 
 static void Write(const QString& path, const QByteArray& data) {
@@ -252,6 +264,8 @@ private:
     const QString mods;
     FakeGitHub github;
     QList<QUrl> opened;
+    // The port the window's trackers read the game on: a closed one, unless a test runs a fake game.
+    quint16 lichiiPort = 0;
     std::unique_ptr<Window> window;
 
     QPushButton* button(const QString& text) const {
@@ -367,6 +381,46 @@ private:
             return window->isVisible() && window->windowTitle() == "Kaepora Tracker";
         });
         return found == windows.end() ? nullptr : *found;
+    }
+
+    static QTreeWidget* checksList() {
+        const QWidgetList windows = QApplication::topLevelWidgets();
+        const auto found = std::ranges::find_if(windows, [](const QWidget* window) {
+            return window->isVisible() && window->windowTitle() == "Kaepora Checks";
+        });
+        return found == windows.end() ? nullptr : (*found)->findChild<QTreeWidget*>();
+    }
+
+    static QStringList checksAreas() {
+        QStringList areas;
+        for (int row = 0; row < checksList()->topLevelItemCount(); ++row) {
+            areas << checksList()->topLevelItem(row)->text(0);
+        }
+        return areas;
+    }
+
+    // Each place is taken by the chest IsTreasureBoxOpen.<its number in the list, from 1>.
+    void putChecksInLibrary(const QString& seed, const std::string& area, const std::vector<std::string>& places) {
+        putInLibrary(seed, KAEPORA_VERSION, {});
+        QVERIFY(QDir().mkpath(library + "/" + seed + "/exefs"));
+        nlohmann::ordered_json listed = nlohmann::ordered_json::array();
+        nlohmann::ordered_json log = nlohmann::ordered_json::parse(Read(library + "/" + seed + "/spoiler.json"));
+        for (size_t at = 0; at < places.size(); ++at) {
+            const nlohmann::ordered_json chest = { { "bool", std::format("IsTreasureBoxOpen.{}", at + 1) } };
+            listed.push_back({ { "name", places[at] }, { "taken", nlohmann::ordered_json::array({ chest }) } });
+            log["locations"][places[at]] = "Hover Boots";
+        }
+        const nlohmann::ordered_json checks = {
+            { "areas",
+              nlohmann::ordered_json::array(
+                  { { { "name", area }, { "scenes", nlohmann::ordered_json::array() }, { "places", listed } } }) }
+        };
+        Write(library + "/" + seed + "/checks.json", QByteArray::fromStdString(checks.dump()));
+        Write(library + "/" + seed + "/spoiler.json", QByteArray::fromStdString(log.dump()));
+    }
+
+    static QWidget* checksWindow() {
+        return checksList() == nullptr ? nullptr : checksList()->window();
     }
 
     QDialog* dialog() const {
@@ -756,13 +810,13 @@ private:
 
     void openWithDefaultColors() {
         QSettings().remove("colors");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
     }
 
     void openWithSeedInUse(const QString& seed) {
         Write(mods + "/Kaepora/seed.txt", seed.toUtf8());
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
     }
 
@@ -786,7 +840,7 @@ private:
         QCOMPARE(seedBox()->text(), QString("ZELDA"));
         const QString chosen = "Forest Temple not shuffled, small keys in their own chests, Lens never needed";
         QVERIFY(shows(chosen));
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows(chosen));
     }
@@ -808,7 +862,7 @@ private:
     bool openAndAsk(const QByteArray& answer) {
         github.answer = answer;
         QSettings().remove("checkForNewVersions");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QSignalSpy replies(window->findChild<QNetworkAccessManager*>(), &QNetworkAccessManager::finished);
         return replies.wait();
@@ -816,6 +870,7 @@ private:
 
 private slots:
     void init() {
+        lichiiPort = ClosedPort();
         QDir(library).removeRecursively();
         QDir(mods).removeRecursively();
         QVERIFY(QDir().mkpath(mods));
@@ -835,7 +890,7 @@ private slots:
         github.requests = 0;
         github.requested = nullptr;
         opened.clear();
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
     }
 
@@ -853,7 +908,7 @@ private slots:
         QVERIFY(QDir().mkpath(data.filePath("lichii/load")));
         const QString lichii = data.filePath("lichii/load/0400486024DEC000");
         QSettings().remove("modsFolder");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         QStringList paths;
         for (QLineEdit* field : window->findChildren<QLineEdit*>()) {
             paths << field->text();
@@ -962,7 +1017,7 @@ private slots:
         for (const auto& [version, settings, refusal] : listed) {
             QDir(library).removeRecursively();
             putInLibrary("OWL", version, settings);
-            window = std::make_unique<Window>();
+            window = std::make_unique<Window>(lichiiPort);
             window->show();
             QVERIFY(!create("OWL"));
             QCOMPARE(box()->text(), refusal);
@@ -1031,7 +1086,7 @@ private slots:
             changed.shops->prices = prices;
             QDir(library).removeRecursively();
             putInLibrary("OWL", KAEPORA_VERSION, changed);
-            window = std::make_unique<Window>();
+            window = std::make_unique<Window>(lichiiPort);
             window->show();
             select("OWL");
             button("Copy seed code")->click();
@@ -1080,7 +1135,7 @@ private slots:
     void onlyASeedOfThisVersionHasASeedCode() {
         putInLibrary("OLD", "0.6.0", {});
         putInLibrary("NEW", KAEPORA_VERSION, {});
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         select("OLD");
         QVERIFY(!button("Copy seed code")->isEnabled());
@@ -1127,7 +1182,7 @@ private slots:
         const QStringList files = FilesIn(mods + "/Kaepora/romfs").keys();
         QVERIFY(QFile::remove(mods + "/Kaepora/romfs/" + files.front()));
 
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("No seed in use"));
         QCOMPARE(listed(), QStringList{ "7" });
@@ -1139,7 +1194,7 @@ private slots:
         // name it has until it is written in full.
         Write(library + "/7/romfs/Pack/Other.pack.zs", "other");
         Write(library + "/7/spoiler.json.part", "{\"seed\": \"7\", \"sett");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(), QStringList{});
 
@@ -1152,7 +1207,7 @@ private slots:
 
     void withNoProgramForTheSpoilerLogItsFolderOpens() {
         listSeed("8");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         select("8");
         button("Open spoiler log")->click();
@@ -1458,7 +1513,7 @@ private slots:
             button("Settings…")->click();
             choice("Rainbow Bridge")->setCurrentText(bridge);
             dialogButton("OK")->click();
-            window = std::make_unique<Window>();
+            window = std::make_unique<Window>(lichiiPort);
             window->show();
             button("Settings…")->click();
             QCOMPARE(choice("Rainbow Bridge")->currentText(), bridge);
@@ -1597,7 +1652,7 @@ private slots:
         QVERIFY(shows("Shop goods shuffled"));
         const QStringList details = label("Shop goods shuffled")->toolTip().split('\n');
         QVERIFY(details.contains("Shop prices: Between 150 and 300 rupees"));
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         button("Settings…")->click();
         QCOMPARE(choice("Shop prices")->currentText(), QString("Between two prices"));
@@ -1618,14 +1673,14 @@ private slots:
         choice("Shop goods")->setCurrentText("Vanilla");
         dialogButton("OK")->click();
         QVERIFY(shows("Default settings"));
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("Default settings"));
     }
 
     void rememberedPricesWithVanillaGoodsStartAsTheDefaults() {
         QSettings().setValue("seedSettings", R"({"Shop goods": "Vanilla", "Shop prices": "One price", "Shop price": 45})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("Default settings"));
     }
@@ -2371,7 +2426,7 @@ private slots:
               "Small and boss keys": "Anywhere in their dungeon", "Maps and compasses": "Anywhere in their dungeon",
               "Kokiri Forest": "Closed", "Rainbow Bridge": "After the Light Arrows", "Ganon's trials": "All six",
               "Shop goods": "Vanilla", "Lens of Truth": "Needed", "Gossip stones": "Give hints"}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, player "
@@ -2401,7 +2456,7 @@ private slots:
               "Start with": [], "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla", "Gifts": "Vanilla",
               "Songs": "Vanilla", "Loose items": "Vanilla", "Dungeon rewards": "Vanilla", "Lens of Truth": "Needed",
               "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, player "
@@ -2425,7 +2480,7 @@ private slots:
               "Opening": "Skipped", "Start with": [], "Shop goods": "Vanilla", "Gold Skulltulas": "Vanilla",
               "Gifts": "Vanilla", "Songs": "Vanilla", "Loose items": "Vanilla", "Dungeon rewards": "Vanilla",
               "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, player skippable scenes played, "
@@ -2449,7 +2504,7 @@ private slots:
               "Gold Skulltulas": "Vanilla", "Gifts": [], "Songs": "Vanilla", "Loose items": "Vanilla",
               "Dungeon rewards": "Vanilla", "Lens of Truth": "Needed", "Gossip stones": "Give hints",
               "Hints from characters": "Give hints"}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, "
@@ -2474,7 +2529,7 @@ private slots:
               "Shop goods": "Five per shop shuffled", "Shop prices": "Cheap", "Gold Skulltulas": "All",
               "Gifts": "Shuffled", "Songs": "Shuffled among themselves", "Loose items": "Shuffled",
               "Lens of Truth": "Needed", "Gossip stones": "Give hints", "Hints from characters": "Give hints"}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, opening movie played, player "
@@ -2506,7 +2561,7 @@ private slots:
               "Songs": "Shuffled among themselves", "Loose items": "Shuffled",
               "Dungeon rewards": "Shuffled among themselves", "Lens of Truth": "Needed", "Gossip stones": "Give hints",
               "Hints from characters": "Give hints"}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(1), QStringList{ "Ganon's boss key anywhere in the castle, bridge after Bongo Bongo and "
                                          "Twinrova, 8 of 13 gift groups shuffled, "
@@ -2520,7 +2575,7 @@ private slots:
         // What an editor leaves when a letter is typed in front of the log and saved.
         QVERIFY(QDir().mkpath(library + "/OWL/romfs"));
         Write(library + "/OWL/spoiler.json", R"(d{"seed": "OWL", "settings": {}})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(listed(), QStringList{ "OWL" });
         QCOMPARE(listed(1), QStringList{ "Spoiler log cannot be read" });
@@ -2529,7 +2584,7 @@ private slots:
     void settingsAreRemembered() {
         chooseForestOutKeysInChestsLensNeverNeeded();
         dialogButton("OK")->click();
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("Forest Temple not shuffled, small keys in their own chests, Lens never needed"));
         button("Settings…")->click();
@@ -2541,7 +2596,7 @@ private slots:
 
     void rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime() {
         QSettings().setValue("seedSettings", R"({"Gifts": "Shuffled"})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("4 of 13 gift groups shuffled"));
         button("Settings…")->click();
@@ -2560,7 +2615,7 @@ private slots:
     void rememberedSettingsFromBeforeTheSkipListKeepTheirChoices() {
         QSettings().setValue("seedSettings",
                              R"({"Opening": "Played", "Cutscenes": "Skipped", "Lens of Truth": "Never needed"})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("Opening movie played, Lens never needed"));
         button("Settings…")->click();
@@ -2572,7 +2627,7 @@ private slots:
 
     void rememberedSettingsWithTheDoorClosedReadItAsVanilla() {
         QSettings().setValue("seedSettings", R"({"Door of Time": "Closed", "Lens of Truth": "Never needed"})");
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("Lens never needed"));
         button("Settings…")->click();
@@ -2582,7 +2637,7 @@ private slots:
     void unreadableRememberedSettingsStartAsTheDefaults() {
         for (const QString saved : { "Lens never needed", "{\"Forest\": \"Open\"}" }) {
             QSettings().setValue("seedSettings", saved);
-            window = std::make_unique<Window>();
+            window = std::make_unique<Window>(lichiiPort);
             window->show();
             QVERIFY2(shows("Default settings"), qPrintable(saved));
         }
@@ -2696,7 +2751,7 @@ private slots:
         settings.setValue("checkForNewVersions", false);
         settings.setValue("latestRelease", QString::fromUtf8(Latest("99.0.0")));
         github.answer = Ok(Latest("99.0.0"));
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QTest::qWait(NoRequestWait);
         QCOMPARE(github.requests, 0);
@@ -2744,7 +2799,7 @@ private slots:
         QVERIFY(!shows("Kaepora 99.0.0 is out."));
         QVERIFY(button("Download") == nullptr);
 
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(!checkBox("Check for new versions")->isChecked());
         QVERIFY(button("Download") == nullptr);
@@ -2761,12 +2816,12 @@ private slots:
     void aNewerVersionIsRememberedUntilItRuns() {
         QVERIFY(openAndAsk(Ok(Latest("99.0.0"))));
         github.answer = NotFound;
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(shows("Kaepora 99.0.0 is out."));
 
         QSettings().setValue("latestRelease", QString::fromUtf8(Latest(KAEPORA_VERSION)));
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(button("Download") == nullptr);
     }
@@ -2782,11 +2837,91 @@ private slots:
         QCOMPARE(github.requests, 1);
     }
 
+    void theChecksButtonWaitsForASeedInUse() {
+        QVERIFY(!button("Checks")->isEnabled());
+        QCOMPARE(button("Checks")->toolTip(), "Use a seed to follow its checks.");
+        putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
+        openWithSeedInUse("7");
+        QVERIFY(button("Checks")->isEnabled());
+        QCOMPARE(button("Checks")->toolTip(), "");
+    }
+
+    void aSeedMadeBeforeTheListOfChecksSaysSo() {
+        putInLibrary("7", "0.1.0", {});
+        openWithSeedInUse("7");
+        button("Checks")->click();
+        QVERIFY(box() != nullptr);
+        QCOMPARE(box()->text(), "This seed was made by an older Kaepora, which kept no list of its checks. Make a new "
+                                "seed to follow its checks.");
+        QCOMPARE(checksList(), nullptr);
+    }
+
+    void theChecksFollowTheSeedInUseAndCloseWithoutOneOrWithTheWindow() {
+        putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
+        putChecksInLibrary("8", "Lost Woods", { "LW Skull Kid" });
+        openWithSeedInUse("7");
+        button("Checks")->click();
+        QVERIFY(checksList() != nullptr);
+        QCOMPARE(checksAreas(), QStringList{ "Kokiri Forest" });
+        button("Checks")->click();
+        QCOMPARE(checksAreas(), QStringList{ "Kokiri Forest" });
+
+        select("8");
+        QVERIFY(use());
+        QCOMPARE(checksAreas(), QStringList{ "Lost Woods" });
+        button("Delete")->click();
+        answer("Delete");
+        QTRY_COMPARE(checksList(), nullptr);
+
+        select("7");
+        QVERIFY(use());
+        button("Checks")->click();
+        QVERIFY(checksList() != nullptr);
+        window->close();
+        QTRY_COMPARE(checksList(), nullptr);
+    }
+
+    void aReadSentForOneSeedNeverReachesTheNextSeedsList() {
+        putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
+        putChecksInLibrary("8", "Lost Woods", { "LW Skull Kid", "LW Ocarina Memory Game" });
+        FakeLichii lichii({ { MenuState.name, ValueType::Enum, Murmur3("None") },
+                            { .name = Scene.name, .type = ValueType::String64, .text = "KokiriForest_Child" },
+                            { "IsTreasureBoxOpen.1", ValueType::Bool, 0 } });
+        lichiiPort = lichii.port;
+        openWithSeedInUse("7");
+        button("Checks")->click();
+        QTRY_COMPARE(checksWindow()->findChild<QLabel*>()->text(), "0 of 1 checks taken");
+        // Qt moves a window that would reopen past the screen's edge, and the window's first size follows the
+        // system's fonts, so the window is left well inside the screen.
+        const QRect screen = checksWindow()->screen()->availableGeometry();
+        checksWindow()->setGeometry(
+            QRect(screen.topLeft() + QPoint(screen.width(), screen.height()) / 8, screen.size() / 2));
+        const QRect left = checksWindow()->geometry();
+        // The chest opens and closes all the time, so each read of the game changes, and reads sent for seed 7 wait
+        // while the window is held.
+        std::atomic<bool> playing = true;
+        std::thread chest([&] {
+            for (quint32 open = 1; playing; open ^= 1) {
+                lichii.set("IsTreasureBoxOpen.1", open);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+        });
+        select("8");
+        button("Use this seed")->click();
+        QThread::msleep(1500);
+        const bool used = QTest::qWaitFor([&] { return button("Use this seed")->isEnabled(); }, MakeTimeout);
+        playing = false;
+        chest.join();
+        QVERIFY(used);
+        QTRY_COMPARE(checksAreas(), QStringList{ "Lost Woods" });
+        QCOMPARE(checksWindow()->geometry(), left);
+    }
+
     void aGameFileWithoutPicturesOpensNoTracker() {
         const QString game = QDir::home().filePath("game.nup");
         Write(game, {});
         QSettings().setValue("gameFile", game);
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         button("Tracker")->click();
         QTRY_VERIFY(box() != nullptr);
@@ -2883,11 +3018,11 @@ private slots:
         Write(mods + "/Kaepora/seed.txt", "7");
         QSettings().setValue("emulator", emulator);
         QSettings().setValue("gameFile", game);
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(button("Play")->isEnabled());
         button("Play")->click();
-        QTRY_COMPARE(QString::fromUtf8(Read(given)), QString("127.0.0.1:%1\n-g\n%2\n").arg(DebugServerPort).arg(game));
+        QTRY_COMPARE(QString::fromUtf8(Read(given)), QString("127.0.0.1:%1\n-g\n%2\n").arg(lichiiPort).arg(game));
 #endif
     }
 
@@ -3118,7 +3253,7 @@ private slots:
         QVERIFY(create("7"));
         const QString gone = QDir::home().filePath("Games/Ocarina of Time.nup");
         QSettings().setValue("gameFile", gone);
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(randomizeAllColors());
         select("7");
@@ -3441,7 +3576,7 @@ private slots:
 
         advanced()->setChecked(true);
         closeColors();
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QVERIFY(openColors());
         QVERIFY(advanced()->isChecked());
@@ -3478,7 +3613,7 @@ private slots:
         showEntry(vanilla).choice->setCurrentText("Vanilla");
         closeColors();
 
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         QCOMPARE(colorsLine(),
                  ColorEntries().size() == 2
@@ -3540,7 +3675,7 @@ private slots:
         openWithDefaultColors();
         select("7");
         QVERIFY(use());
-        window = std::make_unique<Window>();
+        window = std::make_unique<Window>(lichiiPort);
         window->show();
         select("7");
         button("Colors…")->click();

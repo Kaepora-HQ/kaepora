@@ -23,8 +23,11 @@ signals:
     // The first read, the first after a failed one, and each read that differs from the last. Each value is as
     // GameValues::read gives it.
     void changed(const std::vector<quint32>& values);
-    // Each failed read, with why in a sentence a player can read.
+    // Each failed read, with why in a sentence a player can read, except a read that names a value the game does not
+    // hold.
     void unreadable(const QString& why);
+    // Each read that names a value the game does not hold.
+    void lacking();
 
 protected:
     void run() override;
