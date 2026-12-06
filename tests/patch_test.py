@@ -8,15 +8,15 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            <tested mod's romfs folder>
        python3 -I tests/patch_test.py tested-event-text-mods <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote> \
            <tested mod's romfs folder>...
-       python3 -I tests/patch_test.py tested-program-mod|tested-bomb-mod|tested-cutscenes-mod <kaepora-patch> \
-           <game.nup> <tested mod's folder>
+       python3 -I tests/patch_test.py tested-bomb-mod|tested-cutscenes-mod <kaepora-patch> <game.nup> \
+           <tested mod's folder>
        python3 -I tests/patch_test.py tested-new-actor-mod|tested-skulltula-mod|tested-pickup-mod| \
            tested-song-mod|tested-colossus-mod <kaepora-patch> <game.nup> <tested mod's romfs folder>
        python3 -I tests/patch_test.py tested-shop-goods-mod <kaepora-patch> <game.nup> <tested mod's folder>
        python3 -I tests/patch_test.py tested-kept-goods-mods <kaepora-patch> <game.nup> <tested mod's folder>...
-       python3 -I tests/patch_test.py dive-depth|gift-table <kaepora-patch> <game.nup>
-       python3 -I tests/patch_test.py tested-pedestal-mod|tested-sheik-mod <kaepora-patch> <game.nup> \
-           <a plan kaepora-seedgen wrote> <tested mod's folder>
+       python3 -I tests/patch_test.py gift-table <kaepora-patch> <game.nup>
+       python3 -I tests/patch_test.py tested-pedestal-mod|tested-sheik-mod|tested-get-credit-mod <kaepora-patch> \
+           <game.nup> <a plan kaepora-seedgen wrote> <tested mod's folder>
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|maps-and-compasses-anywhere| \
@@ -30,7 +30,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|redefined-expressions| \
            goods-and-copies| \
            weapons-bring-containers|bombs-bring-no-bag|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
-           gift-songs|presence|lichii-built-ins|small-keys-fit-any-lock| \
+           gift-songs|presence|small-keys-fit-any-lock| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
@@ -1064,16 +1064,6 @@ def tested_hammer_room_mod(patch, game, mod_file):
     assert_same_file(game, TRAINING_GROUND_STATIC, mod[TRAINING_GROUND_STATIC], tested)
 
 
-# The function that adds an item to Link's pouch writes the dive depth with a call to the game's set-float function.
-DIVE_DEPTH_WRITE, SET_FLOAT, GET_FLOAT = 0x1110480, 0x44C5D0, 0x607F70
-# The pouch add's write of the lift level, and the routines in zero space that it and the dive depth's write call.
-LIFT_LEVEL_WRITE, KEEP_HIGHER, KEEP_DEEPER = 0x11103C0, 0x3C46F14, 0x3C46C00
-# Zero space after the program's code that no built-in patch of Lichii writes, from its FPS Unlock movie routine to the
-# code tomvita's cheats write after the game loads (src/core/file_sys/patch_manager.cpp and
-# docs/nx2/ocarina-dynamic-fps.md, zortos293/Lichii nx2 at 8e7348b260).
-FREE_SPACE = range(0x3C46BFC, 0x3C46CC0)
-
-
 def ips_records(ips):
     """The program addresses an IPS32 patch writes, with the bytes it writes there."""
     assert ips[:5] == b"IPS32" and ips[-4:] == b"EEOF"
@@ -1095,52 +1085,33 @@ def is_branch(word):
     return word >> 26 in (0b000101, 0b100101)
 
 
-def tested_program_mod(patch, game, mod):
-    """The patch to the game's program that the game ran: with it, a weaker strength item left Link's lift level where
-    it was, and a Silver Scale after the Golden left the dive depth at 9. Each record of ours is one of its."""
-    tested = files(pathlib.Path(mod) / "exefs")
-    ours = patched(patch, game, plan([]), part="exefs")
-    assert sorted(ours) == sorted(tested), (sorted(ours), sorted(tested))
-    (path,) = tested
-    assert ips_records(ours[path]).items() <= ips_records(tested[path]).items()
+def tested_get_credit_mod(patch, game, plan_file, mod):
+    """The get flow's credit as the game ran it in the stored seed's mod: a new game from the mod's own start opened the
+    Kokiri Sword chest, which gave the Golden Gauntlets, and the lift level rose to High, which no add writes; a load of
+    that game started too. Every event flow of that mod, its pouch table and its program patch are ours."""
+    planned = json.loads(pathlib.Path(plan_file).read_text())
+    ours, tested = mod_files(patch, game, planned), files(pathlib.Path(mod) / "romfs")
+    paths = [path for path in tested if path.startswith("Event/EventFlow/")] + [POUCH_ACTOR_INFO]
+    wrong = [path for path in paths
+             if path not in ours or decompressed(game, ours[path]) != decompressed(game, tested[path])]
+    assert not wrong, wrong
+    assert mod_files(patch, game, planned, part="exefs") == files(pathlib.Path(mod) / "exefs")
 
 
 def program_patch_records(patch, game):
-    """A plan's program patch keeps Link's lift level and dive depth from dropping, at the pouch add's two writes, and
-    with scenes skipped holds the skip word as well. A plan with dungeon items named for their dungeons holds no more:
-    the get flow counts those, and the game's own map, compass and boss key from any chest."""
+    """A plan's program patch holds the skip word alone when scenes are skipped, and nothing otherwise, with dungeon
+    items named for their dungeons too. No record touches the bytes of a built-in patch of Lichii, which Lichii leaves
+    out where a mod's patch changes them, so the text speed a player turns on in Add-Ons and the Epona jump's fix with
+    FPS Unlock stand, and neither does the shared count of a plan whose small keys fit any lock."""
     copies = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], "Map_ForestTemple")], loose_items=[
         (*IMPAS_HOUSE_HEART_PIECE, "SmallKey_ShadowTemple")], event_texts=[(*BOTTLE_GIFT, "BossKey_FireTemple")])
     copies["dungeon_item_copies"] = ["Map_ForestTemple", "SmallKey_ShadowTemple", "BossKey_FireTemple"]
-    for planned, skip in ((plan([]), set()), (plan([], cutscenes_skipped=True), {SKIP_PROMPT_CHOICE}), (copies, set())):
+    for planned, kept in ((plan([]), set()), (plan([], cutscenes_skipped=True), {SKIP_PROMPT_CHOICE}), (copies, set()),
+                          (plan([]) | {"small_keys_fit_any_lock": True}, None)):
         (ips,) = patched(patch, game, planned, part="exefs").values()
-        assert set(ips_records(ips)) == {LIFT_LEVEL_WRITE, KEEP_HIGHER, DIVE_DEPTH_WRITE, KEEP_DEEPER} | skip, \
-            sorted(map(hex, ips_records(ips)))
-
-
-def dive_depth(patch, game):
-    """The program patch sends the dive depth's write to a routine in zero space that no built-in patch of Lichii
-    writes. The routine reads the depth with the game's get-float function and ends in the game's set-float function,
-    the call it replaces."""
-    (ips,) = patched(patch, game, plan([]), part="exefs").values()
-    records = ips_records(ips)
-    assert DIVE_DEPTH_WRITE in records, sorted(hex(address) for address in records)
-    (call,) = struct.unpack("<I", records[DIVE_DEPTH_WRITE])
-    routine = branch_target(DIVE_DEPTH_WRITE, call)
-    assert call >> 26 == 0b100101 and routine in FREE_SPACE and routine + len(records[routine]) - 1 in FREE_SPACE, \
-        hex(routine)
-    words = [word for (word,) in struct.iter_unpack("<I", records[routine])]
-    targets = [branch_target(routine + 4 * i, word) for i, word in enumerate(words) if is_branch(word)]
-    assert [target for target in targets if target not in range(routine, routine + 4 * len(words))] == \
-        [GET_FLOAT, SET_FLOAT], [hex(target) for target in targets]
-
-
-def lichii_built_ins(patch, game):
-    """The program patch leaves the bytes of Lichii's text speed and Epona jump patches as the game has them, so Lichii
-    applies the speed a player turns on in Add-Ons and the jump's fix with FPS Unlock."""
-    for planned in (plan([]), plan([], cutscenes_skipped=True)):
-        (ips,) = patched(patch, game, planned, part="exefs").values()
-        overlaps = [(hex(start), len(data)) for start, data in ips_records(ips).items()
+        records = ips_records(ips)
+        assert kept is None or set(records) == kept, sorted(map(hex, records))
+        overlaps = [(hex(start), len(data)) for start, data in records.items()
                     for place, length in LICHII_BUILT_INS if start < place + length and place < start + len(data)]
         assert not overlaps, overlaps
 
@@ -1485,6 +1456,16 @@ def start_steps(patch, game):
     size = load_size(len(zstd.decompress(mod[GAME_DATA_LIST], zstd_dict=game.zs_dictionary)))
     entries = [(key, size if key == size_key(GAME_DATA_LIST) else entry) for key, entry in entries]
     assert read_size_table(zstd.decompress(mod[SIZE_TABLE])) == (header, entries, names)
+
+
+def start_levels_best_first(patch, game):
+    """A start that lists the better strength item and scale first holds the lift level and dive depth of the better
+    ones, as Link who finds a weaker one after a better one keeps his."""
+    start = ["Armor_Adult_Gauntlet_Gold", "Armor_Child_Gauntlet_Goron", "Item_Scale_Gold", "Item_Scale_Silver"]
+    expected = found(*start) | {"PlayerStatus.LiftGrade": Choice("High"),
+                                "PlayerStatus.EquipHandArmor": "Armor_Adult_Gauntlet_Gold", "PlayerStatus.DiveDepth": 9.0}
+    mod = patched(patch, game, plan([], start_items=start))
+    assert game.game_data_list(mod[GAME_DATA_LIST]) == with_defaults(game, expected)
 
 
 def start_songs(patch, game):
@@ -2528,7 +2509,7 @@ def tested_new_actor_mod(patch, game, romfs):
     for path in (ACTOR_INFO, GAME_ACTOR_INFO):
         assert zstd.decompress(mod[path]) == zstd.decompress((romfs / path).read_bytes()), path
     pouch = zstd.decompress(mod[POUCH_ACTOR_INFO])
-    assert byml(pouch) == with_containers(byml(zstd.decompress((romfs / POUCH_ACTOR_INFO).read_bytes())))
+    assert byml(pouch) == pouch_as_every_mod(byml(zstd.decompress((romfs / POUCH_ACTOR_INFO).read_bytes())))
     ours = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     theirs = dict(read_size_table(zstd.decompress((romfs / SIZE_TABLE).read_bytes()))[1])
     for path in (pack, ACTOR_INFO, GAME_ACTOR_INFO):
@@ -2568,7 +2549,7 @@ def assert_as_the_game_ran(patch, game, mod, tested, rebuilt=()):
         assert_same_frame_header(mod[path], data)
     mod, tested = dict(mod), dict(tested)
     pouch = zstd.decompress(mod.pop(POUCH_ACTOR_INFO))
-    assert byml(pouch) == with_containers(byml(zstd.decompress(tested.pop(POUCH_ACTOR_INFO))))
+    assert byml(pouch) == pouch_as_every_mod(byml(zstd.decompress(tested.pop(POUCH_ACTOR_INFO))))
     header, entries, names = every_mod_raises(patch, game, zstd.decompress(tested.pop(SIZE_TABLE)))
     entries = dict(entries)
     pouch_key = size_key(POUCH_ACTOR_INFO)
@@ -3877,6 +3858,68 @@ def credit_calls_are_listed(patch, game, seedgen):
         assert not missing, missing
 
 
+# The lift levels in the order lifting ranks them.
+LIFT_GRADES = ["None", "Low", "Middle", "High"]
+
+
+def record_actor(game, item):
+    """The actor whose name an item's records take: the one its pack's ActorNameRef names."""
+    components = resolved(game.pack(game.read(f"Pack/Actor/{item}.pack.zs")),
+                          f"Actor/{item}.engine__actor__ActorParam.bgyml")["Components"]
+    return components["ActorNameRef"].removeprefix("?ActorSystem/ActorName/").removesuffix(
+        ".engine__actor__ActorName.bgyml")
+
+
+def levels_held_by(game, rows):
+    """The actor whose IsGet record holds each item that sets Link's lift level or dive depth, by the item's name in the
+    game's pouch table."""
+    return {name: record_actor(game, name) for name, row in rows.items()
+            if row.get("ExpansionAvility") in ("LiftGradeUP", "DiveDepthUP")}
+
+
+def nothing_held(game):
+    """Link's records of holding no item that sets his lift level or dive depth."""
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(POUCH_ACTOR_INFO)))}
+    return {f"IsGet.{actor}": False for actor in levels_held_by(game, rows).values()}
+
+
+def strength_and_depth_only_rise(patch, game):
+    """Link's lift level and dive depth never drop. No row of the mod's pouch table lets the pouch add write either, so
+    no add does, whichever event runs it, and the get flow's credit sets each. The add records the item it adds only
+    after the credit has run (seen in the game), so the credit knows the item by the name the add left. From every set
+    of strength items or scales Link may hold, at the level the best of them gives, a get of each item that sets the
+    level, by every name the game's pouch table gives it, leaves the level at that of the best item he then holds, and
+    a get of any other item leaves it where it was."""
+    mod = every_mod(patch, game)
+    flow = mod_flows(game, mod)(GET_FLOW)
+    ours = byml(zstd.decompress(mod[POUCH_ACTOR_INFO]))
+    assert not [row["__RowId"] for row in ours if row.get("ExpansionAvility") in ("LiftGradeUP", "DiveDepthUP")]
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(game.read(POUCH_ACTOR_INFO)))}
+    data = game.game_data_list(game.read(GAME_DATA_LIST))["Data"]
+    depth = next(struct.unpack("<f", struct.pack("<I", entry["DefaultValue"][1]))[0] for entry in data["Float"]
+                 if entry["Hash"][1] == murmur3("PlayerStatus.DiveDepth"))
+    kinds = [("PlayerStatus.LiftGrade", "LiftGradeUP", lambda row: row["LiftableGrade"], "None", LIFT_GRADES.index),
+             ("PlayerStatus.DiveDepth", "DiveDepthUP",
+              lambda row: struct.unpack("<f", struct.pack("<I", row["DiveDepth"][1]))[0], depth, float)]
+    held_by = levels_held_by(game, rows)
+    nobody = {f"IsGet.{actor}": False for actor in held_by.values()}
+    for value, ability, level, lowest, rank in kinds:
+        names = [name for name in held_by if rows[name]["ExpansionAvility"] == ability]
+        level_of = {actor: level(rows[actor]) for actor in {held_by[name] for name in names}}
+        for count in range(len(level_of) + 1):
+            for held in itertools.combinations(level_of, count):
+                before = max((level_of[actor] for actor in held), key=rank, default=lowest)
+                for name in [*names, "Item_Range_Bow"]:
+                    state = nobody | {f"IsGet.{actor}": True for actor in held} | {value: before}
+                    after = before
+                    if name in names:
+                        after = max(before, level_of[held_by[name]], key=rank)
+                    for written in credit_writes(flow, name, state):
+                        if written[0] == value:
+                            state[value] = written[-1]
+                    assert state[value] == after, (value, held, name, state[value])
+
+
 def dungeon_items_count_where_named(patch, game):
     """A get of a dungeon item named for its dungeon counts for that dungeon wherever it is found. The get flow's
     KaeporaCredit, asked for the copy's name in a scene that counts for another place or for none, sets the copy's
@@ -3889,10 +3932,10 @@ def dungeon_items_count_where_named(patch, game):
               "SmallKey_GerudoFortress"]
     planned = plan([])
     planned["dungeon_item_copies"] = copies
-    flow = mod_flows(game, mod_files(patch, game, planned))(GET_FLOW)
+    flow, held = mod_flows(game, mod_files(patch, game, planned))(GET_FLOW), nothing_held(game)
 
     def writes(name, scene="KokiriForest_Child"):
-        return credit_writes(flow, name, {"Sequence_CurrentBanc": scene})
+        return credit_writes(flow, name, held | {"Sequence_CurrentBanc": scene})
 
     for copy, value, scene in (("Map_ForestTemple", "IsGetMap", "ForestTemple"),
                                ("Compass_WaterTemple", "IsGetCompass", "WaterTemple"),
@@ -4145,7 +4188,8 @@ def boss_keys_anywhere(patch, game, seedgen):
                 expected = opening(copied) + line.encode() if path in ENGLISH_PACKS else copied
                 assert texts[f"{copy}_{end}"] == expected, (path, copy, end)
     flow = mod_flows(game, mod)(GET_FLOW)
-    assert all(credit_writes(flow, copy, {"Sequence_CurrentBanc": "KokiriForest_Child"}) for copy in copies)
+    held = nothing_held(game) | {"Sequence_CurrentBanc": "KokiriForest_Child"}
+    assert all(credit_writes(flow, copy, held) for copy in copies)
 
 
 # A seed whose small keys lie anywhere.
@@ -4188,7 +4232,8 @@ def small_keys_anywhere(patch, game, seedgen):
                 expected = opening(copied) + line.encode() if path in ENGLISH_PACKS else copied
                 assert texts[f"{copy}_{end}"] == expected, (path, copy, end)
     flow = mod_flows(game, mod)(GET_FLOW)
-    assert all(credit_writes(flow, copy, {"Sequence_CurrentBanc": "KokiriForest_Child"}) for copy in copies)
+    held = nothing_held(game) | {"Sequence_CurrentBanc": "KokiriForest_Child"}
+    assert all(credit_writes(flow, copy, held) for copy in copies)
 
 
 # A seed whose small keys fit any lock.
@@ -4527,7 +4572,7 @@ def new_actors(patch, game):
     for path, table in rows.items():
         ours = byml(zstd.decompress(mod[path]))
         assert [row["__RowId"] for row in ours] == sorted([row["__RowId"] for row in table] + list(new.values()))
-        game_rows = with_containers(table) if path == POUCH_ACTOR_INFO else table
+        game_rows = pouch_as_every_mod(table) if path == POUCH_ACTOR_INFO else table
         assert [row for row in ours if row["__RowId"] not in new.values()] == game_rows, path
         for item, actor in new.items():
             row = next(row for row in ours if row["__RowId"] == actor)
@@ -4554,9 +4599,10 @@ def new_actors(patch, game):
     assert len(ours_entries) == len(entries) + len(new)
 
 
-def with_containers(table):
-    """The game's pouch table with each weapon's row raising its kind's limit and filling it as its container's row
-    does, and adding the container too, and with each bigger container adding its small one."""
+def pouch_as_every_mod(table):
+    """The game's pouch table as every mod writes it: each weapon's row raising its kind's limit and filling it as its
+    container's row does, and adding the container too, each bigger container adding its small one, and each row that
+    raises the lift level or the dive depth without the three fields that tell the pouch add to."""
     by_id = {row["__RowId"]: row for row in table}
     rows = []
     for row in table:
@@ -4568,6 +4614,9 @@ def with_containers(table):
         elif row["__RowId"] in BIGGER_CONTAINERS:
             small = goods(BIGGER_CONTAINERS[row["__RowId"]])
             row = row | {"ExpansionMaxNumActor": f"{row['ExpansionMaxNumActor']},{small}"}
+        elif row.get("ExpansionAvility") in ("LiftGradeUP", "DiveDepthUP"):
+            row = {key: value for key, value in row.items()
+                   if key not in ("ExpansionAvility", "LiftableGrade", "DiveDepth")}
         rows.append(row)
     return rows
 
@@ -4577,7 +4626,7 @@ def every_mod_rows(game, paths):
     rows = {}
     for path in paths:
         table = byml(zstd.decompress(game.read(path)))
-        rows[path] = {row["__RowId"]: row for row in (with_containers(table) if path == POUCH_ACTOR_INFO else table)}
+        rows[path] = {row["__RowId"]: row for row in (pouch_as_every_mod(table) if path == POUCH_ACTOR_INFO else table)}
     return rows
 
 
@@ -4596,10 +4645,11 @@ def weapon_copies(patch, game):
 def weapons_bring_containers(patch, game):
     """In every mod, getting the Bow or the Slingshot gives what its small container gives: the limit of its arrows or
     seeds, filled, and the container itself, which a shop asks for before it sells arrows or seeds. Every other row is
-    the game's, and the size table takes the larger table and the larger flows of the get flow's credit."""
+    the game's but for the rows of the lift level and the dive depth (strength_and_depth_only_rise), and the size table
+    takes the larger table and the larger flows of the get flow's credit."""
     mod = every_mod(patch, game)
     table = byml(zstd.decompress(game.read(POUCH_ACTOR_INFO)))
-    assert byml(zstd.decompress(mod[POUCH_ACTOR_INFO])) == with_containers(table)
+    assert byml(zstd.decompress(mod[POUCH_ACTOR_INFO])) == pouch_as_every_mod(table)
     header, entries, names = read_size_table(zstd.decompress(game.read(SIZE_TABLE)))
     sizes = {size_key(POUCH_ACTOR_INFO): load_size(len(zstd.decompress(mod[POUCH_ACTOR_INFO])))}
     for path in mod:
@@ -6193,8 +6243,6 @@ def main():
         "tested-gift-mod": tested_gift_mod,
         "tested-event-text-mods": tested_event_text_mods,
         "tested-first-gifts-mod": tested_first_gifts_mod,
-        "tested-program-mod": tested_program_mod,
-        "lichii-built-ins": lichii_built_ins,
         "tested-bomb-mod": tested_bomb_mod,
         "tested-mido-mod": tested_mido_mod,
         "schedule-entry": schedule_entry,
@@ -6221,6 +6269,7 @@ def main():
         "start-songs": start_songs,
         "start-life-and-magic": start_life_and_magic,
         "start-steps": start_steps,
+        "start-levels-best-first": start_levels_best_first,
         "opening-skipped": opening_skipped,
         "tested-opening-mod": tested_opening_mod,
         "cutscenes-skipped": cutscenes_skipped,
@@ -6256,8 +6305,9 @@ def main():
         "tested-new-actor-mod": tested_new_actor_mod,
         "tested-shop-goods-mod": tested_shop_goods_mod,
         "tested-kept-goods-mods": tested_kept_goods_mods,
-        "dive-depth": dive_depth,
+        "strength-and-depth-only-rise": strength_and_depth_only_rise,
         "program-patch-records": program_patch_records,
+        "tested-get-credit-mod": tested_get_credit_mod,
         "skulltulas": skulltulas,
         "skulltula-table": skulltula_table,
         "goods-and-copies": goods_and_copies,

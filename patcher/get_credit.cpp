@@ -1,7 +1,7 @@
 #include "get_credit.h"
 
-#include "byml.h"
 #include "bytes.h"
+#include "new_actor.h"
 
 #include <algorithm>
 #include <format>
@@ -45,6 +45,21 @@ struct Events {
                    next);
     }
 
+    uint16_t Set(std::string_view name, const StartValue& value, uint16_t next) {
+        if (const auto* choice = std::get_if<Choice>(&value)) {
+            return Act("GameDataActor", "EventTriggerSetGameDataEnum",
+                       { { .key = "GameDataName", .value = std::string(name) },
+                         { .key = "Value", .value = choice->name },
+                         { .key = "Index", .value = int32_t(-1) } },
+                       next);
+        }
+        return Act("GameDataActor", "EventTriggerSetGameDataFloat",
+                   { { .key = "GameDataName", .value = std::string(name) },
+                     { .key = "Index", .value = int32_t(-1) },
+                     { .key = "Value", .value = std::get<float>(value) } },
+                   next);
+    }
+
     uint16_t IsText(std::string_view name, std::string_view value, uint16_t yes, uint16_t no) {
         const uint16_t actor = bfevfl::ActorNamed(flow, "GameDataActor");
         return bfevfl::Append(flow, { .type = bfevfl::EventType::Switch,
@@ -56,6 +71,16 @@ struct Events {
                                       .cases = { { .value = 0, .event = yes }, { .value = 1, .event = no } } });
     }
 };
+
+uint16_t LevelCredit(Events& events, const HeldLevel& level, size_t item) {
+    uint16_t next = events.Set(level.value, level.items[item].level, bfevfl::NoEvent);
+    for (size_t better = item; better-- > 0;) {
+        const LevelItem& held = level.items[better];
+        next = bfevfl::AskFlag(events.flow, "IsGet." + held.actor, events.Set(level.value, held.level, bfevfl::NoEvent),
+                               next);
+    }
+    return next;
+}
 
 uint16_t DungeonAction(Events& events, std::string_view item) {
     const auto action = std::ranges::find(DungeonActions, item, &std::pair<std::string_view, std::string_view>::first);
@@ -116,6 +141,50 @@ Add AddOf(const bfevfl::Flowchart& flow, const bfevfl::Event& event) {
 
 } // namespace
 
+std::vector<HeldLevel> TakeHeldLevels(GameFile& game, const std::string& packDictionary, byml::Node& pouchRows) {
+    // The lift levels in the order lifting ranks them (read in the program at 0x2E8799C).
+    constexpr std::string_view Grades[] = { "None", "Low", "Middle", "High" };
+    const auto rank = [&](const LevelItem& item) {
+        return std::ranges::find(Grades, std::get<Choice>(item.level).name) - std::begin(Grades);
+    };
+    HeldLevel lift{ .value = "PlayerStatus.LiftGrade" };
+    HeldLevel dive{ .value = "PlayerStatus.DiveDepth" };
+    std::map<std::string, std::vector<std::string>> namesOf;
+    for (byml::Node& row : pouchRows.array) {
+        const std::string ability = byml::Text(row, "ExpansionAvility");
+        if (ability != "LiftGradeUP" && ability != "DiveDepthUP") {
+            continue;
+        }
+        const std::string name = byml::Text(row, "__RowId");
+        const std::string actor = RecordActor(game, packDictionary, name);
+        namesOf[actor].push_back(name);
+        if (actor == name && ability == "DiveDepthUP") {
+            dive.items.push_back({ .actor = name, .level = byml::FloatOf(*byml::Find(row, "DiveDepth")) });
+        } else if (actor == name) {
+            lift.items.push_back({ .actor = name, .level = Choice{ byml::Text(row, "LiftableGrade") } });
+        }
+        std::erase_if(row.dict, [](const byml::Entry& entry) {
+            return entry.key == "ExpansionAvility" || entry.key == "LiftableGrade" || entry.key == "DiveDepth";
+        });
+    }
+    for (HeldLevel* level : { &lift, &dive }) {
+        for (LevelItem& item : level->items) {
+            item.names = std::move(namesOf.extract(item.actor).mapped());
+        }
+    }
+    if (!namesOf.empty()) {
+        throw std::runtime_error(std::format("{} sets a level by the records of {}, whose own row sets none",
+                                             namesOf.begin()->second.front(), namesOf.begin()->first));
+    }
+    if (const auto unknown = std::ranges::find(lift.items, std::ssize(Grades), rank); unknown != lift.items.end()) {
+        throw std::runtime_error(
+            std::format("{} lifts at {}, no grade", unknown->actor, std::get<Choice>(unknown->level).name));
+    }
+    std::ranges::sort(lift.items, std::greater{}, rank);
+    std::ranges::sort(dive.items, std::greater{}, [](const LevelItem& item) { return std::get<float>(item.level); });
+    return { lift, dive };
+}
+
 std::map<uint32_t, std::vector<std::string>> DungeonScenes(GameFile& game) {
     constexpr std::string_view Folder = "Scene/Component/DungeonParam/";
     constexpr std::string_view Suffix = ".game__scene__DungeonParam.bgyml";
@@ -135,10 +204,19 @@ std::map<uint32_t, std::vector<std::string>> DungeonScenes(GameFile& game) {
     return scenes;
 }
 
-void AddCredit(bfevfl::Flowchart& getFlow, std::span<const PlannedDungeonItemCopy> copies,
+void AddCredit(bfevfl::Flowchart& getFlow, std::span<const HeldLevel> levels,
+               std::span<const PlannedDungeonItemCopy> copies,
                const std::map<uint32_t, std::vector<std::string>>& dungeonScenes) {
     Events events{ getFlow };
     std::vector<std::pair<std::string_view, uint16_t>> credits;
+    for (const HeldLevel& level : levels) {
+        for (size_t item = 0; item < level.items.size(); ++item) {
+            const uint16_t credit = LevelCredit(events, level, item);
+            for (const std::string& name : level.items[item].names) {
+                credits.emplace_back(name, credit);
+            }
+        }
+    }
     for (const std::string_view item : DungeonActions | std::views::keys) {
         // The pouch add counts the game's own small key already.
         if (item != SmallKey) {

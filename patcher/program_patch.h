@@ -1,12 +1,5 @@
 // The patch to the game's program that every mod carries.
 //
-// Link's lift level never drops. Picking up a strength item sets the level to the item's grade, so the bracelet
-// after either pair of gauntlets, or the Silver Gauntlets after the Golden, would lower what Link can lift. With the
-// patch the level takes an item's grade only when the grade is at least the level.
-//
-// Link's dive depth never drops. Picking up a scale sets the depth to the scale's, so the Silver Scale after the
-// Golden would lower how deep Link can dive. With the patch the depth takes a scale's only when it is at least as deep.
-//
 // With small keys that fit any lock, every small key counts in one shared count, wherever it is found, and every lock
 // reads and spends that count, a cell of the Gerudo Fortress too. The game counts a key for the dungeon Link stands in,
 // outside every dungeon for none, and a lock spends only its own dungeon's.

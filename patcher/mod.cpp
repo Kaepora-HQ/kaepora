@@ -1167,11 +1167,7 @@ static void AddFind(byml::Node& rows, const std::string& actor, std::map<std::st
                deal != "GlassTruth" && deal != "FairyBlessMP" && deal != "FairyBlessMPDouble") {
         throw std::runtime_error(std::format("its PouchSpecialDeal is {}, which a start does not write", deal));
     }
-    if (const std::string ability = Text(row, "ExpansionAvility"); ability == "LiftGradeUP") {
-        values["PlayerStatus.LiftGrade"] = Choice{ Text(row, "LiftableGrade") };
-    } else if (ability == "DiveDepthUP") {
-        values["PlayerStatus.DiveDepth"] = FloatOf(Value(row, "DiveDepth"));
-    } else if (ability == "MPMaxUP") {
+    if (const std::string ability = Text(row, "ExpansionAvility"); ability == "MPMaxUP") {
         life.magic = std::max(life.magic, MagicPerRowPoint * int32_t(Value(row, "MPMax").scalar));
     } else if (!ability.empty()) {
         throw std::runtime_error(std::format("its ExpansionAvility is {}, which a start does not write", ability));
@@ -2234,6 +2230,8 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         tables.emplace(path, byml::Parse(Decompress(game.Read(std::string(path)))));
     }
     BringContainers(tables.find(PouchActorInfoPath)->second.root);
+    const std::vector<HeldLevel> levels =
+        TakeHeldLevels(game, packDictionary, tables.find(PouchActorInfoPath)->second.root);
     std::set<std::string> notes;
     const auto show = [&](const std::string& item) {
         if (IsSong(item)) {
@@ -2629,7 +2627,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
     // After the plan's own edits, so that a credit goes on wherever an add goes, and before the gates are checked, so
     // that their events are checked with the credit's call.
-    AddCredit(flowAt(FlowPath(game, std::string(GetFlow))), plan.dungeonItemCopies, DungeonScenes(game));
+    AddCredit(flowAt(FlowPath(game, std::string(GetFlow))), levels, plan.dungeonItemCopies, DungeonScenes(game));
     for (const std::string_view name : CreditedFlows) {
         const std::string path = FlowPath(game, std::string(name));
         CallCredit(flowAt(path));
@@ -2888,6 +2886,15 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             AddFind(tables.find(PouchActorInfoPath)->second.root, RecordActor(game, packDictionary, item), found, life);
         } catch (const std::exception& e) {
             throw std::runtime_error(std::format("start item {}: {}", item, e.what()));
+        }
+    }
+    // A find's lift level and dive depth are those of the best item Link then holds, as the get flow's credit sets
+    // them.
+    for (const HeldLevel& level : levels) {
+        const auto best = std::ranges::find_if(
+            level.items, [&](const LevelItem& item) { return found.contains("IsGet." + item.actor); });
+        if (best != level.items.end()) {
+            found[level.value] = best->level;
         }
     }
     if (LifePerHeart * life.hearts != ShippedLife || life.magic != ShippedMagic) {

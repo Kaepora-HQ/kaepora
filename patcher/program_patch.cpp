@@ -16,81 +16,9 @@ struct Code {
 };
 
 // The program's code ends at 0x3C461D0 and its read-only data starts at 0x3C47000. The emulator maps the space between
-// as code and fills it with zeros, and the routines below live there. Its own built-in patches use this space too, and
-// it skips a built-in patch whose bytes a mod's patch has changed (Lichii's src/core/file_sys/patch_manager.cpp), so
-// the routines stand.
-
-// The function that adds an item to Link's pouch writes the lift level here. For an item whose PouchActorInfo row has
-// the ExpansionAvility LiftGradeUP, it calls the game's set-enum function at 0x9B3BA0 with the GameData manager in x0,
-// the hash of the row's LiftableGrade in w1, the PlayerStatus handle in x2 and the hash of "LiftGrade" in w3.
-constexpr uint32_t LiftLevelWrite = 0x11103C0;
-constexpr std::array CallKeepHigher{
-    0x94ACDAD5u, // bl   0x3C46F14            KeepHigher, in place of bl 0x9B3BA0
-};
-
-constexpr std::array KeepHigherInstructions{
-    0xA9BC7BFDu, // stp  x29, x30, [sp, #-0x40]!
-    0x910003FDu, // mov  x29, sp
-    0xA90107E0u, // stp  x0, x1, [sp, #0x10]   keeps the set-enum arguments
-    0xA9020FE2u, // stp  x2, x3, [sp, #0x20]
-    0xB90033FFu, // str  wzr, [sp, #0x30]
-    0x9100C3E1u, // add  x1, sp, #0x30         where the get-enum function puts the level's hash
-    0x9714D419u, // bl   0x17BF90              get enum, with the same manager, handle and member; true when it reads
-    0xB94033E4u, // ldr  w4, [sp, #0x30]       w4 is the level's hash
-    0x7200001Fu, // tst  w0, #0x1
-    0xA9420FE2u, // ldp  x2, x3, [sp, #0x20]
-    0xA94107E0u, // ldp  x0, x1, [sp, #0x10]
-    0xA8C47BFDu, // ldp  x29, x30, [sp], #0x40  x30 returns to 0x11103C4, after the call it replaces
-    0x54000200u, // b.eq set                   a level it cannot read is set, as the game sets it
-    0x90001585u, // adrp x5, 0x3EF6000
-    0x910540A5u, // add  x5, x5, #0x150        the game's hashes of None, Low, Middle and High, in that order
-    0xAA1F03E6u, // mov  x6, xzr               x6 counts through them
-    0x2A1F03E7u, // mov  w7, wzr               w7 becomes the level's rank
-    0x2A1F03E8u, // mov  w8, wzr               w8 becomes the item's rank
-    0xB86678A9u, // rank: ldr w9, [x5, x6, lsl #2]
-    0x6B04013Fu, // cmp  w9, w4
-    0x1A8700C7u, // csel w7, w6, w7, eq
-    0x6B01013Fu, // cmp  w9, w1
-    0x1A8800C8u, // csel w8, w6, w8, eq
-    0x910004C6u, // add  x6, x6, #0x1
-    0xF10010DFu, // cmp  x6, #0x4
-    0x54FFFF21u, // b.ne rank
-    0x6B0800FFu, // cmp  w7, w8
-    0x54000048u, // b.hi keep                  a level above the item's grade stays
-    0x1735B307u, // set: b 0x9B3BA0            set enum, with the arguments of the call it replaces
-    0xD65F03C0u, // keep: ret
-};
-
-// The same function writes the dive depth here. For an item whose PouchActorInfo row has the ExpansionAvility
-// DiveDepthUP, it calls the game's set-float function at 0x44C5D0 with the GameData manager in x0, the PlayerStatus
-// handle in x1, the hash of "DiveDepth" in w2 and the row's DiveDepth in s0.
-constexpr uint32_t DiveDepthWrite = 0x1110480;
-constexpr std::array CallKeepDeeper{
-    0x94ACD9E0u, // bl   0x3C46C00            KeepDeeper, in place of bl 0x44C5D0
-};
-
-constexpr std::array KeepDeeperInstructions{
-    0xA9BD7BFDu, // stp  x29, x30, [sp, #-0x30]!
-    0x910003FDu, // mov  x29, sp
-    0xA90107E0u, // stp  x0, x1, [sp, #0x10]   keeps the set-float arguments
-    0xB90023E2u, // str  w2, [sp, #0x20]
-    0xBD0027E0u, // str  s0, [sp, #0x24]
-    0x2A0203E3u, // mov  w3, w2
-    0xAA0103E2u, // mov  x2, x1
-    0x9100A3E1u, // add  x1, sp, #0x28         where the get-float function puts the depth Link has
-    0x972704D4u, // bl   0x607F70              get float, with the same manager, handle and member; true when it reads
-    0x2A0003E4u, // mov  w4, w0
-    0xBD402BE1u, // ldr  s1, [sp, #0x28]       s1 is the depth Link has
-    0xBD4027E0u, // ldr  s0, [sp, #0x24]
-    0xB94023E2u, // ldr  w2, [sp, #0x20]
-    0xA94107E0u, // ldp  x0, x1, [sp, #0x10]
-    0xA8C37BFDu, // ldp  x29, x30, [sp], #0x30  x30 returns to 0x1110484, after the call it replaces
-    0x36000064u, // tbz  w4, #0, set           a depth it cannot read is set, as the game sets it
-    0x1E202020u, // fcmp s1, s0
-    0x5400004Cu, // b.gt keep                  a depth deeper than the item's stays
-    0x17201662u, // set: b 0x44C5D0            set float, with the arguments of the call it replaces
-    0xD65F03C0u, // keep: ret
-};
+// as code and fills it with zeros, and the shared count's routine below lives there. Its own built-in patches use this
+// space too, and it skips a built-in patch whose bytes a mod's patch has changed (Lichii's
+// src/core/file_sys/patch_manager.cpp), so the routine stands.
 
 // For a seed whose small keys each fit every lock, every small key counts in one shared count, and every lock reads and
 // spends it: DungeonInfo.FinalBattleField's SmallKeyNum and SmallKeyTotalNum, a saved place of Ganon's last
@@ -206,32 +134,19 @@ constexpr std::array ConfirmSkip{
     0x1400002Eu, // b    0x5729FC             the confirm, in place of tbnz w8, #0, 0x5729B8 (0x370003A8)
 };
 
-// The routines lie in three pieces of the zero space after the program's code, around places they leave alone: from
-// Lichii's second solver steps routine to its sound gate, from its FPS Unlock movie routine to the code tomvita's cheats
-// write after the game loads, and from its text speed routine to its Epona jump routine
-// (src/core/file_sys/patch_manager.cpp and docs/nx2/ocarina-dynamic-fps.md, for the cheats, at nx2 b1510716d3).
+// The shared count lies in the zero space after the program's code, from Lichii's second solver steps routine to its
+// sound gate (src/core/file_sys/patch_manager.cpp at nx2 b1510716d3).
 constexpr uint32_t SharedSmallKeys = 0x3C46660;
-constexpr uint32_t KeepDeeper = 0x3C46C00;
-constexpr uint32_t KeepHigher = 0x3C46F14;
 static_assert(0x3C464FC <= SharedSmallKeys && SharedSmallKeys + 4 * SharedSmallKeysInstructions.size() <= 0x3C46800);
-static_assert(0x3C46BFC <= KeepDeeper && KeepDeeper + 4 * KeepDeeperInstructions.size() <= 0x3C46CC0);
-static_assert(0x3C46F14 <= KeepHigher && KeepHigher + 4 * KeepHigherInstructions.size() <= 0x3C46FB4);
 
 // The emulator patches the program as its 0x100-byte NSO header followed by its memory, so an IPS offset is an address
 // plus 0x100. These offsets pass 0xFFFFFF, the most plain IPS holds, so the file is IPS32.
 constexpr uint32_t NsoHeaderSize = 0x100;
 
-constexpr std::array Records{
-    Code{ LiftLevelWrite, CallKeepHigher },
-    Code{ KeepHigher, KeepHigherInstructions },
-    Code{ DiveDepthWrite, CallKeepDeeper },
-    Code{ KeepDeeper, KeepDeeperInstructions },
-};
-
 } // namespace
 
 std::string ProgramPatch(bool cutscenesSkipped, bool smallKeysFitAnyLock) {
-    std::vector<Code> records(Records.begin(), Records.end());
+    std::vector<Code> records;
     if (cutscenesSkipped) {
         records.push_back({ SkipPromptChoice, ConfirmSkip });
     }

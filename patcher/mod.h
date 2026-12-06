@@ -7,9 +7,9 @@
 // names start values, start items or shop slots or skips the opening, the actor packs that let a bomb out of the bag
 // with no strength, the logic module that lets every adult put the Master Sword back, the Temple of Time's placement
 // with Sheik waiting behind the sword, Dodongo's Cavern's placement with its Lizalfos waiting for no scene, the pouch
-// table in which the Fairy Bow and the Fairy Slingshot bring their quiver and bullet bag, and the get flow with the
-// flows whose adds call its count of what a get counts for (get_credit.h). Under exefs/ is the patch to the game's
-// program (program_patch.h).
+// table in which the Fairy Bow and the Fairy Slingshot bring their quiver and bullet bag and no row writes the lift
+// level or the dive depth, and the get flow with the flows whose adds call its count of what a get counts for
+// (get_credit.h). Under exefs/ is the patch to the game's program (program_patch.h).
 #pragma once
 
 #include <nlohmann/json.hpp>

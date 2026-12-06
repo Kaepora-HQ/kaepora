@@ -644,7 +644,8 @@ set(KAEPORA_TESTED_SONG_MOD "" CACHE PATH
     "The romfs folder of the mod tested in the game with Impa teaching the Minuet and the windmill Epona's Song")
 set(KAEPORA_TESTED_COLOSSUS_MOD "" CACHE PATH
     "The romfs folder of the mod tested in the game with the Colossus's ways out waiting for the Spirit quest")
-set(KAEPORA_TESTED_PROGRAM_MOD "" CACHE PATH "The folder of the mod tested in the game with the patch to its program")
+set(KAEPORA_TESTED_GET_CREDIT_MOD "" CACHE PATH
+    "The folder of the stored seed's mod tested in the game with the get flow's credit")
 set(KAEPORA_TESTED_BOMB_MOD "" CACHE PATH
     "The folder of the mod tested in the game with the bomb's lift grade at None")
 set(KAEPORA_TESTED_MIDO_MOD "" CACHE PATH
@@ -673,12 +674,12 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-pack-roundtrip COMMAND kaepora-patch-pack-roundtrip "${KAEPORA_GAME_NUP}")
     add_test(NAME patch-text-roundtrip COMMAND kaepora-patch-text-roundtrip "${KAEPORA_GAME_NUP}")
     foreach(test larger-plan bad-input other-version size-table size-table-unchanged together start-values
-                 start-value-names-a-quest-step start-items
+                 start-value-names-a-quest-step start-items start-levels-best-first
                  start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
                  song-notes song-copies gift-songs
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
-                 dive-depth program-patch-records skulltulas
+                 program-patch-records strength-and-depth-only-rise skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
                  boss-key-copies small-key-copies small-keys-fit-any-lock every-add-credits-its-item
                  dungeon-items-count-where-named
@@ -692,7 +693,7 @@ if(KAEPORA_GAME_NUP)
                  a-potion-shop-sells-a-first-blue-fire a-shuffled-slot-sells-once the-kokiri-shop-gives-no-shield
                  a-scrub-never-hides-seeds-or-arrows kakariko-gate
                  a-child-sees-his-own-trade-item
-                 schedule-entry castle-entries-removed presence lichii-built-ins opening-skipped cutscenes-skipped
+                 schedule-entry castle-entries-removed presence opening-skipped cutscenes-skipped
                  kakariko-arrival-movie-plays sword-scene-left-out sword-scene-kept both-stones-before-zelda)
         add_test(NAME patch-${test} COMMAND ${PATCH_TEST} ${test} $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}")
     endforeach()
@@ -893,11 +894,6 @@ if(KAEPORA_GAME_NUP)
             COMMAND ${PATCH_TEST} tested-event-text-mods $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                     ${PROJECT_SOURCE_DIR}/tests/fixtures/plan-6332265119.json ${KAEPORA_TESTED_EVENT_TEXT_MODS})
     endif()
-    if(KAEPORA_TESTED_PROGRAM_MOD)
-        add_test(NAME patch-tested-program-mod
-            COMMAND ${PATCH_TEST} tested-program-mod $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
-                    "${KAEPORA_TESTED_PROGRAM_MOD}")
-    endif()
     if(KAEPORA_TESTED_BOMB_MOD)
         add_test(NAME patch-tested-bomb-mod
             COMMAND ${PATCH_TEST} tested-bomb-mod $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
@@ -922,6 +918,11 @@ if(KAEPORA_GAME_NUP)
         add_test(NAME patch-tested-pedestal-mod
             COMMAND ${PATCH_TEST} tested-pedestal-mod $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                     ${PROJECT_SOURCE_DIR}/tests/fixtures/plan-6332265119.json "${KAEPORA_TESTED_PEDESTAL_MOD}")
+    endif()
+    if(KAEPORA_TESTED_GET_CREDIT_MOD)
+        add_test(NAME patch-tested-get-credit-mod
+            COMMAND ${PATCH_TEST} tested-get-credit-mod $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                    ${PROJECT_SOURCE_DIR}/tests/fixtures/plan-6332265119.json "${KAEPORA_TESTED_GET_CREDIT_MOD}")
     endif()
     if(KAEPORA_TESTED_SHEIK_MOD)
         add_test(NAME patch-tested-sheik-mod

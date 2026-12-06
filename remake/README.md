@@ -1176,7 +1176,7 @@ son's place out of the pool, with a Red Rupee in its stead. The Goron Tunic's ot
 lines and the shops' sale, which read its ownership and whether Link wears it (read).
 
 The Goron Bracelet may go wherever the gauntlets go, with its row in `shop_goods.tsv`. The pouch add writes its `IsGet`
-and the lift level whatever gives it (read from the program), and its other readers are a Goron shopkeeper's lines, an
+whatever gives it, and the get flow's credit the lift level (below), and its other readers are a Goron shopkeeper's lines, an
 ownership query in the program and the bomb flower's fruit, which read the same record (read). Each step of strength
 includes the bracelet, so a seed that starts with any step leaves Darunia's out of the pool, with a Red Rupee in its
 stead, as it leaves each gauntlet's chest copy that step holds.
@@ -1206,6 +1206,28 @@ above Dodongo's Cavern, and its fruit opened the mouth. Seen in the game by an a
 A seed that starts with a step of strength starts the level at that step's grade: a new game started with the Silver
 Gauntlets held `Middle` in its first autosave (seen), and a child with the start values of a seed started with the
 Golden Gauntlets, at `High`, opened the mouth the same way (seen by an agent).
+
+The lift level and the dive depth never drop. The pouch add sets each to the level of the strength item or scale it
+adds, from the item's row in `RSDB/PouchActorInfo`, so in the game a weaker item lowers it: the Silver Gauntlets after
+the Golden left `Middle`, and the Silver Scale after the Golden left a depth of 6 (seen by an agent). The pouch add is
+the only writer of either value, at `0x11103C0` and `0x1110480`, and the only reader of the three fields that drive it,
+`ExpansionAvility`, `LiftableGrade` and `DiveDepth`; diving reads the stored depth (`0x3024740`), as lifting reads the
+stored level (read in the program). So in every mod each row that raises one loses those three fields, which the
+program takes as no ability, and no add writes either value. The get flow's credit, which runs after each add that
+gives a place's item, sets each to the best of the item the add named in `UI_MessageTargetActorName`, by any of its
+rows' names, and the items Link held before, by their `IsGet` records (`patcher/get_credit.h`). The add records the
+item it adds only after the credit has run: after the Silver Gauntlets from a chest, `IsGet` held them and a credit
+that asked `IsGet` alone had left the level at `None` (seen by an agent, run `20261206-233154-ckd3`). The Enemy Museum in the dream world adds strength items and a scale for its fights and puts
+Link's own back after, through the pouch add with no credit after it, so it leaves both levels as they were (read in
+the program). A new game that starts with strength items or scales starts at the level of the best of them.
+
+Seen in the game by an agent, with a program patch of the skip word alone: the Silver Gauntlets from Mido's chest
+raised `None` to `Middle`, and the Silver Scale raised a depth of 3 to 6; the Silver Gauntlets after the Golden left
+`High`, and the Silver Scale after the Golden left 9. After a load the level held and an adult lifted Goron City's
+silver boulder, and the depth held and Link dove for the lake's underwater item. Both held through both age changes at
+the pedestal, and after a start with the Golden Gauntlets or the Golden Scale followed by the weaker item. A Kokiri
+Shop shelf, a Gold Skulltula's token and Saria's gift each raised the level or the depth to that of the better item
+Link held.
 
 A shop refuses bottle contents to a Link with no empty bottle, and which kind the Empty Bottle and Lon Lon Milk fall
 under is unknown, so the fill keeps both bottles out of shops, and 20 Bombchus with the other Bombchus. The scales, the
