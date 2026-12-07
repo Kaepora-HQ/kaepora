@@ -126,6 +126,8 @@ With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
 With **Hints from characters** at **Give hints**, Mido tells you where he hid the Kokiri Sword and where you can buy a Deku Shield every time you talk to him, at his post on the way to the Great Deku Tree and after he has moved, whatever you carry and whatever **Kokiri Forest** says. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
 
+The altar in the Temple of Time tells a child where the three Spiritual Stones are and what opens the Door of Time, and an adult where the six medallions are, what the Rainbow Bridge asks for and where Ganon's boss key is. A reward you start with as an adult is already yours.
+
 With **Ocarinas** ticked, Saria tells you where both ocarinas are when you find her playing hers in Kokiri Forest, after she says goodbye on the bridge, and when you visit her in the Sacred Grove after her lesson, unless you start with the Fairy Ocarina.
 
 With **Door of Time** at **Song only** or **Open**, Sheik in the Temple of Time names what Zelda leaves you at the castle's moat in the past, after whatever else he says, as long as he stands there.

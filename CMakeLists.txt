@@ -389,6 +389,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      characters_name_what_their_places_give
                      sheik_names_what_the_moat_gives_where_the_door_opens_before_it
                      saria_names_every_place_that_holds_an_ocarina
+                     the_altar_names_where_the_stones_and_the_medallions_are_and_the_rules
+                     the_altar_says_ganon_s_boss_key_lies_in_its_tower_where_the_castle_is_not_shuffled
                      a_house_of_skulltula_reward_whose_tokens_link_starts_with_is_not_named
                      malon_names_her_cow_s_item_only_with_the_cows_shuffled
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not
@@ -741,6 +743,9 @@ if(KAEPORA_GAME_NUP)
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>
                                                      "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-the-altar-tells-each-age-its-own
+             COMMAND ${PATCH_TEST} the-altar-tells-each-age-its-own $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-darunias-dance COMMAND ${PATCH_TEST} darunias-dance $<TARGET_FILE:kaepora-patch>
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-darunias-son COMMAND ${PATCH_TEST} darunias-son $<TARGET_FILE:kaepora-patch>

@@ -21,15 +21,16 @@ struct CharacterHintText {
     std::string plain;
 };
 
-// Each message of the characters' hints that a player of the seed can hear: of a hint about an item, where some place
-// holds it, and of a hint about places, where the seed shuffles every one of them, naming the items it places there.
+// Each message of the characters' hints that a player of the seed can hear: of a hint about items, where a place holds
+// each, and of a hint about places, where the seed shuffles one of them, naming what each gives. In an adult start Link
+// holds what Rauru's place holds.
 std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings,
-                                              const std::map<RandomizerCheck, std::string>& items);
+                                              const std::map<RandomizerCheck, std::string>& items, bool adultStart);
 
 // The sentence in SoH's markup, laid out to fit, in the patcher's tags: # starts and ends a colored run, & starts a
 // new line, ^ a new box, and @ is the player's name.
 std::string Layout(std::string_view markup, const Fit& fit);
 
-// Each prize line whose places the seed shuffles, naming the items the seed places there.
+// Each prize line one of whose places the seed shuffles, naming what each of its places gives.
 std::vector<MessageText> PrizeLines(const RemakeHintTables& tables,
                                     const std::map<RandomizerCheck, std::string>& items);

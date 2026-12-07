@@ -113,6 +113,21 @@ static std::string Filled(std::string markup, const std::vector<std::string>& na
     return markup;
 }
 
+// The sentence with the seed's line for the rule of each setting a slot names, as [[Door of Time]], and for Ganon's boss
+// key the line of where it lies.
+static std::string Ruled(std::string markup, const SeedSettings& settings, const RemakeHintTables& tables) {
+    SeedSettings told = settings;
+    told.ganonsBossKey = GanonsBossKeyPlace(settings);
+    const nlohmann::ordered_json chosen = ToJson(told);
+    for (const auto& [setting, lines] : tables.ruleLines) {
+        const std::string slot = std::format("[[{}]]", setting);
+        if (const size_t at = markup.find(slot); at != std::string::npos) {
+            markup.replace(at, slot.size(), lines.at(chosen.at(setting).get<std::string>()));
+        }
+    }
+    return markup;
+}
+
 static std::string StoneSentence(Kind kind, RandomizerCheck loc, const RemakeHintTables& tables,
                                  const std::map<RandomizerCheck, std::string>& items) {
     const Rando::Location* location = Rando::StaticData::GetLocation(loc);
@@ -378,30 +393,52 @@ struct NamedPlaces {
 
 } // namespace
 
-std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings,
-                                              const std::map<RandomizerCheck, std::string>& items) {
+// Where a hint names the place of an item: by its area, but Rauru's place by the game's name for his room, and in an
+// adult start, which hands over what his place holds, a reward there as Link's already. Nothing for another item there,
+// which Link starts with.
+static std::optional<std::string> Where(RandomizerCheck place, RandomizerGet item, const RemakeHintTables& tables,
+                                        bool adultStart) {
+    if (place != RC_GIFT_FROM_RAURU) {
+        return tables.places.at(Rando::StaticData::GetLocation(place)->GetArea());
+    }
+    if (!adultStart) {
+        return "the Chamber of Sages";
+    }
+    if (Rando::StaticData::RetrieveItem(item).GetItemType() == ITEMTYPE_DUNGEONREWARD) {
+        return "already yours";
+    }
+    return std::nullopt;
+}
+
+// The places of the items: the first location in SoH's order that holds each item, as SoH's hints find one, and for an
+// item named again the next, each with where a hint names it. Nothing unless each item has one.
+static NamedPlaces ItemPlaces(const std::vector<RandomizerGet>& wanted, const RemakeHintTables& tables,
+                              bool adultStart) {
     auto ctx = Rando::Context::GetInstance();
+    NamedPlaces named;
+    for (RandomizerGet item : wanted) {
+        const auto place = std::ranges::find_if(ctx->allLocations, [&](RandomizerCheck loc) {
+            return ctx->GetItemLocation(loc)->GetPlacedRandomizerGet() == item &&
+                   std::ranges::find(named.places, loc) == named.places.end();
+        });
+        const std::optional<std::string> where =
+            place == ctx->allLocations.end() ? std::nullopt : Where(*place, item, tables, adultStart);
+        if (!where) {
+            return {};
+        }
+        named.places.push_back(*place);
+        named.names.push_back(*where);
+    }
+    return named;
+}
+
+std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, const SeedSettings& settings,
+                                              const std::map<RandomizerCheck, std::string>& items, bool adultStart) {
     std::vector<CharacterHintText> texts;
     for (const CharacterHint& hint : tables.characterHints) {
         const auto [places, names] =
             std::visit(Overloaded{ [&](const std::vector<RandomizerGet>& wanted) {
-                                      // As SoH's hints do, the first location in SoH's order that holds each item, and
-                                      // for an item named again the next, by its area. Nothing unless each has one.
-                                      NamedPlaces named;
-                                      for (RandomizerGet item : wanted) {
-                                          const auto place =
-                                              std::ranges::find_if(ctx->allLocations, [&](RandomizerCheck loc) {
-                                                  return ctx->GetItemLocation(loc)->GetPlacedRandomizerGet() == item &&
-                                                         std::ranges::find(named.places, loc) == named.places.end();
-                                              });
-                                          if (place == ctx->allLocations.end()) {
-                                              return NamedPlaces{};
-                                          }
-                                          named.places.push_back(*place);
-                                          named.names.push_back(
-                                              tables.places.at(Rando::StaticData::GetLocation(*place)->GetArea()));
-                                      }
-                                      return named;
+                                      return ItemPlaces(wanted, tables, adultStart);
                                   },
                                    [&](const std::vector<RandomizerCheck>& listed) {
                                        return NamedPlaces{ listed, PlacedItems(listed, tables, items) };
@@ -410,7 +447,7 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, co
         if (names.empty() || !Heard(hint, places, settings, items)) {
             continue;
         }
-        const std::string markup = Filled(hint.sentence, names);
+        const std::string markup = Filled(Ruled(hint.sentence, settings, tables), names);
         // Sheik leaves once the Prelude of Light's lesson plays, which can come before a player reaches him, so the
         // stones may still name his places.
         texts.push_back({ .name = hint.name,

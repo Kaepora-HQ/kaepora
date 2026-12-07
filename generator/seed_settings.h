@@ -554,6 +554,15 @@ inline bool AnAdultCanStart(const SeedSettings& settings) {
     return settings.doorOfTime == DoorOfTime::Open && settings.forest != Forest::Closed;
 }
 
+// Where Ganon's boss key lies: as "Ganon's boss key" says, but in its own chest in the tower where "Shuffled dungeons"
+// leaves Ganon's Castle out, which keeps the castle's chests. "Not needed" gives it at the start either way.
+inline DungeonItems GanonsBossKeyPlace(const SeedSettings& settings) {
+    const bool castleShuffled =
+        settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, "InsideGanonCastle", &Dungeon::folder));
+    return castleShuffled || settings.ganonsBossKey == DungeonItems::GivenAtTheStart ? settings.ganonsBossKey
+                                                                                      : DungeonItems::Vanilla;
+}
+
 std::optional<std::string> StartRefusal(const SeedSettings& settings, const StartStep& step);
 
 // Why the settings cannot shuffle the songs as they say, if they cannot.

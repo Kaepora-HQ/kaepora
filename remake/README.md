@@ -396,6 +396,32 @@ the Fairy Ocarina at the start no Link lacks one: only one ocarina is shuffled t
 box is said to a Link who holds one too, and points him at the other. `Talk_26` names her gift, "that ocarina", which
 is a prize line with her place shuffled.
 
+The Temple of Time's altar tells a child where the three Spiritual Stones lie and the Door of Time's rule, and an adult
+where the six medallions lie and the rules of the Rainbow Bridge and Ganon's boss key, as SoH's altar does. Both ages'
+altars show one sign, `SignboardWood` `TempleOfTime_000`, through `DoorOfTime` entry `Check_SpiritStoneBase`, and no
+event asks the age (read). With hints given the plan sends the sign's camera (`Event172`) on to `Event41`, which asks
+`Sequence_IsChildhood` instead of whether Navi has spoken of the altar: a child (case 0) reads the sign (`Event36`),
+which says the stones, and an adult (case 1) a copy of it under `TempleOfTime_000_Adult` (`Event35`), which says the
+medallions and then ends. Navi's one-time line on the altar, "Is this the altar that Princess Zelda talked about?", no
+longer plays: the game reached it only past Step04 of the door's quest with the door not yet open, so the child between
+the moat and the opened door loses it, at "Vanilla", "Stones" and "Song only", and it guarded nothing else (read).
+Ganon's boss key's rule says where the key lies: with "Shuffled dungeons" leaving Ganon's Castle out, the castle keeps
+its chests, so the altar says the key is in its tower whatever "Ganon's boss key" says, as the window's summary does. No
+other setting overrides the choices of the other two rules (read). Seen in the game by an agent: both ages read their
+text whole, in three and seven boxes. Each reward is named by "Name: place", its place as a hint names an area: a boss's
+dungeon by its sentence name, Rauru's place by the game's name for his room, the Chamber of Sages, and in an adult
+start, which hands over what that place holds, a reward there as "already yours". A hint about another item that lies
+there names nothing, since Link starts with it.
+
+A slot may name a setting instead of a number, as `[[Door of Time]]`: it takes the line of `rule_lines.tsv` for the
+seed's choice. That table has one line for every choice of "Door of Time", "Rainbow Bridge" and "Ganon's boss key",
+in SoH's markup: SoH's own line where Kaepora's choice keeps SoH's rule, and the game's facts where it does not
+("Vanilla" of the door asks for King Dodongo and Barinade, "Vanilla" of the bridge for Bongo Bongo and Twinrova, and
+"All dungeons" for all eight).
+
+- `setting`, `choice`: the setting and its choice, by their names in the window.
+- `line`: what the altar says of that rule.
+
 Sheik in the Temple of Time names what the moat gives, both its places, as SoH's Ocarina of Time hint does, in a box
 after each of his eleven talks (`Talk_00` to `Talk_03`, `Talk_100` to `Talk_106`). Every way through his talk says
 exactly one of them, and none ends in a choice (read from his flow, `Npc_Hylia_Sheik_Adult`). He stands there from

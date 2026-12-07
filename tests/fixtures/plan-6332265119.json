@@ -1531,6 +1531,12 @@
       "text": "ExitLookPos"
     },
     {
+      "flow": "Event/EventFlow/DoorOfTime.bfevfl.zs",
+      "event": "Event41",
+      "param": "GameDataName",
+      "text": "Sequence_IsChildhood"
+    },
+    {
       "flow": "Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs",
       "event": "Event37",
       "param": "MessageId",
@@ -1541,6 +1547,12 @@
       "event": "Event119",
       "param": "MessageId",
       "text": "EventFlowMsg/Npc_Kokiri_Mido_Child:Talk_08_Hint"
+    },
+    {
+      "flow": "Event/EventFlow/DoorOfTime.bfevfl.zs",
+      "event": "Event35",
+      "param": "MessageId",
+      "text": "EventFlowMsg/SignboardWood:TempleOfTime_000_Adult"
     }
   ],
   "event_expressions": [
@@ -1626,6 +1638,16 @@
       "flow": "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs",
       "event": "Event177",
       "next": "Event267"
+    },
+    {
+      "flow": "Event/EventFlow/DoorOfTime.bfevfl.zs",
+      "event": "Event172",
+      "next": "Event41"
+    },
+    {
+      "flow": "Event/EventFlow/DoorOfTime.bfevfl.zs",
+      "event": "Event35",
+      "next": null
     },
     {
       "flow": "Event/EventFlow/Get_StoneOfWater.bfevfl.zs",
@@ -2165,6 +2187,17 @@
       "label": "Talk_213",
       "after": true,
       "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/SignboardWood.msbt",
+      "label": "TempleOfTime_000",
+      "text": "Three {color:0}Spiritual Stones{color:65535} found in Hyrule...{page}The {color:0}Kokiri Emerald{color:65535}: {color:0}the Great Deku Tree{color:65535}\nThe {color:0}Goron Ruby{color:65535}: {color:0}Dodongo Cavern{color:65535}\nThe {color:0}Zora Sapphire{color:65535}: {color:0}Lord Jabu-Jabu's belly{color:65535}{page}Ye who may become a Hero...\nDefeat {color:0}King Dodongo{color:65535} and {color:0}Barinade{color:65535},\nthen play the {color:0}Song of Time{color:65535}."
+    },
+    {
+      "file": "EventFlowMsg/SignboardWood.msbt",
+      "label": "TempleOfTime_000_Adult",
+      "copy_of": "TempleOfTime_000",
+      "text": "An awakening voice from the Sacred Realm will call\nthose destined to be Sages, who dwell in the {color:0}five\ntemples{color:65535}.{page}The {color:0}Light Medallion{color:65535}: {color:0}the Chamber of Sages{color:65535}\nThe {color:0}Forest Medallion{color:65535}: {color:0}the Forest Temple{color:65535}\nThe {color:0}Fire Medallion{color:65535}: {color:0}the Fire Temple{color:65535}{page}The {color:0}Water Medallion{color:65535}: {color:0}the Water Temple{color:65535}\nThe {color:0}Spirit Medallion{color:65535}: {color:0}the Spirit Temple{color:65535}\nThe {color:0}Shadow Medallion{color:65535}: {color:0}the Shadow Temple{color:65535}{page}The awakened ones require the Hero to conquer {color:0}all\neight dungeons{color:65535}.{page}And the {color:0}evil one{color:65535}'s key will be hidden somewhere\n{color:0}inside its castle{color:65535}.{page}And the {color:0}Triforce{color:65535} will be granted once {color:0}the evil one{color:65535}\nis defeated.{page}Together with the Hero of Time, the awakened ones\nwill return the light of peace to the world..."
     }
   ],
   "shops": [],

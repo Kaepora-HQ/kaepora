@@ -912,7 +912,8 @@ UNPLAYED_TEXTS = {("Event/EventFlow/Get_StoneOfWater.bfevfl.zs", "Event293"),
                   ("Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "Event295"),
                   ("Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79"),
                   ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event37"),
-                  ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event119")}
+                  ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event119"),
+                  (DOOR_OF_TIME_FLOW, "Event41"), (DOOR_OF_TIME_FLOW, "Event35")}
 
 
 def tested_event_text_mods(patch, game, plan_file, *romfs):
@@ -3156,6 +3157,20 @@ def mido_hint_every_talk(patch, game, seedgen):
                 state = dict(zip(asked, answers))
                 for said, _ in ways_through(flow, entry, state):
                     assert sum(note in hinted for note in said) == 1, (forest, entry, state, said)
+
+
+ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
+ALTAR_SIGN = "EventFlowMsg/SignboardWood"
+
+
+def the_altar_tells_each_age_its_own(patch, game, seedgen):
+    """With hints from characters given, the Temple of Time's altar shows a child its sign's text and an adult the copy
+    of it, once each, and nothing after."""
+    planned = generated_plan(seedgen, "1", {"Hints from characters": "Give hints"})
+    flow = game.event_flow(mod_files(patch, game, planned)[ALTAR_FLOW])
+    for child, label in ((True, "TempleOfTime_000"), (False, "TempleOfTime_000_Adult")):
+        ways = {said for said, _ in ways_through(flow, "Check_SpiritStoneBase", {"Sequence_IsChildhood": child})}
+        assert ways == {(f"{ALTAR_SIGN}:{label}",)}, (child, ways)
 
 
 SKIPS = ["Opening movie", "Player skippable scenes", "Tutorial messages", "Saria's greeting"]
@@ -6326,6 +6341,7 @@ def main():
         "any-key-fits-any-lock": any_key_fits_any_lock,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
+        "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,
         "dampes-race": dampes_race,

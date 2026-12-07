@@ -717,24 +717,40 @@ CHEST_SENTENCES = {row["location"]: row["sentence"] for row in read_tsv("chest_h
 JUNK = [row["hint"] for row in read_tsv("junk_hints.tsv")]
 PRIZE_LINES = read_tsv("prize_lines.tsv")
 CHARACTER_HINTS = read_tsv("character_hints.tsv")
-# The events that show the characters' hints that are copies of the game's messages, as a plan's event texts.
-HINT_COPY_TEXTS = [{"flow": flow, "event": event, "param": param,
-                    "text": row["file"].removesuffix(".msbt") + ":" + row["label"]}
-                   for row in CHARACTER_HINTS if row["shown_at"] for flow, event, param in [row["shown_at"].split(":")]]
+RULE_LINES = collections.defaultdict(dict)
+for rule in read_tsv("rule_lines.tsv"):
+    RULE_LINES[rule["setting"]][rule["choice"]] = rule["line"]
 # What a place a line names gives in the game, as a hint names it.
 OWN_NAMES = ({row["location"]: ITEM_NAMES[row["item"]] for row in GIFT_SITES}
              | {row["location"]: ITEM_NAMES[row["song"]] for row in SONG_PLACES})
+ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
+# The edits a plan carries for the characters' hints: the altar's question that asks the age, and the events that show
+# the hints that are copies of the game's messages; the altar's camera on to that question, and Navi's line after the
+# adult's sign left out.
+HINT_TEXTS = [{"flow": ALTAR_FLOW, "event": "Event41", "param": "GameDataName", "text": "Sequence_IsChildhood"}] + [
+    {"flow": flow, "event": event, "param": param, "text": row["file"].removesuffix(".msbt") + ":" + row["label"]}
+    for row in CHARACTER_HINTS if row["shown_at"] for flow, event, param in [row["shown_at"].split(":")]]
+HINT_NEXTS = [{"flow": ALTAR_FLOW, "event": "Event172", "next": "Event41"},
+              {"flow": ALTAR_FLOW, "event": "Event35", "next": None}]
 SHEIK_HINT = "Market Ocarina of Time Hint"
 SARIA_HINT = "KF Saria Ocarina Hint"
+CHILD_ALTAR, ADULT_ALTAR = "Market ToT Child Altar Hint", "Market ToT Adult Altar Hint"
+# Rewards anywhere, and other choices of the three settings whose rules the altar tells.
+ALTAR_SETTINGS = {"Dungeon rewards": "Shuffled", "Door of Time": "Song only", "Rainbow Bridge": "Medallions",
+                  "Ganon's boss key": "Anywhere"}
 OCARINAS = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["Ocarinas"]}
 CHEST_GAME_PRIZE = "Market Treasure Chest Game Reward"
 # The defaults with every group whose places a character names: the cows and the 100-token reward.
 EVERY_HINTED_PLACE = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["100 Gold Skulltulas", "Cows"]}
+# With every hint written: Sheik's, Saria's, and the altar's with the rewards anywhere.
+EVERY_HINT = {"Gifts": EVERY_HINTED_PLACE["Gifts"] + ["Ocarinas"], "Door of Time": "Song only",
+              "Dungeon rewards": "Shuffled"}
 CHARACTER_PLACES_SEED = "1"
 SHEIK_SEED = "1"
 # At "Song only" a stone names one of the moat's two places beside Sheik's hint.
 SHEIK_STONE_SEED = "19"
 SARIA_SEED = "1"
+ALTAR_SEED = "1"
 # The tokens each House of Skulltula reward asks for. A cursed child hangs in the house only while Link holds fewer, and
 # the father names his own reward only while Link does.
 TOKENS_ASKED = {f"Kak {tokens} Gold Skulltula Reward": tokens for tokens in (10, 20, 30, 40, 50, 100)}
@@ -913,13 +929,43 @@ def placed_remake_items(spoiler, plan):
 def places_holding(spoiler, item):
     """The places of the seed that hold the item, by SoH's name, with the places the seed keeps, which hold their own."""
     places = [location for location, placed in spoiler["locations"].items() if spoiler_item(placed) == item]
+    kept = [row["location"] for row in REWARD_SITES
+            if row["location"] not in spoiler["locations"] and SOH_NAMES[row["item"]] == item]
     shelves = [row["location"] for row in SHOP_SLOTS
                if row["location"] not in spoiler["locations"] and GOODS_ITEMS.get(row["goods"]) == item]
-    return places + shelves or (["KF Kokiri Sword Chest"] if item == "Kokiri Sword" else [])
+    return places + kept + shelves or (["KF Kokiri Sword Chest"] if item == "Kokiri Sword" else [])
+
+
+def adult_start(spoiler):
+    return spoiler.get("age", spoiler["settings"]["Age"]) == "Adult"
+
+
+def where(spoiler, location, item):
+    """Where a hint names an item's place: its area, but Rauru's place by his room, and in an adult start, which hands
+    over what it holds, a reward there as Link's already. None for another item there."""
+    if location != "Gift from Rauru":
+        return PLACE_BY_AREA_PREFIX[place_of(location)]
+    if not adult_start(spoiler):
+        return "the Chamber of Sages"
+    return "already yours" if item in {SOH_NAMES[reward] for reward in REWARDS} else None
+
+
+def told(settings):
+    """The settings as the altar tells them: Ganon's boss key in its tower's chest where "Shuffled dungeons" leaves Ganon's
+    Castle out, which keeps the castle's chests, unless it is given at the start."""
+    if "Inside Ganondorf's Castle" in settings["Shuffled dungeons"] or settings["Ganon's boss key"] == "Not needed":
+        return settings
+    return settings | {"Ganon's boss key": "Vanilla"}
+
+
+def ruled(sentence, spoiler):
+    """The sentence with the seed's rule line for each setting a slot names, as [[Door of Time]]."""
+    return re.sub(r"\[\[([^\]\d][^\]]*)\]\]", lambda slot: RULE_LINES[slot[1]][told(spoiler["settings"])[slot[1]]],
+                  sentence)
 
 
 def item_lines(row, spoiler):
-    """What a row of remake/character_hints.tsv about items may say: each item's place by its area, an item named again
+    """What a row of remake/character_hints.tsv about items may say: where each item's place is, an item named again
     at another of its places, in any order. None where an item has too few places."""
     items = row["items"].split(",")
     choices = [[(item, order) for order in itertools.permutations(places_holding(spoiler, item), items.count(item))]
@@ -927,7 +973,9 @@ def item_lines(row, spoiler):
     lines = set()
     for picked in itertools.product(*choices):
         orders = {item: iter(order) for item, order in picked}
-        lines.add(plain(filled(row["sentence"], [PLACE_BY_AREA_PREFIX[place_of(next(orders[item]))] for item in items])))
+        names = [where(spoiler, next(orders[item]), item) for item in items]
+        if None not in names:
+            lines.add(plain(filled(ruled(row["sentence"], spoiler), names)))
     return lines
 
 
@@ -1141,7 +1189,7 @@ class SeedgenTest(unittest.TestCase):
         # The Prelude lands Link inside her area, which asks only as he walks into it, so the arrival asks for her.
         _, plan = self.generate("12", CHESTS_ALONE | ALL_DUNGEONS)
         self.assertEqual(plan.get("event_expressions"), [PRELUDE_ARRIVAL])
-        self.assertEqual(plan["event_texts"], QUEST_TEXTS + HINT_COPY_TEXTS)
+        self.assertEqual(plan["event_texts"], QUEST_TEXTS + HINT_TEXTS)
         for settings in (CHESTS_ALONE | {"Rainbow Bridge": "Vanilla"}, CHESTS_ALONE | {"Rainbow Bridge": "Always open"}):
             _, other = self.generate("12", settings)
             self.assertNotIn("event_expressions", other, settings)
@@ -1207,7 +1255,8 @@ class SeedgenTest(unittest.TestCase):
         medallions = {ITEM_NAMES[item] for item in MEDALLIONS}
         named = set()
         for seed in range(620, 640):
-            spoiler, _ = self.generate(str(seed), STONES_DOOR | REWARDS_SHUFFLED | GIFTS_SHUFFLED)
+            # The altar names every reward's place, and with it no stone does.
+            spoiler, _ = self.generate(str(seed), STONES_DOOR | REWARDS_SHUFFLED | GIFTS_SHUFFLED | NO_CHARACTER_HINTS)
             for hint in spoiler["hints"].values():
                 if found := (re.fullmatch(r"They say that (.+) can be found at .+\.", hint)
                              or re.fullmatch(r"They say that .+ hoards (.+)\.", hint)):
@@ -1273,7 +1322,9 @@ class SeedgenTest(unittest.TestCase):
         medallions = {ITEM_NAMES[item] for item in MEDALLIONS}
         named = set()
         for seed in range(620, 640):
-            spoiler, _ = self.generate(str(seed), {"Rainbow Bridge": "Medallions"} | REWARDS_SHUFFLED | GIFTS_SHUFFLED)
+            # The altar names every reward's place, and with it no stone does.
+            spoiler, _ = self.generate(str(seed), {"Rainbow Bridge": "Medallions"} | REWARDS_SHUFFLED | GIFTS_SHUFFLED
+                                       | NO_CHARACTER_HINTS)
             for hint in spoiler["hints"].values():
                 if found := (re.fullmatch(r"They say that (.+) can be found at .+\.", hint)
                              or re.fullmatch(r"They say that .+ hoards (.+)\.", hint)):
@@ -1426,7 +1477,7 @@ class SeedgenTest(unittest.TestCase):
 
     def test_plan_keeps_quests_from_going_back(self):
         _, plan = self.generate("12", CHESTS_ALONE)
-        self.assertEqual(plan["event_texts"], QUEST_TEXTS + HINT_COPY_TEXTS)
+        self.assertEqual(plan["event_texts"], QUEST_TEXTS + HINT_TEXTS)
         self.assertEqual(plan["event_numbers"], [])
         self.assertEqual(plan["expressions"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, EIGHT_BOSSES])
 
@@ -2933,7 +2984,7 @@ class SeedgenTest(unittest.TestCase):
                           if location not in places} & SONGS.keys())
         self.assertEqual(len(places), 12)
         texts, numbers = song_lessons(spoiler)
-        self.assertEqual(plan["event_texts"], QUEST_TEXTS + SONG_FIXES + texts + HINT_COPY_TEXTS)
+        self.assertEqual(plan["event_texts"], QUEST_TEXTS + SONG_FIXES + texts + HINT_TEXTS)
         self.assertEqual(plan["event_numbers"], numbers)
         self.assertEqual(len(numbers), 26)
         self.assertEqual(plan["presences"], EVERY_PLANS_PRESENCES + COLOSSUS_GATES + [ZELDAS_AREA])
@@ -3371,6 +3422,30 @@ class SeedgenTest(unittest.TestCase):
             self.assert_character_lines_are_true(spoiler, plan)
             self.assertNotIn(SARIA_HINT, spoiler["hints from characters"])
 
+    def test_the_altar_names_where_the_stones_and_the_medallions_are_and_the_rules(self):
+        # At the defaults a reward lies at Rauru's place; with ALTAR_SETTINGS at a place that is no boss's.
+        for settings, place in ((None, "the Chamber of Sages"), (ALTAR_SETTINGS, None), (ADULT_START, "already yours")):
+            spoiler, plan = self.generate(ALTAR_SEED, settings)
+            self.assert_character_lines_are_true(spoiler, plan)
+            said = {hint: lines for hint, lines in spoiler["hints from characters"].items()
+                    if hint in (CHILD_ALTAR, ADULT_ALTAR)}
+            self.assertEqual(sorted(map(len, said.values())), [1, 1], settings)
+            for hint, rules in ((CHILD_ALTAR, ["Door of Time"]), (ADULT_ALTAR, ["Rainbow Bridge", "Ganon's boss key"])):
+                for rule in rules:
+                    self.assertIn(plain(RULE_LINES[rule][spoiler["settings"][rule]]), said[hint][0], settings)
+            rewards = [location for location, placed in spoiler["locations"].items()
+                       if spoiler_item(placed) in {SOH_NAMES[reward] for reward in REWARDS}]
+            if place:
+                self.assertTrue(any(place in lines[0] for lines in said.values()), settings)
+            else:
+                self.assertTrue(set(rewards) - {row["location"] for row in REWARD_SITES}, settings)
+
+    def test_the_altar_says_ganon_s_boss_key_lies_in_its_tower_where_the_castle_is_not_shuffled(self):
+        spoiler, plan = self.generate(ALTAR_SEED, {"Shuffled dungeons": DUNGEONS[:-1], "Ganon's boss key": "Overworld"})
+        self.assert_character_lines_are_true(spoiler, plan)
+        self.assertNotIn("Ganon's Castle Tower Boss Key Chest", spoiler["locations"])
+        self.assertIn(plain(RULE_LINES["Ganon's boss key"]["Vanilla"]), spoiler["hints from characters"][ADULT_ALTAR][0])
+
     def test_malon_names_her_cow_s_item_only_with_the_cows_shuffled(self):
         [row] = [row for row in CHARACTER_HINTS if row["places"] == "KF Links House Cow"]
         for seed in ("1", "2"):
@@ -3736,8 +3811,10 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(spoiler["hints from characters"], {})
         self.assertEqual([(entry["file"], entry["label"]) for entry in plan["message_texts"]], prize_lines)
         self.assertEqual(plan["message_texts"], given_plan["message_texts"][:len(prize_lines)])
-        self.assertEqual(given_plan["event_texts"], plan["event_texts"] + HINT_COPY_TEXTS)
-        told = ("stone_texts", "message_texts", "event_texts")
+        self.assertEqual(given_plan["event_texts"], plan["event_texts"] + HINT_TEXTS)
+        self.assertEqual([entry for entry in given_plan["event_nexts"] if entry not in HINT_NEXTS], plan["event_nexts"])
+        self.assertEqual([entry for entry in given_plan["event_nexts"] if entry in HINT_NEXTS], HINT_NEXTS)
+        told = ("stone_texts", "message_texts", "event_texts", "event_nexts")
         self.assertEqual({key: value for key, value in plan.items() if key not in told},
                          {key: value for key, value in given_plan.items() if key not in told})
         self.assertEqual((spoiler["locations"], spoiler["playthrough"]), (given["locations"], given["playthrough"]))
@@ -3802,10 +3879,14 @@ class SeedgenTest(unittest.TestCase):
         sites = {(row["file"], row["label"]): row for row in PRIZE_LINES + CHARACTER_HINTS}
         for seed, settings in ([(str(seed), None) for seed in range(720, 730)]
                                + [("730", SHOPS_SHUFFLED), ("731", GIFTS_SHUFFLED)]
-                               + [(str(seed), EVERY_HINTED_PLACE) for seed in range(732, 752)]):
+                               + [(str(seed), EVERY_HINTED_PLACE) for seed in range(732, 752)]
+                               + [(str(seed), EVERY_HINT) for seed in range(752, 762)] + [("762", ADULT_START)]):
             _, plan = self.generate(seed, settings)
             self.assertTrue(plan["message_texts"])
             for entry in plan["message_texts"]:
+                # The generator's own lines for a setting, such as Zelda's with the Door of Time at "Song only".
+                if (entry["file"], entry["label"]) not in sites:
+                    continue
                 site = sites[(entry["file"], entry["label"])]
                 for box in entry["text"].split("{page}"):
                     lines = box.split("\n")

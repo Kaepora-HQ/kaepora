@@ -52,6 +52,9 @@ static constexpr unsigned char prizeLineTable[] = {
 static constexpr unsigned char characterHintTable[] = {
 #embed "../remake/character_hints.tsv"
 };
+static constexpr unsigned char ruleLineTable[] = {
+#embed "../remake/rule_lines.tsv"
+};
 static constexpr unsigned char shopTable[] = {
 #embed "../remake/shops.tsv"
 };
@@ -377,22 +380,29 @@ static Fit ReadFit(const std::string& where, const std::string& lineLength, cons
     return { .lineLength = Count(where, lineLength), .boxLines = Count(where, boxLines) };
 }
 
-// The slots of the sentence, [[1]] to [[count]] in any order. Throws on any other slot or one there twice.
-static size_t Slots(const std::string& where, std::string_view sentence, size_t count) {
+// The numbered slots of the sentence, [[1]] to [[count]] in any order. A slot may name a setting of the rule lines
+// instead, as [[Door of Time]]. Throws on any other slot or a numbered one there twice.
+static size_t Slots(const std::string& where, std::string_view sentence, size_t count, const RemakeHintTables& tables) {
     std::set<size_t> slots;
     for (size_t open = sentence.find("[["); open != std::string_view::npos; open = sentence.find("[[", open + 1)) {
         const size_t close = sentence.find("]]", open);
-        const size_t slot = Count(where, std::string(sentence.substr(open + 2, close - open - 2)));
+        const std::string named(sentence.substr(open + 2, close - open - 2));
+        if (close != std::string_view::npos && tables.ruleLines.contains(named)) {
+            continue;
+        }
+        const size_t slot = Count(where, named);
         if (close == std::string_view::npos || slot > count || !slots.insert(slot).second) {
-            Fail(where + std::format("a slot that is not one of [[1]] to [[{}]], or one there twice", count));
+            Fail(where + std::format("a slot that is not one of [[1]] to [[{}]] or a ruled setting, or one there twice",
+                                     count));
         }
     }
     return slots.size();
 }
 
 // Throws unless the sentence has every slot from [[1]] to [[count]], each once.
-static void CheckEverySlot(const std::string& where, std::string_view sentence, size_t count) {
-    if (Slots(where, sentence, count) != count) {
+static void CheckEverySlot(const std::string& where, std::string_view sentence, size_t count,
+                           const RemakeHintTables& tables) {
+    if (Slots(where, sentence, count, tables) != count) {
         Fail(where + std::format("a sentence without every slot from [[1]] to [[{}]]", count));
     }
 }
@@ -627,7 +637,7 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
     line = 1;
     for (const auto& row : ReadTable("remake/chest_hints.tsv", chestHintTable, "location\tsentence")) {
         const std::string where = std::format("remake/chest_hints.tsv line {}: ", ++line);
-        CheckEverySlot(where, row[1], 1);
+        CheckEverySlot(where, row[1], 1, tables);
         if (!tables.chestSentences.emplace(LocationNamed(where, row[0]), row[1]).second) {
             Fail(where + "a location listed twice");
         }
@@ -653,6 +663,30 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
             }
         }
     };
+    // The rule lines: one for every choice of each setting the altar tells the rule of.
+    std::map<std::string, std::set<std::string>> ruled;
+    const auto rules = [&](std::string_view setting, const auto& choices) {
+        for (const auto& [value, word] : choices) {
+            ruled[std::string(setting)].emplace(word);
+        }
+    };
+    rules(DoorOfTimeSetting, DoorOfTimeChoices);
+    rules(BridgeSetting, BridgeChoices);
+    rules(GanonsBossKeySetting, GanonsBossKeyChoices);
+    line = 1;
+    for (const auto& row : ReadTable("remake/rule_lines.tsv", ruleLineTable, "setting\tchoice\tline")) {
+        const std::string where = std::format("remake/rule_lines.tsv line {}: ", ++line);
+        if (!ruled.contains(row[0]) || !ruled.at(row[0]).contains(row[1]) || row[2].empty() ||
+            !tables.ruleLines[row[0]].emplace(row[1], row[2]).second) {
+            Fail(where + "no choice of a ruled setting, no line, or a choice listed twice");
+        }
+    }
+    for (const auto& [setting, choices] : ruled) {
+        if (tables.ruleLines[setting].size() != choices.size()) {
+            Fail("remake/rule_lines.tsv has no line for a choice of " + setting);
+        }
+    }
+
     line = 1;
     for (const auto& row : ReadTable("remake/prize_lines.tsv", prizeLineTable,
                                      "places\tfile\tlabel\tcopy_of\tshown_at\tsentence\tline_length\tbox_lines")) {
@@ -662,7 +696,7 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
         if (row[1].empty() || row[2].empty() || row[5].empty()) {
             Fail(where + "no file, label or sentence");
         }
-        Slots(where, row[5], places.size());
+        Slots(where, row[5], places.size(), tables);
         tables.prizeLines.push_back({ .places = places,
                                       .file = row[1],
                                       .label = row[2],
@@ -690,13 +724,13 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
                 }
                 items.push_back(item->second);
             }
-            CheckEverySlot(where, row[8], items.size());
+            CheckEverySlot(where, row[8], items.size(), tables);
             subject = items;
         } else {
             const std::vector<RandomizerCheck> places = LocationsNamed(where, row[2]);
             keepOwnItems(where, places);
             subject = places;
-            CheckEverySlot(where, row[8], places.size());
+            CheckEverySlot(where, row[8], places.size(), tables);
         }
         tables.characterHints.push_back({ .name = row[0],
                                           .subject = subject,
@@ -1734,6 +1768,16 @@ static const EventNext sceneAsksNoStep[] = {
     { std::string(doorOfTimeFlow), "Event92", "Event69" },
     { std::string(doorOfTimeFlow), "Event145", std::nullopt },
 };
+// The altar shows one sign to both ages (Check_SpiritStoneBase): after its camera (Event172) it asks the door's quest
+// and scene and whether Navi has spoken of it (Event41), whose two cases show the sign alone (Event36) or the sign and
+// then Navi's one-time line (Event35). With hints from characters the camera goes on to that question, which asks the
+// age instead, so a child (case 0) reads the sign and an adult (case 1) a copy of it that names the medallions and ends
+// the talk.
+static const EventNext altarNexts[] = {
+    { std::string(doorOfTimeFlow), "Event172", "Event41" },
+    { std::string(doorOfTimeFlow), "Event35", std::nullopt },
+};
+static constexpr EventText altarAsksTheAge = { doorOfTimeFlow, "Event41", "GameDataName", "Sequence_IsChildhood" };
 static constexpr Presence doorsUntilTheScene[] = {
     { .file = "Banc/Market/Market_Child_Static.bcett.byml.zs",
       .hash = "6160701382657199989",
@@ -2501,6 +2545,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
         for (const EventNext& next : sceneAsksNoStep) {
             addNext(next);
         }
+    }
+    if (settings.hintsFromCharacters == HintsFromCharacters::GiveHints) {
+        std::ranges::for_each(altarNexts, addNext);
+        addText(altarAsksTheAge.flow, altarAsksTheAge.event, altarAsksTheAge.param, altarAsksTheAge.text);
     }
     plan["module_texts"] = nlohmann::ordered_json::array();
     const auto addModuleTexts = [&](std::span<const ModuleText> texts) {

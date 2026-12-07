@@ -133,14 +133,12 @@ QString Summary(const SeedSettings& settings, LoggedGifts gifts) {
     } else if (settings.bossKeys == DungeonItems::GivenAtTheStart) {
         changed << "boss keys not needed";
     }
-    // Ganon's Castle left out of the shuffle keeps its chests, the key's among them.
-    const bool castleShuffled =
-        settings.shuffledDungeons.contains(*std::ranges::find(Dungeons, "InsideGanonCastle", &Dungeon::folder));
-    if (settings.ganonsBossKey == DungeonItems::OwnDungeon && castleShuffled) {
+    const DungeonItems ganonsBossKey = GanonsBossKeyPlace(settings);
+    if (ganonsBossKey == DungeonItems::OwnDungeon) {
         changed << "Ganon's boss key anywhere in the castle";
-    } else if (const auto away = PlacesAway.find(settings.ganonsBossKey); away != PlacesAway.end() && castleShuffled) {
+    } else if (const auto away = PlacesAway.find(ganonsBossKey); away != PlacesAway.end()) {
         changed << "Ganon's boss key " + away->second;
-    } else if (settings.ganonsBossKey == DungeonItems::GivenAtTheStart) {
+    } else if (ganonsBossKey == DungeonItems::GivenAtTheStart) {
         changed << "Ganon's boss key not needed";
     }
     if (settings.mapsAndCompasses == DungeonItems::Vanilla) {
@@ -929,9 +927,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { GossipStones::Vanilla, "stones say the game's rumors and ask for the mask." } }));
     AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
            Explained(HintsFromCharactersChoices,
-                     { { HintsFromCharacters::GiveHints, "Mido tells you where he hid the Kokiri Sword and where to "
-                                                         "buy a Deku Shield whenever you talk to him, and others tell "
-                                                         "you what their own prizes are." },
+                     { { HintsFromCharacters::GiveHints, "Mido, Saria, Sheik and the Temple of Time's altar tell you "
+                                                         "where items lie, Mido the Kokiri Sword and a Deku Shield, "
+                                                         "and others tell you what their own prizes are." },
                        { HintsFromCharacters::Vanilla, "no character gives a hint." } }));
     auto* hintsGroup = new QGroupBox("Hints");
     hintsGroup->setLayout(hintsForm);

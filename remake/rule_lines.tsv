@@ -1,0 +1,16 @@
+setting	choice	line
+Door of Time	Vanilla	Ye who may become a Hero...&Defeat #King Dodongo# and #Barinade#,&then play the #Song of Time#.
+Door of Time	Stones	Ye who may become a Hero...&Offer the #Spiritual Stones# and&play the #Song of Time#.
+Door of Time	Song only	Ye who may become a Hero...&Stand with the Ocarina and&play the #Song of Time#.
+Door of Time	Open	Ye who may become a Hero...&The path to the future is open...
+Rainbow Bridge	Vanilla	The awakened ones require the Hero to defeat #Bongo Bongo# and #Twinrova#.
+Rainbow Bridge	All dungeons	The awakened ones require the Hero to conquer #all eight dungeons#.
+Rainbow Bridge	Medallions	The awakened ones require the Hero to collect #all six Medallions#.
+Rainbow Bridge	Stones and medallions	The awakened ones require the Hero to collect #all three Spiritual Stones# and #all six Medallions#.
+Rainbow Bridge	Always open	The awakened ones have #already created a bridge# to the castle where the evil dwells.
+Ganon's boss key	Vanilla	And the #evil one#'s key will be kept in a big chest #inside its tower#.
+Ganon's boss key	Anywhere in the castle	And the #evil one#'s key will be hidden somewhere #inside its castle#.
+Ganon's boss key	Any dungeon	And the #evil one#'s key will be hidden #inside a dungeon# in Hyrule.
+Ganon's boss key	Overworld	And the #evil one#'s key will be hidden #outside of dungeons# in Hyrule.
+Ganon's boss key	Anywhere	And the #evil one#'s key will be hidden somewhere #in Hyrule#.
+Ganon's boss key	Not needed	And the #evil one#'s key will be #given from the start#.

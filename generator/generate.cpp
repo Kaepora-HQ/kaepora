@@ -422,9 +422,10 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
                             ? items.at(RC_GIFT_FROM_RAURU)
                             : std::ranges::find(rewardTable, RC_GIFT_FROM_RAURU, &RemakeGift::location)->item };
     }
-    const std::vector<CharacterHintText> characterHints = settings.hintsFromCharacters == HintsFromCharacters::GiveHints
-                                                              ? CharacterHints(hintTables, settings, items)
-                                                              : std::vector<CharacterHintText>{};
+    const std::vector<CharacterHintText> characterHints =
+        settings.hintsFromCharacters == HintsFromCharacters::GiveHints
+            ? CharacterHints(hintTables, settings, items, adultStart.has_value())
+            : std::vector<CharacterHintText>{};
     std::set<RandomizerCheck> named;
     std::vector<MessageText> messages = PrizeLines(hintTables, items);
     for (const CharacterHintText& hint : characterHints) {

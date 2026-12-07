@@ -317,6 +317,8 @@ struct RemakeHintTables {
     std::vector<CharacterHint> characterHints;
     // What each place a prize line or a hint names gives in the game, by its remake name.
     std::map<RandomizerCheck, std::string> ownItems;
+    // The line that tells a setting's rule, in SoH's markup, by the setting's name and its choice's.
+    std::map<std::string, std::map<std::string, std::string>> ruleLines;
 };
 
 // The hint tables, read from the copies built into the program. Throws when a table names an unknown location, area or

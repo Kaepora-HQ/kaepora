@@ -414,6 +414,12 @@
             "Just so you know, I hid the Kokiri Sword in Dodongo Cavern, and you can buy a Deku Shield in Kokiri Forest! Hrmph!",
             "Just so you know, I hid the Kokiri Sword in Dodongo Cavern, and you can buy a Deku Shield in Kokiri Forest! Hrmph!",
             "Just so you know, I hid the Kokiri Sword in Dodongo Cavern, and you can buy a Deku Shield in Kokiri Forest! Hrmph!"
+        ],
+        "Market ToT Child Altar Hint": [
+            "Three Spiritual Stones found in Hyrule... The Kokiri Emerald: the Great Deku Tree The Goron Ruby: Dodongo Cavern The Zora Sapphire: Lord Jabu-Jabu's belly Ye who may become a Hero... Defeat King Dodongo and Barinade, then play the Song of Time."
+        ],
+        "Market ToT Adult Altar Hint": [
+            "An awakening voice from the Sacred Realm will call those destined to be Sages, who dwell in the five temples. The Light Medallion: the Chamber of Sages The Forest Medallion: the Forest Temple The Fire Medallion: the Fire Temple The Water Medallion: the Water Temple The Spirit Medallion: the Spirit Temple The Shadow Medallion: the Shadow Temple The awakened ones require the Hero to conquer all eight dungeons. And the evil one's key will be hidden somewhere inside its castle. And the Triforce will be granted once the evil one is defeated. Together with the Hero of Time, the awakened ones will return the light of peace to the world..."
         ]
     }
 }
