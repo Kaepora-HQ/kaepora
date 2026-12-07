@@ -186,12 +186,12 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 
 - **Link:** his three tunics, his linen, his boots and his hair, the Iron Boots and the Hover Boots. Mido keeps his own green.
 - **Mirror Shield:** its red body and its mirror.
-- **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword and the Biggoron Sword.
-- **Gloves:** the Goron's Bracelet and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
-- **Equipment:** the Boomerang, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Hylian Shield, the Fairy Ocarina and the Ocarina of Time.
+- **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword, the Master Sword and the Biggoron Sword. The Master Sword in its pedestal takes its hilt's color too.
+- **Gloves:** the Goron's Bracelet and its gem, and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
+- **Equipment:** the Boomerang and its gem, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Hylian Shield, the Fairy Ocarina and the Ocarina of Time.
 - **Spin Attack:** the spin attack, and the spin with the magic of the Gift of Improved Spin: the glow on the sword, the sparkles and the light on Link. The large swirl keeps the game's light blue.
 - **Trails:** the trails of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with it.
-- **World:** the Blocks of Time and the Gossip Stones.
+- **World:** the Blocks of Time, the Gossip Stones and the red ice.
 - **Navi:** the middle of Navi's body. Her wings, the white rim and glow around her, the light she casts and the Kokiri's fairies keep the game's colors. While she points something out, her body keeps its color inside the glow she shows at the target, and at a full lock the glow covers her. She has her color in many scenes, such as when you open a large chest, and in some scenes of the story she keeps the game's white.
 - **NPCs:** the Fire Keese and the Ice Keese, the white dogs and the brown dogs, the Gold Skulltulas and their tokens, the Kokiri children, the Gerudo guards and the Iron Knuckles. Mido and Saria keep their own clothes.
 
@@ -199,7 +199,7 @@ An effect, such as a trail or a glow, takes one color. The game mixes it into th
 
 Each part is **Vanilla**, **Random** or **Custom**, and starts at **Random**. A random color comes from the seed's text, so a seed looks the same every time you use it, on any computer. **Custom** takes a color you pick with **Choose…**.
 
-**Random** and **Reset** set every part of a group to **Random** or **Vanilla**, and **Randomize all** and **Reset all** every part there is. Each passes over a part whose **Lock** is ticked. **Advanced** shows the parts that Ship of Harkinian's editor shows only in its advanced mode, such as the hair. While it is unticked, **Random** and **Randomize all** pass over those parts too. A group whose every part is such a one, such as **World**, is listed only while **Advanced** is ticked.
+**Random** and **Reset** set every part of a group to **Random** or **Vanilla**, and **Randomize all** and **Reset all** every part there is. Each passes over a part whose **Lock** is ticked. **Advanced** shows the parts that Ship of Harkinian's editor shows only in its advanced mode, such as the hair. While it is unticked, **Random** and **Randomize all** pass over those parts too.
 
 The colors are written when you use a seed, not when you make it. While a seed is in use and does not have the colors your choices give it, the Colors window and the **Colors** line under **Settings** say so, and the seed takes them when the window closes. A game that is running shows them once you restart it.
 

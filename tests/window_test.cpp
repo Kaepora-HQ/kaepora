@@ -3081,7 +3081,7 @@ private slots:
                 colors.emplace(entry.id, RandomColor("6332265119", entry));
             }
         }
-        QCOMPARE(colors.size(), size_t(1));
+        QCOMPARE(colors.size(), size_t(5));
         std::string written;
         for (const MaterialValue& value : MaterialValues(colors)) {
             written += std::format("{} {} {:016x} {:08x} {:08x} {:08x}\n", value.path, value.material, value.parameter,
@@ -3089,10 +3089,10 @@ private slots:
                                    std::bit_cast<uint32_t>(value.rgb[2]));
         }
         QCOMPARE(QString::fromStdString(written.substr(0, written.find('\n'))),
-                 QString("Model/Npc_Navi_Colored.Npc_Navi.bfres.zs Mt_Body e647277d46e8c1d8 3e7c0000 3f793000 "
-                         "3f800000"));
-        QCOMPARE(std::ranges::count(written, '\n'), 2);
-        QCOMPARE(Murmur3(written), 1392910787u);
+                 QString("Model/Weapon_Sword_Master.Weapon_Sword_Master.bfres.zs Mt_Weapon_Sword_Master "
+                         "68e131e72bcd91ad 3cae0000 3db80000 3ae00000"));
+        QCOMPARE(std::ranges::count(written, '\n'), 48);
+        QCOMPARE(Murmur3(written), 301743300u);
     }
 
     // The choices a player kept name some entries alone. Each keeps its meaning, and an entry with none kept, as every
@@ -3579,7 +3579,6 @@ private slots:
         openWithDefaultColors();
         QVERIFY(openColors());
         QVERIFY(!advanced()->isChecked());
-        // A group whose every entry is advanced is not listed, and the selection leaves it as it goes.
         QStringList groups;
         for (const ColorEntry& entry : ColorEntries()) {
             if (!entry.advanced && !groups.contains(QString::fromStdString(entry.group))) {
@@ -3587,11 +3586,6 @@ private slots:
             }
         }
         QCOMPARE(shownGroups(), groups);
-        QVERIFY(!groups.contains("World"));
-        advanced()->setChecked(true);
-        showGroup("World");
-        advanced()->setChecked(false);
-        QCOMPARE(colorGroups()->currentItem()->text(), QString("Link"));
         for (const QString& group : groups) {
             showGroup(group);
             QStringList names;

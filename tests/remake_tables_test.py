@@ -292,9 +292,27 @@ EFFECT_ROWS = [
 ]
 
 
-MATERIAL_ROWS = [("Navi.IdlePrimary", "Npc_Navi.Npc_Navi", material, "e647277d46e8c1d8")
-                 for material in ("Mt_Body", "Mt_Body_AlphaMask")]
-
+HIGHLIGHTS = ("68e131e72bcd91ad", "e647277d46e8c1d8", "0187464ec6541f6e")
+RED_ICE_FRONT = ("e647277d46e8c1d8", "68e131e72bcd91ad", "0187464ec6541f6e", "961383b79667f911")
+RED_ICE = [("Obj_RedIce_A_02", "Mt_Obj_RedIce_A_02", "Mt_Obj_RedIce_BackSide_A_02", RED_ICE_FRONT[:3]),
+           ("Obj_RedIce_A_01", "Mt_Obj_RedIce_A_01", "Mt_Obj_RedIce_BackSide_A_01", RED_ICE_FRONT[:3]),
+           ("Obj_RedIce_A_04", "Mt_Obj_RedIce_A_04", "Mt_Obj_RedIce_A_04_Backside", RED_ICE_FRONT[:3]),
+           ("Obj_RedIce_A_06", "Mt_Obj_RedIce_A_06", "Mt_Obj_RedIce_A_06_Backside", RED_ICE_FRONT[:2]),
+           ("Obj_RedIce_A_07", "Mt_RedIce_A_07", "Mt_RedIce_A_07_backside", RED_ICE_FRONT[:3])]
+MATERIAL_ROWS = [
+    *[("Swords.MasterHilt", f"Weapon_Sword_Master.{model}", "Mt_Weapon_Sword_Master", parameter)
+      for model in ("Weapon_Sword_Master", "Land_HrlCity_MasterSword") for parameter in HIGHLIGHTS],
+    *[("Remake.BraceletGem", "Item_Gauntlet_Goron.Item_Gauntlet_Goron", "Mt_Item_Gauntlet_Goron_Glass", parameter)
+      for parameter in HIGHLIGHTS],
+    *[("Equipment.BoomerangGem", "Item_Boomerang.Item_Boomerang", "Mt_Item_Boomerang_Gem", parameter)
+      for parameter in HIGHLIGHTS],
+    *[("World.RedIce", f"Obj_RedIce_A.{model}", front, parameter) for model, front, _, _ in RED_ICE
+      for parameter in RED_ICE_FRONT],
+    *[("World.RedIce", f"Obj_RedIce_A.{model}", back, parameter) for model, _, back, parameters in RED_ICE
+      for parameter in parameters],
+    *[("Navi.IdlePrimary", "Npc_Navi.Npc_Navi", material, "e647277d46e8c1d8")
+      for material in ("Mt_Body", "Mt_Body_AlphaMask")],
+]
 
 class RemakeTablesTest(unittest.TestCase):
     @classmethod

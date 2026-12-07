@@ -29,12 +29,15 @@ Swords	Swords.BiggoronBlade	Biggoron Sword Blade	false	Mt_Weapon_Sword_Biggoron_
 				Mt_Weapon_Sword_Biggoron_Alb.01	0-360	0-0.13	0.55-1		
 				Mt_Weapon_Sword_BrokenBiggoron_Alb.01	0-360	0-0.13	0.55-1		
 Swords	Swords.KokiriHilt	Kokiri Sword Hilt	true	Mt_Weapon_Sword_Kokiri_Alb	12-45	0.2-1	0-1		
+Swords	Swords.MasterHilt	Master Sword Hilt	true						
 Swords	Swords.BiggoronHilt	Biggoron Sword Hilt	true	Mt_Weapon_Sword_Biggoron_Alb.00	205-245	0.3-1	0-1		
 				Mt_Weapon_Sword_BrokenBiggoron_Alb.00	205-245	0.3-1	0-1		
 Gloves	Gloves.GoronBracelet	Goron Bracelet	false	Mt_Item_Gauntlet_Goron_Alb	25-60	0.25-1	0.35-1		
 Gloves	Gloves.SilverGauntlets	Silver Gauntlets	false	Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb	0-360	0-0.15	0-1	Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb	Armor_Adult_Gauntlet_Gold
 Gloves	Gloves.GoldenGauntlets	Golden Gauntlets	false	Mt_Gold_Armor_Adult_Gauntlet_Gold_Alb	20-60	0.2-1	0-1		
+Gloves	Remake.BraceletGem	Goron Bracelet Gem	true						
 Equipment	Equipment.BoomerangBody	Boomerang Body	false	Mt_Item_Boomerang_Alb	5-28	0.3-1	0-1		
+Equipment	Equipment.BoomerangGem	Boomerang Gem	true						
 Equipment	Equipment.SlingshotString	Slingshot String	true	Mt_Weapon_Range_SlingShot_Alb	33-50	0.3-0.5	0.4-1		
 Equipment	Equipment.HammerHead	Hammer Head	false	Mt_Item_Hammer_Alb	0-360	0-0.17	0-1		
 Equipment	Equipment.HammerHandle	Hammer Handle	true	Mt_Item_Hammer_Alb	24-40	0.2-0.45	0.55-1		
@@ -57,6 +60,7 @@ Trails	Trails.MasterSword	Master Sword	false
 Trails	Trails.BiggoronSword	Biggoron Sword	true						
 World	World.BlockOfTime	Block of Time	true	Obj_SongOfTimeBlock_A_01_Alb	0-360	0-1	0-1		
 World	World.GossipStone	Gossip Stone	true	Mt_Body_Obj_GossipStone_A_01_Alb	0-360	0-0.45	0-1		
+World	World.RedIce	Red Ice	false						
 Navi	Navi.IdlePrimary	Navi	false						
 NPCs	NPC.FireKeesePrimary	Fire Keese	false	Mt_Body_Enemy_Keese_Alb.1	0-55	0.25-1	0-1		
 NPCs	NPC.IceKeesePrimary	Ice Keese	false	Mt_Body_Enemy_Keese_Alb.2	180-260	0.2-1	0-1		

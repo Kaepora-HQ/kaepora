@@ -111,7 +111,9 @@ def model(game, data):
 def seed_colors(program, game, make_seed):
     """Every material entry at a color of its own. Each written model holds the values the rule gives and is otherwise
     the game's, and its size-table row is the seed's, or for a copy, its game model's."""
-    colors = {"Navi.IdlePrimary": (0x20, 0x60, 0xFF)}
+    colors = {"Navi.IdlePrimary": (0x20, 0x60, 0xFF), "World.RedIce": (0x30, 0xD0, 0x50),
+              "Swords.MasterHilt": (0xFF, 0x80, 0x00), "Remake.BraceletGem": (0x00, 0x90, 0xFF),
+              "Equipment.BoomerangGem": (0xFF, 0x00, 0xFF)}
     assert {row["entry"] for row in rows()} == colors.keys()
     with tempfile.TemporaryDirectory() as tmp:
         seed, mod = effect_colors_test.put_colors(program, game, make_seed, colors, tmp)
@@ -128,8 +130,8 @@ def seed_colors(program, game, make_seed):
 
 def navi_copy(program, game, make_seed):
     """Navi alone at a color. Her actor draws a copy of her model, in a project of its own, with the project's
-    animations, and the Kokiri's fairies draw the game's model. Every other file is the seed's, and every other entry of
-    the size table and row of the actor table is the seed's too."""
+    animations, and the Kokiri's fairies draw the game's model. Every other file is the seed's, so a material row at
+    Vanilla writes no file, and every other entry of the size table and row of the actor table is the seed's too."""
     colors = {"Navi.IdlePrimary": (0x20, 0x60, 0xFF)}
     copy = next(row["copy"] for row in rows() if row["entry"] == "Navi.IdlePrimary")
     model_copy, animations = f"Model/{copy}.Npc_Navi.bfres.zs", f"Model/{copy}.anim.bfres.zs"

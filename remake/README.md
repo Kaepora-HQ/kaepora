@@ -2685,9 +2685,10 @@ type and that a new game starts it untaken. The Ocarina of Time and the Song of 
 ## Material colors
 
 A material of a model holds values of four floats that its shader reads, each named by the 64-bit hash of its name
-(`patcher/materials.h`). Some of them color a part, such as Navi's body. A hash means different things in different
-shaders: on Link's cloth `68e131e7` is red while the cloth draws green (read), so only the values seen to color a part
-are rows.
+(`patcher/materials.h`). Some of them color a part: Navi's body, the red ice, the Master Sword's hilt, and the gems of
+the Goron's Bracelet and the Boomerang. A hash means different things in
+different shaders: on Link's cloth `68e131e7` is red while the cloth draws green (read), so only the values seen to
+color a part are rows.
 
 `material_colors.tsv` gives each material entry of `colors.tsv` the values that take its color, a row for each value:
 
@@ -2705,8 +2706,11 @@ An entry's color in the game, its Vanilla swatch, is its strongest value: the va
 brightest, the first of the entry's rows among equals. A chosen color becomes each value as the color in linear light
 times the value's strength, its brightest channel over the strongest value's, in steps of 1/4096. So the values keep
 the game's strengths, the one against the other, none passes full brightness, and the strongest value takes the
-chosen color itself. Each model a row names is written whole, at its own size, and keeps its row in the size table.
-With every material entry at Vanilla, a mod has none of these files.
+chosen color itself. The values of one entry often hold several hues in the game (the hilt's teal, violet and yellow);
+each takes the chosen color's hue. Each model a row names is written whole, at its own size, and keeps its row in the
+size table. With every material entry at Vanilla, a mod has none of these files. For every entry but Navi's the
+strongest value's brightest channel is 1, so a value is the chosen color in linear light times the value's own
+brightest channel.
 
 Navi is drawn bright: the middle of her body takes the value's color, and her wings, the white rim of her body and
 the glow around her stay white (seen at blue, red and green). Her entry is a light: its random color keeps the hue
@@ -2750,6 +2754,28 @@ The entries, with SoH's entries and the words of the window:
   target her body keeps its blue inside the target's glow while she points something out, and the glow covers her at
   a full lock. SoH's "Idle Secondary", her outer color, has no row: no part of her holds it apart from her body's
   value.
+- Red Ice: `World.RedIce`, SoH's "Red Ice", in World: four values (`e647277d`, `68e131e7`, `0187464e`, `961383b7`)
+  of the front material and three of the back of `Obj_RedIce_A_01`, `_02`, `_04`, `_06` (two) and `_07`, whose
+  albedos are gray (measured). `Obj_RedIce_A_03`, before the Zora Shop, holds no red and is pale frost in the game
+  (seen by an agent), so it is not a row.
+- Master Sword Hilt: `Swords.MasterHilt`, SoH's "Master Sword Hilt", in Swords, advanced: `68e131e7`, `e647277d` and
+  `0187464e` on `Mt_Weapon_Sword_Master` of `Weapon_Sword_Master.Weapon_Sword_Master`, the sword Link holds, and of
+  `Weapon_Sword_Master.Land_HrlCity_MasterSword`, the sword in its pedestal. The blade is the albedo's
+  (`Swords.MasterBlade`); written cyan and red, the albedo's hilt band showed nowhere (seen by an agent).
+- Goron Bracelet Gem: `Remake.BraceletGem`, the remake's own, in Gloves, advanced: the three values of
+  `Mt_Item_Gauntlet_Goron_Glass` in `Item_Gauntlet_Goron.Item_Gauntlet_Goron`.
+- Boomerang Gem: `Equipment.BoomerangGem`, SoH's "Boomerang Gem", in Equipment, advanced: the three values of
+  `Mt_Item_Boomerang_Gem` in `Item_Boomerang.Item_Boomerang`.
+
+Seen by an agent at two colors each, in mods whose values were within 0.00054 of what this writing gives: the
+bracelet's gem on a child's wrist, the boomerang's gem at its elbow, and the hilt on Link's back and in his hand. Seen
+by an agent on this writing's mod: King Zora's ice (`Obj_RedIce_A_02`) green at `#1edc3c` (run
+`20261206-190018-m2bm`). Seen in the game, in a mod that held these rows: the hilt orange at `#ff8000` in the Forest
+Temple's dark hall, the bracelet's gem blue and the boomerang's gem cyan. Not seen: the hilt of the sword in its
+pedestal, which the light over the pedestal washed out at `#0095ff` (run `20261206-190225-w9qk`), and the other four
+red ice models. No scene holds up a copy of a model these rows write: the items a scene shows by a copy of their model
+are the Golden and Silver Gauntlets, the Lens of Truth and the Iron and Hover Boots (`patch-held-copy-items`), and no
+seed places the Master Sword.
 
 ## How a mod's files are compressed
 
