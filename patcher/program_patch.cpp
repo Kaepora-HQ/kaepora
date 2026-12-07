@@ -21,10 +21,7 @@ constexpr uint32_t NsoHeaderSize = 0x100;
 
 } // namespace
 
-std::string ProgramPatch(bool cutscenesSkipped) {
-    if (!cutscenesSkipped) {
-        return "IPS32EEOF";
-    }
+std::string ProgramPatch() {
     std::string record(sizeof(uint32_t) + sizeof(uint16_t) + sizeof(ConfirmSkip), '\0');
     WriteAt(record, 0, ToByteOrder(SkipPromptChoice + NsoHeaderSize, std::endian::big));
     WriteAt(record, sizeof(uint32_t), ToByteOrder(uint16_t(sizeof(ConfirmSkip)), std::endian::big));

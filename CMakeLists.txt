@@ -679,7 +679,7 @@ if(KAEPORA_GAME_NUP)
                  song-notes song-copies gift-songs
                  start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
-                 program-patch-records strength-and-depth-only-rise skulltulas
+                 exefs-holds-only-the-skip strength-and-depth-only-rise skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
                  boss-key-copies small-key-copies shared-keys-follow-every-unlock small-key-gets-raise-every-place
                  every-add-credits-its-item

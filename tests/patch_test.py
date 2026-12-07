@@ -31,7 +31,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            goods-and-copies| \
            weapons-bring-containers|bombs-bring-no-bag|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
            gift-songs|presence|shared-keys-follow-every-unlock|small-key-gets-raise-every-place| \
-           program-patch-records| \
+           exefs-holds-only-the-skip| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
@@ -1099,22 +1099,26 @@ def tested_get_credit_mod(patch, game, plan_file, mod):
     assert mod_files(patch, game, planned, part="exefs") == files(pathlib.Path(mod) / "exefs")
 
 
-def program_patch_records(patch, game):
-    """A plan's program patch holds the skip word alone when scenes are skipped, and nothing otherwise, with dungeon
-    items named for their dungeons or small keys that fit any lock too. No record touches the bytes of a built-in patch
-    of Lichii, which Lichii leaves out where a mod's patch changes them, so the text speed a player turns on in Add-Ons
-    and the Epona jump's fix with FPS Unlock stand."""
+def exefs_holds_only_the_skip(patch, game):
+    """A mod's program patch holds the skip word alone, with dungeon items named for their dungeons or small keys that
+    fit any lock too. The word touches no byte of a built-in patch of Lichii, which Lichii leaves out where a mod's
+    patch changes them, so the text speed a player turns on in Add-Ons and the Epona jump's fix with FPS Unlock stand.
+    A plan that skips no scene writes no exefs folder at all."""
     copies = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], "Map_ForestTemple")], loose_items=[
         (*IMPAS_HOUSE_HEART_PIECE, "SmallKey_ShadowTemple")], event_texts=[(*BOTTLE_GIFT, "BossKey_FireTemple")])
     copies["dungeon_item_copies"] = ["Map_ForestTemple", "SmallKey_ShadowTemple", "BossKey_FireTemple"]
     for planned in (plan([]), copies, plan([]) | {"small_keys_fit_any_lock": True}):
-        for skipped, kept in ((False, set()), (True, {SKIP_PROMPT_CHOICE})):
-            (ips,) = patched(patch, game, planned | {"cutscenes_skipped": skipped}, part="exefs").values()
-            records = ips_records(ips)
-            assert set(records) == kept, sorted(map(hex, records))
-            overlaps = [(hex(start), len(data)) for start, data in records.items()
-                        for place, length in LICHII_BUILT_INS if start < place + length and place < start + len(data)]
-            assert not overlaps, overlaps
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            result = run(patch, game, planned, tmp)
+            assert result.returncode == 0, result.stderr
+            assert not (tmp / "mod" / "exefs").exists(), sorted(files(tmp / "mod" / "exefs"))
+        (ips,) = patched(patch, game, planned | {"cutscenes_skipped": True}, part="exefs").values()
+        records = ips_records(ips)
+        assert list(records) == [SKIP_PROMPT_CHOICE], sorted(map(hex, records))
+        overlaps = [(place, length) for place, length in LICHII_BUILT_INS
+                    if SKIP_PROMPT_CHOICE < place + length and place < SKIP_PROMPT_CHOICE + 4]
+        assert not overlaps, overlaps
 
 
 # The skip controller's update, in its state for a scene that allows Skip now, tests a flag here to choose the prompt of
@@ -1123,15 +1127,11 @@ SKIP_PROMPT_CHOICE, CONFIRMED_SKIP = 0x572944, 0x5729FC
 
 
 def cutscenes_skipped(patch, game):
-    (played,) = patched(patch, game, plan([]), part="exefs").values()
+    """With cutscenes skipped, the program patch's word at the skip controller's choice goes to the Plus button's
+    confirm."""
     (skipped,) = patched(patch, game, plan([], cutscenes_skipped=True), part="exefs").values()
-    played, skipped = ips_records(played), ips_records(skipped)
-    touching = [hex(start) for start, data in played.items() if start <= SKIP_PROMPT_CHOICE < start + len(data)]
-    assert not touching, touching
-    assert SKIP_PROMPT_CHOICE in skipped, sorted(map(hex, skipped))
-    (word,) = struct.unpack("<I", skipped.pop(SKIP_PROMPT_CHOICE))
+    (word,) = struct.unpack("<I", ips_records(skipped)[SKIP_PROMPT_CHOICE])
     assert word == 0x1400002E and branch_target(SKIP_PROMPT_CHOICE, word) == CONFIRMED_SKIP, hex(word)
-    assert skipped == played
 
 
 COMPONENT_LISTS = "Event/EventSetting/EventSettingComponentList/"
@@ -6378,7 +6378,7 @@ def main():
         "tested-shop-goods-mod": tested_shop_goods_mod,
         "tested-kept-goods-mods": tested_kept_goods_mods,
         "strength-and-depth-only-rise": strength_and_depth_only_rise,
-        "program-patch-records": program_patch_records,
+        "exefs-holds-only-the-skip": exefs_holds_only_the_skip,
         "tested-get-credit-mod": tested_get_credit_mod,
         "skulltulas": skulltulas,
         "skulltula-table": skulltula_table,

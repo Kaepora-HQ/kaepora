@@ -1347,6 +1347,38 @@ private slots:
         QCOMPARE(FilesIn(mods + "/Other files"), other);
     }
 
+    // A seed with no program patch, as one that skips no scene has, replaces one that carried it, whole.
+    void useSeedWithNoProgramPatch() {
+        QVERIFY(create("7"));
+        putInLibrary("8", KAEPORA_VERSION, {});
+        Write(library + "/8/romfs/Pack/Eight.pack.zs", "eight");
+        select("7");
+        QVERIFY(use());
+        QVERIFY(QFileInfo(mods + "/Kaepora/exefs").isDir());
+
+        select("8");
+        QVERIFY(use());
+        QCOMPARE(listed(), (QStringList{ "8 (in use)", "7" }));
+        QCOMPARE(inUse(), FilesIn(library + "/8/romfs"));
+        QVERIFY(!QFileInfo::exists(mods + "/Kaepora/exefs"));
+    }
+
+    // The list holds a seed whole, so a seed whose romfs is gone after the list read it is broken, and putting it in use
+    // says so. The list then leaves the seed out.
+    void aSeedWhoseRomfsIsGoneIsRefused() {
+        putInLibrary("8", KAEPORA_VERSION, {});
+        window = std::make_unique<Window>(lichiiPort);
+        window->show();
+        QVERIFY(QDir(library + "/8/romfs").removeRecursively());
+        select("8");
+        button("Use this seed")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(box() != nullptr, MakeTimeout);
+        const QString refused = box()->text();
+        QVERIFY2(refused.startsWith("The seed could not be put in the mods folder.\n\n"), qPrintable(refused));
+        box()->close();
+        QVERIFY(!QFileInfo::exists(mods + "/Kaepora"));
+    }
+
     void deleteSeedInUse() {
         QVERIFY(create("7"));
         QVERIFY(use());
@@ -3356,7 +3388,6 @@ private slots:
         stones.doorOfTime = DoorOfTime::Stones;
         putInLibrary("7", KAEPORA_VERSION, stones);
         putInLibrary("8", KAEPORA_VERSION, {});
-        QVERIFY(QDir().mkpath(library + "/8/exefs"));
         openWithSeedInUse("7");
         button("Tracker")->click();
         QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);

@@ -2717,8 +2717,10 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
                          });
     }
 
-    std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),
-                                              ProgramPatch(plan.cutscenesSkipped) } };
+    std::map<std::string, std::string> mod;
+    if (plan.cutscenesSkipped) {
+        mod.emplace(std::format("exefs/{}.ips", PatchedBuildId), ProgramPatch());
+    }
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };

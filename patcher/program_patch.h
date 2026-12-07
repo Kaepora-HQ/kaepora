@@ -1,4 +1,4 @@
-// The patch to the game's program that every mod carries. With cutscenes skipped, the game presses Skip by itself on
+// The patch to the game's program that a mod whose cutscenes are skipped carries: the game presses Skip by itself on
 // each scene a player could skip, the moment the scene allows it.
 #pragma once
 
@@ -10,4 +10,4 @@
 constexpr std::string_view PatchedBuildId = "E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348";
 
 // The patch as the IPS32 file the emulator reads from a mod's exefs folder.
-std::string ProgramPatch(bool cutscenesSkipped);
+std::string ProgramPatch();

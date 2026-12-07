@@ -10,7 +10,7 @@
 // table in which the Fairy Bow and the Fairy Slingshot bring their quiver and bullet bag and no row writes the lift
 // level or the dive depth, and the get flow with the flows whose adds call its count of what a get counts for
 // (get_credit.h), and with small keys that fit any lock, the flows that unlock a door and count a key
-// (shared_keys.h). Under exefs/ is the patch to the game's program (program_patch.h).
+// (shared_keys.h). Under exefs/, when the plan skips scenes, is the patch to the game's program (program_patch.h).
 #pragma once
 
 #include <nlohmann/json.hpp>
