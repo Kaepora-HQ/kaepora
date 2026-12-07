@@ -648,7 +648,7 @@ if(KAEPORA_GAME_NUP)
                  fairies-and-summit-owl-without-dins-fire
                  a-child-comes-back-with-the-sword-he-left-with a-child-buys-a-tunic
                  a-potion-shop-sells-a-first-blue-fire a-shuffled-slot-sells-once the-kokiri-shop-gives-no-shield
-                 kakariko-gate
+                 a-scrub-never-hides-seeds-or-arrows kakariko-gate
                  a-child-sees-his-own-trade-item
                  schedule-entry castle-entries-removed presence lichii-built-ins opening-skipped cutscenes-skipped
                  kakariko-arrival-movie-plays sword-scene-left-out sword-scene-kept both-stones-before-zelda)

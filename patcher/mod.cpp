@@ -2122,6 +2122,27 @@ constexpr std::string_view KokiriShopkeeperFlow = "Event/EventFlow/Npc_Kokiri_00
 constexpr std::string_view ShieldGift = "present_DekuSheld";
 constexpr std::string_view ShieldHeldReturn = "Event82";
 
+// A Business Scrub's talk runs this flow's Unopened_Check for each row of its menu, and the menu leaves out a row whose
+// flag is set. For a Deku Seed bundle the check asks in Event180 whether Link has ever had the Fairy Slingshot, and
+// only a yes goes on to Event185, which clears the flag. For the Business Scrub Seed it asks in Event193 whether he has
+// ever had one, and on a no whether he has ever had bombs; only a yes goes on to Event247, which clears it. For arrows
+// with no Fairy Bow, Event597 and Event600 make the row a heart or a heart bundle and end the check without writing the
+// flag, so the row keeps the one an earlier talk left. Every mod sends both questions on to the event that clears the
+// flag on both answers, and both heart rows on to Event213, which clears it for any other goods, so the check never
+// leaves out a row of seeds or arrows.
+constexpr std::string_view ScrubFlow = "Event/EventFlow/Enemy_Scrub_Business_Common.bfevfl.zs";
+constexpr std::string_view HadSlingshotQuery = "Event180";
+constexpr std::string_view SeedBundleKept = "Event185";
+constexpr std::string_view HadScrubSeedQuery = "Event193";
+constexpr std::string_view ScrubSeedKept = "Event247";
+constexpr std::string_view HeartForArrows = "Event597";
+constexpr std::string_view HeartsForArrows = "Event600";
+constexpr std::string_view OtherGoodsKept = "Event213";
+constexpr std::pair<std::string_view, std::string_view> ScrubFlowNext[] = { { HadSlingshotQuery, SeedBundleKept },
+                                                                            { HadScrubSeedQuery, ScrubSeedKept },
+                                                                            { HeartForArrows, OtherGoodsKept },
+                                                                            { HeartsForArrows, OtherGoodsKept } };
+
 // The text pack with each planned stone saying its text, and each planned message its text after the codes the game's
 // message opens with. Another language's pack keeps the game's words, and a copy there says its copied message whole.
 static std::string TextPack(GameFile& game, const std::string& path, const std::string& dictionary, const Plan& plan,
@@ -2609,6 +2630,12 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     const std::string kokiriShopkeeper(KokiriShopkeeperFlow);
     if (bfevfl::SetEntry(flowAt(kokiriShopkeeper), ShieldGift, ShieldHeldReturn)) {
         changedFlows.insert(kokiriShopkeeper);
+    }
+    const std::string scrubFlow(ScrubFlow);
+    for (const auto& [event, next] : ScrubFlowNext) {
+        if (bfevfl::SetNext(flowAt(scrubFlow), event, next)) {
+            changedFlows.insert(scrubFlow);
+        }
     }
     // The events a cow's copy adds, and the claims, each a Bool of the mod's own that the game keeps in the save.
     std::vector<std::string> saved = plan.claims;

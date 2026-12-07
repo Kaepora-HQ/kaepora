@@ -35,7 +35,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
            a-potion-shop-sells-a-first-blue-fire|a-shuffled-slot-sells-once|the-kokiri-shop-gives-no-shield| \
-           kakariko-gate|a-child-sees-his-own-trade-item|schedule-entry| \
+           a-scrub-never-hides-seeds-or-arrows|kakariko-gate|a-child-sees-his-own-trade-item|schedule-entry| \
            module-texts|module-copies|event-expressions <kaepora-patch> <game.nup>
        python3 -I tests/patch_test.py gift-size-table|stone-texts|message-texts <kaepora-patch> <game.nup>
 
@@ -5255,6 +5255,40 @@ def the_kokiri_shop_gives_no_shield(patch, game):
     assert flow == with_listed_calls(expected)
 
 
+SCRUB_FLOW = "Event/EventFlow/Enemy_Scrub_Business_Common.bfevfl.zs"
+KEPT_GOODS = ("Shop_DekuSeedBundle_01", "Shop_DekuSeedBundle_02", "Item_ScrubBusinessSeed", "Shop_ArrowBundle_01",
+              "Shop_ArrowBundle_02")
+ROW_HIDDEN = {"Index": -1, "GameDataName": "GameDate_Unopend", "Value": True}
+
+
+def a_scrub_never_hides_seeds_or_arrows(patch, game):
+    """In every mod a Business Scrub never hides a row of Deku Seeds, of the Business Scrub Seed or of arrows. A scrub's
+    talk runs Unopened_Check for each row of its menu, and the menu leaves out a row whose Unopened flag is set. The
+    check finds the row's goods by name, and for a Deku Seed bundle asks in Event180 whether Link has ever had the Fairy
+    Slingshot; for the Business Scrub Seed it asks in Event193 whether he has ever had one, and on a no whether he has
+    ever had bombs. A no to the last question sets the flag. For arrows with no Fairy Bow, Event597 and Event600 make
+    the row a heart or a heart bundle and end the check without writing the flag, so the row keeps the one an earlier
+    talk left. Every mod sends Event180 on to its yes, Event185, Event193 on to its yes, Event247, and both heart rows
+    on to Event213, which clears the flag. So every way through the check writes the row's flag, none writes it true for
+    those goods, and the flow is the game's otherwise."""
+    flow = game.event_flow(every_mod(patch, game).get(SCRUB_FLOW) or game.read(SCRUB_FLOW))
+    names = [event[0] for event in flow["events"]]
+    asked = {i: readable(flow, i) for i in flow_reach(flow, roots=["Unopened_Check"])}
+    unwritten = [names[i] for i, event in sorted(asked.items()) if event.get("next") == 0xFFFF
+                 and event.get("values", {}).get("GameDataName") != "GameDate_Unopend"]
+    assert unwritten == [], unwritten
+    other_goods = {event["cases"][0] for event in asked.values() if event.get("verb") == "EventQueryIsGameDataString64"
+                   and event["values"]["Value"] not in KEPT_GOODS}
+    hidden = [names[i] for i in sorted(flow_reach(flow, other_goods, ["Unopened_Check"]))
+              if readable(flow, i).get("values") == ROW_HIDDEN]
+    assert hidden == [], hidden
+    expected = game.event_flow(game.read(SCRUB_FLOW))
+    for event, next_event in [("Event180", "Event185"), ("Event193", "Event247"), ("Event597", "Event213"),
+                              ("Event600", "Event213")]:
+        sent_on(expected, event, next_event)
+    assert flow == expected, [ours[0] for ours, theirs in zip(flow["events"], expected["events"]) if ours != theirs]
+
+
 TRIFORCE_MARK_FLOW = "Event/EventFlow/TriForcePoint.bfevfl.zs"
 SUMMIT_OWL_FLOW = "Event/EventFlow/Npc_Kaepora_DeathMountainTrail.bfevfl.zs"
 
@@ -6173,6 +6207,7 @@ def main():
         "a-child-buys-a-tunic": a_child_buys_a_tunic,
         "a-potion-shop-sells-a-first-blue-fire": a_potion_shop_sells_a_first_blue_fire,
         "the-kokiri-shop-gives-no-shield": the_kokiri_shop_gives_no_shield,
+        "a-scrub-never-hides-seeds-or-arrows": a_scrub_never_hides_seeds_or_arrows,
         "kakariko-gate": kakariko_gate,
         "a-child-sees-his-own-trade-item": a_child_sees_his_own_trade_item,
         "entry-points-list-the-calls-they-reach": entry_points_list_the_calls_they_reach,

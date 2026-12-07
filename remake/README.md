@@ -377,6 +377,52 @@ shield and gives nothing. Seen in the game by an agent, at the state the tree's 
 talked to him twice, and each time he greeted Link, offered "I'd like to browse.", and gave no shield. With the game's
 goods on the shelves, a child with no shield bought the Deku Shield for 40 rupees, and it went on his arm.
 
+A Business Scrub hides the rows Link cannot use yet. A scrub's talk in `Enemy_Scrub_Business_Common` runs
+`Unopened_Check` for each row of its menu, and the menu leaves out a row whose flag, `Enemy_Scrub_Business_Unopened01`
+to `03`, is set. Once the check finds the row's goods by name, it asks for a Deku Seed bundle (`Event175`, `Event176`)
+whether Link has ever had the Fairy Slingshot (`Event180`), and for the Business Scrub Seed (`Event240`) whether he has
+ever had one (`Event193`) or bombs (`Event188`); a no sets the flag. It sets the flag for a green potion or a small
+magic jar for a Link with no magic, and for a red potion or a bug for one with no bottle. For arrows it asks for the
+Fairy Bow. With no Bow, `Event597` and `Event600` make the row a heart or a heart bundle and end the check without
+writing the flag, so the row keeps the one an earlier talk left. Any other goods it clears the flag for (`Event213`)
+(read). The flags are not saved (read), and they last: seen in the game by agents, two flags a talk left true stayed
+true over a warp, and two written true stayed true through both changes of age at the pedestal. A talk leaves the first
+two true where it hides both rows: at the well's scrub (below) for a Link with no magic (seen), and at the Lost Woods
+scrub that sells a red potion, a green potion and three hearts for a Link with no bottle and no magic (read). The Shadow
+Temple's scrub would for a Link with no magic, but no Link gets past its gate without Din's Fire (below). Of the 21
+Business Scrubs the game places outside the Dream World, five can show an empty menu (read): the two that sell seeds and
+a magic jar, to a child only, the rear one in the Lost Woods grotto by the Sacred Forest Meadow and the center one in
+the Lon Lon Ranch grotto; the two that sell a green potion, a magic jar and the Business Scrub Seed, in Bottom of the
+Well and the Shadow Temple; and the adult's arrow seller in the Lost Woods grotto, for an adult with no Bow and no magic
+after such a talk. The Dream World's scrubs talk through a flow of their own that never runs the check (read). In the
+game a child has the slingshot before the bombs that open both seed sellers' grottos (inferred), and a seed can let him
+in with bombs and with neither the slingshot nor magic. A child reaches the well's scrub, behind a fake wall off the
+room that circles the well, with the Song of Storms and anything that passes the big Skulltula, such as the Kokiri Sword
+or Deku Nuts, so a seed can bring him there with no magic, no bombs and no Business Scrub Seed (read). The Shadow
+Temple's gate opens only once its torches burn, which takes Din's Fire, so its jar row always shows (read). A menu with
+only "See you later." holds the game. Seen in the game by agents, at the Lost Woods scrub with a seed's mod and with
+none, at the well's scrub with a mod that kept only the Deku Seed rows, and at the arrow seller for an adult with no Bow
+and no magic and the two flags written true by hand: the first time Link leaves, the talk ends; the second time no
+farewell comes, the rupee counter stays on screen, and Plus, A and B do nothing, so the player loses what he did since
+his last save.
+
+In every mod `Event180` goes on to `Event185`, and `Event193` to `Event247`, on both answers, and `Event597` and
+`Event600` go on to `Event213`. So every way through the check writes the row's flag, and none writes it true for seeds
+or arrows. Read from the files, no scrub's menu can then be empty. The seed sellers keep their seed rows, the well's and
+the Shadow Temple's scrubs their Business Scrub Seed row, and the arrow seller its arrow or heart rows. The two Lost
+Woods potion scrubs and the Lon Lon Ranch grotto's other two each sell hearts, nuts or bombs, which the check keeps. The
+Dodongo's Cavern, Jabu-Jabu and Lost Woods bug scrubs pick their rows at the talk, and their second row, nuts, sticks or
+a bug for a Link with a bottle, is kept. The other nine sell once, with no menu. The scrub `Enemy_Scrub_Business_Seed`
+drops its first row on `Unopened01`, which it clears itself, so its menu is never empty; it drops its second row on
+`Unopened02`, which it never writes, so that row shows as another talk left it. Seen in the game by agents, for a Link
+with no slingshot, no magic and no Business Scrub Seed: at the Lost Woods scrub, a child with bombs got a menu of "10
+Deku seeds?" and "30 Deku seeds?", each leave ended, and the pause menu opened after the second. He bought the 10 seeds
+for 15 rupees after the scrub's warning that his pouch "can't hold it all", and was left with the small bullet bag and
+30 seeds of 30, and no slingshot. At the well's scrub, a child with no bombs got "Business Scrub seed?", bought one for
+30 rupees, and each leave ended. At the arrow seller, an adult with no Bow, the two flags written true before the talk,
+got "Recovery heart?" and "Three recovery hearts?". The two flags read false at the menu, each leave ended, and the
+pause menu opened after the second.
+
 The adult's Zora Shop opens only once the Water Sage's quest is complete, and no edit changes that. Seen in the game: an
 adult with Blue Fire found plain ice at the shop's door in the frozen domain, and Blue Fire used on it did nothing and
 left the bottle empty. Read from the game's files: the frozen domain places a static ice actor there, `Obj_RedIce_A_03`,
@@ -1190,7 +1236,8 @@ no bag, room for 0 and 0 bombs, and the menu showed the bomb at 0/0; a Link with
 five bombs, then the Bomb Bag, given as two gifts to a Link with no bag, left no bag and 0 bombs after the bombs, and
 the bag, room for 20 and 20 bombs after the Bomb Bag. Five Bombchus with no bag also leave a count of 0 (seen in the
 game by an agent). The module still gives seeds, sticks and nuts their bags. No seed hands out Deku Seeds, and a shop
-sells them only to a Link with the small bullet bag.
+sells them only to a Link with the small bullet bag. In every mod a Business Scrub sells them to any Link (above), and
+through the shared add a first purchase brings the small bullet bag, filled to 30 (seen in the game by an agent).
 
 In every mod the drop rules, `GameParameter/DropGlobalParam/Default.game__drop__DropGlobalParam.bgyml`, name
 `HavePlayedEvent.Dm_Deku_0000` in the Deku Nut's row of `DropUnlockCondition`, in place of
