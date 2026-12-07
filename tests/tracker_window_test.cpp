@@ -1,5 +1,5 @@
 #include "browser.h"
-#include "fake_lichii.h"
+#include "fake_game.h"
 #include "tracker_painter.h"
 #include "tracker_window.h"
 
@@ -318,7 +318,7 @@ private slots:
         const Tracker tracker;
         FakeLichii lichii(
             TrackerGame(tracker, { { MenuState.name, Murmur3("Title") }, { "PouchData.Item_Hookshot.StockNum", 1 } }));
-        TrackerWindow window(lichii.port, "Lichii", ClosedPort(), Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", ClosedPort(), Pictures(tracker));
         QStringList statuses;
         connect(&window, &TrackerWindow::statusChanged, this, [&](const QString& status) { statuses << status; });
         window.show();
@@ -340,7 +340,7 @@ private slots:
                                                  { "Step_Get_StoneOfFire", Murmur3("Complete") },
                                                  { "Step_SageOfWater", Murmur3("Complete") } }));
         const quint16 port = ClosedPort();
-        TrackerWindow window(lichii.port, "Lichii", port, Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", port, Pictures(tracker));
         window.show();
         const QColor mark = ColorOf("MapIconBoss_01");
         QTRY_COMPARE(ColorAt(window.grab().toImage(), "King Dodongo"), mark);
@@ -359,7 +359,7 @@ private slots:
         FakeLichii lichii(TrackerGame(
             tracker, { { MenuState.name, Murmur3("None") }, { "DefeatedEnemyNum.Enemy_DungeonBoss_Ganon", 1 } }));
         const quint16 port = ClosedPort();
-        TrackerWindow window(lichii.port, "Lichii", port, Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", port, Pictures(tracker));
         window.show();
         const QColor mark = ColorOf("MapIconBoss_01");
         QTRY_COMPARE(ColorAt(window.grab().toImage(), "Ganon"), mark);
@@ -378,7 +378,7 @@ private slots:
                                                  { "PouchData.Item_Stone_Fire.StockNum", 1 },
                                                  { "PouchData.Item_Medal_Shadow.StockNum", 1 } }));
         const quint16 port = ClosedPort();
-        TrackerWindow window(lichii.port, "Lichii", port, Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", port, Pictures(tracker));
         window.setQuestGroup(QuestGroup::Rewards);
         window.show();
         QTRY_COMPARE(ColorAt(window.grab().toImage(), "Goron Ruby", QuestGroup::Rewards),
@@ -407,7 +407,7 @@ private slots:
                                                  { "Step_Get_StoneOfForest", Murmur3("Complete") },
                                                  { "PouchData.Item_Stone_Forest.StockNum", 1 } }));
         const quint16 port = ClosedPort();
-        TrackerWindow window(lichii.port, "Lichii", port, Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", port, Pictures(tracker));
         window.show();
         const QPoint place = CenterOf("Gohma");
         const QColor mark = ColorOf("MapIconBoss_01");
@@ -430,7 +430,7 @@ private slots:
     void aWindowSaysWhatItDoesUntilItCloses() {
         const Tracker tracker;
         FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("Title") } }), {});
-        auto window = std::make_unique<TrackerWindow>(lichii.port, "Fritchii", ClosedPort(), Pictures(tracker));
+        auto window = std::make_unique<TrackerWindow>(lichii.channel(), "Fritchii", ClosedPort(), Pictures(tracker));
         QStringList statuses;
         connect(window.get(), &TrackerWindow::statusChanged, this, [&](const QString& status) { statuses << status; });
         const QString another = "Fritchii runs another game, or another version of this one. Kaepora works only with "
@@ -448,7 +448,7 @@ private slots:
 
     void iconSizeChangesTheCells() {
         const Tracker tracker;
-        TrackerWindow window(ClosedPort(), "Lichii", ClosedPort(), Pictures(tracker));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", ClosedPort(), Pictures(tracker));
         window.show();
         QCOMPARE(window.windowTitle(), "Kaepora Tracker");
         QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
@@ -463,7 +463,7 @@ private slots:
 
     void showHidesABlock() {
         const Tracker tracker;
-        TrackerWindow window(ClosedPort(), "Lichii", ClosedPort(), Pictures(tracker));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", ClosedPort(), Pictures(tracker));
         window.show();
         QVERIFY(Choose(window, { "Show", "Songs" }));
         QCOMPARE(window.size(), TrackerSize({ .cell = 48, .background = FirstLook.background, .hidden = { "songs" } },
@@ -473,7 +473,7 @@ private slots:
     }
 
     void backgroundColorSetsTheColor() {
-        TrackerWindow window(ClosedPort(), "Lichii", ClosedPort(), Pictures(Tracker()));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", ClosedPort(), Pictures(Tracker()));
         window.show();
         QVERIFY(ChooseBackground(window, Green));
         QCOMPARE(window.grab().toImage().pixelColor(0, 0), Green);
@@ -482,7 +482,7 @@ private slots:
     void aNewWindowOpensAsTheLastWasLeft() {
         const Tracker tracker;
         const quint16 port = ClosedPort();
-        auto first = std::make_unique<TrackerWindow>(port, "Lichii", ClosedPort(), Pictures(tracker));
+        auto first = std::make_unique<TrackerWindow>(DebugServer{ port }, "Lichii", ClosedPort(), Pictures(tracker));
         first->show();
         QVERIFY(Choose(*first, { "Icon size", "Small" }));
         QVERIFY(Choose(*first, { "Show", "Songs" }));
@@ -491,7 +491,7 @@ private slots:
         first->close();
         first.reset();
 
-        TrackerWindow second(port, "Lichii", ClosedPort(), Pictures(tracker));
+        TrackerWindow second(DebugServer{ port }, "Lichii", ClosedPort(), Pictures(tracker));
         second.show();
         QCOMPARE(second.size(),
                  TrackerSize({ .cell = 36, .background = Green, .hidden = { "songs" } }, tracker.cells()));
@@ -502,7 +502,7 @@ private slots:
     }
 
     void pointingAtACellShowsItsName() {
-        TrackerWindow window(ClosedPort(), "Lichii", ClosedPort(), Pictures(Tracker()));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", ClosedPort(), Pictures(Tracker()));
         window.show();
         const QPoint hammer = CenterOf("Megaton Hammer");
         QHelpEvent help(QEvent::ToolTip, hammer, window.mapToGlobal(hammer));
@@ -515,7 +515,7 @@ private slots:
         FakeLichii lichii(
             TrackerGame(tracker, { { MenuState.name, Murmur3("None") }, { "PouchData.Item_Hookshot.StockNum", 1 } }));
         const quint16 port = ClosedPort();
-        TrackerWindow window(lichii.port, "Lichii", port, Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", port, Pictures(tracker));
         window.show();
         QTRY_COMPARE(window.grab().toImage().pixelColor(CenterOf("Hookshot")), ColorOf("Item_Hookshot"));
         const QImage grid = window.grab().toImage();
@@ -536,7 +536,7 @@ private slots:
         const Tracker tracker;
         FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") } }));
         const quint16 port = ClosedPort();
-        TrackerWindow window(lichii.port, "Lichii", port, Pictures(tracker));
+        TrackerWindow window(lichii.channel(), "Lichii", port, Pictures(tracker));
         QStringList statuses;
         connect(&window, &TrackerWindow::statusChanged, this, [&](const QString& status) { statuses << status; });
         QTRY_COMPARE(statuses, QStringList{ "The tracker follows the game." });
@@ -556,7 +556,7 @@ private slots:
 
     void browserSourceGivesTheLinkAndThePagesSize() {
         const quint16 port = ClosedPort();
-        TrackerWindow window(ClosedPort(), "Lichii", port, Pictures(Tracker()));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", port, Pictures(Tracker()));
         window.show();
         QVERIFY(Choose(window, { "Icon size", "Large" }));
         QVERIFY(Choose(window, { "Show", "Songs" }));
@@ -582,7 +582,7 @@ private slots:
         }
         const quint16 port = ClosedPort();
         const QUrl there = PageAt(port, address->toString());
-        TrackerWindow window(ClosedPort(), "Lichii", port, Pictures(Tracker()));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", port, Pictures(Tracker()));
         window.show();
         QDialog* dialog = BrowserSource(window);
         QVERIFY(dialog != nullptr);
@@ -617,7 +617,7 @@ private slots:
             QSKIP("This computer has no network address.");
         }
         const quint16 port = ClosedPort();
-        auto first = std::make_unique<TrackerWindow>(ClosedPort(), "Lichii", port, Pictures(Tracker()));
+        auto first = std::make_unique<TrackerWindow>(DebugServer{ ClosedPort() }, "Lichii", port, Pictures(Tracker()));
         first->show();
         QDialog* dialog = BrowserSource(*first);
         QVERIFY(dialog != nullptr);
@@ -626,7 +626,7 @@ private slots:
         first->close();
         first.reset();
 
-        TrackerWindow second(ClosedPort(), "Lichii", port, Pictures(Tracker()));
+        TrackerWindow second(DebugServer{ ClosedPort() }, "Lichii", port, Pictures(Tracker()));
         second.show();
         QCOMPARE(Read(Ask(PageAt(port, address->toString()), Get("/"))).code, 200);
         QCOMPARE(Served(port).pixelColor(0, 0).alpha(), Alpha(30));
@@ -640,7 +640,7 @@ private slots:
         QTcpServer holder;
         QVERIFY(holder.listen(QHostAddress::LocalHost));
         const quint16 port = holder.serverPort();
-        TrackerWindow window(ClosedPort(), "Lichii", port, Pictures(Tracker()));
+        TrackerWindow window(DebugServer{ ClosedPort() }, "Lichii", port, Pictures(Tracker()));
         window.show();
         QDialog* dialog = BrowserSource(window);
         QVERIFY(dialog != nullptr);

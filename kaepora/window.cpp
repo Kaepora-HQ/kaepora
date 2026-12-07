@@ -854,7 +854,7 @@ void Window::openTracker() {
             return;
         }
         trackerStatus->clear();
-        tracker = new TrackerWindow(port, emulatorChosen().name, TrackerPagePort, std::move(*pictures));
+        tracker = new TrackerWindow(DebugServer{ port }, emulatorChosen().name, TrackerPagePort, std::move(*pictures));
         tracker->setQuestGroup(questGroup);
         tracker->setAttribute(Qt::WA_DeleteOnClose);
         connect(tracker, &TrackerWindow::statusChanged, trackerStatus, &QLabel::setText);
@@ -882,7 +882,7 @@ void Window::openChecks() {
 // A checks window follows one seed, the seed in use as it opens. It takes the place on screen the last one left.
 void Window::showChecks(Checks listed) {
     checksSeed = inUse;
-    checks = new ChecksWindow(port, emulatorChosen().name, std::move(listed));
+    checks = new ChecksWindow(DebugServer{ port }, emulatorChosen().name, std::move(listed));
     checks->setAttribute(Qt::WA_DeleteOnClose);
     checks->show();
 }

@@ -1,6 +1,6 @@
 #include "checks.h"
 #include "checks_window.h"
-#include "fake_lichii.h"
+#include "fake_game.h"
 
 #include "bytes.h"
 
@@ -302,7 +302,7 @@ private slots:
 
     void theWindowFollowsTheGameInItsOwnWords() {
         FakeLichii lichii(SeedsGame({ { MenuState.name, Murmur3("Title") } }));
-        ChecksWindow window(lichii.port, "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(ChecksList, SpoilerLog));
         window.show();
         QCOMPARE(window.windowTitle(), "Kaepora Checks");
         QTRY_COMPARE(Status(window), "Waiting for a game to start.");
@@ -322,13 +322,13 @@ private slots:
     }
 
     void theWindowSaysWhyItCannotReadTheGame() {
-        ChecksWindow window(ClosedPort(), "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(DebugServer{ ClosedPort() }, "Lichii", Checks(ChecksList, SpoilerLog));
         QTRY_COMPARE(Status(window), "Kaepora cannot reach the game. Start it with Play.");
     }
 
     void aGameItCannotReadIsNamedForTheEmulatorPlayedWith() {
         FakeLichii fritchii(SeedsGame({ { MenuState.name, Murmur3("Title") } }), {});
-        ChecksWindow window(fritchii.port, "Fritchii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(fritchii.channel(), "Fritchii", Checks(ChecksList, SpoilerLog));
         QTRY_COMPARE(Status(window), "Fritchii runs another game, or another version of this one. Kaepora works only "
                                      "with version 1.1.1, which Fritchii shows as 1.1.1 or 2.0.0.");
     }
@@ -337,13 +337,13 @@ private slots:
         std::vector<FakeValue> game = SeedsGame({ { MenuState.name, Murmur3("None") } });
         std::erase_if(game, [](const FakeValue& value) { return value.name == SkulltulaKey; });
         FakeLichii lichii(game);
-        ChecksWindow window(lichii.port, "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(ChecksList, SpoilerLog));
         QTRY_COMPARE(Status(window), "The game that is running was not started with this seed. Start it with Play.");
     }
 
     void followLinkOpensLinksAreaAloneAndOffLeavesTheListAsItIs() {
         FakeLichii lichii(SeedsGame({ { MenuState.name, Murmur3("None") } }));
-        ChecksWindow window(lichii.port, "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(ChecksList, SpoilerLog));
         window.show();
         QVERIFY(Box(window, "Follow Link")->isChecked());
         QTRY_COMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "KF Kokiri Sword Chest", "KF Shop Item 5",
@@ -367,7 +367,7 @@ private slots:
 
     void theTitleClosesEveryAreaWhileFollowLinkIsOn() {
         FakeLichii lichii(SeedsGame({ { MenuState.name, Murmur3("None") } }));
-        ChecksWindow window(lichii.port, "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(ChecksList, SpoilerLog));
         window.show();
         QTRY_COMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "KF Kokiri Sword Chest", "KF Shop Item 5",
                                                  "KF GS Know It All House", "Kakariko Village 0 / 2" }));
@@ -378,7 +378,7 @@ private slots:
     void followLinkOpensEveryAreaOfLinksScene() {
         const Checks seed(SharedScenes, SharedScenesLog);
         FakeLichii lichii(SeedsGame(seed, { { MenuState.name, Murmur3("None") } }));
-        ChecksWindow window(lichii.port, "Lichii", Checks(SharedScenes, SharedScenesLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(SharedScenes, SharedScenesLog));
         window.show();
         QTRY_COMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 1", "KF Kokiri Sword Chest", "Hyrule Field 0 / 1",
                                                  "Lake Hylia 0 / 1", "Lon Lon Ranch 0 / 1" }));
@@ -390,7 +390,7 @@ private slots:
 
     void searchOpensEveryAreaWithAMatchAndFollowLinkWaits() {
         FakeLichii lichii(SeedsGame({ { MenuState.name, Murmur3("None") }, { SkulltulaKey, 1 } }));
-        ChecksWindow window(lichii.port, "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(ChecksList, SpoilerLog));
         window.show();
         auto* search = window.findChild<QLineEdit*>();
         QCOMPARE(search->placeholderText(), "Search places and items");
@@ -416,7 +416,7 @@ private slots:
                                       { SkulltulaKey, 1 },
                                       { PoesSold, 500 },
                                       { AnjusStep, Murmur3("Complete") } }));
-        ChecksWindow window(lichii.port, "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow window(lichii.channel(), "Lichii", Checks(ChecksList, SpoilerLog));
         window.show();
         QVERIFY(!Box(window, "Hide taken")->isChecked());
         QTRY_COMPARE(Status(window), "3 of 5 checks taken");
@@ -427,7 +427,7 @@ private slots:
     }
 
     void aNewWindowOpensAsTheLastWasLeft() {
-        auto first = std::make_unique<ChecksWindow>(ClosedPort(), "Lichii", Checks(ChecksList, SpoilerLog));
+        auto first = std::make_unique<ChecksWindow>(DebugServer{ ClosedPort() }, "Lichii", Checks(ChecksList, SpoilerLog));
         first->show();
         Box(*first, "Hide taken")->click();
         Box(*first, "Follow Link")->click();
@@ -439,7 +439,7 @@ private slots:
         first->close();
         first.reset();
 
-        ChecksWindow second(ClosedPort(), "Lichii", Checks(ChecksList, SpoilerLog));
+        ChecksWindow second(DebugServer{ ClosedPort() }, "Lichii", Checks(ChecksList, SpoilerLog));
         second.show();
         QVERIFY(Box(second, "Hide taken")->isChecked());
         QVERIFY(!Box(second, "Follow Link")->isChecked());

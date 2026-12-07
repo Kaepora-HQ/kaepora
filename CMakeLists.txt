@@ -542,7 +542,11 @@ if(Qt6Test_FOUND)
                           readsAPerActorKeyByItsNumber saysTheGameIsStartingUntilItsDataIsThere refusesWhenNothingListens
                           refusesWhenLichiiRunsAnotherProgram refusesWhenTheProgramIsFoundTwice
                           aWatchReportsTheFirstReadAndEachChange aWatchSaysWhyBeforeItsFirstRead
-                          aWatchSaysWhyItLostTheGameAndFindsItAgainAtAnotherAddress)
+                          aWatchSaysWhyItLostTheGameAndFindsItAgainAtAnotherAddress readsALongshotGameThroughItsBridge
+                          readsAPerActorKeyThroughLongshotsBridge
+                          aLongshotThatServesNoMemorySaysHowToStartIt
+                          aLongshotWithoutTheGameWhereKaeporaKnowsItSaysToUpdateKaepora
+                          aWatchSaysALongshotGameIsStartingUntilItAnswers)
         add_test(NAME game_values_${TEST} COMMAND kaepora-game-values-test ${TEST})
     endforeach()
 

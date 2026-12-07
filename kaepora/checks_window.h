@@ -17,8 +17,8 @@ class ChecksWindow : public QWidget {
     Q_OBJECT
 
 public:
-    // Follows the game through the named emulator's debug server on this port.
-    ChecksWindow(quint16 port, const QString& emulator, Checks checks);
+    // Follows the game the named program runs through the channel.
+    ChecksWindow(const GameChannel& channel, const QString& program, Checks checks);
 
 protected:
     void closeEvent(QCloseEvent* event) override;

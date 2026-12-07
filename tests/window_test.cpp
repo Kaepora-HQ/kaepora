@@ -9,7 +9,7 @@
 #include "kaepora/game_values.h"
 #include "kaepora/checks_window.h"
 #include "kaepora/tracker_window.h"
-#include "tests/fake_lichii.h"
+#include "tests/fake_game.h"
 #include "kaepora/window.h"
 #include "materials.h"
 #include "new_actor.h"

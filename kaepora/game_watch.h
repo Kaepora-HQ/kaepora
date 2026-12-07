@@ -15,7 +15,7 @@ public:
     static constexpr std::chrono::milliseconds ReadPause{ 250 };
     static constexpr std::chrono::milliseconds RetryPause{ 1000 };
 
-    GameWatch(quint16 port, QString emulator, std::vector<SavedValue> values);
+    GameWatch(GameChannel channel, QString program, std::vector<SavedValue> values);
     // Stops the thread and waits for it.
     ~GameWatch() override;
 
@@ -33,8 +33,8 @@ protected:
     void run() override;
 
 private:
-    const quint16 port;
-    const QString emulator;
+    const GameChannel channel;
+    const QString program;
     const std::vector<SavedValue> values;
     QSemaphore stop;
 };
