@@ -7,7 +7,7 @@
 #include <span>
 #include <variant>
 
-// The folder that holds the seed in use, in an emulator's mods folder or in a Longshot profile's mods.
+// The folder that holds the seed in use, in the mods folder of the program played with.
 constexpr char ModName[] = "Kaepora";
 
 // How an emulator that starts a new mod switched off says whether the Kaepora folder is on.
@@ -37,7 +37,9 @@ struct ModsFolder {
 
 struct LongshotProfile {};
 
-using SeedPlace = std::variant<ModsFolder, LongshotProfile>;
+struct TriforceFolder {};
+
+using SeedPlace = std::variant<ModsFolder, LongshotProfile, TriforceFolder>;
 
 struct EmulatorProgram {
     // Names a program a player chooses can have that only this emulator's releases use.
@@ -48,7 +50,9 @@ struct EmulatorProgram {
 
 struct LongshotBuilder {};
 
-using Starter = std::variant<EmulatorProgram, LongshotBuilder>;
+struct TriforceGame {};
+
+using Starter = std::variant<EmulatorProgram, LongshotBuilder, TriforceGame>;
 
 // How the tracker and the checks window read the game, which Play asks the program to serve.
 enum class Reads { DebugServer, ControlBridge };
@@ -64,8 +68,14 @@ struct Program {
 std::span<const Program> Programs();
 
 // The program these clues point to, for a player who has not picked one. An emulator's clue comes first, then
-// Longshot when it is found.
-const Program& ProgramOfClues(const QString& emulator, const QString& modsFolder, bool longshotFound);
+// Longshot or Triforce when only one of them is found.
+const Program& ProgramOfClues(const QString& emulator, const QString& modsFolder, bool longshotFound,
+                              bool triforceFound);
+
+// The control bridge Play names for the program's game whose seeds go into the folder: a socket in the user's runtime
+// folder, which Longshot and Triforce take only in a folder that no other user can write in, or a named pipe on
+// Windows, whose names every user shares. Triforce counts a game folder as one user's (host/hos_instance.h).
+QString BridgeName(const QString& program, const QString& folder);
 
 // An emulator loads a game's mods only from the folder named for the game's id, wherever its load folder is.
 bool IsNamedForTheGame(const QString& folder);

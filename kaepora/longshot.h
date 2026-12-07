@@ -53,10 +53,6 @@ Longshot AskLongshot(const QString& builder);
 QString SwitchOnKaepora(const LongshotFound& longshot);
 QString RemoveKaepora(const LongshotFound& longshot);
 
-// The bridge Play names and Longshot listens on, for the profile: a socket in the user's runtime folder, which Longshot
-// takes only in a folder that no other user can write in, or a named pipe on Windows, whose names every user shares.
-QString LongshotBridge(const QString& profile);
-
 // Each starts the builder and returns whether it started. Play builds the game when it must and starts it, and the
 // builder shows its own windows while it builds.
 bool PlayLongshot(const LongshotFound& longshot, const QProcessEnvironment& environment);

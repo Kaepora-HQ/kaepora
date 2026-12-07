@@ -335,8 +335,10 @@ constexpr quint64 LongshotMain = 0x80020000;
 // Longshot v4.0.0 describes it: mem_read_many takes at most 64 ranges and 1 MB, and answers one range as mem_read does.
 class FakeLongshot final : public FakeGame {
 public:
-    explicit FakeLongshot(std::vector<FakeValue> values, const std::vector<quint64>& programs = { LongshotMain })
-        : FakeGame(std::move(values)), name("kaepora-test-bridge-" + QUuid::createUuid().toString(QUuid::Id128)) {
+    // Triforce's game serves the same bridge, with its program at the same address, on the name Play gives it.
+    explicit FakeLongshot(std::vector<FakeValue> values, const std::vector<quint64>& programs = { LongshotMain },
+                          const QString& bridge = "kaepora-test-bridge-" + QUuid::createUuid().toString(QUuid::Id128))
+        : FakeGame(std::move(values)), name(bridge) {
         onItsThread([&] {
             layOut(programs);
             auto* server = new QLocalServer(&host);

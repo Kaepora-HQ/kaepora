@@ -78,6 +78,16 @@
 #include <thread>
 #include <tuple>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 using Files = QMap<QString, QByteArray>;
 
 constexpr char LatestPath[] = "/Kaepora-HQ/kaepora/releases/latest/download/latest.json";
@@ -423,7 +433,6 @@ private:
     // Each place is taken by the chest IsTreasureBoxOpen.<its number in the list, from 1>.
     void putChecksInLibrary(const QString& seed, const std::string& area, const std::vector<std::string>& places) {
         putInLibrary(seed, KAEPORA_VERSION, {});
-        QVERIFY(QDir().mkpath(library + "/" + seed + "/exefs"));
         nlohmann::ordered_json listed = nlohmann::ordered_json::array();
         nlohmann::ordered_json log = nlohmann::ordered_json::parse(Read(library + "/" + seed + "/spoiler.json"));
         for (size_t at = 0; at < places.size(); ++at) {
@@ -1039,6 +1048,53 @@ private:
         return "Kaepora puts seeds in your Longshot profile, Default." + (line.isEmpty() ? QString() : "\n" + line);
     }
 
+    static constexpr char NoTriforce[] = "Kaepora cannot find a Triforce game. Build the game in Triforce first, or "
+                                         "choose Triforce's program below.";
+    static constexpr char NoSkipsInTriforce[] =
+        "Triforce does not skip scenes for you. Skip each one with the button the game shows.";
+
+    QString triforceGame(const QString& name = "Triforce") const {
+        return home + "/Games/" + name;
+    }
+
+    static QString triforceLine(const QString& folder) {
+        return "Kaepora puts seeds in the mods folder of your Triforce game, " + QDir::toNativeSeparators(folder) + ".";
+    }
+
+    static QString triforceProgram(const QString& folder) {
+#ifdef Q_OS_WIN
+        return folder + "/Triforce.exe";
+#else
+        return folder + "/bin/triforce";
+#endif
+    }
+
+    static void buildTriforce(const QString& folder) {
+        Write(folder + "/image.bin", "image");
+        Write(folder + "/triforce", "#!/bin/sh\n");
+        QVERIFY(QDir().mkpath(QFileInfo(triforceProgram(folder)).path()));
+        QVERIFY(QFile::copy(TRIFORCE_STAND_IN, triforceProgram(folder)));
+    }
+
+    void recordTriforce(const QString& folder) const {
+        Write(home + "/.config/triforce/builder.ini",
+              ("out=" + home + "/Games/Old\nlanguage=en\nout=" + folder + "\n").toUtf8());
+    }
+
+    void chooseTriforce(const QString& folder) {
+        buildTriforce(folder);
+        QSettings().setValue("triforce", triforceProgram(folder));
+        QSettings().setValue("playWith", "Triforce");
+    }
+
+    static QMap<QString, QString> started(const QString& folder) {
+        QMap<QString, QString> values;
+        for (const QString& line : QString::fromUtf8(Read(folder + "/started.txt")).split('\n')) {
+            values.insert(line.section('=', 0, 0), line.section('=', 1));
+        }
+        return values;
+    }
+
     // The fixtures are the add-on groups of settings files that Fritchii v6.5 wrote.
     static QByteArray fixture(const QString& name) {
         QFile written(QString(FIXTURES) + "/" + name);
@@ -1133,6 +1189,9 @@ private slots:
         QFile::remove(fritchiisSettings());
         for (const QString& longshot : { longshotLauncher(), longshotData(), standInFolder() }) {
             QDir(longshot).removeRecursively();
+        }
+        for (const QString& triforce : { home + "/Games", home + "/.config/triforce" }) {
+            QDir(triforce).removeRecursively();
         }
         QSettings settings;
         settings.clear();
@@ -1763,6 +1822,306 @@ private slots:
         Write(longshotLauncher() + "/library.json", R"({"format":1,"default":"4b6165706f726131"})");
         reopen();
         QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+    }
+
+    void triforceFoundThroughItsRecordIsPickedWhenNoOtherProgramIs() {
+#ifndef Q_OS_LINUX
+        QSKIP("Triforce keeps its record on Windows in the registry, which here is the real one");
+#endif
+        buildTriforce(triforceGame());
+        recordTriforce(triforceGame());
+        QSettings().remove("modsFolder");
+        reopen();
+        QCOMPARE(playingWith(), QString("Triforce"));
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+        QVERIFY(!shows("Mods folder"));
+        QVERIFY(!shows("Emulator (optional)"));
+        QVERIFY(!shows("Longshot (optional)"));
+        QVERIFY(shows("Triforce (optional)"));
+
+        const QString lichii = home + "/Applications/lichii-linux-x86_64.AppImage";
+        Write(lichii, {});
+        QSettings().setValue("emulator", lichii);
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+        QSettings().remove("emulator");
+        installLongshot();
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+    }
+
+    void withoutABuiltTriforceGameTheLineSaysToBuildIt() {
+#ifndef Q_OS_LINUX
+        QSKIP("Triforce keeps its record on Windows in the registry, which here is the real one");
+#endif
+        putSevenInLibrary();
+        QSettings().setValue("playWith", "Triforce");
+        reopen();
+        QVERIFY2(shows(NoTriforce), qPrintable(texts().join("\n")));
+        select("7");
+        QVERIFY(!button("Use this seed")->isEnabled());
+        QVERIFY(!button("Play")->isEnabled());
+
+        QVERIFY(QDir().mkpath(triforceGame() + "/mods"));
+        recordTriforce(triforceGame());
+        reopen();
+        QVERIFY2(shows(NoTriforce), qPrintable(texts().join("\n")));
+        Write(home + "/.config/triforce/builder.ini", ("out=" + triforceGame() + "\nout=\n").toUtf8());
+        buildTriforce(triforceGame());
+        reopen();
+        QVERIFY2(shows(NoTriforce), qPrintable(texts().join("\n")));
+
+        QWidget elsewhere;
+        elsewhere.show();
+        elsewhere.activateWindow();
+        QTRY_VERIFY(!window->isActiveWindow());
+        recordTriforce(triforceGame());
+        window->activateWindow();
+        QTRY_VERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+        select("7");
+        QVERIFY(button("Use this seed")->isEnabled());
+    }
+
+    void theTriforceRowFindsTheGameItsProgramIsIn() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        buildTriforce(triforceGame());
+        QSettings().setValue("playWith", "Triforce");
+        reopen();
+        chooseInRow("Triforce (optional)", triforceProgram(triforceGame()));
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+        reopen();
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+#ifndef Q_OS_WIN
+        chooseInRow("Triforce (optional)", triforceGame() + "/triforce");
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+#endif
+        Write(home + "/Downloads/Triforce.exe", {});
+        chooseInRow("Triforce (optional)", home + "/Downloads/Triforce.exe");
+        QVERIFY2(shows(NoTriforce), qPrintable(texts().join("\n")));
+    }
+
+    void usingASeedWithTriforcePutsItInTheGameWithoutCode() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        chooseTriforce(triforceGame());
+        putSevenInLibrary();
+        Write(library + "/8/romfs/Pack/Other.pack.zs", "eight");
+        Write(library + "/8/spoiler.json", "{}");
+        reopen();
+        select("7");
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QCOMPARE(FilesIn(triforceGame() + "/mods/Kaepora/romfs"), FilesIn(library + "/7/romfs"));
+        QVERIFY(!QFileInfo::exists(triforceGame() + "/mods/Kaepora/exefs"));
+        QVERIFY2(shows(triforceLine(triforceGame()) + "\n" + NoSkipsInTriforce), qPrintable(texts().join("\n")));
+        QCOMPARE(box(), nullptr);
+        QCOMPARE(QSettings().value("modsFolder").toString(), mods);
+
+        select("8");
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 8 is in use"), qPrintable(texts().join("\n")));
+        QCOMPARE(FilesIn(triforceGame() + "/mods/Kaepora/romfs"), FilesIn(library + "/8/romfs"));
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+    }
+
+    // Triforce's own randomizer names its seeds ~Randomizer. A mod is switched off by a name that starts with - or _,
+    // the name sorting last with letters' case ignored wins a file, and Triforce's ~Link colors gives way to any
+    // other mod.
+    void theTriforceWarningNamesOnlyModsThatCanWinTheSeedsFiles() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        chooseTriforce(triforceGame());
+        putSevenInLibrary();
+        const QString triforceMods = triforceGame() + "/mods/";
+        for (const char* mod : { "~Randomizer 1", "~Link colors", "audio", "-Old seed", "_Kept" }) {
+            Write(triforceMods + mod + "/romfs/Pack/Other.pack.zs", "other");
+        }
+        Write(triforceMods + "~Textures/romfs/Pack/Textures.pack.zs", "textures");
+        reopen();
+        select("7");
+        QVERIFY(use());
+        QVERIFY2(box() != nullptr, qPrintable(texts().join("\n")));
+        QCOMPARE(box()->text(), QString("These mods in Triforce change the same files as the seed:\n\n~Randomizer "
+                                        "1\n\nThe game may load their files in place of the seed's. Switch them off "
+                                        "in Triforce before you play."));
+    }
+
+    void playStartsTriforcesGameInItsFolderWithTheBridgeOn() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        chooseTriforce(triforceGame());
+        Write(triforceGame() + "/mods/Kaepora/seed.txt", "7");
+        reopen();
+        QVERIFY2(button("Play")->isEnabled(), qPrintable(texts().join("\n")));
+        button("Play")->click();
+        QTRY_VERIFY(QFileInfo::exists(triforceGame() + "/started.txt"));
+        const QMap<QString, QString> game = started(triforceGame());
+        QCOMPARE(game["arguments"], QString());
+        QCOMPARE(game["HOS_CONTROL_MEM"], QString("ro"));
+        QCOMPARE(game["HOOKSHOT_NO_UPDATE_CHECK"], QString());
+        const QString bridge = game["HOS_CONTROL"];
+        QVERIFY(!bridge.isEmpty());
+        QVERIFY(QFile::remove(triforceGame() + "/started.txt"));
+        reopen();
+        button("Play")->click();
+        QTRY_VERIFY(QFileInfo::exists(triforceGame() + "/started.txt"));
+        QCOMPARE(started(triforceGame())["HOS_CONTROL"], bridge);
+#ifdef Q_OS_WIN
+        QCOMPARE(game["HOS_LOG_FILE"], QString());
+#else
+        QCOMPARE(game["HOS_LOG_FILE"], QString("1"));
+        QCOMPARE(QFileInfo(bridge).path(), QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
+#endif
+
+        chooseTriforce(triforceGame("Triforce 2"));
+        Write(triforceGame("Triforce 2") + "/mods/Kaepora/seed.txt", "7");
+        reopen();
+        button("Play")->click();
+        QTRY_VERIFY(QFileInfo::exists(triforceGame("Triforce 2") + "/started.txt"));
+        QVERIFY(!started(triforceGame("Triforce 2"))["HOS_CONTROL"].isEmpty());
+        QVERIFY(started(triforceGame("Triforce 2"))["HOS_CONTROL"] != bridge);
+    }
+
+    void withTriforceASeedWhoseCodeHoldsMoreThanTheSkipIsRefused() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        chooseTriforce(triforceGame());
+        putSevenInLibrary();
+        // A record before the IPS32 file's EEOF changes one more word of the program.
+        QByteArray more = QByteArray::fromStdString(ProgramPatch());
+        more.insert(more.size() - 4, QByteArray::fromHex("001000000004d503201f"));
+        Write(library + "/8/romfs/Pack/Eight.pack.zs", "eight");
+        Write(library + "/8/" + SkipFile(), more);
+        Write(library + "/8/spoiler.json", "{}");
+        reopen();
+        select("8");
+        button("Use this seed")->click();
+        QTRY_VERIFY(box() != nullptr);
+        QCOMPARE(box()->text(), QString("Seed 8 was made by an older version of Kaepora and plays only in an emulator. "
+                                        "Create a new seed to play with Triforce."));
+        answer("OK");
+        QVERIFY(!QFileInfo::exists(triforceGame() + "/mods/Kaepora"));
+        select("7");
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QVERIFY2(shows(triforceLine(triforceGame()) + "\n" + NoSkipsInTriforce), qPrintable(texts().join("\n")));
+    }
+
+    void aTriforceProgramThatIsNoGameLeavesTheRecordToSpeak() {
+#ifndef Q_OS_LINUX
+        QSKIP("Triforce keeps its record on Windows in the registry, which here is the real one");
+#endif
+        buildTriforce(triforceGame());
+        recordTriforce(triforceGame());
+        QSettings().setValue("playWith", "Triforce");
+        reopen();
+        const QString appImage = home + "/Applications/Triforce-v0.9.3.1-x86_64.AppImage";
+        Write(appImage, {});
+        chooseInRow("Triforce (optional)", appImage);
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+    }
+
+    void theChecksWindowClosesWhenTriforcesGameFolderChanges() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
+        for (const QString& game : { triforceGame(), triforceGame("Triforce 2") }) {
+            buildTriforce(game);
+            Write(game + "/mods/Kaepora/seed.txt", "7");
+        }
+        QSettings().setValue("playWith", "Triforce");
+        QSettings().setValue("triforce", triforceProgram(triforceGame()));
+        reopen();
+        button("Checks")->click();
+        QVERIFY(checksList() != nullptr);
+        chooseInRow("Triforce (optional)", triforceProgram(triforceGame("Triforce 2")));
+        QVERIFY2(shows(triforceLine(triforceGame("Triforce 2"))), qPrintable(texts().join("\n")));
+        QTRY_COMPARE(checksList(), nullptr);
+#ifdef Q_OS_LINUX
+        QSettings().remove("triforce");
+        recordTriforce(triforceGame());
+        reopen();
+        button("Checks")->click();
+        QVERIFY(checksList() != nullptr);
+        QWidget elsewhere;
+        elsewhere.show();
+        elsewhere.activateWindow();
+        QTRY_VERIFY(!window->isActiveWindow());
+        recordTriforce(triforceGame("Triforce 2"));
+        window->activateWindow();
+        QTRY_VERIFY2(shows(triforceLine(triforceGame("Triforce 2"))), qPrintable(texts().join("\n")));
+        QTRY_COMPARE(checksList(), nullptr);
+#endif
+    }
+
+    void theChecksWindowFollowsATriforceGameOnTheBridgePlayNamed() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
+        chooseTriforce(triforceGame());
+        Write(triforceGame() + "/mods/Kaepora/seed.txt", "7");
+        reopen();
+        button("Play")->click();
+        QTRY_VERIFY(QFileInfo::exists(triforceGame() + "/started.txt"));
+        FakeLongshot triforce({ { MenuState.name, ValueType::Enum, Murmur3("None") },
+                                { .name = Scene.name, .type = ValueType::String64, .text = "KokiriForest_Child" },
+                                { "IsTreasureBoxOpen.1", ValueType::Bool, 1 } },
+                              { LongshotMain }, started(triforceGame())["HOS_CONTROL"]);
+        button("Checks")->click();
+        QTRY_COMPARE(checksWindow()->findChild<QLabel*>()->text(), "1 of 1 checks taken");
+    }
+
+    // The window looks for Triforce's record at every start, so a key it made would be on every Windows player's PC.
+    void lookingForTriforceMakesNoRegistryKey() {
+#ifndef Q_OS_WIN
+        QSKIP("Triforce keeps its record in the registry only on Windows");
+#else
+        HKEY key = nullptr;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Triforce", 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS) {
+            const bool recorded =
+                RegQueryValueExW(key, L"GameFolder", nullptr, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+            RegCloseKey(key);
+            if (recorded) {
+                QSKIP("Triforce has a record on this PC");
+            }
+            QFAIL("HKEY_CURRENT_USER\\Software\\Triforce is there, with no record in it");
+        }
+        QSettings().setValue("playWith", "Triforce");
+        reopen();
+        QVERIFY2(shows(NoTriforce), qPrintable(texts().join("\n")));
+        QCOMPARE(RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Triforce", 0, KEY_QUERY_VALUE, &key),
+                 LONG(ERROR_FILE_NOT_FOUND));
+#endif
+    }
+
+    void deletingTheSeedInUseRemovesItFromTriforce() {
+#ifdef Q_OS_MACOS
+        QSKIP("Triforce has no build for macOS");
+#endif
+        chooseTriforce(triforceGame());
+        putSevenInLibrary();
+        Write(triforceGame() + "/mods/Kaepora/seed.txt", "7");
+        Write(triforceGame() + "/mods/Kaepora/romfs/Pack/Other.pack.zs", "seven");
+        Write(triforceGame() + "/mods/~Randomizer 12345/romfs/Pack/Other.pack.zs", "other");
+        reopen();
+        QVERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        select("7");
+        button("Delete")->click();
+        QCOMPARE(box()->text(), QString("Delete seed 7?\n\nIt is the seed in use, so it is also removed from the mods "
+                                        "folder of your Triforce game."));
+        answer("Delete");
+        QVERIFY(!QFileInfo::exists(library + "/7"));
+        QVERIFY(!QFileInfo::exists(triforceGame() + "/mods/Kaepora"));
+        QVERIFY(QFileInfo::exists(triforceGame() + "/mods/~Randomizer 12345/romfs/Pack/Other.pack.zs"));
+        QVERIFY(shows("No seed in use"));
     }
 
     void createSeed() {
@@ -3874,6 +4233,21 @@ private slots:
             }
         }
         QVERIFY2(drawn >= shot.width() * 3 / 4, qPrintable(QString("%1 of %2 columns").arg(drawn).arg(shot.width())));
+    }
+
+    void aTrackerOpenedBeforeTriforcesGameIsFoundClosesOnceItIs() {
+#ifndef Q_OS_LINUX
+        QSKIP("Triforce keeps its record on Windows in the registry, which here is the real one");
+#endif
+        QSettings().setValue("playWith", "Triforce");
+        reopen();
+        QVERIFY2(shows(NoTriforce), qPrintable(texts().join("\n")));
+        button("Tracker")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
+        buildTriforce(triforceGame());
+        chooseInRow("Triforce (optional)", triforceProgram(triforceGame()));
+        QVERIFY2(shows(triforceLine(triforceGame())), qPrintable(texts().join("\n")));
+        QTRY_COMPARE(trackerWindow(), nullptr);
     }
 
     void theTrackerShowsTheRewardsWhileTheSeedInUseWaitsForThem() {

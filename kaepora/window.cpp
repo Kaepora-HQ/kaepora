@@ -17,6 +17,7 @@
 #include "settings_dialog.h"
 #include "tracker_page.h"
 #include "tracker_window.h"
+#include "triforce.h"
 #include "version.h"
 
 #include <QBitmap>
@@ -80,6 +81,7 @@ constexpr char PlayWithKey[] = "playWith";
 constexpr char ModsFolderKey[] = "modsFolder";
 constexpr char EmulatorKey[] = "emulator";
 constexpr char LongshotKey[] = "longshot";
+constexpr char TriforceKey[] = "triforce";
 constexpr char SettingsKey[] = "seedSettings";
 
 static bool IsSeed(const QString& text) {
@@ -140,6 +142,10 @@ static std::optional<Checks> ChecksOf(const QString& folder) {
 static bool IsWholeSeed(const QFileInfo& folder) {
     return IsSeed(folder.fileName()) && QFileInfo(folder.filePath() + "/romfs").isDir() &&
            QFileInfo(folder.filePath() + "/spoiler.json").isFile();
+}
+
+static bool SkipsScenes(const QString& folder) {
+    return QFileInfo(folder + "/exefs").isDir();
 }
 
 // The seed's folder in the library, as the list found it.
@@ -331,6 +337,9 @@ Window::Window(quint16 port)
     longshotProgram = new QLineEdit;
     longshotRow = addPathRow(form, longshotProgram, "Longshot (optional)", LongshotKey, &QFileInfo::isFile,
                              [this] { return QFileDialog::getOpenFileName(this, "Choose Longshot's program"); });
+    triforceProgram = new QLineEdit;
+    triforceRow = addPathRow(form, triforceProgram, "Triforce (optional)", TriforceKey, &QFileInfo::isFile,
+                             [this] { return QFileDialog::getOpenFileName(this, "Choose Triforce's program"); });
 
     seedField = new QLineEdit;
     seedField->setValidator(new UpperCaseSeedValidator(QRegularExpression(SeedPattern), seedField));
@@ -400,13 +409,7 @@ Window::Window(quint16 port)
     connect(playWith, &QComboBox::activated, this,
             [this] { QSettings().setValue(PlayWithKey, playWith->currentText()); });
     connect(playWith, &QComboBox::currentIndexChanged, this, [this] {
-        // The tracker and the checks window read through the channel of the program they were opened for.
-        if (tracker != nullptr) {
-            tracker->close();
-        }
-        if (checks != nullptr) {
-            checks->close();
-        }
+        closeTrackers();
         askLongshot();
         refresh();
     });
@@ -464,11 +467,14 @@ Window::~Window() {
     delete checks;
 }
 
-// The player turns a mod on in the emulator, or accepts its code in Longshot, so the window reads the emulator's
-// settings, or asks Longshot, again when it comes back.
+// The player turns a mod on in the emulator, accepts its code in Longshot or builds the game in Triforce Setup, so the
+// window reads the emulator's settings, asks Longshot or finds Triforce's game again when it comes back.
 void Window::changeEvent(QEvent* event) {
     if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
         askLongshot();
+        if (findTriforce() != triforceFolder) {
+            refresh();
+        }
         showProgram();
     }
     QWidget::changeEvent(event);
@@ -476,13 +482,17 @@ void Window::changeEvent(QEvent* event) {
 
 // The tracker and the checks window close with the window, so Kaepora ends when its window closes.
 void Window::closeEvent(QCloseEvent* event) {
+    closeTrackers();
+    QWidget::closeEvent(event);
+}
+
+void Window::closeTrackers() {
     if (tracker != nullptr) {
         tracker->close();
     }
     if (checks != nullptr) {
         checks->close();
     }
-    QWidget::closeEvent(event);
 }
 
 // A row with the field, which shows a read-only path from the settings under the key, and a button that asks for
@@ -522,7 +532,8 @@ void Window::showPlayWith() {
     }
     playWith->setCurrentText(ProgramOfClues(settings.value(EmulatorKey).toString(),
                                             settings.value(ModsFolderKey).toString(),
-                                            !FindLongshot(settings.value(LongshotKey).toString()).isEmpty())
+                                            !FindLongshot(settings.value(LongshotKey).toString()).isEmpty(),
+                                            !FindTriforce(settings.value(TriforceKey).toString()).isEmpty())
                                  .name);
 }
 
@@ -530,14 +541,18 @@ const Program& Window::programChosen() const {
     return Programs()[playWith->currentIndex()];
 }
 
-// An emulator's debug server listens on the window's port. Longshot's bridge is named for the profile, so the games of
-// two profiles stay apart and a window opened again while a game runs finds it.
+// An emulator's debug server listens on the window's port. Longshot's bridge is named for the profile and Triforce's for
+// the game folder, so two games stay apart and a window opened again while a game runs finds it.
 GameChannel Window::channel() const {
-    if (programChosen().reads == Reads::DebugServer) {
+    const Program& chosen = programChosen();
+    if (chosen.reads == Reads::DebugServer) {
         return DebugServer{ port };
     }
     const LongshotFound* found = longshotFound();
-    return ControlBridge{ found != nullptr ? LongshotBridge(found->profile) : QString() };
+    const QString folder = std::holds_alternative<TriforceFolder>(chosen.seeds) ? triforceFolder
+                           : found != nullptr                                  ? found->profile
+                                                                               : QString();
+    return ControlBridge{ folder.isEmpty() ? QString() : BridgeName(chosen.name, folder) };
 }
 
 const LongshotFound* Window::longshotFound() const {
@@ -547,15 +562,24 @@ const LongshotFound* Window::longshotFound() const {
 }
 
 QString Window::modsFolderInUse() const {
-    if (std::holds_alternative<ModsFolder>(programChosen().seeds)) {
-        return modsFolder->text();
-    }
-    const LongshotFound* found = longshotFound();
-    return found != nullptr ? QDir(found->profile).filePath("mods") : QString();
+    return std::visit(Overloaded{ [this](const ModsFolder&) { return modsFolder->text(); },
+                                  [this](const LongshotProfile&) {
+                                      const LongshotFound* found = longshotFound();
+                                      return found != nullptr ? QDir(found->profile).filePath("mods") : QString();
+                                  },
+                                  [this](const TriforceFolder&) {
+                                      return triforceFolder.isEmpty() ? QString()
+                                                                      : QDir(triforceFolder).filePath("mods");
+                                  } },
+                      programChosen().seeds);
 }
 
 QString Window::modsFolderInWords() const {
-    return std::holds_alternative<ModsFolder>(programChosen().seeds) ? "the mods folder" : "your Longshot profile";
+    return std::visit(
+        Overloaded{ [](const ModsFolder&) { return QString("the mods folder"); },
+                    [](const LongshotProfile&) { return QString("your Longshot profile"); },
+                    [](const TriforceFolder&) { return QString("the mods folder of your Triforce game"); } },
+        programChosen().seeds);
 }
 
 void Window::askLongshot() {
@@ -590,17 +614,24 @@ void Window::askLongshot() {
     askingLongshot->start();
 }
 
+QString Window::findTriforce() const {
+    return std::holds_alternative<TriforceFolder>(programChosen().seeds) ? FindTriforce(triforceProgram->text())
+                                                                         : QString();
+}
+
 void Window::showProgram() {
     const Program& chosen = programChosen();
     form->setRowVisible(modsFolderRow, std::holds_alternative<ModsFolder>(chosen.seeds));
     form->setRowVisible(emulatorRow, std::holds_alternative<EmulatorProgram>(chosen.start));
     form->setRowVisible(longshotRow, std::holds_alternative<LongshotBuilder>(chosen.start));
+    form->setRowVisible(triforceRow, std::holds_alternative<TriforceGame>(chosen.start));
     useEmulatorsFolder->hide();
     acceptInLongshot->hide();
-    const QString line = std::visit(
-        Overloaded{ [&](const ModsFolder& folder) { return showFolderNote(chosen.name, folder); },
-                    [&](const LongshotProfile&) { return showLongshotNote(); } },
-        chosen.seeds);
+    const QString line =
+        std::visit(Overloaded{ [&](const ModsFolder& folder) { return showFolderNote(chosen.name, folder); },
+                               [&](const LongshotProfile&) { return showLongshotNote(); },
+                               [&](const TriforceFolder&) { return showTriforceNote(); } },
+                   chosen.seeds);
     modsFolderLine->setText(line);
     modsFolderNote->setVisible(!line.isEmpty());
 }
@@ -667,6 +698,18 @@ QString Window::showLongshotNote() {
                         "Longshot."
            : kaepora == KaeporaMod::BuildDue && !buildStarted
                ? line + "\nLongshot builds the game again when you press Play. This takes about half a minute."
+               : line;
+}
+
+QString Window::showTriforceNote() const {
+    if (triforceFolder.isEmpty()) {
+        return "Kaepora cannot find a Triforce game. Build the game in Triforce first, or choose Triforce's program "
+               "below.";
+    }
+    const QString line = QString("Kaepora puts seeds in the mods folder of your Triforce game, %1.")
+                             .arg(QDir::toNativeSeparators(triforceFolder));
+    return !inUse.isEmpty() && SkipsScenes(QDir(library).filePath(inUse))
+               ? line + "\nTriforce does not skip scenes for you. Skip each one with the button the game shows."
                : line;
 }
 
@@ -750,7 +793,8 @@ void Window::useSeed() {
 // Longshot starts a mod copied into its profile switched off, so its own command then switches it on.
 void Window::putInUse(const QString& seed) {
     const QString folder = QDir(library).filePath(seed);
-    // A place that is not an emulator's mods folder runs no seed code but the skip of scenes that this version writes.
+    // Longshot runs no seed code but the skip of scenes that this version writes, and Triforce runs none, so an older
+    // seed's code that holds more would be lost.
     if (const Program& chosen = programChosen();
         !std::holds_alternative<ModsFolder>(chosen.seeds) && CodeHoldsMoreThanTheSkip(Path(folder))) {
         Tell(this, QMessageBox::Warning,
@@ -782,19 +826,23 @@ void Window::putInUse(const QString& seed) {
         return;
     }
     const std::filesystem::path target = Path(kaepora);
+    const bool emulator = std::holds_alternative<ModsFolder>(programChosen().seeds);
+    const bool triforce = std::holds_alternative<TriforceFolder>(programChosen().seeds);
     const LongshotFound* found = longshotFound();
     const std::optional<LongshotFound> longshot = found != nullptr ? std::optional(*found) : std::nullopt;
     auto error = std::make_shared<QString>();
     auto switchedOff = std::make_shared<QString>();
-    putting = QThread::create([seed, folder, target, nup = Path(gameFile->text()), colors, longshot, error,
+    putting = QThread::create([seed, folder, target, nup = Path(gameFile->text()), colors, triforce, longshot, error,
                                switchedOff] {
         try {
             // The folder is gone or holds the file naming a seed, checked above, so this program made it.
             std::filesystem::remove_all(target);
             WriteFile(target / CopyingFile, seed.toStdString());
             std::filesystem::copy(Path(folder + "/romfs"), target / "romfs", std::filesystem::copy_options::recursive);
-            // A seed that skips no scene has no program patch, so no exefs folder.
-            if (const std::filesystem::path exefs = Path(folder + "/exefs"); std::filesystem::exists(exefs)) {
+            // A seed that skips no scene has no program patch, so no exefs folder. Triforce holds back a mod's RomFS
+            // files until a build puts the mod's code in (host/mods.c), and a build takes minutes.
+            if (const std::filesystem::path exefs = Path(folder + "/exefs");
+                !triforce && std::filesystem::exists(exefs)) {
                 std::filesystem::copy(exefs, target / "exefs", std::filesystem::copy_options::recursive);
             }
             WriteColors(nup, colors, target);
@@ -818,7 +866,7 @@ void Window::putInUse(const QString& seed) {
         }
     });
     putting->setParent(this);
-    connect(putting, &QThread::finished, this, [this, mods, kaepora, place, longshot, error, switchedOff] {
+    connect(putting, &QThread::finished, this, [this, mods, kaepora, place, emulator, triforce, error, switchedOff] {
         putting->deleteLater();
         putting = nullptr;
         if (!error->isEmpty()) {
@@ -826,7 +874,7 @@ void Window::putInUse(const QString& seed) {
             Tell(this, QMessageBox::Critical, QString("The seed could not be put in %1.\n\n").arg(place) + *error);
             return;
         }
-        if (!longshot.has_value()) {
+        if (emulator) {
             // A folder the window filled in is kept once a seed is in use there, so the emulator played with stays
             // when another one first runs on this computer.
             keepPath(modsFolder, ModsFolderKey, mods.path());
@@ -848,17 +896,21 @@ void Window::putInUse(const QString& seed) {
         }
         QStringList others;
         for (const QFileInfo& mod : mods.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-            if (mod.fileName() != ModName && std::ranges::any_of(files, [&](const QString& file) {
-                    return QFileInfo::exists(mod.filePath() + "/romfs/" + file);
-                })) {
+            if (mod.fileName() != ModName && (!triforce || TriforceLoadsInPlaceOfTheSeed(mod.fileName())) &&
+                std::ranges::any_of(
+                    files, [&](const QString& file) { return QFileInfo::exists(mod.filePath() + "/romfs/" + file); })) {
                 others << mod.fileName();
             }
         }
         if (!others.isEmpty()) {
             Tell(this, QMessageBox::Warning,
-                 QString("These folders in %1 change the same files as the seed:\n\n%2\n\nThe game may load their "
-                         "files in place of the seed's. Move them out of %1 before you play.")
-                     .arg(place, others.join('\n')));
+                 triforce ? QString("These mods in Triforce change the same files as the seed:\n\n%1\n\nThe game may "
+                                    "load their files in place of the seed's. Switch them off in Triforce before you "
+                                    "play.")
+                                .arg(others.join('\n'))
+                          : QString("These folders in %1 change the same files as the seed:\n\n%2\n\nThe game may load "
+                                    "their files in place of the seed's. Move them out of %1 before you play.")
+                                .arg(place, others.join('\n')));
         }
     });
     putting->start();
@@ -1021,7 +1073,6 @@ void Window::removeFromLongshot(const LongshotFound& longshot, const QString& fo
 
 void Window::play() {
     const Program& chosen = programChosen();
-    // The tracker reads the game through a channel the program serves only when its start names it.
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     std::visit(Overloaded{ [&](const DebugServer& server) {
                               environment.insert("EDEN_NX2_DEBUG_SERVER", QString("127.0.0.1:%1").arg(server.port));
@@ -1047,6 +1098,11 @@ void Window::play() {
                                }
                                buildStarted = true;
                                refresh();
+                           },
+                           [&](const TriforceGame&) {
+                               if (!PlayTriforce(triforceFolder, environment)) {
+                                   Tell(this, QMessageBox::Critical, "Triforce did not start.");
+                               }
                            } },
                chosen.start);
 }
@@ -1130,6 +1186,11 @@ void Window::refresh(QString select) {
     if (select.isEmpty() && seeds->currentItem() != nullptr) {
         select = SeedOf(seeds->currentItem());
     }
+    const GameChannel followed = channel();
+    triforceFolder = findTriforce();
+    if (channel() != followed) {
+        closeTrackers();
+    }
     if (putting == nullptr && !seedNamedBy(CopyingFile).isEmpty()) {
         // A copy that was cut short left part of a seed where the game loads it. The file shows this program made it.
         std::error_code ignored;
@@ -1195,15 +1256,15 @@ void Window::updateButtons() {
     codeButton->setToolTip(selected && !coded ? "Only a seed made by this version of Kaepora has a seed code."
                                               : QString());
     deleteButton->setEnabled(selected && putting == nullptr && removing == nullptr);
-    const bool startable = std::visit(
-        Overloaded{ [this](const EmulatorProgram&) {
-                       return !emulator->text().isEmpty() && !gameFile->text().isEmpty();
-                   },
-                    [this](const LongshotBuilder&) {
-                        const LongshotFound* found = longshotFound();
-                        return found != nullptr && found->hasGame;
-                    } },
-        programChosen().start);
+    const bool startable = std::visit(Overloaded{ [this](const EmulatorProgram&) {
+                                                     return !emulator->text().isEmpty() && !gameFile->text().isEmpty();
+                                                 },
+                                                  [this](const LongshotBuilder&) {
+                                                      const LongshotFound* found = longshotFound();
+                                                      return found != nullptr && found->hasGame;
+                                                  },
+                                                  [this](const TriforceGame&) { return !triforceFolder.isEmpty(); } },
+                                      programChosen().start);
     playButton->setEnabled(startable && !inUse.isEmpty() && putting == nullptr);
     colorsButton->setEnabled(putting == nullptr);
     useEmulatorsFolder->setEnabled(putting == nullptr);

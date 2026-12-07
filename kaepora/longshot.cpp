@@ -2,7 +2,6 @@
 
 #include "programs.h"
 
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,7 +9,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
-#include <QStandardPaths>
 
 // The builder's command line and answers that Kaepora knows (Longshot v4.0.0, docs/dev/reference/build.md, "Info").
 constexpr int Protocol = 2;
@@ -193,16 +191,6 @@ QString SwitchOnKaepora(const LongshotFound& longshot) {
 
 QString RemoveKaepora(const LongshotFound& longshot) {
     return ChangeKaeporaMod(longshot, "remove");
-}
-
-QString LongshotBridge(const QString& profile) {
-    const QString name =
-        "kaepora-longshot-" + QCryptographicHash::hash(profile.toUtf8(), QCryptographicHash::Sha256).toHex().left(16);
-#ifdef Q_OS_WIN
-    return name;
-#else
-    return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/" + name + ".sock";
-#endif
 }
 
 bool PlayLongshot(const LongshotFound& longshot, const QProcessEnvironment& environment) {
