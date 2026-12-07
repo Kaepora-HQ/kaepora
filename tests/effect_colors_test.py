@@ -421,8 +421,8 @@ def seed_colors(program, game, make_seed):
     which keeps its size, and nothing else changes."""
     colors = {"Trails.KokiriSword": (0x20, 0xC0, 0x40), "Trails.MasterSword": (0x40, 0x60, 0xFF),
               "Trails.BiggoronSword": (0xFF, 0xFF, 0xFF), "SpinAttack.Level1Secondary": (0xFF, 0x40, 0x00),
-              "SpinAttack.Level2Secondary": (0x00, 0x80, 0xFF), "Navi.NPCPrimary": (0xFF, 0xFF, 0xFF),
-              "Navi.EnemyPrimary": (0x00, 0xFF, 0x00)}
+              "SpinAttack.Level2Secondary": (0x00, 0x80, 0xFF), "Navi.IdleSecondary": (0x00, 0x40, 0xFF),
+              "Navi.NPCPrimary": (0xFF, 0xFF, 0xFF), "Navi.EnemyPrimary": (0x00, 0xFF, 0x00)}
     asked = expected_tints(colors)
     with open(EFFECT_TABLE, newline="") as table:
         assert {row["entry"] for row in csv.DictReader(table, delimiter="\t")} == colors.keys()

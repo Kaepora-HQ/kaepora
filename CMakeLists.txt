@@ -494,7 +494,8 @@ if(Qt6Test_FOUND)
                      aSeedsMaterialValuesAreTheSameOnEverySystem aSeedsSwirlColorsAreTheSameOnEverySystem
                      aFollowerAtRandomTakesItsLeadersColor aFollowerWithAChoiceOfItsOwnKeepsIt
                      aFollowersSwatchShowsTheColorItTakes
-                     aChosenWhiteDrawsEachCallWhite aChoiceKeptByAnEarlierBuildKeepsItsMeaning
+                     aChosenWhiteDrawsEachCallWhite naviBesideLinkFollowsHerBody
+                     aChoiceKeptByAnEarlierBuildKeepsItsMeaning
                      everyEntryIsRandomUntilAChoiceIsKept colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings
                      theColorsWindowListsTheGroupsAndEntriesOfTheList oneRowColorsTheHiltAndTheSheath
                      everyColorStartsRandomAndUnlocked
@@ -503,7 +504,8 @@ if(Qt6Test_FOUND)
                      theLineSaysTheSeedInUseTakesTheChoicesWhileAnotherSeedShows
                      eachChoiceShowsItsColorWithTheRowsKeepingTheirHeight
                      aCustomColorIsPickedWithQtsColorDialog aLockedEntryIsPassedOverByEachButton
-                     advancedShowsSohsAdvancedEntries theColorsLineSaysWhatIsChosen colorChoicesAreRemembered
+                     eachButtonKeepsNaviOneColor advancedShowsSohsAdvancedEntries theColorsLineSaysWhatIsChosen
+                     colorChoicesAreRemembered
                      theLineShowsWhileTheSeedInUseLacksTheColorsShown theWindowOpensWhenTheGamesColorsCannotBeRead
                      theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem
                      aListedSeedOfTheSameNameThatIsAnotherGameMustBeDeleted everySettingSurvivesASeedCode

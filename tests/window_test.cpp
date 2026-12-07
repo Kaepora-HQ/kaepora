@@ -3041,21 +3041,46 @@ private slots:
         QCOMPARE(Hex(RandomColor("OWL", Entry("Link.Hair"))), QString("#696e08"));
     }
 
-    // An effect's color is its light, and so is Navi's: a random one keeps its hue at full brightness, and any other
-    // is as drawn.
+    // An effect's color is its light, and so is Navi's: at Random a seed gives a light its hue at full brightness, also
+    // where the light takes the color of the entry it follows, and any other entry its color as drawn.
     void aLightsRandomColorIsAtFullBrightness() {
         QCOMPARE(std::ranges::count(ColorEntries(), "Navi.IdlePrimary", &ColorEntry::id), 1);
+        const ColorChoices choices = EveryEntryAt(ColorChoice::Random);
         for (int seed = 1; seed <= 50; ++seed) {
+            const std::map<std::string, Rgb> colors = SeedColors(choices, std::to_string(seed));
             for (const ColorEntry& entry : ColorEntries()) {
-                const Rgb color = RandomColor(std::to_string(seed), entry);
-                const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
-                if (entry.effects.empty() && entry.id != "Navi.IdlePrimary") {
-                    QCOMPARE(color, (Rgb{ uint8_t(bits), uint8_t(bits >> 8), uint8_t(bits >> 16) }));
-                } else {
+                const Rgb color = colors.at(entry.id);
+                const uint32_t bits = Murmur3(std::format("{}/{}", seed, ColorSource(choices, entry).id));
+                if (entry.light) {
                     QCOMPARE(std::max({ color.red, color.green, color.blue }), uint8_t(255));
+                } else {
+                    QCOMPARE(color, (Rgb{ uint8_t(bits), uint8_t(bits >> 8), uint8_t(bits >> 16) }));
                 }
             }
         }
+    }
+
+    // Navi's glow beside Link follows her body, a light like it: at Random a seed gives the two one color at full
+    // brightness; a color picked for her body goes to both; one picked for the glow stays its own.
+    void naviBesideLinkFollowsHerBody() {
+        const std::string body = "Navi.IdlePrimary";
+        const std::string glow = "Navi.IdleSecondary";
+        QCOMPARE(Entry(glow).follows, body);
+        ColorChoices choices = EveryEntryAt(ColorChoice::Random);
+        for (int seed = 1; seed <= 20; ++seed) {
+            const std::map<std::string, Rgb> colors = SeedColors(choices, std::to_string(seed));
+            const Rgb color = colors.at(body);
+            QCOMPARE(colors.at(glow), color);
+            QCOMPARE(std::max({ color.red, color.green, color.blue }), uint8_t(255));
+        }
+        const Rgb picked{ 0x20, 0x60, 0xff };
+        choices.at(body) = { .choice = ColorChoice::Custom, .picked = picked };
+        QCOMPARE(SeedColors(choices, "7").at(glow), picked);
+        const Rgb own{ 0xff, 0x80, 0x00 };
+        choices.at(glow) = { .choice = ColorChoice::Custom, .picked = own };
+        const std::map<std::string, Rgb> colors = SeedColors(choices, "7");
+        QCOMPARE(colors.at(glow), own);
+        QCOMPARE(colors.at(body), picked);
     }
 
     // Every system runs this test, so each writes these tints for a seed with every effect at Random.
@@ -3068,8 +3093,8 @@ private slots:
         }
         QCOMPARE(QString::fromStdString(written.substr(0, written.find('\n'))),
                  QString("Player Ply_Attack_Rotation_00 3d7c0000 3eb7c000 3f800000"));
-        QCOMPARE(std::ranges::count(written, '\n'), 43);
-        QCOMPARE(Murmur3(written), 475836529u);
+        QCOMPARE(std::ranges::count(written, '\n'), 45);
+        QCOMPARE(Murmur3(written), 946582664u);
     }
 
     // A tint is written in steps of 1/4096, so a channel may be off white by half a step.
@@ -3197,8 +3222,8 @@ private slots:
         QCOMPARE(choices.at("Swords.KokiriBlade"),
                  (EntryColor{ .choice = ColorChoice::Custom, .picked = { 0x12, 0x34, 0x56 } }));
         QCOMPARE(choices.at("Link.Boots"), EntryColor{});
-        for (const std::string_view id :
-             { "Trails.KokiriSword", "Navi.IdlePrimary", "Navi.NPCPrimary", "Navi.EnemyPrimary" }) {
+        for (const std::string_view id : { "Trails.KokiriSword", "Navi.IdlePrimary", "Navi.IdleSecondary",
+                                           "Navi.NPCPrimary", "Navi.EnemyPrimary" }) {
             QVERIFY2(choices.contains(std::string(id)), id.data());
         }
         for (const ColorEntry& entry : ColorEntries()) {
@@ -3775,6 +3800,26 @@ private slots:
         colorsButton("Random")->click();
         expect(ColorChoice::Random, ColorChoice::Vanilla);
         QVERIFY(RememberedColors().at(locked.id).locked);
+    }
+
+    // With "Advanced" off, each button that sets every part of the window, or of the group Navi, reaches Navi's glow
+    // beside Link with her body, so a seed gives her one color.
+    void eachButtonKeepsNaviOneColor() {
+        openWithDefaultColors();
+        QVERIFY(openColors());
+        QVERIFY(!advanced()->isChecked());
+        const auto oneColor = [] {
+            const std::map<std::string, Rgb> colors = SeedColors(RememberedColors(), "7");
+            return colors.contains("Navi.IdlePrimary") && colors.contains("Navi.IdleSecondary") &&
+                   colors.at("Navi.IdlePrimary") == colors.at("Navi.IdleSecondary");
+        };
+        colorsButton("Reset all")->click();
+        colorsButton("Randomize all")->click();
+        QVERIFY(oneColor());
+        showGroup("Navi");
+        colorsButton("Reset")->click();
+        colorsButton("Random")->click();
+        QVERIFY(oneColor());
     }
 
     void advancedShowsSohsAdvancedEntries() {

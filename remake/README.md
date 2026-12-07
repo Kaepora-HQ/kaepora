@@ -2642,9 +2642,17 @@ entries, with SoH's entries each stands for:
   its own `Effect/Weapon_Sword_*` bundle, whose trail program reads every channel (read). Own color: white, as the
   trail is drawn.
 
-- Navi: `Navi.NPCPrimary`, named At a Person or Thing, SoH's NPC and Props entries in one, as the remake has one look
-  for both, and `Navi.EnemyPrimary`, named At an Enemy, SoH's Enemy entries. Each is the calls of `Npc_Navi` and of
-  `Dm_Npc_Navi`, her actor in scenes, that play these sets of `Effect/static` (read: the calls' paths):
+- Navi: `Navi.IdleSecondary`, named Beside Link, SoH's Idle Secondary; `Navi.NPCPrimary`, named At a Person or Thing,
+  SoH's NPC and Props entries in one, as the remake has one look for both; and `Navi.EnemyPrimary`, named At an Enemy,
+  SoH's Enemy entries. Each is the calls of `Npc_Navi` and of `Dm_Npc_Navi`, her actor in scenes, that play these sets
+  (read: the calls' paths):
+  - Beside Link: under `Wait / 無し`, `Npc_Navi_Wait_00` of `Effect/static`, and in scenes `Npc_Navi_Wait_01` of
+    `Effect/Dm_Npc_Navi`. Each takes the call's color with no factor in its outer glow and draws its core between its
+    in-line colors, (1, 0.9, 0.7) and (0.65, 0.62, 1), and its light is (0.75, 0.95, 1): own color white (read with
+    nvdisasm in programs 378 and 380 of `Effect/static`; programs 0 to 3 of `Effect/Dm_Npc_Navi` read every channel).
+    The fairy dust she leaves, `Npc_Navi_Trail_00` and `_01`, reads only alpha and keeps its color. The entry follows
+    `Navi.IdlePrimary`, her body (`colors.tsv`'s `follows`): at Random it takes her body's color, which is a light's and
+    so at full brightness, and a color picked for it stays its own.
   - At a Person or Thing: under `Wait / NPC` and `Wait / ギミック`, `Npc_Navi_LockOn_Gimmick_00` while Link holds the target
     on it (`ロックオン`) and `Npc_Navi_Attention_Gimmick_00` while she points it out (`アテンション`).
   - At an Enemy: under `Wait / 敵` and `Wait / 敵相当のギミック`, `Npc_Navi_LockOn_Enemy_00` and `Npc_Navi_Attention_Enemy_00`,
@@ -2714,6 +2722,10 @@ Seen and not seen with these rows:
 - Not seen: her glow while the target is held, as a picture is taken once the button is let go; Navi at an enemy with
   the lights written, the burst among it; inside Jabu-Jabu; her glow in a story scene, where her actor for scenes draws
   the game's white body and its calls take the color (inferred).
+- Navi beside Link, Navi and Beside Link at blue, seen by an agent: her middle blue in a pale blue glow
+  (`20261207-055821-r1jw`); the game's own glow there is pale blue too. Seen in the game at blue, in a dark hall with
+  her light on the walls: "Navi is correct." Seen in the game at blue by day, in a leg of which the words were
+  "everything else was good".
 
 The layout is the xlink2 library's resource as WoomLink (github.com/shadowninja108/WoomLink) describes it. WoomLink
 reproduces the library and has a build for resource version 36, which is 0x24. It was read as documentation only. One
