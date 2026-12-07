@@ -214,6 +214,7 @@ static PlannedMessageText ParseMessageText(const nlohmann::json& message) {
     if (message.contains("copy_of")) {
         planned.copyOf = message.at("copy_of").get<std::string>();
     }
+    planned.after = message.value("after", false);
     if (planned.file.empty() || planned.label.empty() || planned.copyOf == "" || planned.text.empty()) {
         throw std::runtime_error("file, label, copy_of and text must not be empty");
     }
@@ -327,11 +328,12 @@ Plan ParsePlan(const nlohmann::json& json) {
         }
     }
     const auto messages = json.at("message_texts").get<std::vector<nlohmann::json>>();
-    std::set<std::pair<std::string, std::string>> messageLabels;
+    // A message takes one text of its own and one box after it.
+    std::set<std::tuple<std::string, std::string, bool>> messageLabels;
     for (size_t i = 0; i < messages.size(); ++i) {
         try {
             const PlannedMessageText& message = plan.messageTexts.emplace_back(ParseMessageText(messages[i]));
-            if (!messageLabels.emplace(message.file, message.label).second) {
+            if (!messageLabels.emplace(message.file, message.label, message.after).second) {
                 throw std::runtime_error(std::format("{} of {} is listed twice", message.label, message.file));
             }
         } catch (const std::exception& e) {
@@ -2218,22 +2220,35 @@ static std::string TextPack(GameFile& game, const std::string& path, const std::
                 message(std::string(StoneMessages), stone.label).text = stone.text;
             }
         }
+        // A message of the pack as the plan has an English pack say it: the planned text after the message's opening
+        // codes, or after the whole message in a box of its own. A new box starts at the normal size and in the box's
+        // color.
+        const auto said = [](const std::string& own, const PlannedMessageText& planned) {
+            return planned.after ? own + msbt::Encode(msbt::PageTag) + planned.text
+                                 : std::string(msbt::Opening(own)) + planned.text;
+        };
+        // Copies first, so that each copies the game's own message.
         for (const PlannedMessageText& planned : plan.messageTexts) {
             if (!planned.copyOf) {
-                if (english) {
-                    msbt::Message& text = message(planned.file, planned.label);
-                    text.text = std::string(msbt::Opening(text.text)) + planned.text;
-                }
                 continue;
             }
             const std::string& source = message(planned.file, *planned.copyOf).text;
-            const std::string copied = english ? std::string(msbt::Opening(source)) + planned.text : source;
+            const std::string copied = english ? said(source, planned) : source;
             std::vector<msbt::Message>& messages = files.at(planned.file);
             if (std::ranges::find(messages, planned.label, &msbt::Message::label) != messages.end()) {
                 throw std::runtime_error(
                     std::format("{} already has a message with the label {}", planned.file, planned.label));
             }
             messages.push_back({ .label = planned.label, .text = copied });
+        }
+        // Then the rewrites, and after them each box that follows a message.
+        for (const bool after : { false, true }) {
+            for (const PlannedMessageText& planned : plan.messageTexts) {
+                if (english && !planned.copyOf && planned.after == after) {
+                    msbt::Message& text = message(planned.file, planned.label);
+                    text.text = said(text.text, planned);
+                }
+            }
         }
         for (const auto& [file, messages] : files) {
             pack[file] = msbt::Write(messages);

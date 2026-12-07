@@ -689,9 +689,9 @@ if(KAEPORA_GAME_NUP)
                  start-value-names-a-quest-step start-items forced-steps
                  start-items-of-every-kind start-songs start-life-and-magic start-counts start-hearts start-magic-and-bottles
                  song-notes song-copies gift-songs
-                 start-steps gift gift-size-table stone-texts message-texts message-copies shop shop-table new-actors
-                 shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
-                 dive-depth skulltulas
+                 start-steps gift gift-size-table stone-texts message-texts message-copies boxes-after-messages shop
+                 shop-table new-actors shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table
+                 reward-table dive-depth skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
                  boss-key-copies small-key-copies small-keys-fit-any-lock
                  loose-item-table loose-spot-keys claims expressions redefined-expressions none-of-expressions

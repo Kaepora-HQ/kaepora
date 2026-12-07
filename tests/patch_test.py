@@ -5556,6 +5556,39 @@ def message_copies(patch, game):
         assert sizes[size_key(path)] >= load_size(size, TEXT_PACK_OVERHEAD), path
 
 
+COPIED_SIGN = "HrlCity_001_Copy"
+AFTER_TEXT = "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}the Lost Woods{color:65535}!"
+
+
+def boxes_after_messages(patch, game):
+    """A planned message with "after" keeps the game's message whole and says its text in a box of its own after it, in
+    both English text packs, and after the plan's own text for the message where the plan rewrites it too, whichever
+    the plan lists first. A copy with "after" copies the game's own message, though the plan rewrites the copied
+    message too, and says its text after it; in every other language the copy is the copied message whole."""
+    planned = plan([])
+    planned["message_texts"] = [
+        {"file": SIGN_MESSAGES, "label": MASK_SHOP_SIGN, "text": SIGN_TEXT},
+        {"file": SIGN_MESSAGES, "label": COPIED_SIGN, "copy_of": MASK_SHOP_SIGN, "after": True, "text": AFTER_TEXT},
+        {"file": MIDO_MESSAGES, "label": "Talk_09", "after": True, "text": AFTER_TEXT},
+        {"file": MIDO_MESSAGES, "label": MIDO_TALK, "after": True, "text": AFTER_TEXT},
+        {"file": MIDO_MESSAGES, "label": MIDO_TALK, "text": MIDO_TEXT}]
+    mod = patched(patch, game, planned)
+    after = PAGE + message_bytes(AFTER_TEXT)
+    for path in sorted(path for path in game.files if re.fullmatch(r"Mals/\w+\.Product\.110\.sarc\.zs", path)):
+        ours, theirs = game.text_pack(mod[path]), game.text_pack(game.read(path))
+        sign = msbt(theirs[SIGN_MESSAGES])[1][MASK_SHOP_SIGN]
+        expected = {SIGN_MESSAGES: {COPIED_SIGN: sign}}
+        if path in ENGLISH_PACKS:
+            expected = {SIGN_MESSAGES: {MASK_SHOP_SIGN: opening(sign) + message_bytes(SIGN_TEXT, PAGE),
+                                        COPIED_SIGN: sign + after},
+                        MIDO_MESSAGES: {"Talk_09": msbt(theirs[MIDO_MESSAGES])[1]["Talk_09"] + after,
+                                        MIDO_TALK: opening(msbt(theirs[MIDO_MESSAGES])[1][MIDO_TALK])
+                                        + message_bytes(MIDO_TEXT, PAGE) + after}}
+        assert {name for name in ours if ours[name] != theirs[name]} == set(expected), path
+        for file, changed in expected.items():
+            assert msbt(ours[file])[1] == msbt(theirs[file])[1] | changed, (path, file)
+
+
 def message_bytes(text, page=RUMOR_PAGE):
     data = b""
     for part in re.split(r"(\{color:\d+\}|\{page\})", text):
@@ -6194,6 +6227,7 @@ def main():
         "stone-texts": stone_texts,
         "message-texts": message_texts,
         "message-copies": message_copies,
+        "boxes-after-messages": boxes_after_messages,
         "shop": shop,
         "shop-table": shop_table,
         "a-shuffled-slot-sells-once": a_shuffled_slot_sells_once,

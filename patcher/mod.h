@@ -118,6 +118,7 @@ struct PlannedMessageText {
     std::string label;
     std::optional<std::string> copyOf; // the label of the copied message
     std::string text;                  // as a text pack stores it
+    bool after = false;                // the game's message stays whole and the text follows in a box of its own
 };
 
 // A shopkeeper actor, and the goods list in its pack that it sells from.
