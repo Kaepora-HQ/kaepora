@@ -737,6 +737,9 @@ SARIA_HINT = "KF Saria Ocarina Hint"
 CHILD_ALTAR, ADULT_ALTAR = "Market ToT Child Altar Hint", "Market ToT Adult Altar Hint"
 DIARY = "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt"
 DIARY_HINT = "Graveyard Diary Hint"
+GANONDORF_HINT = "Ganon's Castle Ganondorf Hint"
+# Every skip but the player's skippable scenes, so Ganondorf's scene plays before his fight.
+SCENES_PLAYED = {"Skip": ["Opening movie", "Tutorial messages", "Saria's greeting"]}
 # Rewards anywhere, and other choices of the three settings whose rules the altar tells.
 ALTAR_SETTINGS = {"Dungeon rewards": "Shuffled", "Door of Time": "Song only", "Rainbow Bridge": "Medallions",
                   "Ganon's boss key": "Anywhere"}
@@ -1897,22 +1900,28 @@ class SeedgenTest(unittest.TestCase):
             _, plan = self.generate("19", {"Kokiri Forest": choice})
             self.assertEqual(plan["castle_entries_removed"], [{"file": file} for file in files], choice)
 
-    def assert_skip_adds_only_its_parts(self, skip, with_parts):
+    def assert_skip_adds_only_its_parts(self, skip, with_parts, told=()):
+        """The plan of a seed with the skip adds only its parts, but for the hints the seed's log tells of (told)."""
         others = [name for name in SKIPS if name != skip]
         spoiler, plan = self.generate("20")
         played, plan_played = self.generate("20", {"Skip": others})
         self.assertEqual((spoiler["settings"]["Skip"], played["settings"]["Skip"]), (SKIPS, others))
-        self.assertEqual(without_skip(spoiler), without_skip(played))
+        hints = ("hints", "hints from characters", "message_texts", "stone_texts") if told else ()
+        without = lambda parts: {key: value for key, value in parts.items() if key not in hints}
+        self.assertEqual(without(without_skip(spoiler)), without(without_skip(played)))
         self.assertNotEqual(plan, plan_played)
         unordered = lambda plan: {key: sorted(value, key=json.dumps) if isinstance(value, list) else value
-                                  for key, value in plan.items()}
+                                  for key, value in without(plan).items()}
         self.assertEqual(unordered(plan), unordered(with_parts(plan_played)))
+        self.assertEqual(set(played["hints from characters"]) - set(spoiler["hints from characters"]), set(told))
 
     def test_the_opening_movie_is_skipped_while_listed(self):
         self.assert_skip_adds_only_its_parts("Opening movie", lambda plan: plan | {"opening_skipped": True})
 
     def test_player_skippable_scenes_are_skipped_while_listed(self):
-        self.assert_skip_adds_only_its_parts("Player skippable scenes", lambda plan: plan | {"cutscenes_skipped": True})
+        # With his scene played, Ganondorf tells where the Light Arrows are, which moves the stones' hints too.
+        self.assert_skip_adds_only_its_parts("Player skippable scenes", lambda plan: plan | {"cutscenes_skipped": True},
+                                             told=[GANONDORF_HINT])
 
     def test_tutorial_messages_are_skipped_while_listed(self):
         self.assert_skip_adds_only_its_parts("Tutorial messages", lambda plan: plan | {
@@ -3329,7 +3338,8 @@ class SeedgenTest(unittest.TestCase):
             places, key = places_of(row), (row["file"], row["label"], row["after"] == "yes")
             if row["items"]:
                 lines = item_lines(row, spoiler)
-                heard = not set(row["items"].split(",")) & set(spoiler["settings"]["Start with"]) and lines
+                heard = not set(row["items"].split(",")) & set(spoiler["settings"]["Start with"]) and lines and (
+                    row["hint"] != GANONDORF_HINT or "Player skippable scenes" not in spoiler["settings"]["Skip"])
             else:
                 heard = bool(set(places) & held.keys()) and (
                     spoiler["settings"]["Door of Time"] in ("Song only", "Open") if row["hint"] == SHEIK_HINT
@@ -3447,6 +3457,20 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(len(said), 1)
             for place in hookshots:
                 self.assertIn(PLACE_BY_AREA_PREFIX[place_of(place)], said[0])
+
+    def test_ganondorf_names_where_the_light_arrows_are_in_his_scene(self):
+        spoiler, plan = self.generate("1", SCENES_PLAYED)
+        self.assert_character_lines_are_true(spoiler, plan)
+        [place] = places_holding(spoiler, "Light Arrows")
+        [said] = spoiler["hints from characters"][GANONDORF_HINT]
+        self.assertTrue(said.endswith(f"the Light Arrows from {where(spoiler, place, 'Light Arrows')}!"), said)
+        # A subtitle shows one box.
+        [text] = [entry["text"] for entry in plan["message_texts"] if entry["file"].endswith("BossIn.msbt")]
+        self.assertNotIn("{page}", text)
+        # With the player's skippable scenes skipped, his scene never plays.
+        spoiler, plan = self.generate("1")
+        self.assert_character_lines_are_true(spoiler, plan)
+        self.assertNotIn(GANONDORF_HINT, spoiler["hints from characters"])
 
     def test_the_altar_names_where_the_stones_and_the_medallions_are_and_the_rules(self):
         # At the defaults a reward lies at Rauru's place; with ALTAR_SETTINGS at a place that is no boss's.
@@ -3903,10 +3927,12 @@ class SeedgenTest(unittest.TestCase):
 
     def test_every_message_fits_its_box(self):
         sites = {(row["file"], row["label"]): row for row in PRIZE_LINES + CHARACTER_HINTS}
+        seen = set()
         for seed, settings in ([(str(seed), None) for seed in range(720, 730)]
                                + [("730", SHOPS_SHUFFLED), ("731", GIFTS_SHUFFLED)]
                                + [(str(seed), EVERY_HINTED_PLACE) for seed in range(732, 752)]
-                               + [(str(seed), EVERY_HINT) for seed in range(752, 762)] + [("762", ADULT_START)]):
+                               + [(str(seed), EVERY_HINT) for seed in range(752, 762)] + [("762", ADULT_START)]
+                               + [("763", EVERY_HINT | SCENES_PLAYED)]):
             _, plan = self.generate(seed, settings)
             self.assertTrue(plan["message_texts"])
             for entry in plan["message_texts"]:
@@ -3914,6 +3940,7 @@ class SeedgenTest(unittest.TestCase):
                 if (entry["file"], entry["label"]) not in sites:
                     continue
                 site = sites[(entry["file"], entry["label"])]
+                seen.add((entry["file"], entry["label"]))
                 for box in entry["text"].split("{page}"):
                     lines = box.split("\n")
                     self.assertLessEqual(len(lines), int(site["box_lines"]), entry)
@@ -3921,6 +3948,7 @@ class SeedgenTest(unittest.TestCase):
                         self.assertTrue(line.strip(), entry)
                         self.assertLessEqual(len(re.sub(r"\{[^}]*\}", "", line).encode()), int(site["line_length"]),
                                              entry)
+        self.assertEqual(seen, sites.keys())
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
         # Seed 22's route takes the Boomerang from the Hyrule Field tree skulltula that SoH calls LLR GS Back Wall, and a

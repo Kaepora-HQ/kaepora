@@ -436,6 +436,19 @@ ocarinas. A seed that starts with the Hookshot places one, and the diary then sa
 full size. Seen in the game by an agent (run `20261207-211527-7i9l`): an adult read both pages, each naming the chest's
 item, and the box after the last page naming both places, every box whole and in the diary's own look.
 
+Ganondorf tells where the Light Arrows lie in his line before the fight, in fewer words than SoH's: "Ha ha ha...
+You'll never beat me without the Light Arrows from [place]!" It is the subtitle
+`Dm_InsideGanonCastle_BossIn_Text_018_b`, "You will return them at once!", of the timeline that plays when adult Link
+opens his boss door. Its clip lasts 137 frames (read from the timeline), and a timeline's subtitle is one box, so the
+line takes 49 characters on 3 lines, the widest of that timeline's own subtitles. With the longest place name it is 90
+characters on two lines. The timeline is a scene the player may skip, so the hint is written only when "Skip" leaves
+"Player skippable scenes" out. SoH's Ganondorf jokes to a Link who holds the arrows; a timeline asks nothing, so one
+line serves both. Seen in the game by an agent with the line naming the Gerudo Proving Grounds (pictures every quarter
+second, run `20261207-231959-sggo`): whole in one box on two lines, the item and the place in the key-word color, on
+screen for 1.76 to 2.26 seconds. SoH's longer words, "...by reflecting my lightning bolts and unleashing the arrows
+from...", took three lines and the same time in an earlier run (`20261207-200130-b0t9`, measured from its pictures),
+so the clip sets how long the line shows, not its length: 137 frames are 2.28 seconds at 60 a second (inferred).
+
 Sheik in the Temple of Time names what the moat gives, both its places, as SoH's Ocarina of Time hint does, in a box
 after each of his eleven talks (`Talk_00` to `Talk_03`, `Talk_100` to `Talk_106`). Every way through his talk says
 exactly one of them, and none ends in a choice (read from his flow, `Npc_Hylia_Sheik_Adult`). He stands there from

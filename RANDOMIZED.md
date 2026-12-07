@@ -132,6 +132,8 @@ With **Ocarinas** ticked, Saria tells you where both ocarinas are when you find 
 
 Dampé's diary, in his hut in the graveyard, tells you on its last page where both hookshots are, unless you start with one.
 
+Ganondorf tells you where the Light Arrows are, in his speech before your fight, when **Skip** leaves **Player skippable scenes** out. Skipped, his scene is not shown.
+
 With **Door of Time** at **Song only** or **Open**, Sheik in the Temple of Time names what Zelda leaves you at the castle's moat in the past, after whatever else he says, as long as he stands there.
 
 Others tell you what their own prize is, when your seed shuffles it:
