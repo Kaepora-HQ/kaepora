@@ -243,6 +243,9 @@ static std::set<CellGroup> TrackerGroupsOf(const SeedSettings& settings) {
     if (!rewards || WaitsForBosses(settings.doorOfTime) || WaitsForBosses(settings.bridge)) {
         groups.insert(CellGroup::Bosses);
     }
+    if (LeaveTheirDungeon(settings.mapsAndCompasses)) {
+        groups.insert(CellGroup::MapsAndCompasses);
+    }
     return groups;
 }
 

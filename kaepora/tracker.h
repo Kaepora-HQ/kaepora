@@ -24,7 +24,16 @@ struct CellView {
     bool operator==(const CellView&) const = default;
 };
 
-enum class CellGroup { Counts, CountsRow, Rewards, Bosses, RewardsAndBosses, DungeonKeys, SharedKeys };
+enum class CellGroup {
+    Counts,
+    CountsRow,
+    Rewards,
+    Bosses,
+    RewardsAndBosses,
+    DungeonKeys,
+    SharedKeys,
+    MapsAndCompasses
+};
 
 inline const std::set<CellGroup> NoSeedGroups = { CellGroup::Counts, CellGroup::Bosses, CellGroup::DungeonKeys };
 

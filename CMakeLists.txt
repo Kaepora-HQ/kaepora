@@ -555,6 +555,7 @@ if(Qt6Test_FOUND)
                           theRewardsTakeTheBossMarksPlaces bothGroupsStandUnderARowOfTheCounts
                           aRewardLightsAloneOnceHeld
                           withTheBossMarksARewardHeldLightsNothing theQuestGroupChangesEitherWay
+                          theMapsAndCompassesStandInPairsUnderTheirDungeons aMapOrACompassLightsAloneOnceHeld
                           aCellWithNothingHeldShowsItsFirstPictureUnlit nothingShowsFromTheTitleUntilPlay
                           aNewGameShowsWhatLinkHolds nothingShowsWhileTheGameBootsBeforeTheTitle)
         add_test(NAME tracker_${TEST} COMMAND kaepora-tracker-test ${TEST})
@@ -566,7 +567,8 @@ if(Qt6Test_FOUND)
     target_compile_options(kaepora-tracker-window-test PRIVATE ${WARNINGS})
     foreach(TEST IN ITEMS aLitCellShowsItsPicture anUnlitCellShowsItsPictureInAFaintGray aTintedCellShowsItsTint
                           aCountIsDrawnAtTheCellsLowerRight aCountOfAllIsDrawnInAColorOfItsOwn
-                          aLabelStandsAboveItsOwnRow eachLabelStandsAboveItsOwnCell aHiddenBlockTakesNoRoom
+                          aLabelStandsAboveItsOwnRow eachLabelStandsAboveItsOwnCell
+                          neighborsWithOneLabelShareItCenteredOverThem aHiddenBlockTakesNoRoom
                           aPictureFillsACellOfTheLooksSide theBackgroundFillsTheGrid
                           aSeeThroughBackgroundLeavesSeeThroughPixels aWindowLightsWhatTheGameHolds
                           theBossesBeatenLightInTheWindowAndOnThePage ganonAloneLightsInTheWindowAndOnThePage
@@ -575,7 +577,12 @@ if(Qt6Test_FOUND)
                           bothChosenStandUnderTheCountsAndLightFromWhatIsHeld
                           aCountInARowOfItsOwnStandsCenteredOverTwoColumnsWithBothOrNeither
                           aChoiceOutlastsAChangeOfSeedAndANewWindow aChoiceEqualToTheSeedsDefaultFollowsTheNextSeed
-                          theQuestEntriesWaitForTheQuestStatus theWindowAndThePageTakeTheSizeOfTheSeedsKeys
+                          theQuestEntriesWaitForTheQuestStatus
+                          theMapsAndCompassesHeldLightInTheWindowAndOnThePage theMapsAndCompassesFollowTheSeedInUse
+                          aMapsChoiceOutlastsAChangeOfSeedAndANewWindow
+                          aMapsChoiceEqualToTheSeedsDefaultFollowsTheNextSeed
+                          theMapsEntryFollowsTheDungeonKeysAndWorksWithThemHidden
+                          theWindowAndThePageTakeTheSizeOfTheSeedsKeys
                           aWindowSaysWhatItDoesUntilItCloses
                           iconSizeChangesTheCells showHidesABlock oneColumnKeepsTheSizeOfTheStrip
                           columnsStandTheBlocksSideBySide columnsBeyondTheBlocksShownTakeNoRoom

@@ -209,3 +209,23 @@ dungeons	0	3	Water Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.WaterTemple.
 dungeons	0	4	Spirit Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.SpiritTemple.IsGetBossKey	Bool	true						Spirit	shared_keys
 dungeons	0	5	Shadow Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ShadowTemple.IsGetBossKey	Bool	true						Shadow	shared_keys
 dungeons	0	6	Ganondorf's Castle Boss Key	Item_Dungeon_BossKey	DungeonInfo.InsideGanonCastle.IsGetBossKey	Bool	true						Ganon	shared_keys
+maps	0	0	Great Deku Tree Map	Item_Dungeon_Map	DungeonInfo.InsideTheDekuTree.IsGetMap	Bool	true						Deku	maps_and_compasses
+maps	0	1	Great Deku Tree Compass	Item_Dungeon_Compass	DungeonInfo.InsideTheDekuTree.IsGetCompass	Bool	true						Deku	maps_and_compasses
+maps	0	2	Dodongo's Cavern Map	Item_Dungeon_Map	DungeonInfo.DodongoCavern.IsGetMap	Bool	true						Dodongo	maps_and_compasses
+maps	0	3	Dodongo's Cavern Compass	Item_Dungeon_Compass	DungeonInfo.DodongoCavern.IsGetCompass	Bool	true						Dodongo	maps_and_compasses
+maps	0	4	Jabu-Jabu's Belly Map	Item_Dungeon_Map	DungeonInfo.InsideJabuJabuBelly.IsGetMap	Bool	true						Jabu	maps_and_compasses
+maps	0	5	Jabu-Jabu's Belly Compass	Item_Dungeon_Compass	DungeonInfo.InsideJabuJabuBelly.IsGetCompass	Bool	true						Jabu	maps_and_compasses
+maps	0	6	Forest Temple Map	Item_Dungeon_Map	DungeonInfo.ForestTemple.IsGetMap	Bool	true						Forest	maps_and_compasses
+maps	0	7	Forest Temple Compass	Item_Dungeon_Compass	DungeonInfo.ForestTemple.IsGetCompass	Bool	true						Forest	maps_and_compasses
+maps	0	8	Fire Temple Map	Item_Dungeon_Map	DungeonInfo.FireTemple.IsGetMap	Bool	true						Fire	maps_and_compasses
+maps	0	9	Fire Temple Compass	Item_Dungeon_Compass	DungeonInfo.FireTemple.IsGetCompass	Bool	true						Fire	maps_and_compasses
+maps	1	0	Water Temple Map	Item_Dungeon_Map	DungeonInfo.WaterTemple.IsGetMap	Bool	true						Water	maps_and_compasses
+maps	1	1	Water Temple Compass	Item_Dungeon_Compass	DungeonInfo.WaterTemple.IsGetCompass	Bool	true						Water	maps_and_compasses
+maps	1	2	Spirit Temple Map	Item_Dungeon_Map	DungeonInfo.SpiritTemple.IsGetMap	Bool	true						Spirit	maps_and_compasses
+maps	1	3	Spirit Temple Compass	Item_Dungeon_Compass	DungeonInfo.SpiritTemple.IsGetCompass	Bool	true						Spirit	maps_and_compasses
+maps	1	4	Shadow Temple Map	Item_Dungeon_Map	DungeonInfo.ShadowTemple.IsGetMap	Bool	true						Shadow	maps_and_compasses
+maps	1	5	Shadow Temple Compass	Item_Dungeon_Compass	DungeonInfo.ShadowTemple.IsGetCompass	Bool	true						Shadow	maps_and_compasses
+maps	1	6	Bottom of the Well Map	Item_Dungeon_Map	DungeonInfo.BottomOfTheWell.IsGetMap	Bool	true						Well	maps_and_compasses
+maps	1	7	Bottom of the Well Compass	Item_Dungeon_Compass	DungeonInfo.BottomOfTheWell.IsGetCompass	Bool	true						Well	maps_and_compasses
+maps	1	8	Ice Cavern Map	Item_Dungeon_Map	DungeonInfo.IceCavern.IsGetMap	Bool	true						Ice	maps_and_compasses
+maps	1	9	Ice Cavern Compass	Item_Dungeon_Compass	DungeonInfo.IceCavern.IsGetCompass	Bool	true						Ice	maps_and_compasses

@@ -115,10 +115,16 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
             const QRect box(left + qRound(cell.column * (block.side + gap)), rowTops[cell.row], block.side,
                             block.side);
             layout.boxes[i] = box;
-            if (!cell.label.empty()) {
-                layout.labels.emplace_back(
-                    QRect(box.x() - gap, box.y() - labelHeight, block.side + 2 * gap, labelHeight),
-                    QString::fromStdString(cell.label));
+            if (cell.label.empty()) {
+                continue;
+            }
+            const QRect above(box.x() - gap, box.y() - labelHeight, block.side + 2 * gap, labelHeight);
+            const QString label = QString::fromStdString(cell.label);
+            if (!layout.labels.empty() && layout.labels.back().second == label &&
+                layout.labels.back().first.intersects(above)) {
+                layout.labels.back().first |= above;
+            } else {
+                layout.labels.emplace_back(above, label);
             }
         }
         top += between - gap;

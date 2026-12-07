@@ -50,8 +50,11 @@ static std::optional<CellGroup> ParseGroup(const std::string& where, std::string
     if (group == "shared_keys") {
         return CellGroup::SharedKeys;
     }
+    if (group == "maps_and_compasses") {
+        return CellGroup::MapsAndCompasses;
+    }
     throw std::runtime_error(std::format("{}the group \"{}\" is not counts, counts_row, rewards, bosses, "
-                                         "rewards_and_bosses, dungeon_keys or shared_keys",
+                                         "rewards_and_bosses, dungeon_keys, shared_keys or maps_and_compasses",
                                          where, group));
 }
 

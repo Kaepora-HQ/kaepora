@@ -55,9 +55,14 @@ struct Choice {
     CellGroup group;
     const char* name;
     const char* key;
+    const char* follows;
+    bool onlyWhileShown;
 };
-constexpr Choice Choices[] = { { CellGroup::Rewards, "Stones and medallions", "tracker/rewards" },
-                               { CellGroup::Bosses, "Bosses", "tracker/bosses" } };
+constexpr Choice Choices[] = {
+    { CellGroup::Rewards, "Stones and medallions", "tracker/rewards", "quest", true },
+    { CellGroup::Bosses, "Bosses", "tracker/bosses", "quest", true },
+    { CellGroup::MapsAndCompasses, "Maps and compasses", "tracker/maps", "dungeons", false },
+};
 
 constexpr char CellKey[] = "tracker/cell";
 constexpr char ColumnsKey[] = "tracker/columns";
@@ -152,26 +157,26 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
             }
             lookChanged();
         });
-        if (std::string_view(block) == "quest") {
-            auto* choices = new QActionGroup(show);
-            choices->setExclusionPolicy(QActionGroup::ExclusionPolicy::None);
-            choices->setEnabled(shown->isChecked());
-            connect(shown, &QAction::toggled, choices, &QActionGroup::setEnabled);
-            for (const auto& [group, entryName, key] : Choices) {
-                QAction* entry = choices->addAction(entryName);
-                entry->setCheckable(true);
-                show->addAction(entry);
-                groupEntries.emplace(group, entry);
-                connect(entry, &QAction::triggered, this, [this, group, key](bool on) {
-                    QSettings settings;
-                    if (on == seedGroups.contains(group)) {
-                        settings.remove(key);
-                    } else {
-                        settings.setValue(key, on);
-                    }
-                    groupsChanged();
-                });
+        for (const auto& [group, entryName, key, follows, onlyWhileShown] : Choices) {
+            if (std::string_view(follows) != block) {
+                continue;
             }
+            QAction* entry = show->addAction(entryName);
+            entry->setCheckable(true);
+            if (onlyWhileShown) {
+                entry->setEnabled(shown->isChecked());
+                connect(shown, &QAction::toggled, entry, &QAction::setEnabled);
+            }
+            groupEntries.emplace(group, entry);
+            connect(entry, &QAction::triggered, this, [this, group, key](bool on) {
+                QSettings settings;
+                if (on == seedGroups.contains(group)) {
+                    settings.remove(key);
+                } else {
+                    settings.setValue(key, on);
+                }
+                groupsChanged();
+            });
         }
     }
     menu->addSeparator();
@@ -248,7 +253,7 @@ void TrackerWindow::lookChanged() {
 void TrackerWindow::groupsChanged() {
     const QSettings settings;
     std::set<CellGroup> shown = seedGroups;
-    for (const auto& [group, name, key] : Choices) {
+    for (const auto& [group, name, key, follows, onlyWhileShown] : Choices) {
         if (const QVariant chosen = settings.value(key); chosen.isValid()) {
             if (chosen.toBool()) {
                 shown.insert(group);

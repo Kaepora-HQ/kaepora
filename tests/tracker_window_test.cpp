@@ -110,6 +110,8 @@ static QSize SizeShowing(const std::set<CellGroup>& groups) {
 }
 
 static const std::set<CellGroup> RewardsSeed = { CellGroup::Counts, CellGroup::Rewards, CellGroup::DungeonKeys };
+static const std::set<CellGroup> MapsSeed = { CellGroup::Counts, CellGroup::Bosses, CellGroup::DungeonKeys,
+                                              CellGroup::MapsAndCompasses };
 
 static QString NameAt(QWidget& window, const QPoint& point) {
     QHelpEvent help(QEvent::ToolTip, point, window.mapToGlobal(point));
@@ -295,6 +297,18 @@ private slots:
             const int drawn = Count(image.copy(above), [](const QColor& color) { return color != Qt::black; });
             QVERIFY2((drawn > 0) == labeled.contains(name), name.c_str());
         }
+    }
+
+    void neighborsWithOneLabelShareItCenteredOverThem() {
+        const TrackerLook black{ .cell = 48, .background = Qt::black, .hidden = {} };
+        std::vector cells = { Cell("maps", "red", true), Cell("maps", "red", true) };
+        cells[1].column = 1;
+        cells[0].label = cells[1].label = "Fire";
+        const std::vector<QRect> boxes = TrackerBoxes(black, cells);
+        const QImage image = Painted(black, cells, { { "red", Flat(Red) } });
+        const int middle = (boxes[0].right() + boxes[1].left()) / 2;
+        const QRect strip(middle - 2, boxes[0].top() - black.cell * 3 / 10, 5, black.cell * 3 / 10);
+        QVERIFY(Count(image.copy(strip), [](const QColor& color) { return color != Qt::black; }) > 0);
     }
 
     void aHiddenBlockTakesNoRoom() {
@@ -538,6 +552,104 @@ private slots:
         QVERIFY(Choose(window, { "Show", "Quest status" }));
         QVERIFY(Entry(window, { "Show", "Stones and medallions" })->isEnabled());
         QVERIFY(Entry(window, { "Show", "Bosses" })->isEnabled());
+    }
+
+    void theMapsAndCompassesHeldLightInTheWindowAndOnThePage() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
+                                                 { "DungeonInfo.FireTemple.IsGetMap", 1 },
+                                                 { "DungeonInfo.IceCavern.IsGetCompass", 1 } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.show();
+        QVERIFY(Choose(window, { "Show", "Maps and compasses" }));
+        QCOMPARE(window.size(), SizeShowing(MapsSeed));
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Fire Temple Map", MapsSeed), ColorOf("Item_Dungeon_Map"));
+        const QImage grid = window.grab().toImage();
+        const QImage page = Served(port);
+        QCOMPARE(page.size(), grid.size());
+        Tracker shown;
+        shown.show(MapsSeed);
+        std::vector<CellView> maps = shown.cells();
+        std::erase_if(maps, [](const CellView& cell) { return cell.block != "maps"; });
+        QCOMPARE(maps.size(), 20);
+        for (const QImage& image : { grid, page }) {
+            for (const CellView& cell : maps) {
+                const bool held = cell.name == "Fire Temple Map" || cell.name == "Ice Cavern Compass";
+                const std::string picture = cell.name.ends_with("Map") ? "Item_Dungeon_Map" : "Item_Dungeon_Compass";
+                QVERIFY2((ColorAt(image, cell.name, MapsSeed) == ColorOf(picture)) == held, cell.name.c_str());
+            }
+        }
+        QTRY_COMPARE(NameAt(window, CenterOf("Fire Temple Map", MapsSeed)), "Fire Temple Map");
+    }
+
+    void theMapsAndCompassesFollowTheSeedInUse() {
+        TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
+        window.show();
+        window.setSeedGroups(MapsSeed);
+        QVERIFY(window.height() > SizeShowing(NoSeedGroups).height());
+        QCOMPARE(window.size(), SizeShowing(MapsSeed));
+        QVERIFY(Entry(window, { "Show", "Maps and compasses" })->isChecked());
+        QTRY_COMPARE(NameAt(window, CenterOf("Ice Cavern Compass", MapsSeed)), "Ice Cavern Compass");
+
+        window.setSeedGroups(NoSeedGroups);
+        QCOMPARE(window.size(), QSize(332, 744));
+        QVERIFY(!Entry(window, { "Show", "Maps and compasses" })->isChecked());
+    }
+
+    void aMapsChoiceOutlastsAChangeOfSeedAndANewWindow() {
+        const Tracker tracker;
+        const quint16 port = ClosedPort();
+        const std::set rewardsAndMaps = { CellGroup::Counts, CellGroup::Rewards, CellGroup::DungeonKeys,
+                                          CellGroup::MapsAndCompasses };
+        auto first = std::make_unique<TrackerWindow>(port, ClosedPort(), Pictures(tracker));
+        first->show();
+        QVERIFY(Choose(*first, { "Show", "Maps and compasses" }));
+        QCOMPARE(first->size(), SizeShowing(MapsSeed));
+        first->setSeedGroups(RewardsSeed);
+        QCOMPARE(first->size(), SizeShowing(rewardsAndMaps));
+        first->setSeedGroups(NoSeedGroups);
+        QCOMPARE(first->size(), SizeShowing(MapsSeed));
+        first->close();
+        first.reset();
+
+        TrackerWindow second(port, ClosedPort(), Pictures(tracker));
+        second.setSeedGroups(NoSeedGroups);
+        second.show();
+        QCOMPARE(second.size(), SizeShowing(MapsSeed));
+        QVERIFY(Entry(second, { "Show", "Maps and compasses" })->isChecked());
+    }
+
+    void aMapsChoiceEqualToTheSeedsDefaultFollowsTheNextSeed() {
+        TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
+        window.show();
+        QVERIFY(Choose(window, { "Show", "Maps and compasses" }));
+        QVERIFY(Choose(window, { "Show", "Maps and compasses" }));
+        QCOMPARE(window.size(), SizeShowing(NoSeedGroups));
+        window.setSeedGroups(MapsSeed);
+        QVERIFY(Entry(window, { "Show", "Maps and compasses" })->isChecked());
+        QCOMPARE(window.size(), SizeShowing(MapsSeed));
+    }
+
+    void theMapsEntryFollowsTheDungeonKeysAndWorksWithThemHidden() {
+        const Tracker tracker;
+        TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(tracker));
+        window.show();
+        QStringList entries;
+        for (const QAction* entry : Entry(window, { "Show" })->menu()->actions()) {
+            entries << entry->text();
+        }
+        QCOMPARE(entries, QStringList({ "Items", "Equipment", "Quest status", "Stones and medallions", "Bosses", "Songs",
+                                        "Dungeon keys", "Maps and compasses" }));
+        QVERIFY(Choose(window, { "Show", "Dungeon keys" }));
+        QVERIFY(Entry(window, { "Show", "Maps and compasses" })->isEnabled());
+        QVERIFY(Choose(window, { "Show", "Maps and compasses" }));
+        TrackerLook hiding = FirstLook;
+        hiding.hidden = { "dungeons" };
+        Tracker shown;
+        shown.show(MapsSeed);
+        QCOMPARE(window.size(), TrackerSize(hiding, shown.cells()));
+        QTRY_COMPARE(NameAt(window, CenterOf("Forest Temple Map", MapsSeed, hiding)), "Forest Temple Map");
     }
 
     void theWindowAndThePageTakeTheSizeOfTheSeedsKeys() {

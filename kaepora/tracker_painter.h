@@ -29,5 +29,6 @@ QSize TrackerSize(const TrackerLook& look, std::span<const CellView> cells);
 std::vector<QRect> TrackerBoxes(const TrackerLook& look, std::span<const CellView> cells);
 
 // Fills TrackerSize from the painter's origin with the background, then draws each cell's picture by its name.
+// Neighbors in a row with the same label share it, drawn once and centered over them.
 void PaintTracker(QPainter& painter, const TrackerLook& look, std::span<const CellView> cells,
                   const QHash<QString, QImage>& pictures);

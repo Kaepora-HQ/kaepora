@@ -3060,6 +3060,34 @@ private slots:
         QCOMPARE(trackerWindow()->size(), TrackerSize(look, ownCells));
     }
 
+    void theTrackerShowsTheMapsAndCompassesWhileTheSeedInUseLetsThemLeaveTheirDungeons() {
+        SeedSettings anywhere;
+        anywhere.mapsAndCompasses = DungeonItems::Anywhere;
+        putInLibrary("7", KAEPORA_VERSION, anywhere);
+        putInLibrary("8", KAEPORA_VERSION, {});
+        QVERIFY(QDir().mkpath(library + "/8/exefs"));
+        openWithSeedInUse("7");
+        button("Tracker")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
+        const TrackerLook look{ .cell = 48, .background = {}, .hidden = {} };
+        Tracker tracker;
+        tracker.show({ CellGroup::Counts, CellGroup::Bosses, CellGroup::DungeonKeys, CellGroup::MapsAndCompasses });
+        const std::vector<CellView> cells = tracker.cells();
+        const auto map = std::ranges::find(cells, "Ice Cavern Map", &CellView::name);
+        QVERIFY(map != cells.end());
+        const QPoint place = TrackerBoxes(look, cells)[map - cells.begin()].center();
+        const auto nameAt = [&] {
+            QHelpEvent help(QEvent::ToolTip, place, trackerWindow()->mapToGlobal(place));
+            QApplication::sendEvent(trackerWindow(), &help);
+            return QToolTip::text();
+        };
+        QTRY_COMPARE(nameAt(), QString("Ice Cavern Map"));
+        QCOMPARE(trackerWindow()->size(), TrackerSize(look, cells));
+        select("8");
+        QVERIFY(use());
+        QTRY_COMPARE(trackerWindow()->size(), QSize(332, 744));
+    }
+
     // On macOS the emulator is an app, a folder, and Play starts the program its Info.plist names.
     void playStartsLichiiWithItsDebugServerOn() {
 #ifdef Q_OS_WIN

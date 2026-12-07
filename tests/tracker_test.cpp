@@ -120,6 +120,33 @@ static std::map<std::string, quint32> EveryRewardHeld() {
     return held;
 }
 
+struct DungeonItem {
+    QString name;
+    std::string value;
+};
+static const DungeonItem MapsAndCompasses[] = {
+    { "Great Deku Tree Map", "DungeonInfo.InsideTheDekuTree.IsGetMap" },
+    { "Great Deku Tree Compass", "DungeonInfo.InsideTheDekuTree.IsGetCompass" },
+    { "Dodongo's Cavern Map", "DungeonInfo.DodongoCavern.IsGetMap" },
+    { "Dodongo's Cavern Compass", "DungeonInfo.DodongoCavern.IsGetCompass" },
+    { "Jabu-Jabu's Belly Map", "DungeonInfo.InsideJabuJabuBelly.IsGetMap" },
+    { "Jabu-Jabu's Belly Compass", "DungeonInfo.InsideJabuJabuBelly.IsGetCompass" },
+    { "Forest Temple Map", "DungeonInfo.ForestTemple.IsGetMap" },
+    { "Forest Temple Compass", "DungeonInfo.ForestTemple.IsGetCompass" },
+    { "Fire Temple Map", "DungeonInfo.FireTemple.IsGetMap" },
+    { "Fire Temple Compass", "DungeonInfo.FireTemple.IsGetCompass" },
+    { "Water Temple Map", "DungeonInfo.WaterTemple.IsGetMap" },
+    { "Water Temple Compass", "DungeonInfo.WaterTemple.IsGetCompass" },
+    { "Spirit Temple Map", "DungeonInfo.SpiritTemple.IsGetMap" },
+    { "Spirit Temple Compass", "DungeonInfo.SpiritTemple.IsGetCompass" },
+    { "Shadow Temple Map", "DungeonInfo.ShadowTemple.IsGetMap" },
+    { "Shadow Temple Compass", "DungeonInfo.ShadowTemple.IsGetCompass" },
+    { "Bottom of the Well Map", "DungeonInfo.BottomOfTheWell.IsGetMap" },
+    { "Bottom of the Well Compass", "DungeonInfo.BottomOfTheWell.IsGetCompass" },
+    { "Ice Cavern Map", "DungeonInfo.IceCavern.IsGetMap" },
+    { "Ice Cavern Compass", "DungeonInfo.IceCavern.IsGetCompass" },
+};
+
 static QStringList Places(const Tracker& tracker, std::string_view block) {
     QStringList places;
     for (const CellView& cell : tracker.cells()) {
@@ -355,6 +382,44 @@ private slots:
         tracker.show({ CellGroup::Bosses, CellGroup::DungeonKeys });
         QCOMPARE(BossesShown(tracker), BossesLit({ "Gohma" }));
         QCOMPARE(Shown(tracker, { "Kokiri Emerald" }), QStringList{ "Kokiri Emerald: no such cell" });
+    }
+
+    void theMapsAndCompassesStandInPairsUnderTheirDungeons() {
+        QCOMPARE(Places(Tracker(), "maps"), QStringList());
+        Tracker tracker;
+        tracker.show({ CellGroup::Counts, CellGroup::Bosses, CellGroup::DungeonKeys, CellGroup::MapsAndCompasses });
+        QCOMPARE(Places(tracker, "maps"),
+                 QStringList({ "0 0: Great Deku Tree Map", "0 1: Great Deku Tree Compass", "0 2: Dodongo's Cavern Map",
+                               "0 3: Dodongo's Cavern Compass", "0 4: Jabu-Jabu's Belly Map",
+                               "0 5: Jabu-Jabu's Belly Compass", "0 6: Forest Temple Map", "0 7: Forest Temple Compass",
+                               "0 8: Fire Temple Map", "0 9: Fire Temple Compass", "1 0: Water Temple Map",
+                               "1 1: Water Temple Compass", "1 2: Spirit Temple Map", "1 3: Spirit Temple Compass",
+                               "1 4: Shadow Temple Map", "1 5: Shadow Temple Compass", "1 6: Bottom of the Well Map",
+                               "1 7: Bottom of the Well Compass", "1 8: Ice Cavern Map", "1 9: Ice Cavern Compass" }));
+        QCOMPARE(Labels(tracker, "maps"),
+                 QStringList({ "Bottom of the Well Compass: Well", "Bottom of the Well Map: Well",
+                               "Dodongo's Cavern Compass: Dodongo", "Dodongo's Cavern Map: Dodongo",
+                               "Fire Temple Compass: Fire", "Fire Temple Map: Fire", "Forest Temple Compass: Forest",
+                               "Forest Temple Map: Forest", "Great Deku Tree Compass: Deku", "Great Deku Tree Map: Deku",
+                               "Ice Cavern Compass: Ice", "Ice Cavern Map: Ice", "Jabu-Jabu's Belly Compass: Jabu",
+                               "Jabu-Jabu's Belly Map: Jabu", "Shadow Temple Compass: Shadow",
+                               "Shadow Temple Map: Shadow", "Spirit Temple Compass: Spirit", "Spirit Temple Map: Spirit",
+                               "Water Temple Compass: Water", "Water Temple Map: Water" }));
+    }
+
+    void aMapOrACompassLightsAloneOnceHeld() {
+        for (const auto& [name, value] : MapsAndCompasses) {
+            Tracker tracker;
+            tracker.show({ CellGroup::MapsAndCompasses });
+            tracker.take(Read(tracker, "None", { { value, 1 } }));
+            QStringList lit;
+            for (const CellView& cell : tracker.cells()) {
+                if (cell.lit) {
+                    lit.append(QString("%1: %2").arg(QString::fromStdString(cell.name), cell.picture));
+                }
+            }
+            QCOMPARE(lit, QStringList{ name + (name.endsWith("Map") ? ": Item_Dungeon_Map" : ": Item_Dungeon_Compass") });
+        }
     }
 
     void aCellWithNothingHeldShowsItsFirstPictureUnlit() {
