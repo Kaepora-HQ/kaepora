@@ -3068,8 +3068,39 @@ private slots:
         }
         QCOMPARE(QString::fromStdString(written.substr(0, written.find('\n'))),
                  QString("Player Ply_Attack_Rotation_00 3d7c0000 3eb7c000 3f800000"));
-        QCOMPARE(std::ranges::count(written, '\n'), 29);
-        QCOMPARE(Murmur3(written), 3281741807u);
+        QCOMPARE(std::ranges::count(written, '\n'), 43);
+        QCOMPARE(Murmur3(written), 475836529u);
+    }
+
+    // A tint is written in steps of 1/4096, so a channel may be off white by half a step.
+    void aChosenWhiteDrawsEachCallWhite() {
+        std::map<std::string, Rgb> white;
+        for (const ColorEntry& entry : ColorEntries()) {
+            if (!entry.effects.empty()) {
+                white.emplace(entry.id, Rgb{ 255, 255, 255 });
+            }
+        }
+        const std::vector<EffectColor> tints = EffectColors(white);
+        auto tint = tints.begin();
+        for (const ColorEntry& entry : ColorEntries()) {
+            for (const EffectPart& part : entry.effects) {
+                QCOMPARE(tint->effectSet, part.effectSet);
+                const std::array drawn = { part.own[0] * tint->red, part.own[1] * tint->green,
+                                           part.own[2] * tint->blue };
+                for (const float channel : drawn) {
+                    QVERIFY2(std::abs(channel - 1) <= 0.5f / 4096, std::format("{} {}", entry.id, channel).c_str());
+                }
+                ++tint;
+            }
+        }
+        QVERIFY(tint == tints.end());
+        for (const std::string_view id : { "Navi.NPCPrimary", "Navi.EnemyPrimary" }) {
+            const auto entry = std::ranges::find(ColorEntries(), id, &ColorEntry::id);
+            QVERIFY2(entry != ColorEntries().end(), id.data());
+            const std::vector<EffectPart>& calls = entry->effects;
+            QVERIFY2(std::ranges::any_of(calls, [&](const EffectPart& call) { return call.own != calls.front().own; }),
+                     id.data());
+        }
     }
 
     // Every system runs this test, so each writes these values for a seed with every material entry at Random.
@@ -3166,7 +3197,10 @@ private slots:
         QCOMPARE(choices.at("Swords.KokiriBlade"),
                  (EntryColor{ .choice = ColorChoice::Custom, .picked = { 0x12, 0x34, 0x56 } }));
         QCOMPARE(choices.at("Link.Boots"), EntryColor{});
-        QVERIFY(choices.contains("Trails.KokiriSword") && choices.contains("Navi.IdlePrimary"));
+        for (const std::string_view id :
+             { "Trails.KokiriSword", "Navi.IdlePrimary", "Navi.NPCPrimary", "Navi.EnemyPrimary" }) {
+            QVERIFY2(choices.contains(std::string(id)), id.data());
+        }
         for (const ColorEntry& entry : ColorEntries()) {
             if (entry.parts.empty()) {
                 QVERIFY2(choices.at(entry.id) == EntryColor{}, entry.id.c_str());

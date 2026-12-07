@@ -62,6 +62,8 @@ World	World.BlockOfTime	Block of Time	true		Obj_SongOfTimeBlock_A_01_Alb	0-360	0
 World	World.GossipStone	Gossip Stone	true		Mt_Body_Obj_GossipStone_A_01_Alb	0-360	0-0.45	0-1		
 World	World.RedIce	Red Ice	false							
 Navi	Navi.IdlePrimary	Navi	false							
+Navi	Navi.NPCPrimary	At a Person or Thing	false							
+Navi	Navi.EnemyPrimary	At an Enemy	false							
 NPCs	NPC.FireKeesePrimary	Fire Keese	false		Mt_Body_Enemy_Keese_Alb.1	0-55	0.25-1	0-1		
 NPCs	NPC.IceKeesePrimary	Ice Keese	false		Mt_Body_Enemy_Keese_Alb.2	180-260	0.2-1	0-1		
 					Mt_Body_Enemy_Keese_Emc	180-260	0.2-1	0-1		

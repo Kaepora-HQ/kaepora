@@ -2618,12 +2618,12 @@ part of an effect reads is compiled into its program in the `Effect/` bundle.
 
 `effect_colors.tsv` gives each effect entry of `colors.tsv` the calls that take its color: a row for each user and
 effect set, with the set's own color in linear light, its brightest channel at 1. A chosen color becomes each call's
-Red, Green and Blue as the color in linear light divided by the set's own, channel by channel, in steps of 1/4096, so
-the effect draws its own color at the chosen one. Every call of an entry takes the color, whatever it is. An effect's
-color is its light, so an effect entry's random color keeps the hue the seed draws at full brightness, its largest
-channel at 255; a picked color is taken as it is. An entry's color in the window's Vanilla swatch is its first row's
-own. With every effect entry at Vanilla, a mod has no effect
-link file. The entries, with SoH's entries each stands for:
+Red, Green and Blue as the color in linear light divided by that call's own, channel by channel, in steps of 1/4096, so
+each call draws its own color at the chosen one, and one entry's calls may hold different own colors. Every call of an
+entry takes the color, whatever it is. An effect's color is its light, so an effect entry's random color keeps the hue
+the seed draws at full brightness, its largest channel at 255; a picked color is taken as it is. An entry's color in the
+window's Vanilla swatch is its first row's own. With every effect entry at Vanilla, a mod has no effect link file. The
+entries, with SoH's entries each stands for:
 
 - Spin Attack: `SpinAttack.Level1Secondary`, named Spin Attack, the spin without magic, and
   `SpinAttack.Level2Secondary`, named Improved Spin, the spin with magic, each SoH's primary and secondary of its level
@@ -2642,12 +2642,45 @@ link file. The entries, with SoH's entries each stands for:
   its own `Effect/Weapon_Sword_*` bundle, whose trail program reads every channel (read). Own color: white, as the
   trail is drawn.
 
-Left out, to come back when each call's tint is made from that call's own color and each is seen at white:
+- Navi: `Navi.NPCPrimary`, named At a Person or Thing, SoH's NPC and Props entries in one, as the remake has one look
+  for both, and `Navi.EnemyPrimary`, named At an Enemy, SoH's Enemy entries. Each is the calls of `Npc_Navi` and of
+  `Dm_Npc_Navi`, her actor in scenes, that play these sets of `Effect/static` (read: the calls' paths):
+  - At a Person or Thing: under `Wait / NPC` and `Wait / ギミック`, `Npc_Navi_LockOn_Gimmick_00` while Link holds the target
+    on it (`ロックオン`) and `Npc_Navi_Attention_Gimmick_00` while she points it out (`アテンション`).
+  - At an Enemy: under `Wait / 敵` and `Wait / 敵相当のギミック`, `Npc_Navi_LockOn_Enemy_00` and `Npc_Navi_Attention_Enemy_00`,
+    inside Jabu-Jabu (`ジャブジャブ様のお腹`) `_01` of each, and under `LockOn_St` the burst as the target is taken,
+    `Npc_Navi_LockOn_St_Enemy_00`.
 
-- Navi's glows at a target. A call's one tint reaches the set's glows and its point light alike, so a color made for
-  her glow would light things around her in another hue (inferred), and her lock-on glow is not seen in a chosen
-  color.
-- The arrows' trails. No picture shows a normal arrow's trail in a chosen color.
+  Own colors, read with nvdisasm in the programs of each set's glows and in their in-line colors: a lock-on set draws
+  its core glow at (4, 0.875, 0.48) and (1, 0.1, 0.05) times the call's color (programs 343 and 359, and 363 for the
+  person's set's second core; the second core of `Npc_Navi_LockOn_Enemy_01`, 353, twice that), its far glow at (4,
+  0.3686, 0.2196) and (0.85, 0.05, 0) (341, 357) and its outer glow at its in-line (1, 0.3, 0.3); its own color is its
+  core's, (1, 0.21875, 0.12), and so is the burst's, whose core is the same (367). One tint reaches all of a set's
+  parts, so at a chosen color the core draws that color and the haze around it leans toward blue: at white, a white core
+  in a faint violet haze (seen by an agent). A pointing-out set takes the call's color with no factor in its outer glow
+  (315, 323, 331) and draws its core and far glows between (1, 0.9, 0.7), (0.65, 0.62, 1) and (0.6, 1, 0.75) (317, 319,
+  329, 333, 335), as her plain glow does: own color white. Left at the game's colors, as their programs read only alpha:
+  the circle as the target on a person or a thing is taken (`Npc_Navi_LockOn_St_Gimmick_00`) and both `LockOn_Ed` sets,
+  as it is let go. Her scene sets keep the game's colors too, as no row reaches them: `Npc_Navi_FarGlow_Demo_00`,
+  `_WeakSoftParticleGlow_Demo_00`, `_SlowGlow_Demo_00`, `_ColideFence_Demo_00`, `_LowAltitudeFlight_Demo_00` with its
+  push on the ground's mist, `_MiasmaBody_Demo_00` and `_Miasma_Demo_00`, and her water splash, none of them in
+  `Effect/static` (read).
+
+  A pointing-out set and a lock-on set each hold a point light, an emitter of the same set, so the call's one tint
+  reaches glow and light alike. The pointing-out light's in-line color is (0.75, 0.95, 1), near the set's white. The
+  lock-on light's is (1, 0.6, 0.45), far from its core's (1, 0.21875, 0.12), so with one tint the light drew one color
+  and the glow another: made from the light, the glow showed pink and white at a chosen white (seen by an agent) and
+  gold at a chosen yellow (seen in the game: "navi is a pale yellow when just indicating over the baba and a gold when
+  targeting"); made from the core, the light lit the path bright blue-white at a chosen white (seen by an agent). So an
+  entry at a color writes its lock-on lights' in-line color too, as "Navi's light at a target" below says.
+
+Left out:
+
+- The arrows' trails. Seen in the game: "the player cannot see what you are talking about and it seems no to work".
+- Navi's glow while she talks, `Npc_Navi_Talk_00` and `_01`. Seen in the game, with At an Enemy at yellow and a row for
+  her talk at purple, while she talked about a Deku Baba with the target held: "here glow was different in this stage
+  remember". The picture of that moment shows her yellow in a yellow-green glow, with no purple. Her talk with no target
+  held has no sight of its own. Her talk's calls keep the game's colors.
 
 Seen and not seen with these rows:
 
@@ -2664,11 +2697,23 @@ Seen and not seen with these rows:
 - Seen by its neighbors only: the Biggoron Sword's trail, the same call as the Kokiri Sword's and the Master Sword's
   from its own bundle, whose program reads every channel (read). Not seen: the adult's spin.
 - The spin's sets hold line lights, so Link and the ground near them take the color (read; seen).
-- Not explained: in one run of eight in the Temple of Time, `20261130-181316-5bt3`, with a mod of this writing that
-  also held rows for the arrows' trails and Navi's glows, since left out, the whole room was lit teal from the run's first picture,
-  before any effect of a row played. The same mod, by its digest, with the same save and steps, run again
-  (`20261130-181926-2hrz`), drew the room as the game does, as did that mod with the fire arrow's row alone and without
-  it. The arrows' trail sets hold no light (read). The cause is not found.
+- Not explained: in one run of eight in the Temple of Time, `20261130-181316-5bt3`, with a mod that held rows for the
+  arrows' trails and Navi's glows, the whole room was lit teal from the run's first picture, before any effect of a row
+  played. The same mod, by its digest, with the same save and steps, run again (`20261130-181926-2hrz`), drew the room
+  as the game does, as did that mod with the fire arrow's row alone and without it, and every later run in the room. The
+  arrows' trail sets hold no light (read). The cause is not found.
+- Navi at Mido, At a Person or Thing, seen by an agent as the target was let go after 90 frames held: at white a white
+  core in a faint violet haze, and the path and rocks lit as with the game's colors (`20261207-055821-r1jw`); at yellow
+  her glow yellow and the rocks near her lit yellow (`20261207-055921-zj6k`). With the game's colors she is red and pink
+  there (`20261206-192846-qtot`). The mods of those runs are not kept. That they held the lights written rests on their
+  records, which list `Effect/static` among their files, and on the rocks lit as in the game's own run; mods made again
+  from the same seed and choices hold them (measured).
+- Seen in the game, with the tint made from the lock-on light and no light written: at a person or a thing at green,
+  "once locked on she goes full green and pulses green"; at an enemy at yellow, "navi is a pale yellow when just
+  indicating over the baba and a gold when targeting the light is dispersed on the ground correctly".
+- Not seen: her glow while the target is held, as a picture is taken once the button is let go; Navi at an enemy with
+  the lights written, the burst among it; inside Jabu-Jabu; her glow in a story scene, where her actor for scenes draws
+  the game's white body and its calls take the color (inferred).
 
 The layout is the xlink2 library's resource as WoomLink (github.com/shadowninja108/WoomLink) describes it. WoomLink
 reproduces the library and has a build for resource version 36, which is 0x24. It was read as documentation only. One
@@ -2717,6 +2762,29 @@ Vanilla a mod has no effect bundle, and with one at Vanilla that entry's passes 
   An agent's hold of 2 seconds with the gift and magic gave the improved spin, and without them the pictures at red and
   blue showed a plain sweep with none of the spin's effects, for no reason found.
 - Not seen on 1.0.0: the game testing tool does not run it.
+
+### Navi's light at a target
+
+Navi's point light at a target is the emitter `PointLight` of each of her lock-on sets in `Effect/static`,
+`Npc_Navi_LockOn_Gimmick_00` at a person or a thing, and `Npc_Navi_LockOn_Enemy_00` and `_01` at an enemy. It holds its
+color in line as a property: a descriptor of 16 bytes, the property's name hash `d7a7e2f196d1ae04`, its type and place
+`0x5809` and its table `0x0C0D`, then four floats, (1, 0.6, 0.45, 0). Those 32 bytes are in `Effect/static` three times
+and nowhere else in it, each the light of one of the three sets, in the bundle's order the person's, then the enemy's
+inside Jabu-Jabu, then the enemy's elsewhere (read with a reader of the sets' records and their emitters, in 1.1.1 and
+in 1.0.0). Five other effect bundles of the game hold the same 32 bytes, Gohma's twice and those of the three Iron
+Knuckles and Nabooru's once each; the patcher reads none of them. The pointing-out sets' lights hold (0.75, 0.95, 1), as
+her plain glow's does, and are not written.
+
+`SetNaviLights` (`patcher/navi_lights.h`) finds the three by those 32 bytes and writes the light of each target whose
+entry holds a color, in place, so the bundle keeps its size and its size-table row. The color written is the same for
+every chosen color: the lock-on glow's own, (1, 0.21875, 0.12), times the luminance of the game's light, 0.6742, in
+linear light in steps of 1/4096, which is (0.6743, 0.1475, 0.0808). The call's tint, the chosen color over the glow's
+own, carries the color: the glow draws the chosen color and the light the chosen color at the game light's luminance. At
+white the light draws (0.674, 0.674, 0.673), where the game's is (1, 0.6, 0.45): as bright, and whiter, so above the
+game's in green and blue. A saturated color throws less light than the game's: full blue 7% of its luminance, full red
+21%. The writer refuses the bundle, naming the file and saying to set At a Person or Thing and At an Enemy to Vanilla,
+when the 32 bytes are in it other than three times. With both entries at Vanilla, no light is written, and a mod holds
+the bundle only for a spin's color. The bundle is written in the one place that writes it for the swirls.
 
 ## A seed's list of checks
 

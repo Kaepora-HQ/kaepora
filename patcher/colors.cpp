@@ -11,6 +11,7 @@
 #include "sarc.h"
 #include "song_notes.h"
 #include "size_table.h"
+#include "navi_lights.h"
 #include "spin_swirl.h"
 #include "table.h"
 
@@ -464,6 +465,27 @@ std::vector<MaterialValue> MaterialValues(const std::map<std::string, Rgb>& colo
     return values;
 }
 
+namespace {
+
+// The color of Navi's light at each target whose entry is among these colors: her lock-on glow's own color at the
+// brightness of the game's light, in steps of 1/4096. Her call's one tint then brings glow and light to the color
+// chosen, and the light to no more than the game's luminance.
+NaviLights NaviLightColors(const std::map<std::string, Rgb>& colors) {
+    const Linear game = { NaviLockOnLight[0], NaviLockOnLight[1], NaviLockOnLight[2] };
+    const auto light = [&](const std::string& id, std::string_view lockOn) -> std::optional<std::array<float, 3>> {
+        if (!colors.contains(id)) {
+            return std::nullopt;
+        }
+        const std::vector<EffectPart>& calls = std::ranges::find(ColorEntries(), id, &ColorEntry::id)->effects;
+        const std::array<float, 3>& own = std::ranges::find(calls, lockOn, &EffectPart::effectSet)->own;
+        return std::array{ Stepped(own[0] * Luma(game)), Stepped(own[1] * Luma(game)), Stepped(own[2] * Luma(game)) };
+    };
+    return { .person = light("Navi.NPCPrimary", "Npc_Navi_LockOn_Gimmick_00"),
+             .enemy = light("Navi.EnemyPrimary", "Npc_Navi_LockOn_Enemy_00") };
+}
+
+} // namespace
+
 void WriteColors(const std::filesystem::path& nup, const std::map<std::string, Rgb>& colors,
                  const std::filesystem::path& mod) {
     if (colors.empty()) {
@@ -551,7 +573,9 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         paths.push_back(ActorPackFile(actor));
     }
     const SwirlColors swirls = SpinSwirlColors(colors);
-    if (swirls.spin || swirls.improvedSpin) {
+    const NaviLights lights = NaviLightColors(colors);
+    const bool bundleChanged = swirls.spin || swirls.improvedSpin || lights.person || lights.enemy;
+    if (bundleChanged) {
         paths.emplace_back(EffectBundlePath);
     }
     const std::filesystem::path romfs = mod / "romfs";
@@ -603,9 +627,19 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         RaiseSize(table, path, link.size(), EffectLinkOverhead);
         files[path] = { std::move(link), dictionary };
     }
-    if (swirls.spin || swirls.improvedSpin) {
+    if (bundleChanged) {
         const std::string path(EffectBundlePath);
-        files[path] = { Named(path, [&] { return SetSwirlColors(Decompress(game.Read(path), dictionary), swirls); }),
+        files[path] = { Named(path,
+                              [&] {
+                                  std::string bundle = Decompress(game.Read(path), dictionary);
+                                  if (swirls.spin || swirls.improvedSpin) {
+                                      bundle = SetSwirlColors(std::move(bundle), swirls);
+                                  }
+                                  if (lights.person || lights.enemy) {
+                                      bundle = SetNaviLights(std::move(bundle), lights);
+                                  }
+                                  return bundle;
+                              }),
                         dictionary };
     }
     for (const auto& [path, model] : models) {

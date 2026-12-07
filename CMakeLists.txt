@@ -103,7 +103,8 @@ add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patch
                                        patcher/gate.cpp patcher/layouts.cpp
                                        patcher/materials.cpp patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp
                                        patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp
-                                       patcher/held_model.cpp patcher/song_notes.cpp patcher/spin_swirl.cpp)
+                                       patcher/held_model.cpp patcher/song_notes.cpp patcher/spin_swirl.cpp
+                                       patcher/navi_lights.cpp)
 target_include_directories(kaepora-patch-files PUBLIC patcher)
 target_link_libraries(kaepora-patch-files PUBLIC nlohmann_json::nlohmann_json PRIVATE ${ZSTD_LIBRARY})
 target_compile_options(kaepora-patch-files PRIVATE ${WARNINGS})
@@ -493,7 +494,7 @@ if(Qt6Test_FOUND)
                      aSeedsMaterialValuesAreTheSameOnEverySystem aSeedsSwirlColorsAreTheSameOnEverySystem
                      aFollowerAtRandomTakesItsLeadersColor aFollowerWithAChoiceOfItsOwnKeepsIt
                      aFollowersSwatchShowsTheColorItTakes
-                     aChoiceKeptByAnEarlierBuildKeepsItsMeaning
+                     aChosenWhiteDrawsEachCallWhite aChoiceKeptByAnEarlierBuildKeepsItsMeaning
                      everyEntryIsRandomUntilAChoiceIsKept colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings
                      theColorsWindowListsTheGroupsAndEntriesOfTheList oneRowColorsTheHiltAndTheSheath
                      everyColorStartsRandomAndUnlocked
@@ -949,10 +950,14 @@ if(KAEPORA_GAME_NUP)
     target_link_libraries(kaepora-spin-swirl-test PRIVATE kaepora-patch-files)
     target_compile_options(kaepora-spin-swirl-test PRIVATE ${WARNINGS})
     add_test(NAME spin-swirl-refused COMMAND kaepora-spin-swirl-test "${KAEPORA_GAME_NUP}")
+    add_executable(kaepora-navi-lights-test tests/navi_lights_test.cpp)
+    target_link_libraries(kaepora-navi-lights-test PRIVATE kaepora-patch-files)
+    target_compile_options(kaepora-navi-lights-test PRIVATE ${WARNINGS})
+    add_test(NAME navi-lights-refused COMMAND kaepora-navi-lights-test "${KAEPORA_GAME_NUP}")
     add_executable(kaepora-put-colors tests/put_colors.cpp)
     target_link_libraries(kaepora-put-colors PRIVATE kaepora-pictures)
     target_compile_options(kaepora-put-colors PRIVATE ${WARNINGS})
-    foreach(TEST IN ITEMS seed-colors no-effect-colors swirl-colors)
+    foreach(TEST IN ITEMS seed-colors no-effect-colors swirl-colors navi-lights)
         add_test(NAME effect-colors-${TEST}
                  COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/tests/effect_colors_test.py ${TEST}
                          $<TARGET_FILE:kaepora-put-colors> "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-make-seed>)

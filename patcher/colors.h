@@ -4,6 +4,7 @@
 
 #include "effect_link.h"
 #include "pictures.h"
+#include "navi_lights.h"
 #include "spin_swirl.h"
 
 #include <array>

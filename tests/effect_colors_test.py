@@ -4,8 +4,8 @@ Usage: python3 -I -B tests/effect_colors_test.py unchanged|spin-colors|refused|s
            <game.nup>
        python3 -I -B tests/effect_colors_test.py tested-mod <kaepora-effect-colors> <game.nup> \
            <tested mod's romfs folder>
-       python3 -I -B tests/effect_colors_test.py seed-colors|no-effect-colors|swirl-colors <kaepora-put-colors> \
-           <game.nup> <kaepora-make-seed>
+       python3 -I -B tests/effect_colors_test.py seed-colors|no-effect-colors|swirl-colors|navi-lights \
+           <kaepora-put-colors> <game.nup> <kaepora-make-seed>
 
 The file is read back by a reader written apart from the patcher's, after the public reproduction of the xlink2 library
 at resource version 36 (github.com/shadowninja108/WoomLink). The spin's swirls are read in the effect bundle's shader
@@ -42,6 +42,10 @@ SWIRL_GRADIENT = {0x3E78F8FC: 0, 0x3EE6E6E7: 0, 0x3E189898: 0, 0x3F850503: 0, 0x
 SWIRL_POSITION = {0x4041F07D, 0xBF1B26CB}
 SWIRL_PROGRAMS = {"SpinAttack.Level1Secondary": (551, 552), "SpinAttack.Level2Secondary": (555, 556)}
 SWIRL_END = (38 / 255, 147 / 255, 1)
+# The game's in-line color of the light of each of Navi's lock-on sets.
+NAVI_LIGHT = (1.0, 0.6, 0.45)
+NAVI_LIGHTS = {"Navi.NPCPrimary": ("Npc_Navi_LockOn_Gimmick_00",),
+               "Navi.EnemyPrimary": ("Npc_Navi_LockOn_Enemy_00", "Npc_Navi_LockOn_Enemy_01")}
 GREEN = (0.0, 2.0, 0.0)
 # Three values the game's direct value table lacks, each exact as a float.
 ABSENT = (0.4375, 0.8125, 1.875)
@@ -176,6 +180,58 @@ def expected_tints(colors):
     return tints
 
 
+class EffectBundle:
+    """The Vfx3 resource of an effect bundle, after its BFFH header, as far as a light's color: an effect set's record
+    is the one place that points at its name in the resource's string pool, the pool's offset 0x14 bytes before the name
+    of its section, StringPool. A set's emitters are an array at 8 of its record, an emitter's property descriptors an
+    array at 8 and its renderers an array at 0x48, each array a u64 position and a u32 count. A renderer's name's
+    position is at 0x20. A descriptor of a color held in line is 16 bytes, the four floats right after it, table 0x0C0D
+    and type 9. Positions count from the header."""
+
+    def __init__(self, data):
+        self.data = data
+        self.base = data.index(b"BFFH")
+        pool_name = data.index(b"StringPool", self.base)
+        self.pool, = struct.unpack_from("<I", data, pool_name - 0x14)
+
+    def u64(self, at):
+        return struct.unpack_from("<Q", self.data, self.base + at)[0]
+
+    def array(self, at):
+        start, count = struct.unpack_from("<QI", self.data, self.base + at)
+        return [self.u64(start + 8 * k) for k in range(count)]
+
+    def text(self, at):
+        start = self.base + at
+        return self.data[start:self.data.index(b"\0", start)].decode()
+
+    def light(self, effect_set):
+        """The position in the data of the in-line color of the set's light, and that color."""
+        name = self.data.index(b"\0" + effect_set.encode() + b"\0", self.base + self.pool) + 1 - self.base
+        pointer = struct.pack("<Q", name)
+        records = []
+        at = self.data.find(pointer)
+        while at >= 0:
+            records.append(at - self.base)
+            at = self.data.find(pointer, at + 1)
+        assert len(records) == 1, (effect_set, records)
+        lights = []
+        for emitter in self.array(records[0] + 8):
+            if [self.text(self.u64(r + 0x20)) for r in self.array(emitter + 0x48)] != ["LightRenderer"]:
+                continue
+            for descriptor in self.array(emitter + 8):
+                kind, table = struct.unpack_from("<II", self.data, self.base + descriptor + 8)
+                if table == 0x0C0D and kind & 0xFF == 9:
+                    at = self.base + descriptor + 16
+                    lights.append((at, struct.unpack_from("<3f", self.data, at)))
+        assert len(lights) == 1, (effect_set, lights)
+        return lights[0]
+
+
+def luminance(rgb):
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+
+
 def game_link(game):
     return zstd.decompress(game.read(EFFECT_LINK), zstd_dict=game.zs_dictionary)
 
@@ -210,7 +266,24 @@ def swirl_end(rgb):
     return [math.floor(linear(channel) / LINEAR_STEP + 0.5) * LINEAR_STEP for channel in full]
 
 
-def assert_swirls(game, frame, colors):
+def own_colors():
+    """Each call's own color in remake/effect_colors.tsv, as the floats the patcher reads, by entry and effect set."""
+    with open(EFFECT_TABLE, newline="") as table:
+        return {(row["entry"], row["effect_set"]): tuple(as_float(float(row[c])) for c in ("red", "green", "blue"))
+                for row in csv.DictReader(table, delimiter="\t")}
+
+
+def navi_light(own):
+    """The in-line color Navi's light at a target is written with: the lock-on glow's own color at the game light's
+    luminance, in steps of 1/4096."""
+    held = luminance(tuple(map(as_float, NAVI_LIGHT)))
+    return [math.floor(channel * held / LINEAR_STEP + 0.5) * LINEAR_STEP for channel in own]
+
+
+def assert_effect_bundle(game, frame, colors):
+    """The effect bundle written for these colors is the game's with each colored spin's swirl scaled to end at its
+    color and the light of each of Navi's lock-on sets whose target entry is colored at the color navi_light gives,
+    and nothing else changed."""
     stored = game.read(EFFECT_BUNDLE)
     patch_test.assert_same_frame_header(frame, stored)
     bundle = zstd.decompress(stored, zstd_dict=game.zs_dictionary)
@@ -221,7 +294,14 @@ def assert_swirls(game, frame, colors):
             for at, channel in (immediate for program in programs for immediate in swirl_immediates(bundle, program)):
                 value, = struct.unpack_from("<f", bundle, at)
                 struct.pack_into("<f", expected, at, value * (end[channel] / SWIRL_END[channel]))
-    assert zstd.decompress(frame, zstd_dict=game.zs_dictionary) == expected, "the swirls are not as expected"
+    lights, owns = EffectBundle(bundle), own_colors()
+    for entry, sets in NAVI_LIGHTS.items():
+        for effect_set in sets:
+            at, held = lights.light(effect_set)
+            assert held == tuple(map(as_float, NAVI_LIGHT)), (effect_set, held)
+            if entry in colors:
+                struct.pack_into("<3f", expected, at, *navi_light(owns[entry, effect_set]))
+    assert zstd.decompress(frame, zstd_dict=game.zs_dictionary) == expected, "the effect bundle is not as expected"
 
 
 def write(program, game, colors):
@@ -337,18 +417,20 @@ def put_colors(program, game, make_seed, colors, tmp, seed_text="COLORS"):
 
 
 def seed_colors(program, game, make_seed):
-    """Every entry at a color: the three swords' trails, and the spin without and with magic, the charge's glow and
-    the swirl included. The mod gains the effect link file, its size table row and the effect bundle, which keeps its
-    size, and nothing else changes."""
+    """Every effect entry at a color. The mod gains the effect link file, its size table row and the effect bundle,
+    which keeps its size, and nothing else changes."""
     colors = {"Trails.KokiriSword": (0x20, 0xC0, 0x40), "Trails.MasterSword": (0x40, 0x60, 0xFF),
               "Trails.BiggoronSword": (0xFF, 0xFF, 0xFF), "SpinAttack.Level1Secondary": (0xFF, 0x40, 0x00),
-              "SpinAttack.Level2Secondary": (0x00, 0x80, 0xFF)}
+              "SpinAttack.Level2Secondary": (0x00, 0x80, 0xFF), "Navi.NPCPrimary": (0xFF, 0xFF, 0xFF),
+              "Navi.EnemyPrimary": (0x00, 0xFF, 0x00)}
     asked = expected_tints(colors)
+    with open(EFFECT_TABLE, newline="") as table:
+        assert {row["entry"] for row in csv.DictReader(table, delimiter="\t")} == colors.keys()
     with tempfile.TemporaryDirectory() as tmp:
         seed, mod = put_colors(program, game, make_seed, colors, tmp)
     assert mod.keys() - seed.keys() == {EFFECT_LINK, EFFECT_BUNDLE}
     assert [path for path in seed if mod[path] != seed[path]] == [patch_test.SIZE_TABLE]
-    assert_swirls(game, mod[EFFECT_BUNDLE], colors)
+    assert_effect_bundle(game, mod[EFFECT_BUNDLE], colors)
     link = zstd.decompress(mod[EFFECT_LINK], zstd_dict=game.zs_dictionary)
     new = EffectLink(link)
     assert_only_asked_changed(EffectLink(game_link(game)), new, asked)
@@ -374,14 +456,50 @@ def swirl_colors(program, game, make_seed):
     with tempfile.TemporaryDirectory() as tmp:
         seed, mod = put_colors(program, game, make_seed, colors, tmp)
     assert mod.keys() - seed.keys() == {EFFECT_LINK, EFFECT_BUNDLE}
-    assert_swirls(game, mod[EFFECT_BUNDLE], colors)
+    assert_effect_bundle(game, mod[EFFECT_BUNDLE], colors)
+
+
+def call_tint(link, user, effect_set):
+    """The Red, Green and Blue a call of the user that plays the effect set holds."""
+    parameters = next(p for _, p in link.calls(user_hash(user)) if p and p.get("RuntimeAssetName") == effect_set)
+    return [struct.unpack("<f", struct.pack("<I", parameters[channel]))[0] for channel in ("Red", "Green", "Blue")]
+
+
+def navi_lights(program, game, make_seed):
+    """At an Enemy at yellow, then At a Person or Thing at white, the other at Vanilla: the colored target's lock-on
+    lights are written, so that with the call's tint the light draws the chosen color at the game light's luminance at
+    most, and the other's keep the game's color. With both at Vanilla no light is written."""
+    for colors in ({"Navi.EnemyPrimary": (0xFF, 0xFF, 0x00)}, {"Navi.NPCPrimary": (0xFF, 0xFF, 0xFF)}):
+        with tempfile.TemporaryDirectory() as tmp:
+            seed, mod = put_colors(program, game, make_seed, colors, tmp)
+        assert mod.keys() - seed.keys() == {EFFECT_LINK, EFFECT_BUNDLE}, (colors, mod.keys() - seed.keys())
+        assert_effect_bundle(game, mod[EFFECT_BUNDLE], colors)
+        bundle = EffectBundle(zstd.decompress(mod[EFFECT_BUNDLE], zstd_dict=game.zs_dictionary))
+        link = EffectLink(zstd.decompress(mod[EFFECT_LINK], zstd_dict=game.zs_dictionary))
+        held = luminance(NAVI_LIGHT)
+        for entry, sets in NAVI_LIGHTS.items():
+            for effect_set in sets:
+                _, light = bundle.light(effect_set)
+                if entry not in colors:
+                    assert light == tuple(map(as_float, NAVI_LIGHT)), (effect_set, light)
+                    continue
+                tint = call_tint(link, "Npc_Navi", effect_set)
+                drawn = [own * channel for own, channel in zip(light, tint)]
+                chosen = [linear(channel) * held for channel in colors[entry]]
+                # The light and the tint are each written in steps of 1/4096, half a step off at most.
+                rounding = [(own + channel) * LINEAR_STEP / 2 for own, channel in zip(light, tint)]
+                assert all(abs(d - c) <= r for d, c, r in zip(drawn, chosen, rounding)), (effect_set, drawn, chosen)
+                assert luminance(drawn) <= held + luminance(rounding), (effect_set, drawn)
+    with tempfile.TemporaryDirectory() as tmp:
+        seed, mod = put_colors(program, game, make_seed, {"Trails.KokiriSword": (0x20, 0xC0, 0x40)}, tmp)
+    assert mod.keys() - seed.keys() == {EFFECT_LINK}
 
 
 def main():
     test, program, nup, *rest = sys.argv[1:]
     tests = {"unchanged": unchanged, "spin-colors": spin_colors, "refused": refused, "size-table": size_table,
              "tested-mod": tested_mod, "seed-colors": seed_colors, "no-effect-colors": no_effect_colors,
-             "swirl-colors": swirl_colors}
+             "swirl-colors": swirl_colors, "navi-lights": navi_lights}
     tests[test](program, patch_test.Game(nup), *rest)
     print(f"{test} passed")
 

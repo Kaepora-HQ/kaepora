@@ -289,6 +289,11 @@ EFFECT_ROWS = [
     ("Trails.MasterSword", "Weapon_Sword_Master", "Wpn_Sword_Slash_00"),
     *[("Trails.BiggoronSword", f"Weapon_Sword_{sword}", "Wpn_Sword_Slash_00")
       for sword in ("Biggoron", "Giant", "BrokenGiant")],
+    *[("Navi.NPCPrimary", user, f"Npc_Navi_{effect_set}_Gimmick_00") for user in ("Npc_Navi", "Dm_Npc_Navi")
+      for effect_set in ("LockOn", "Attention")],
+    *[("Navi.EnemyPrimary", user, f"Npc_Navi_{effect_set}") for user in ("Npc_Navi", "Dm_Npc_Navi")
+      for effect_set in ("LockOn_Enemy_00", "LockOn_Enemy_01", "LockOn_St_Enemy_00", "Attention_Enemy_00",
+                         "Attention_Enemy_01")],
 ]
 
 

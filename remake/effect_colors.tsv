@@ -28,3 +28,17 @@ Trails.MasterSword	Weapon_Sword_Master	Wpn_Sword_Slash_00	1	1	1
 Trails.BiggoronSword	Weapon_Sword_Biggoron	Wpn_Sword_Slash_00	1	1	1
 Trails.BiggoronSword	Weapon_Sword_Giant	Wpn_Sword_Slash_00	1	1	1
 Trails.BiggoronSword	Weapon_Sword_BrokenGiant	Wpn_Sword_Slash_00	1	1	1
+Navi.NPCPrimary	Npc_Navi	Npc_Navi_LockOn_Gimmick_00	1	0.21875	0.12
+Navi.NPCPrimary	Npc_Navi	Npc_Navi_Attention_Gimmick_00	1	1	1
+Navi.NPCPrimary	Dm_Npc_Navi	Npc_Navi_LockOn_Gimmick_00	1	0.21875	0.12
+Navi.NPCPrimary	Dm_Npc_Navi	Npc_Navi_Attention_Gimmick_00	1	1	1
+Navi.EnemyPrimary	Npc_Navi	Npc_Navi_LockOn_Enemy_00	1	0.21875	0.12
+Navi.EnemyPrimary	Npc_Navi	Npc_Navi_LockOn_Enemy_01	1	0.21875	0.12
+Navi.EnemyPrimary	Npc_Navi	Npc_Navi_LockOn_St_Enemy_00	1	0.21875	0.12
+Navi.EnemyPrimary	Npc_Navi	Npc_Navi_Attention_Enemy_00	1	1	1
+Navi.EnemyPrimary	Npc_Navi	Npc_Navi_Attention_Enemy_01	1	1	1
+Navi.EnemyPrimary	Dm_Npc_Navi	Npc_Navi_LockOn_Enemy_00	1	0.21875	0.12
+Navi.EnemyPrimary	Dm_Npc_Navi	Npc_Navi_LockOn_Enemy_01	1	0.21875	0.12
+Navi.EnemyPrimary	Dm_Npc_Navi	Npc_Navi_LockOn_St_Enemy_00	1	0.21875	0.12
+Navi.EnemyPrimary	Dm_Npc_Navi	Npc_Navi_Attention_Enemy_00	1	1	1
+Navi.EnemyPrimary	Dm_Npc_Navi	Npc_Navi_Attention_Enemy_01	1	1	1
