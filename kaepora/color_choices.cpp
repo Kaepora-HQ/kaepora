@@ -4,6 +4,8 @@
 #include <QSettings>
 #include <QStringList>
 
+#include <algorithm>
+
 constexpr char ChoicesKey[] = "colors/";
 constexpr char LocksKey[] = "colorLocks";
 constexpr char VanillaWord[] = "Vanilla";
@@ -47,17 +49,22 @@ void RememberColors(const ColorChoices& choices) {
     settings.setValue(LocksKey, locked);
 }
 
+const ColorEntry& ColorSource(const ColorChoices& choices, const ColorEntry& entry) {
+    if (entry.follows.empty() || choices.at(entry.id).choice != ColorChoice::Random) {
+        return entry;
+    }
+    return *std::ranges::find(ColorEntries(), entry.follows, &ColorEntry::id);
+}
+
 std::map<std::string, Rgb> SeedColors(const ColorChoices& choices, std::string_view seed) {
     std::map<std::string, Rgb> colors;
     for (const ColorEntry& entry : ColorEntries()) {
-        const auto color = choices.find(entry.id);
-        if (color == choices.end()) {
-            continue;
-        }
-        if (color->second.choice == ColorChoice::Random) {
-            colors.emplace(entry.id, RandomColor(seed, entry));
-        } else if (color->second.choice == ColorChoice::Custom) {
-            colors.emplace(entry.id, color->second.picked);
+        const ColorEntry& source = ColorSource(choices, entry);
+        const EntryColor& color = choices.at(source.id);
+        if (color.choice == ColorChoice::Random) {
+            colors.emplace(entry.id, RandomColor(seed, source));
+        } else if (color.choice == ColorChoice::Custom) {
+            colors.emplace(entry.id, color.picked);
         }
     }
     return colors;

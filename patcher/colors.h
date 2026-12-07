@@ -72,6 +72,8 @@ struct ColorEntry {
     std::string id;
     std::string name;
     bool advanced;
+    // The id of the entry whose color this one takes at Random, or none. An entry that is followed follows none.
+    std::string follows;
     std::vector<ColorPart> parts;
     std::vector<EffectPart> effects;
     std::vector<MaterialPart> materials;

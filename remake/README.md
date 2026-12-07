@@ -1878,6 +1878,8 @@ before `texture`.
   `Remake.` and the item's own name, and comes at the end of the group SoH would file it in: the Deku Shield and the
   ocarinas in Equipment, the Iron Boots and the Hover Boots in Link. The sword hilts' entries are in SoH's list and
   switched off in its editor (`CosmeticsEditor.cpp`, lines 205 to 209, at `051e497`); their ids and names are SoH's.
+- `follows`: the entry whose color this one takes at Random, or none. An entry that is followed follows none, and the
+  list is refused when it is read otherwise.
 - `texture`: the texture file, `Tex/<texture>.bntx.zs`, by the name the game's alias table `System/Gfx/UnifyTex`
   gives a material's texture.
 - `hue`, `saturation` and `value`: the band of the texture's texels that take the color, as HSV gives a texel's
@@ -1895,6 +1897,14 @@ brightness against the first band's mean brightness, so the parts keep the game'
 channel that would pass full brightness stops there, so a color whose lit texels would pass white comes out darker than
 drawn. Each entry draws its color from the seed's text and its id: the three channels are bytes of the MurmurHash3 of
 `<seed>/<id>`, the same on every system.
+
+An entry that follows another takes the other's color at Random, whatever gives it that color: its draw from the seed,
+a color picked for it, or the game's own at Vanilla, and then neither is written. A follower's color picked, or its
+Vanilla, is its own, and a lock keeps its choice from the window's buttons, as for every entry, without changing what
+it takes. Its swatch in the window shows the color it takes. The rule is Kaepora's own and holds whatever "Advanced"
+is. SoH's editor, while "Advanced" is off, copies some colors onto others (`ApplySideEffects` in `CosmeticsEditor.cpp`):
+for the spin attack, each level's secondary color onto its primary at twice its value, and no color of one level onto
+the other. Improved Spin follows Spin Attack, as the two spins' colors bleed into each other (seen in the game, below).
 
 The window writes the colors when a seed is put in use, into its copy in the mods folder, so the seed's own folder
 stays as it was made. Each texture of the list is rewritten in its own format by the writers of `pictures.h`: ASTC is
@@ -2700,7 +2710,8 @@ Vanilla a mod has no effect bundle, and with one at Vanilla that entry's passes 
   green too. At white the blade showed white with a pink edge and its streak cyan, as without the swirl. The
   prototype's bundle at red and green holds the same content as this writer's (measured).
 - Seen in the game, in a mod that held this writing's bundle and effect link file with Spin Attack at red and Improved
-  Spin at green: the two spins' swirls red and green, and the two colors bleed into each other.
+  Spin at green: the two spins' swirls red and green, and the two colors bleed into each other. So at Random the
+  improved spin takes the spin's color (`colors.tsv`'s `follows`).
 - Not seen: the glow while the button is held, at a color with red. A look's pictures come after the button is let go.
   An agent's hold of 2 seconds with the gift and magic gave the improved spin, and without them the pictures at red and
   blue showed a plain sweep with none of the spin's effects, for no reason found.

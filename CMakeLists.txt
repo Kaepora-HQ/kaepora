@@ -491,6 +491,8 @@ if(Qt6Test_FOUND)
                      aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
                      aLightsRandomColorIsAtFullBrightness aSeedsEffectTintsAreTheSameOnEverySystem
                      aSeedsMaterialValuesAreTheSameOnEverySystem aSeedsSwirlColorsAreTheSameOnEverySystem
+                     aFollowerAtRandomTakesItsLeadersColor aFollowerWithAChoiceOfItsOwnKeepsIt
+                     aFollowersSwatchShowsTheColorItTakes
                      aChoiceKeptByAnEarlierBuildKeepsItsMeaning
                      everyEntryIsRandomUntilAChoiceIsKept colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings
                      theColorsWindowListsTheGroupsAndEntriesOfTheList everyColorStartsRandomAndUnlocked

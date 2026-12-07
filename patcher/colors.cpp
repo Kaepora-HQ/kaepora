@@ -69,11 +69,11 @@ static std::vector<ColorEntry> ReadEntries() {
     size_t line = 1;
     for (const auto& fields :
          ReadTable("remake/colors.tsv", { colorTable, sizeof colorTable },
-                   "group\tentry\tname\tadvanced\ttexture\thue\tsaturation\tvalue\tcopy\tkept_by")) {
+                   "group\tentry\tname\tadvanced\tfollows\ttexture\thue\tsaturation\tvalue\tcopy\tkept_by")) {
         const std::string where = std::format("remake/colors.tsv line {}: ", ++line);
-        const auto& [group, entry, name, advanced, texture, hue, saturation, value, copy, keptBy] =
+        const auto& [group, entry, name, advanced, follows, texture, hue, saturation, value, copy, keptBy] =
             std::tie(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], fields[6], fields[7], fields[8],
-                     fields[9]);
+                     fields[9], fields[10]);
         if (!entry.empty()) {
             if (group.empty() || name.empty() || (advanced != "true" && advanced != "false")) {
                 throw std::runtime_error(where + "an entry's first row gives its group, its name, and advanced as "
@@ -85,14 +85,15 @@ static std::vector<ColorEntry> ReadEntries() {
             entries.push_back({ .group = std::string(group),
                                 .id = std::string(entry),
                                 .name = std::string(name),
-                                .advanced = advanced == "true" });
+                                .advanced = advanced == "true",
+                                .follows = std::string(follows) });
             if (texture.empty()) {
                 if (!hue.empty() || !saturation.empty() || !value.empty() || !copy.empty() || !keptBy.empty()) {
                     throw std::runtime_error(where + "an entry with no texture names no band, copy or models");
                 }
                 continue;
             }
-        } else if (entries.empty() || !group.empty() || !name.empty() || !advanced.empty()) {
+        } else if (entries.empty() || !group.empty() || !name.empty() || !advanced.empty() || !follows.empty()) {
             throw std::runtime_error(where + "a row with no entry adds a part to the entry above, and gives nothing "
                                              "else of it");
         }
@@ -161,6 +162,14 @@ static std::vector<ColorEntry> ReadEntries() {
         entry->light = light == "true";
     }
     for (const ColorEntry& entry : entries) {
+        if (!entry.follows.empty()) {
+            const auto leader = std::ranges::find(entries, entry.follows, &ColorEntry::id);
+            if (leader == entries.end() || !leader->follows.empty()) {
+                throw std::runtime_error(
+                    std::format("{}: it follows {}, which is no entry of the list or follows another", entry.id,
+                                entry.follows));
+            }
+        }
         if (!entry.parts.empty() + !entry.effects.empty() + !entry.materials.empty() != 1) {
             throw std::runtime_error(std::format(
                 "{}: an entry holds its color in textures, in effects or in values of materials, one of the three",

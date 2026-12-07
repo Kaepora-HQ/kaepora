@@ -107,7 +107,7 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
 
             connect(row.choice, &QComboBox::currentIndexChanged, this, [this, &entry, box = row.choice] {
                 EntryColor color = choices.at(entry.id);
-                const std::optional<Rgb> swatch = shownColor(entry, color);
+                const std::optional<Rgb> swatch = shownColor(entry);
                 color.choice = ColorChoice(box->currentData().toInt());
                 if (color.choice == ColorChoice::Custom) {
                     color.picked = swatch.value_or(color.picked);
@@ -202,7 +202,9 @@ bool ColorsWindow::shown(const ColorEntry& entry) const {
     return advanced->isChecked() || !entry.advanced;
 }
 
-std::optional<Rgb> ColorsWindow::shownColor(const ColorEntry& entry, const EntryColor& color) const {
+std::optional<Rgb> ColorsWindow::shownColor(const ColorEntry& entry) const {
+    const ColorEntry& source = ColorSource(choices, entry);
+    const EntryColor& color = choices.at(source.id);
     switch (color.choice) {
     case ColorChoice::Vanilla:
         if (const auto game = gameColors.find(entry.id); game != gameColors.end()) {
@@ -210,7 +212,7 @@ std::optional<Rgb> ColorsWindow::shownColor(const ColorEntry& entry, const Entry
         }
         return std::nullopt;
     case ColorChoice::Random:
-        return seed.empty() ? std::nullopt : std::optional(RandomColor(seed, entry));
+        return seed.empty() ? std::nullopt : std::optional(RandomColor(seed, source));
     case ColorChoice::Custom:
         return color.picked;
     }
@@ -226,7 +228,7 @@ void ColorsWindow::showRow(const Row& row) const {
         row.lock->setChecked(color.locked);
     }
     row.choose->setEnabled(color.choice == ColorChoice::Custom);
-    if (const std::optional<Rgb> shown = shownColor(*row.entry, color)) {
+    if (const std::optional<Rgb> shown = shownColor(*row.entry)) {
         const QColor fill(shown->red, shown->green, shown->blue);
         QPalette palette = row.swatch->palette();
         palette.setColor(QPalette::Window, fill);

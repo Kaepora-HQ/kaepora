@@ -146,6 +146,14 @@ static const ColorEntry& Entry(std::string_view id) {
     return *std::ranges::find(ColorEntries(), id, &ColorEntry::id);
 }
 
+static ColorChoices EveryEntryAt(ColorChoice choice) {
+    ColorChoices choices;
+    for (const ColorEntry& entry : ColorEntries()) {
+        choices[entry.id].choice = choice;
+    }
+    return choices;
+}
+
 static bool Near(const Rgb& color, const Rgb& expected, int off) {
     return std::abs(color.red - expected.red) <= off && std::abs(color.green - expected.green) <= off &&
            std::abs(color.blue - expected.blue) <= off;
@@ -662,7 +670,8 @@ private:
 
     bool showsTheDrawOf(const QString& seed) {
         return std::ranges::all_of(ColorEntries(), [&](const ColorEntry& entry) {
-            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), entry));
+            const ColorEntry& drawn = entry.follows.empty() ? entry : Entry(entry.follows);
+            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), drawn));
         });
     }
 
@@ -882,11 +891,7 @@ private slots:
         // The window asks GitHub on every open while this box is ticked. The tests of that tick it.
         settings.setValue("checkForNewVersions", false);
         // With every entry at Vanilla, a seed in use is the seed's own mod. The tests of colors choose Random.
-        ColorChoices vanilla = RememberedColors();
-        for (EntryColor& color : std::views::values(vanilla)) {
-            color.choice = ColorChoice::Vanilla;
-        }
-        RememberColors(vanilla);
+        RememberColors(EveryEntryAt(ColorChoice::Vanilla));
         github.answer = NotFound;
         github.requests = 0;
         github.requested = nullptr;
@@ -3055,14 +3060,8 @@ private slots:
 
     // Every system runs this test, so each writes these tints for a seed with every effect at Random.
     void aSeedsEffectTintsAreTheSameOnEverySystem() {
-        std::map<std::string, Rgb> colors;
-        for (const ColorEntry& entry : ColorEntries()) {
-            if (!entry.effects.empty()) {
-                colors.emplace(entry.id, RandomColor("6332265119", entry));
-            }
-        }
         std::string written;
-        for (const EffectColor& tint : EffectColors(colors)) {
+        for (const EffectColor& tint : EffectColors(SeedColors(EveryEntryAt(ColorChoice::Random), "6332265119"))) {
             written += std::format("{} {} {:08x} {:08x} {:08x}\n", tint.user, tint.effectSet,
                                    std::bit_cast<uint32_t>(tint.red), std::bit_cast<uint32_t>(tint.green),
                                    std::bit_cast<uint32_t>(tint.blue));
@@ -3070,7 +3069,7 @@ private slots:
         QCOMPARE(QString::fromStdString(written.substr(0, written.find('\n'))),
                  QString("Player Ply_Attack_Rotation_00 3d7c0000 3eb7c000 3f800000"));
         QCOMPARE(std::ranges::count(written, '\n'), 29);
-        QCOMPARE(Murmur3(written), 298798796u);
+        QCOMPARE(Murmur3(written), 3281741807u);
     }
 
     // Every system runs this test, so each writes these values for a seed with every material entry at Random.
@@ -3096,13 +3095,62 @@ private slots:
     }
 
     void aSeedsSwirlColorsAreTheSameOnEverySystem() {
-        std::map<std::string, Rgb> colors;
-        for (const std::string_view id : { "SpinAttack.Level1Secondary", "SpinAttack.Level2Secondary" }) {
-            colors.emplace(id, RandomColor("6332265119", Entry(id)));
-        }
-        const SwirlColors swirls = SpinSwirlColors(colors);
+        const SwirlColors swirls = SpinSwirlColors(SeedColors(EveryEntryAt(ColorChoice::Random), "6332265119"));
         QVERIFY(swirls.spin == (std::array{ 31 / 4096.0, 811 / 4096.0, 1.0 }));
-        QVERIFY(swirls.improvedSpin == (std::array{ 884 / 4096.0, 7 / 4096.0, 1.0 }));
+        QVERIFY(swirls.improvedSpin == swirls.spin);
+    }
+
+    void aFollowerAtRandomTakesItsLeadersColor() {
+        const std::string leader = "SpinAttack.Level1Secondary";
+        const std::string follower = "SpinAttack.Level2Secondary";
+        QCOMPARE(Entry(follower).follows, leader);
+        ColorChoices choices = EveryEntryAt(ColorChoice::Random);
+        for (int seed = 1; seed <= 50; ++seed) {
+            const std::map<std::string, Rgb> colors = SeedColors(choices, std::to_string(seed));
+            for (const ColorEntry& entry : ColorEntries()) {
+                if (!entry.follows.empty()) {
+                    QCOMPARE(colors.at(entry.id), colors.at(entry.follows));
+                }
+            }
+        }
+        // A lock keeps a choice from the window's buttons and leaves the color it takes.
+        choices.at(follower).locked = true;
+        QCOMPARE(SeedColors(choices, "7").at(follower), SeedColors(choices, "7").at(leader));
+        const Rgb picked{ 0xc0, 0x30, 0x80 };
+        choices.at(leader) = { .choice = ColorChoice::Custom, .picked = picked };
+        QCOMPARE(SeedColors(choices, "7").at(follower), picked);
+        choices.at(leader).choice = ColorChoice::Vanilla;
+        const std::map<std::string, Rgb> colors = SeedColors(choices, "7");
+        QVERIFY(!colors.contains(leader) && !colors.contains(follower));
+    }
+
+    void aFollowerWithAChoiceOfItsOwnKeepsIt() {
+        const std::string leader = "SpinAttack.Level1Secondary";
+        const std::string follower = "SpinAttack.Level2Secondary";
+        ColorChoices choices = EveryEntryAt(ColorChoice::Random);
+        const Rgb picked{ 0x12, 0x34, 0x56 };
+        choices.at(follower) = { .choice = ColorChoice::Custom, .picked = picked };
+        std::map<std::string, Rgb> colors = SeedColors(choices, "7");
+        QCOMPARE(colors.at(follower), picked);
+        QCOMPARE(colors.at(leader), RandomColor("7", Entry(leader)));
+        choices.at(follower).choice = ColorChoice::Vanilla;
+        colors = SeedColors(choices, "7");
+        QVERIFY(!colors.contains(follower) && colors.contains(leader));
+    }
+
+    void aFollowersSwatchShowsTheColorItTakes() {
+        QSettings().remove("colors");
+        QSettings().setValue("colors/SpinAttack.Level1Secondary", "#c03080");
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        const ColorRow leader = showEntry(Entry("SpinAttack.Level1Secondary"));
+        const ColorRow follower = showEntry(Entry("SpinAttack.Level2Secondary"));
+        QCOMPARE(follower.choice->currentText(), QString("Random"));
+        QCOMPARE(Shown(follower.swatch), QString("#c03080"));
+        leader.choice->setCurrentText("Random");
+        QCOMPARE(Shown(follower.swatch), Hex(RandomColor("7", Entry("SpinAttack.Level1Secondary"))));
+        leader.choice->setCurrentText("Vanilla");
+        QCOMPARE(Shown(follower.swatch), QString("?"));
     }
 
     // The choices a player kept name some entries alone. Each keeps its meaning, and an entry with none kept, as every

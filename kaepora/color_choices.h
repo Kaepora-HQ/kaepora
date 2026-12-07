@@ -25,6 +25,10 @@ ColorChoices RememberedColors();
 
 void RememberColors(const ColorChoices& choices);
 
-// The colors a seed is put in use with, by entry id: each Random entry's color in the seed and each Custom entry's
-// color picked. A Vanilla entry has none.
+// The entry whose choice gives this one its color: the entry it follows when it is at Random and follows one, and
+// otherwise itself.
+const ColorEntry& ColorSource(const ColorChoices& choices, const ColorEntry& entry);
+
+// The colors a seed is put in use with, by entry id, each from the entry's color source: the source's color in the seed
+// at Random, its color picked at Custom, and none at Vanilla.
 std::map<std::string, Rgb> SeedColors(const ColorChoices& choices, std::string_view seed);
