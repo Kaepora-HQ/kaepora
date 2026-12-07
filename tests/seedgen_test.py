@@ -27,7 +27,7 @@ VERSION = None
 
 def read_tsv(name):
     with open(ROOT / "remake" / name, newline="") as f:
-        return list(csv.DictReader(f, delimiter="\t"))
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
 SHUFFLED = [row for row in read_tsv("chests.tsv") if row["shuffled"] == "yes"]
@@ -738,13 +738,23 @@ CHILD_ALTAR, ADULT_ALTAR = "Market ToT Child Altar Hint", "Market ToT Adult Alta
 DIARY = "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt"
 DIARY_HINT = "Graveyard Diary Hint"
 GANONDORF_HINT = "Ganon's Castle Ganondorf Hint"
-# The message files of characters whose lines name the prizes of the places of the minigames, the House of Skulltula's
-# sons, adult Anju, Talon and Dampé's digging tour.
+# The message files of characters whose lines name the prizes of shuffled places: those of the minigames, the House of
+# Skulltula's sons, adult Anju, Talon and Dampé's digging tour, and those a search of every English message found.
 RETOLD = {f"EventFlowMsg/{name}.msbt" for name in (
     "Npc_Hylia_067_Shop_Child", "Npc_Hylia_019_Shop_Child", "Npc_Hylia_019_Shop_Adult", "MiniGame_Diving",
     "MiniGame_Fishing", "Npc_Goron_006_Child", "Npc_Goron_012_Child", "SageOfFire", "Npc_Goron_DaruniaJr_Adult",
-    "Npc_Hylia_029", "Npc_Hylia_028", "Npc_Hylia_027", "Npc_Hylia_026", "Npc_Hylia_049_Adult", "Npc_Hylia_Talon_Child",
-    "Npc_Hylia_Dampe_001")}
+    "Npc_Hylia_029", "Npc_Hylia_028", "Npc_Hylia_027", "Npc_Hylia_026", "Npc_Hylia_049_Adult",
+    "Npc_Hylia_Talon_Child", "Npc_Hylia_Dampe_001", "BottomOfTheWell", "Dm_DesertColossus_0025", "Dm_Ending_0000",
+    "Dm_FairyFountain_Courage", "Dm_FairyFountain_Din", "Dm_FairyFountain_Frore", "Dm_FairyFountain_Nayru",
+    "Dm_FairyFountain_Power", "Dm_FairyFountain_Wisdom", "Dm_Gerudo_0025", "Dm_HrlCastle_0050", "Dm_HrlField_0020",
+    "Dm_Kokiri_0150", "Dm_LostWood_0010", "Dm_MelodyGet_Fire", "Dm_MelodyGet_Forest", "Dm_MelodyGet_Saria",
+    "Dm_MelodyGet_Shadow", "Dm_MelodyGet_Shine", "Dm_MelodyGet_Spilit", "Dm_MelodyGet_Time", "Dm_MelodyGet_Water",
+    "Dm_MelodyGet_Zelda", "Dm_SY_Ocarina", "Dm_TimeTemple_0120", "Dm_TimeTemple_0125", "Enemy_Event",
+    "Get_StoneOfFire", "MiniGame_HorseRace", "NaviChat", "Npc_Gerudo_004", "Npc_Gerudo_009", "Npc_Gerudo_012",
+    "Npc_Goron_005_Child", "Npc_Goron_008_Adult", "Npc_Goron_010_Child", "Npc_Goron_011_Shop_Child",
+    "Npc_Hylia_005_Adult", "Npc_Hylia_010_Child", "Npc_Hylia_Malon_Adult", "Npc_Hylia_Malon_Child",
+    "Npc_Hylia_Zelda_Child", "Npc_Kokiri_010_Child", "Npc_Kokiri_Saria_Child_SacredForestMeadow",
+    "Npc_Zora_002_Adult", "SageOfForest", "SageOfSpirit", "SageOfWater", "SignboardWood")}
 # Every skip but the player's skippable scenes, so Ganondorf's scene plays before his fight.
 SCENES_PLAYED = {"Skip": ["Opening movie", "Tutorial messages", "Saria's greeting"]}
 # Rewards anywhere, and other choices of the three settings whose rules the altar tells.
@@ -2357,7 +2367,7 @@ class SeedgenTest(unittest.TestCase):
     def test_a_shuffled_scrub_offers_what_it_sells(self):
         # The crater's scrub and the field's show one offer, so the crater's sale shows a copy of it under a label of
         # its own, at the event the table names.
-        lines = [row for row in PRIZE_LINES if row["file"] == "EventFlowMsg/Enemy_Event.msbt"]
+        lines = [row for row in PRIZE_LINES if row["label"].startswith("Enemy_Scrub_Business")]
         self.assertEqual({row["places"] for row in lines}, {"LW Deku Scrub Near Bridge", "LW Deku Scrub Grotto Front",
                                                             "HF Deku Scrub Grotto", "DMC Deku Scrub"})
         copies = [row for row in lines if row["copy_of"]]
@@ -3468,7 +3478,7 @@ class SeedgenTest(unittest.TestCase):
     def test_more_characters_name_the_prize_the_seed_put_at_their_place(self):
         rows = [row for row in PRIZE_LINES if row["file"] in RETOLD]
         self.assertEqual({row["file"] for row in rows}, RETOLD)
-        for settings in (GIFTS_SHUFFLED, GIFTS_SHUFFLED | NO_CHARACTER_HINTS):
+        for settings in (GIFTS_SHUFFLED | SWORD_SHUFFLED, GIFTS_SHUFFLED | SWORD_SHUFFLED | NO_CHARACTER_HINTS):
             spoiler, plan = self.generate("1", settings)
             self.assert_character_lines_are_true(spoiler, plan)
             written = {(entry["file"], entry["label"]) for entry in plan["message_texts"] if not entry.get("after")}
@@ -3945,7 +3955,7 @@ class SeedgenTest(unittest.TestCase):
         sites = {(row["file"], row["label"]): row for row in PRIZE_LINES + CHARACTER_HINTS}
         seen = set()
         for seed, settings in ([(str(seed), None) for seed in range(720, 730)]
-                               + [("730", SHOPS_SHUFFLED), ("731", GIFTS_SHUFFLED)]
+                               + [("730", SHOPS_SHUFFLED), ("731", GIFTS_SHUFFLED | SWORD_SHUFFLED)]
                                + [(str(seed), EVERY_HINTED_PLACE) for seed in range(732, 752)]
                                + [(str(seed), EVERY_HINT) for seed in range(752, 762)] + [("762", ADULT_START)]
                                + [("763", EVERY_HINT | SCENES_PLAYED)]):

@@ -271,19 +271,19 @@ gave is unseen. The game names the letter a Bottle, so a hint does too.
 jokes, but for three about SoH's own project, and six of ours.
 
 `prize_lines.tsv` has the lines in which a character names what places give, and the lines that the changes a shuffled
-place needs make untrue. A seed that shuffles a place a line names rewrites it in our words, in SoH's markup, with
-a slot where the item of a place goes, `[[1]]` for the first place's and `[[2]]` for the second's: the item the seed
-places there, or at a place the seed keeps, its own. A line that names no item has no slot. The game's own line names the unmodified game's item, which is
-true only where the seed keeps it. Dampé's race has nine: his line at the finish names the first chest's item; his
-answer when Link asks about the treasure before a race, and his call in the graveyard, name nothing; four say that he
-lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé leaves; and two of his talk
-before a race, which he picks by the Hookshot in the pouch, say that the first prize asks only a finish and name what
-the heart piece's chest holds. His diary in his hut, which an adult reads, says on its second and third pages that he
-hid in his grave a treasure that stretches out real long (`Diary_Hylia_Dampe_Adult` `Talk_02`, `Talk_03`): both pages
-name the first chest's item, and the second leaves out its two boxes on how the Hookshot works. Read from the diary's
-flow: after "Read it." comes its first page, `Talk_01` or `Talk_04` by whether the digging tour was played, then at
-each "Go to the next page." `Talk_02` and `Talk_03`. The child's diary names no prize. Six characters name the prize of
-a gift (read from the game's text and flows):
+place needs make untrue. A seed that shuffles a place a line names rewrites it in our words, in SoH's markup, with a
+slot where the item of a place goes, `[[1]]` for the first place's and `[[2]]` for the second's: the item the seed
+places there, or at a place the seed keeps, its own. A line that names no item has no slot. The game's own line names
+the unmodified game's item, which is true only where the seed keeps it. Dampé's race has nine: his line at the finish
+names the first chest's item; his answer when Link asks about the treasure before a race, and his call in the graveyard,
+name nothing; four say that he lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé
+leaves; and two of his talk before a race, which he picks by the Hookshot in the pouch, say that the first prize asks
+only a finish and name what the heart piece's chest holds. His diary in his hut, which an adult reads, says on its
+second and third pages that he hid in his grave a treasure that stretches out real long (`Diary_Hylia_Dampe_Adult`
+`Talk_02`, `Talk_03`): both pages name the first chest's item, and the second leaves out its two boxes on how the
+Hookshot works. Read from the diary's flow: after "Read it." comes its first page, `Talk_01` or `Talk_04` by whether the
+digging tour was played, then at each "Go to the next page." `Talk_02` and `Talk_03`. The child's diary names no prize.
+Six characters name the prize of a gift (read from the game's text and flows):
 
 - child Anju her bottle, in her first talk's two lines that ask for help (`Talk_12`, `Talk_21`) and in her aside when
   Link will not help (`Talk_07`), which the game shows small and in a color of its own, so it takes no key-word color;
@@ -328,6 +328,41 @@ More lines name the prize of a shuffled place, read from the game's text and flo
 - Talon his first win's milk and bottle (`Npc_Hylia_Talon_Child` `Talk_29`, `Talk_30`, `Talk_09_2`, `Talk_28`);
   `Talk_29` is also said after the first win, when his prize is milk outside the shuffle, so it names no prize;
 - Dampé the digging tour's heart piece, as he digs it up (`Npc_Hylia_Dampe_001` `Talk_26`).
+
+A search of every English message found more, by each place's usual item, in the game's own names and in the words
+its text uses for them ("eyes of truth", "sword technique", "my song"), and read each line it found in its flow. Each
+now names what the seed places there, or keeps only what stays true for any item:
+
+- the Great Fairies, each in her own words on her gift, and the Gerudo in the adult fortress who tells six tales of the
+  fountains (`Npc_Gerudo_012`). A fairy's farewell sends Link to a sister by the power she grants, picked by what Link
+  holds and not by whether that sister has given, so it now names her place and no item;
+- the givers of chests' prizes: Nabooru on the Silver Gauntlets (`SageOfSpirit`, `Dm_DesertColossus_0025`), the
+  Gerudo on the training ground's Ice Arrows, a Goron on the Fire Temple's hammer, Kakariko's talk of the eyes of
+  truth in the well, the board on the rupees in Mido's chests, Saria's answer from the graveyard on Dampé's race, and
+  Navi's balloons that a chest's own get scene asks for, such as "That's a huge key!" on every boss key chest, which
+  name no item now. The Goron keeps the cue that a hammer once beat the dragon. The Kokiri who sends Link to Mido's
+  chests asks only for the shield he lacks, so that line names no item now, and Saria's answer asks nothing of the
+  race, so it no longer has Link thank Dampé for a gift;
+- the song places' lines beside the lesson's own line, which the plan moves with the song: Impa, Saria, Malon, Sheik,
+  Sharp at the opened tomb and Zelda at the moat. They say "give", not "teach", since with "Songs" at "Anywhere" a song
+  place may hold any item;
+- the gifts: Zelda's letter, the moat's ocarina, the Light Arrows, the Goron Bracelet, King Zora's thanks, Malon's
+  egg, the Gerudo Pass scene, and the Zora who say the fishing pond holds the Golden Scale. Zelda's word on the moat in
+  the Temple of Time comes with the medallions, not the moat, so it names no item;
+- Saria's gift: the farewell's last two subtitles, which teach her ocarina, her meadow talk, which asks the door's quest
+  and not her farewell, so it names no item now, and her answers to Saria's Song. Seen in the game by an agent with the
+  scenes played: both subtitles, whole (run `20261207-213114-14hv`).
+
+Each line is read for what its flow asks before it. A line that tells what Link has, was given or should fetch names an
+item only where the flow asks the place's own state: a flag, step or record that the place's give writes, or the give's
+own scene. Elsewhere it names no item, or the game's line stays where it is true. A line that only describes a place,
+as the well's rumors do, may stay after the place has given, as a stone's hint does. No test reads the game's flows,
+so this rests on reading each row.
+
+Left as the game has them: lines that stay true for any item (the villager's lore of "eyes of truth", the Zora shop's
+golden scales, the tunnel's music, three of Sheik's lines that name a song by what it does), Sharp's and Flat's talks
+at their graves, which ask only whether Link holds the Sun's Song (to a Link who holds it they ask after that song, and
+to one who does not they say where their score lies), and a balloon no event shows.
 
 - `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
   `chests.tsv`, a gift of `gifts.tsv` or a song place of `songs.tsv`.

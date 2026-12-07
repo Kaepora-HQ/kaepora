@@ -2098,6 +2098,186 @@
       "text": "Month 〇, Day □{page}{size:125}{color:0}Ol' Dampé's grave{color:65535} is dug!{page}I made something amazing, if I do say so myself, but\nit'll be sad if no one notices.{page}I did a special something to my tombstone... (That you\ncan only see at {color:0}night{color:65535}... Heh heh!){page}And I gotta remember to take {color:0}a Purple Rupee{color:65535} with me\ninto the tomb."
     },
     {
+      "file": "EventFlowMsg/Dm_DesertColossus_0025.msbt",
+      "label": "Dm_DesertColossus_0025_0038",
+      "text": "Lucky for me, I know of a treasure here: {color:0}a Red\nRupee{color:65535}."
+    },
+    {
+      "file": "EventFlowMsg/Dm_DesertColossus_0025.msbt",
+      "label": "Dm_DesertColossus_0025_0041",
+      "text": "Sounds like a pretty fair deal, right?{page}Oh, and don't start thinking of some way to make off\nwith {color:0}a Red Rupee{color:65535}...{page}But don't worry! I'll clear that pesky block outta\nthe way for both of us."
+    },
+    {
+      "file": "EventFlowMsg/Dm_DesertColossus_0025.msbt",
+      "label": "Dm_DesertColossus_0025_0032",
+      "text": "...Ah, sorry. There I go again!{page}Here I was just saying how bad a habit it is to talk\nto yourself too!{page}Anyway, what's important is that until you get {color:0}a Red\nRupee{color:65535}, neither of us is making headway."
+    },
+    {
+      "file": "EventFlowMsg/Dm_DesertColossus_0025.msbt",
+      "label": "Dm_DesertColossus_0025_0035",
+      "text": "And I always make good on my debts! Just bring me {color:0}a\nRed Rupee{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/SageOfSpirit.msbt",
+      "label": "Talk_36",
+      "text": "Well... It's fine if you don't want to tell me much.{page}All I need from you is for you to go get me {color:0}a Red\nRupee{color:65535}."
+    },
+    {
+      "file": "EventFlowMsg/SageOfSpirit.msbt",
+      "label": "Talk_15",
+      "text": "We've got to restore the Gerudo's pride.{page}Which means we've got to tear that Ganondorf right\noff his throne.{page}And for THAT, I'll be needing {color:0}a Red Rupee{color:65535}.{page}Running into you here must be nothing short of fate.\nI'm sure it's the desert goddess's doing.{page}Though I still feel curious about your reasons for\nbeing here, kiddo."
+    },
+    {
+      "file": "EventFlowMsg/SageOfSpirit.msbt",
+      "label": "Talk_16",
+      "text": "For now, we're allies. Even if that contract only\nlasts until you get me {color:0}a Red Rupee{color:65535}.{page}Considering that we're allies, I'd prefer open\nhonesty in this arrangement.{page}So...why's a kid like you wandering around here?\nCome on—you can tell your big sis."
+    },
+    {
+      "file": "EventFlowMsg/SageOfSpirit.msbt",
+      "label": "Talk_28",
+      "text": "I don't think even those old ladies can go any\nfarther...{page}I wish we could get into the room blocked off by the\nbig block.{page}Maybe the Silver Gauntlets could move it..."
+    },
+    {
+      "file": "EventFlowMsg/Npc_Goron_008_Adult.msbt",
+      "label": "Talk_00",
+      "text": "{size:125}Whoa! The kid from seven years ago!{page}You gonna help out Big Brother, kid? I'm guessin'\nyes, so I'll let ya in on a little something.{page}My understandin' is there's {color:0}a Boss Key{color:65535} hidden\nsomewhere in this temple.{page}Way back when, our forebrother used a {color:0}big ol'\nhammer{color:65535} to destroy the evil dragon or some such..."
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_131",
+      "text": "Whoa, look at that!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Gerudo_004.msbt",
+      "label": "Talk_15",
+      "text": "By that look in your eyes, I take it you still have\nbusiness here.{page}Since you have claimed the treasure here, {color:0}a Blue Rupee{color:65535},\nyou're free to use the proving grounds as you please."
+    },
+    {
+      "file": "EventFlowMsg/Npc_Gerudo_004.msbt",
+      "label": "Talk_22",
+      "text": "Enjoy the privilege of those who've claimed the treasure\nhere, {color:0}a Blue Rupee{color:65535}! You may now use the grounds as you\nplease!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Gerudo_004.msbt",
+      "label": "Talk_24",
+      "text": "{size:125}You actually did it!{page}Even among the Gerudo, only a select few have EVER\nclaimed the treasure here, {color:0}a Blue Rupee{color:65535}!{page}And now a Hylian's gone and done it!{page}I guess the captain was right about you, after all.{page}You've proven yourself to be a warrior any Gerudo would\nbe proud to fight beside!{page}You may now use the grounds as you please. Feel free to\nenter at any time!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Gerudo_009.msbt",
+      "label": "Talk_10",
+      "text": "Huh?! You actually beat the proving grounds?!{page}And... you were rewarded with {color:0}a Blue Rupee{color:65535}?"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Gerudo_009.msbt",
+      "label": "Talk_12",
+      "text": "There's... there's no way! How could this scrawny\nlittle Hylian do something that took ME over 1,000\ntries?!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Gerudo_009.msbt",
+      "label": "Talk_09",
+      "text": "What do you want now? Come to flaunt {color:0}a Blue Rupee{color:65535} in my\nface?{page}I'll have you know that I hold the second-best time in\nGerudo history! Ha...ha..."
+    },
+    {
+      "file": "EventFlowMsg/BottomOfTheWell.msbt",
+      "label": "NaviRepeat_00_00",
+      "text": "What is this? Oh, it's {color:0}a Compass{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/BottomOfTheWell.msbt",
+      "label": "NaviRepeat_01_00",
+      "text": "Look what was in the chest: {color:0}a Compass{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Hylia_010_Child.msbt",
+      "label": "Talk_45",
+      "text": "Don't worry about me...{page}If you've got free time, why don't you look into the\nrumor that the {color:0}well{color:65535} holds {color:0}a Compass{color:65535}?"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Hylia_010_Child.msbt",
+      "label": "Talk_54",
+      "text": "What do they mean by \"{color:0}eyes of truth{color:65535},\" I wonder...\nRumor has it the well holds {color:0}a Compass{color:65535}. Maybe I should\ntake a peek."
+    },
+    {
+      "file": "EventFlowMsg/Npc_Hylia_005_Adult.msbt",
+      "label": "Talk_00",
+      "text": "Long ago, a person who lived in this village is said to\nhave had \"{color:0}eyes of truth{color:65535}.\"{page}They used those eyes to see the truth behind all manner\nof occurrences.{page}But it seems they had to be wearing {color:0}special lenses{color:65535} for\nthe ability to work...{page}After that revelation, life got complicated for the\ntruth seer rather quickly, and they fled the village...\nNo one knows where they wound up.{page}The house where they lived has since been torn down\ntoo. Only the {color:0}well{color:65535} remains these days, and they say it\nholds {color:0}a Compass{color:65535}.{page}What do you suppose those special lenses of theirs\nrevealed anyway? It makes one wonder..."
+    },
+    {
+      "file": "EventFlowMsg/Dm_SY_Ocarina.msbt",
+      "label": "Talk_54",
+      "text": "Hey, where are you right now?{page}I see. You're in Kakariko Village's graveyard, huh?{page}And Dampé gives {color:0}a Purple Rupee{color:65535} to anyone who can keep up\nwith him there?{page}I'm not sure I understand all of this... Hee hee!"
+    },
+    {
+      "file": "EventFlowMsg/SignboardWood.msbt",
+      "label": "KokiriForest_014",
+      "text": "Kokiri Trial{page}To obtain {color:0}the Golden Gauntlets{color:65535}, overcome the big rock with\nwisdom and courage!"
+    },
+    {
+      "file": "EventFlowMsg/SignboardWood.msbt",
+      "label": "KokiriForest_021",
+      "text": "Help yourself to {color:0}a Large Magic Jar{color:65535}, {color:0}a Red Rupee{color:65535}, {color:0}a Red Rupee{color:65535}\nand {color:0}the Bomb Bag{color:65535} in the treasure chests. You're welcome!{page}—Mido, Boss of the Kokiri"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_010_Child.msbt",
+      "label": "Talk_08",
+      "text": "You can't buy the shield? Maybe try Mido's house.{page}He's been saving some things in case someone's in\ntrouble and needs help."
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_1110",
+      "text": "Yay! Look what you found!"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_1810",
+      "text": "Look what we found!"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_135",
+      "text": "Ooo, a new treasure!"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_126",
+      "text": "Ooh, what a find!"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_46",
+      "text": "Ooh, what did we get?"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_133",
+      "text": "Let's see what we got!"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_127",
+      "text": "Huh, what's this?"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_128",
+      "text": "Nice find!"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_132",
+      "text": "Ohhh, what's that?"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_64",
+      "text": "Ooh, what's that one?"
+    },
+    {
+      "file": "EventFlowMsg/NaviChat.msbt",
+      "label": "Near_136",
+      "text": "Ooh, look at that!"
+    },
+    {
       "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
       "label": "Talk_03",
       "text": "Hrmph! You'll never find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo\nCavern{color:65535}, and you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}!\nWithout a {color:0}sword{color:65535} and a {color:0}shield{color:65535}, I won't let you through!"
