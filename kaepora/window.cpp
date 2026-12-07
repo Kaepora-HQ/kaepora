@@ -170,6 +170,8 @@ static QString SeedOf(const QTreeWidgetItem* item) {
 }
 
 constexpr char BossMark[] = "MapIconBoss_01";
+// The share of its cell's height the boss mark stands at, about the weight of the stones and medallions beside it.
+constexpr double BossMarkHeight = 2.0 / 3;
 
 static QHash<QString, QImage> TrackerPictures(const std::filesystem::path& nup) {
     GameFile game(nup);
@@ -180,9 +182,12 @@ static QHash<QString, QImage> TrackerPictures(const std::filesystem::path& nup) 
                              int(picture.height), QImage::Format_RGBA8888)
                           .convertToFormat(QImage::Format_ARGB32_Premultiplied));
     }
-    // The map's boss mark stands in the middle of a picture made for the map, so the tracker cuts it to its drawn part.
+    // The map's boss mark is a skull in the middle of a picture made for the map, so the tracker cuts the square around
+    // the skull in which it stands at BossMarkHeight of the side.
     QImage& mark = images[BossMark];
-    mark = mark.copy(QRegion(QBitmap::fromImage(mark.createAlphaMask())).boundingRect());
+    const QRect skull = QRegion(QBitmap::fromImage(mark.createAlphaMask())).boundingRect();
+    const int side = qRound(skull.height() / BossMarkHeight);
+    mark = mark.copy(QRect(skull.center() - QPoint(side / 2, side / 2), QSize(side, side)));
     return images;
 }
 

@@ -1887,11 +1887,15 @@ columns, with no label strip. Under them stand the three stones beside their thr
 six medallions, then the temples' bosses, each under its medallion, with Ganon under the Light Medallion. With neither
 shown, the counts stand in the same row alone.
 
-A boss's mark is the dungeon map's, `MapIconBoss_01`. It stands in the middle of a picture made for the map, 128 pixels
-square, so the window cuts it to its drawn part. Stones and medallions have flat pictures only on the save file screen,
-`DataFileImportantIcon_00` to `_08`. A song's picture is `OcarinaMelodyIcon_` and its `MelodyType`, plus one from the
-Minuet on, as `_06` is the Scarecrow's Song. `CollectHeartPiece_00` to `_02` hold one to three quarters of a heart. A
-heart container has no picture of its own, so the hearts show the screen's heart, `HeartW_00_ASTC4x4`.
+A boss's mark is the dungeon map's, `MapIconBoss_01`. It is a skull of 55 by 63 pixels with a hard edge in the middle of
+a picture made for the map, 128 pixels square (read from the game's file). The window cuts the square around the skull
+whose side is the skull's height and a half, so the skull stands at two thirds of its cell's height, about the weight of
+the stones and medallions beside it and clear of its label at every size. Cut to the skull alone it would fill its cell,
+heavier than a medallion's 86% and 1.5 pixels under its label at Small (measured on pictures of the window). Stones and
+medallions have flat pictures only on the save file screen, `DataFileImportantIcon_00` to `_08`. A song's picture is
+`OcarinaMelodyIcon_` and its `MelodyType`, plus one from the Minuet on, as `_06` is the Scarecrow's Song.
+`CollectHeartPiece_00` to `_02` hold one to three quarters of a heart. A heart container has no picture of its own, so
+the hearts show the screen's heart, `HeartW_00_ASTC4x4`.
 
 A dungeon's map and compass light while `DungeonInfo.<dungeon>.IsGetMap` and `IsGetCompass` are true: every one is
 true in the complete game and false in a new game's first autosave (measured). The dungeon's own chest sets them, a new

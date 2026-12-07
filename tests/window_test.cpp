@@ -2961,7 +2961,7 @@ private slots:
         QTRY_COMPARE(trackerWindow(), nullptr);
     }
 
-    void aBossMarkFillsItsCell() {
+    void aBossMarkStandsAtTwoThirdsOfItsCell() {
         button("Tracker")->click();
         QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
         const std::vector<CellView> cells = Tracker().cells();
@@ -2970,15 +2970,17 @@ private slots:
         const QRect box = TrackerBoxes({ .cell = 48, .background = {}, .hidden = {} }, cells)[gohma - cells.begin()];
         const QImage shot = trackerWindow()->grab(box).toImage();
         int drawn = 0;
-        for (int x = 0; x < shot.width(); ++x) {
-            for (int y = 0; y < shot.height(); ++y) {
+        for (int y = 0; y < shot.height(); ++y) {
+            for (int x = 0; x < shot.width(); ++x) {
                 if (shot.pixel(x, y) != shot.pixel(0, 0)) {
                     ++drawn;
                     break;
                 }
             }
         }
-        QVERIFY2(drawn >= shot.width() * 3 / 4, qPrintable(QString("%1 of %2 columns").arg(drawn).arg(shot.width())));
+        // Smooth scaling blends one row more at each end of the skull.
+        QVERIFY2(qAbs(drawn - shot.height() * 2 / 3) <= 2,
+                 qPrintable(QString("%1 of %2 rows").arg(drawn).arg(shot.height())));
     }
 
     void theTrackerShowsWhatTheGatesOfTheSeedInUseWaitFor() {
