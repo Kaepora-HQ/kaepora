@@ -37,6 +37,7 @@ struct Size {
 };
 constexpr Size Sizes[] = { { "Small", 36 }, { "Medium", 48 }, { "Large", 64 } };
 constexpr int FirstCell = 48;
+constexpr int MostColumns = 5;
 constexpr QColor FirstBackground(0x1c, 0x1f, 0x27);
 constexpr int FirstStrength = 70;
 
@@ -59,6 +60,7 @@ constexpr Choice Choices[] = { { CellGroup::Rewards, "Stones and medallions", "t
                                { CellGroup::Bosses, "Bosses", "tracker/bosses" } };
 
 constexpr char CellKey[] = "tracker/cell";
+constexpr char ColumnsKey[] = "tracker/columns";
 constexpr char BackgroundKey[] = "tracker/background";
 constexpr char HiddenKey[] = "tracker/hidden";
 constexpr char PlaceKey[] = "tracker/place";
@@ -68,6 +70,7 @@ constexpr char NetworkKey[] = "tracker/network";
 static TrackerLook RememberedLook() {
     const QSettings settings;
     const int cell = settings.value(CellKey).toInt();
+    const int columns = settings.value(ColumnsKey).toInt();
     const QColor background = QColor::fromString(settings.value(BackgroundKey).toString());
     std::set<std::string> hidden;
     for (const QString& block : settings.value(HiddenKey).toStringList()) {
@@ -75,7 +78,8 @@ static TrackerLook RememberedLook() {
     }
     return { .cell = std::ranges::find(Sizes, cell, &Size::cell) != std::end(Sizes) ? cell : FirstCell,
              .background = background.isValid() ? background : FirstBackground,
-             .hidden = hidden };
+             .hidden = hidden,
+             .columns = columns >= 1 && columns <= MostColumns ? columns : 1 };
 }
 
 static int RememberedStrength() {
@@ -119,6 +123,18 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
         sizes->addAction(size);
         connect(size, &QAction::triggered, this, [this, cell] {
             look.cell = cell;
+            lookChanged();
+        });
+    }
+    QMenu* columns = menu->addMenu("Columns");
+    auto* columnGroup = new QActionGroup(columns);
+    for (int count = 1; count <= MostColumns; ++count) {
+        QAction* choice = columnGroup->addAction(QString::number(count));
+        choice->setCheckable(true);
+        choice->setChecked(count == look.columns);
+        columns->addAction(choice);
+        connect(choice, &QAction::triggered, this, [this, count] {
+            look.columns = count;
             lookChanged();
         });
     }
@@ -217,6 +233,7 @@ void TrackerWindow::closeEvent(QCloseEvent* event) {
 void TrackerWindow::lookChanged() {
     QSettings settings;
     settings.setValue(CellKey, look.cell);
+    settings.setValue(ColumnsKey, look.columns);
     settings.setValue(BackgroundKey, look.background.name());
     QStringList hidden;
     for (const std::string& block : look.hidden) {

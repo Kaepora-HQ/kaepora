@@ -20,6 +20,7 @@ struct TrackerLook {
     int cell; // the side of an item's cell, in pixels
     QColor background;
     std::set<std::string> hidden;
+    int columns = 1; // how many blocks stand side by side, at most
 };
 
 QSize TrackerSize(const TrackerLook& look, std::span<const CellView> cells);

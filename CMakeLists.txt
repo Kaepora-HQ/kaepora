@@ -577,7 +577,9 @@ if(Qt6Test_FOUND)
                           aChoiceOutlastsAChangeOfSeedAndANewWindow aChoiceEqualToTheSeedsDefaultFollowsTheNextSeed
                           theQuestEntriesWaitForTheQuestStatus theWindowAndThePageTakeTheSizeOfTheSeedsKeys
                           aWindowSaysWhatItDoesUntilItCloses
-                          iconSizeChangesTheCells showHidesABlock
+                          iconSizeChangesTheCells showHidesABlock oneColumnKeepsTheSizeOfTheStrip
+                          columnsStandTheBlocksSideBySide columnsBeyondTheBlocksShownTakeNoRoom
+                          theColumnsChosenAreRemembered
                           backgroundColorSetsTheColor aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName
                           thePageShowsTheGridOverTheBackgroundAtItsStrength
                           aListenerIsToldWhenACellLightsOrTheLookChangesWithTheWindowHidden

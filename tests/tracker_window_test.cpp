@@ -84,20 +84,23 @@ static QHash<QString, QImage> Pictures(const Tracker& tracker) {
     return pictures;
 }
 
-static QRect BoxOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
+static QRect BoxOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups,
+                   const TrackerLook& look = FirstLook) {
     Tracker tracker;
     tracker.show(groups);
     const std::vector<CellView> cells = tracker.cells();
     const auto cell = std::ranges::find(cells, name, &CellView::name);
-    return TrackerBoxes(FirstLook, cells).at(cell - cells.begin());
+    return TrackerBoxes(look, cells).at(cell - cells.begin());
 }
 
-static QPoint CenterOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
-    return BoxOf(name, groups).center();
+static QPoint CenterOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups,
+                       const TrackerLook& look = FirstLook) {
+    return BoxOf(name, groups, look).center();
 }
 
-static QColor ColorAt(const QImage& shot, const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
-    return shot.pixelColor(CenterOf(name, groups) * shot.devicePixelRatio());
+static QColor ColorAt(const QImage& shot, const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups,
+                      const TrackerLook& look = FirstLook) {
+    return shot.pixelColor(CenterOf(name, groups, look) * shot.devicePixelRatio());
 }
 
 static QSize SizeShowing(const std::set<CellGroup>& groups) {
@@ -602,6 +605,77 @@ private slots:
                                             tracker.cells()));
         QVERIFY(Choose(window, { "Show", "Songs" }));
         QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
+    }
+
+    void oneColumnKeepsTheSizeOfTheStrip() {
+        TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
+        window.show();
+        QVERIFY(Entry(window, { "Columns", "1" })->isChecked());
+        QCOMPARE(window.size(), QSize(332, 744));
+    }
+
+    void columnsStandTheBlocksSideBySide() {
+        const Tracker tracker;
+        const quint16 port = ClosedPort();
+        TrackerWindow window(ClosedPort(), port, Pictures(tracker));
+        window.show();
+        const QSize one = window.size();
+        QVERIFY(Choose(window, { "Columns", "2" }));
+        QVERIFY(window.width() > one.width());
+        QVERIFY(window.height() < one.height());
+        TrackerLook two = FirstLook;
+        two.columns = 2;
+        const std::vector<CellView> cells = tracker.cells();
+        QCOMPARE(window.size(), TrackerSize(two, cells));
+        QCOMPARE(Served(port).size(), window.size());
+        const std::vector<QRect> boxes = TrackerBoxes(two, cells);
+        const QImage shot = window.grab().toImage();
+        QRect items;
+        QRect songs;
+        for (size_t i = 0; i < cells.size(); ++i) {
+            QVERIFY2(window.rect().contains(boxes[i]), cells[i].name.c_str());
+            QVERIFY2(ColorAt(shot, cells[i].name, NoSeedGroups, two) != two.background, cells[i].name.c_str());
+            for (size_t j = 0; j < i; ++j) {
+                QVERIFY2(!boxes[i].intersects(boxes[j]), (cells[i].name + " on " + cells[j].name).c_str());
+            }
+            if (cells[i].block == "items") {
+                items |= boxes[i];
+            }
+            if (cells[i].block == "songs") {
+                songs |= boxes[i];
+            }
+        }
+        QVERIFY(songs.left() > items.right());
+        QVERIFY(songs.top() < items.bottom());
+    }
+
+    void columnsBeyondTheBlocksShownTakeNoRoom() {
+        const std::vector<CellView> cells = Tracker().cells();
+        TrackerLook one = FirstLook;
+        one.hidden = { "items", "equipment", "quest" };
+        TrackerLook two = one;
+        two.columns = 2;
+        TrackerLook five = one;
+        five.columns = 5;
+        QVERIFY(TrackerSize(two, cells).width() > TrackerSize(one, cells).width());
+        QCOMPARE(TrackerSize(five, cells), TrackerSize(two, cells));
+    }
+
+    void theColumnsChosenAreRemembered() {
+        const Tracker tracker;
+        const quint16 port = ClosedPort();
+        auto first = std::make_unique<TrackerWindow>(port, ClosedPort(), Pictures(tracker));
+        first->show();
+        QVERIFY(Choose(*first, { "Columns", "3" }));
+        first->close();
+        first.reset();
+
+        TrackerWindow second(port, ClosedPort(), Pictures(tracker));
+        second.show();
+        TrackerLook three = FirstLook;
+        three.columns = 3;
+        QCOMPARE(second.size(), TrackerSize(three, tracker.cells()));
+        QVERIFY(Entry(second, { "Columns", "3" })->isChecked());
     }
 
     void backgroundColorSetsTheColor() {

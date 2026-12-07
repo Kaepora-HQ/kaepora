@@ -7,7 +7,9 @@
 #include <QPaintDevice>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <utility>
 
@@ -32,7 +34,34 @@ struct Block {
     int rows = 0;
     int columns = 0;
     std::set<int> labeledRows;
+    int side = 0;
+    int height = 0;
 };
+
+std::vector<int> ColumnOf(const std::vector<Block>& blocks, int between, int columns) {
+    std::vector<int> best;
+    int shortest = std::numeric_limits<int>::max();
+    for (unsigned columnEndsAfterBlock = 0; columnEndsAfterBlock < 1u << (blocks.size() - 1); ++columnEndsAfterBlock) {
+        if (std::popcount(columnEndsAfterBlock) != columns - 1) {
+            continue;
+        }
+        std::vector<int> column = { 0 };
+        std::vector<int> heights = { blocks.front().height };
+        for (size_t i = 1; i < blocks.size(); ++i) {
+            if (columnEndsAfterBlock >> (i - 1) & 1) {
+                heights.push_back(blocks[i].height);
+            } else {
+                heights.back() += between + blocks[i].height;
+            }
+            column.push_back(int(heights.size()) - 1);
+        }
+        if (const int tallest = std::ranges::max(heights); tallest < shortest) {
+            shortest = tallest;
+            best = column;
+        }
+    }
+    return best;
+}
 
 Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
     const int gap = look.cell / 12;
@@ -56,35 +85,46 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
             block->labeledRows.insert(cell.row);
         }
     }
+    for (Block& block : blocks) {
+        block.side = std::min(look.cell, (width - (block.columns - 1) * gap) / block.columns);
+        block.height = block.rows * (block.side + gap) - gap + int(block.labeledRows.size()) * labelHeight;
+    }
 
+    const int columns = std::clamp(look.columns, 1, std::max(int(blocks.size()), 1));
+    const std::vector<int> columnOf = blocks.empty() ? std::vector<int>() : ColumnOf(blocks, between, columns);
     Layout layout{ .boxes = std::vector<QRect>(cells.size()) };
-    int top = edge;
-    for (const Block& block : blocks) {
-        const int side = std::min(look.cell, (width - (block.columns - 1) * gap) / block.columns);
-        const int left = edge + (width - block.columns * side - (block.columns - 1) * gap) / 2;
+    std::vector<int> tops(columns, edge);
+    for (size_t b = 0; b < blocks.size(); ++b) {
+        const Block& block = blocks[b];
+        int& top = tops[columnOf[b]];
+        const int left = edge + columnOf[b] * (width + between) +
+                         (width - block.columns * block.side - (block.columns - 1) * gap) / 2;
         std::vector<int> rowTops;
         for (int row = 0; row < block.rows; ++row) {
             if (block.labeledRows.contains(row)) {
                 top += labelHeight;
             }
             rowTops.push_back(top);
-            top += side + gap;
+            top += block.side + gap;
         }
         for (size_t i = 0; i < cells.size(); ++i) {
             const CellView& cell = cells[i];
             if (cell.block != block.name) {
                 continue;
             }
-            const QRect box(left + qRound(cell.column * (side + gap)), rowTops[cell.row], side, side);
+            const QRect box(left + qRound(cell.column * (block.side + gap)), rowTops[cell.row], block.side,
+                            block.side);
             layout.boxes[i] = box;
             if (!cell.label.empty()) {
-                layout.labels.emplace_back(QRect(box.x() - gap, box.y() - labelHeight, side + 2 * gap, labelHeight),
-                                           QString::fromStdString(cell.label));
+                layout.labels.emplace_back(
+                    QRect(box.x() - gap, box.y() - labelHeight, block.side + 2 * gap, labelHeight),
+                    QString::fromStdString(cell.label));
             }
         }
         top += between - gap;
     }
-    layout.size = QSize(width + 2 * edge, top - (blocks.empty() ? 0 : between) + edge);
+    layout.size = QSize(columns * width + (columns - 1) * between + 2 * edge,
+                        std::ranges::max(tops) - (blocks.empty() ? 0 : between) + edge);
     return layout;
 }
 

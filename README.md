@@ -56,7 +56,7 @@ The tracker is a window of the game's item pictures. A picture lights up when yo
 
 1. Start the game with **Play**. The tracker reads the game through Lichii, and Lichii lets it only when **Play** started the game.
 2. Click **Tracker**. Under the list of seeds, Kaepora says what the tracker is doing.
-3. Right-click the tracker to change the size of its pictures, its background color, or the groups it shows.
+3. Right-click the tracker to change the size of its pictures, its background color, or the groups it shows. Under **Columns**, choose how many groups stand side by side, so the tracker fits a wide space as well as a tall one.
 
 To show the tracker on stream with OBS, use a Browser source. It shows the game through the tracker's background, and it follows the game while the tracker is minimized or covered.
 
@@ -64,7 +64,7 @@ To show the tracker on stream with OBS, use a Browser source. It shows the game 
 2. In OBS, add a **Browser** source. Paste the link that Kaepora gives, and set the width and height that Kaepora names.
 3. Move the **Background** slider to choose how much of the game shows through, from see-through to solid.
 
-The page is there while the tracker is open. If the source stays empty, open the tracker. Then open the source's properties in OBS and click **Refresh cache of current page**. If you change the size of the pictures or the groups shown, set the source's new width and height. Do the same when a new seed in use changes what the tracker shows.
+The page is there while the tracker is open. If the source stays empty, open the tracker. Then open the source's properties in OBS and click **Refresh cache of current page**. If you change the size of the pictures, the columns or the groups shown, set the source's new width and height. Do the same when a new seed in use changes what the tracker shows.
 
 If OBS runs on a second computer, start the game and Kaepora on the first:
 
