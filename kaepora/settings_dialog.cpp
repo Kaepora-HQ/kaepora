@@ -927,9 +927,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { GossipStones::Vanilla, "stones say the game's rumors and ask for the mask." } }));
     AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
            Explained(HintsFromCharactersChoices,
-                     { { HintsFromCharacters::GiveHints, "Mido, Saria, Sheik and the Temple of Time's altar tell you "
-                                                         "where items lie, Mido the Kokiri Sword and a Deku Shield, "
-                                                         "and others tell you what their own prizes are." },
+                     { { HintsFromCharacters::GiveHints, "Mido, Saria, Sheik, Dampé's diary and the Temple of Time's "
+                                                         "altar tell you where items lie, Mido the Kokiri Sword and a "
+                                                         "Deku Shield, and others tell you what their own prizes are." },
                        { HintsFromCharacters::Vanilla, "no character gives a hint." } }));
     auto* hintsGroup = new QGroupBox("Hints");
     hintsGroup->setLayout(hintsForm);

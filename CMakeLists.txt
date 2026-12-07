@@ -391,6 +391,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      saria_names_every_place_that_holds_an_ocarina
                      the_altar_names_where_the_stones_and_the_medallions_are_and_the_rules
                      the_altar_says_ganon_s_boss_key_lies_in_its_tower_where_the_castle_is_not_shuffled
+                     dampes_diary_names_what_his_grave_holds_and_where_both_hookshots_are
                      a_house_of_skulltula_reward_whose_tokens_link_starts_with_is_not_named
                      malon_names_her_cow_s_item_only_with_the_cows_shuffled
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not

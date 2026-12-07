@@ -5659,11 +5659,13 @@ def boxes_open_as_the_game_s_do(patch, game):
 
 def message_bytes(text, page=RUMOR_PAGE):
     data = b""
-    for part in re.split(r"(\{color:\d+\}|\{page\})", text):
+    for part in re.split(r"(\{color:\d+\}|\{size:\d+\}|\{page\})", text):
         if part == "{page}":
             data += page
         elif part.startswith("{color:"):
             data += color(int(part.removeprefix("{color:").removesuffix("}")))
+        elif part.startswith("{size:"):
+            data += control_code(0, 2, struct.pack("<H", int(part.removeprefix("{size:").removesuffix("}"))))
         else:
             data += part.encode()
     return data

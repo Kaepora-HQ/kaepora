@@ -278,7 +278,12 @@ true only where the seed keeps it. Dampé's race has nine: his line at the finis
 answer when Link asks about the treasure before a race, and his call in the graveyard, name nothing; four say that he
 lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé leaves; and two of his talk
 before a race, which he picks by the Hookshot in the pouch, say that the first prize asks only a finish and name what
-the heart piece's chest holds. Six characters name the prize of a gift (read from the game's text and flows):
+the heart piece's chest holds. His diary in his hut, which an adult reads, says on its second and third pages that he
+hid in his grave a treasure that stretches out real long (`Diary_Hylia_Dampe_Adult` `Talk_02`, `Talk_03`): both pages
+name the first chest's item, and the second leaves out its two boxes on how the Hookshot works. Read from the diary's
+flow: after "Read it." comes its first page, `Talk_01` or `Talk_04` by whether the digging tour was played, then at
+each "Go to the next page." `Talk_02` and `Talk_03`. The child's diary names no prize. Six characters name the prize of
+a gift (read from the game's text and flows):
 
 - child Anju her bottle, in her first talk's two lines that ask for help (`Talk_12`, `Talk_21`) and in her aside when
   Link will not help (`Talk_07`), which the game shows small and in a color of its own, so it takes no key-word color;
@@ -423,6 +428,13 @@ in SoH's markup: SoH's own line where Kaepora's choice keeps SoH's rule, and the
 
 - `setting`, `choice`: the setting and its choice, by their names in the window.
 - `line`: what the altar says of that rule.
+
+Dampé's diary tells where both Progressive Hookshots lie, as SoH's diary names the first one's area, in a box after
+its last page, `Talk_03`. Two are placed, and the route may take either first, so it names both, as Saria names both
+ocarinas. A seed that starts with the Hookshot places one, and the diary then says nothing of them. The box opens with
+`{1:2:}`, as every box of his pages does, and holds 54 characters on 3 lines, the widest of the diary's own lines at
+full size. Seen in the game by an agent (run `20261207-211527-7i9l`): an adult read both pages, each naming the chest's
+item, and the box after the last page naming both places, every box whole and in the diary's own look.
 
 Sheik in the Temple of Time names what the moat gives, both its places, as SoH's Ocarina of Time hint does, in a box
 after each of his eleven talks (`Talk_00` to `Talk_03`, `Talk_100` to `Talk_106`). Every way through his talk says

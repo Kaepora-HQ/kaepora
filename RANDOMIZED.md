@@ -130,6 +130,8 @@ The altar in the Temple of Time tells a child where the three Spiritual Stones a
 
 With **Ocarinas** ticked, Saria tells you where both ocarinas are when you find her playing hers in Kokiri Forest, after she says goodbye on the bridge, and when you visit her in the Sacred Grove after her lesson, unless you start with the Fairy Ocarina.
 
+Dampé's diary, in his hut in the graveyard, tells you on its last page where both hookshots are, unless you start with one.
+
 With **Door of Time** at **Song only** or **Open**, Sheik in the Temple of Time names what Zelda leaves you at the castle's moat in the past, after whatever else he says, as long as he stands there.
 
 Others tell you what their own prize is, when your seed shuffles it:
@@ -144,7 +146,7 @@ Others tell you what their own prize is, when your seed shuffles it:
 
 A gossip stone never names a place a character names. With **Vanilla**, they all keep their own lines.
 
-Whatever you choose, these characters name the prize your seed put at their place, since their own lines would be wrong: the owner of the Treasure Chest Game, Dampé at his race, the Deku Scrubs that sell once, Anju with her cuccos, the Poe Collector, the frogs as they explain their game, the woman at the horseback archery range, Biggoron while he makes it, as he hands it over and after, the Forest Stage's elder, and Saria after she says goodbye.
+Whatever you choose, these characters name the prize your seed put at their place, since their own lines would be wrong: the owner of the Treasure Chest Game, Dampé at his race and in his diary, the Deku Scrubs that sell once, Anju with her cuccos, the Poe Collector, the frogs as they explain their game, the woman at the horseback archery range, Biggoron while he makes it, as he hands it over and after, the Forest Stage's elder, and Saria after she says goodbye.
 
 ## How the game starts
 

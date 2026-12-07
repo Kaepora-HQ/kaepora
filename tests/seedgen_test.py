@@ -170,7 +170,7 @@ SHOPS_AT_RANDOM = {"Shop goods": "A random number per shop"}
 SEVEN_PER_SHOP = {"Shop goods": "Seven per shop shuffled"}
 # A seed whose hints name a slot that only five per shop shuffle, and one for six and seven.
 HINT_SEED_AT_FIVE = "1"
-HINT_SEED_AT_SEVEN = "2"
+HINT_SEED_AT_SEVEN = "4"
 WEAPONS_WITH_CONTAINERS = {"Item_Range_Bow", "Item_Range_SlingShot"}
 KEPT_FROM_SHOPS = WEAPONS_WITH_CONTAINERS | {"Item_BombBag_Small", "Item_BombchuBundle_Small",
                                              "Item_BombchuBundle_Large", "Item_Bottle", "Item_Bottle_Milk"}
@@ -662,7 +662,7 @@ ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
 SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
-GANONS_KEY_HINTED_SEEDS = ["1", "8", "9"]
+GANONS_KEY_HINTED_SEEDS = ["1", "4", "8"]
 GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
                                "Ganon's trials": "None", "Door of Time": "Open", "Kokiri Forest": "Open",
                                "Start with": ["Light Arrow", "Fairy Bow (30 arrows)", "Gift of Improved Spin",
@@ -735,6 +735,8 @@ HINT_NEXTS = [{"flow": ALTAR_FLOW, "event": "Event172", "next": "Event41"},
 SHEIK_HINT = "Market Ocarina of Time Hint"
 SARIA_HINT = "KF Saria Ocarina Hint"
 CHILD_ALTAR, ADULT_ALTAR = "Market ToT Child Altar Hint", "Market ToT Adult Altar Hint"
+DIARY = "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt"
+DIARY_HINT = "Graveyard Diary Hint"
 # Rewards anywhere, and other choices of the three settings whose rules the altar tells.
 ALTAR_SETTINGS = {"Dungeon rewards": "Shuffled", "Door of Time": "Song only", "Rainbow Bridge": "Medallions",
                   "Ganon's boss key": "Anywhere"}
@@ -751,6 +753,8 @@ SHEIK_SEED = "1"
 SHEIK_STONE_SEED = "19"
 SARIA_SEED = "1"
 ALTAR_SEED = "1"
+# Dampé's grave holds no hookshot.
+DIARY_SEED = "1"
 # The tokens each House of Skulltula reward asks for. A cursed child hangs in the house only while Link holds fewer, and
 # the father names his own reward only while Link does.
 TOKENS_ASKED = {f"Kak {tokens} Gold Skulltula Reward": tokens for tokens in (10, 20, 30, 40, 50, 100)}
@@ -929,11 +933,11 @@ def placed_remake_items(spoiler, plan):
 def places_holding(spoiler, item):
     """The places of the seed that hold the item, by SoH's name, with the places the seed keeps, which hold their own."""
     places = [location for location, placed in spoiler["locations"].items() if spoiler_item(placed) == item]
-    kept = [row["location"] for row in REWARD_SITES
+    kept = [row["location"] for row in SHUFFLED + REWARD_SITES
             if row["location"] not in spoiler["locations"] and SOH_NAMES[row["item"]] == item]
     shelves = [row["location"] for row in SHOP_SLOTS
                if row["location"] not in spoiler["locations"] and GOODS_ITEMS.get(row["goods"]) == item]
-    return places + kept + shelves or (["KF Kokiri Sword Chest"] if item == "Kokiri Sword" else [])
+    return places + kept + shelves
 
 
 def adult_start(spoiler):
@@ -2827,9 +2831,9 @@ class SeedgenTest(unittest.TestCase):
 
     def test_hints_name_the_fairy_outside_ganons_castle_at_ganondorfs_castle(self):
         # Her mark stands in the scene the game names Ganondorf's Castle, where the stones place that scene's skulltula,
-        # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 51's route takes the Lens of Truth
-        # from her, and seed 775's the Bow, and a stone of each says Ganondorf's Castle is on the way.
-        for seed, item in (("51", "Lens of Truth"), ("775", "Progressive Bow")):
+        # and not in the child's Hyrule Castle, which has a fairy of its own. Seed 50's route takes the Lens of Truth
+        # from her, and seed 41's the Hover Boots, and a stone of each says Ganondorf's Castle is on the way.
+        for seed, item in (("50", "Lens of Truth"), ("41", "Hover Boots")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gifts": ["Great Fairies"]})
             self.assertEqual(playthrough_steps(spoiler).get("OGC Great Fairy Reward"), item, seed)
             self.assertIn("They say that Ganondorf's Castle is on the way of the hero.", spoiler["hints"].values())
@@ -3170,8 +3174,8 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(self.route_out_of_reach(log), [])
 
     def test_hints_name_loose_items_truly(self):
-        # Seed 8 hints at the loose spot on Zora's Fountain's iceberg by its sentence.
-        spoiler, plan = self.assert_hints_are_true("8", CHESTS_ALONE | LOOSE_SHUFFLED)
+        # Seed 1 hints at a loose spot by its sentence.
+        spoiler, plan = self.assert_hints_are_true("1", CHESTS_ALONE | LOOSE_SHUFFLED)
         loose = {row["location"] for row in LOOSE_ITEMS}
         said = {plain(filled(CHEST_SENTENCES[location], [ITEM_NAMES[item]]))
                 for location, item in placed_remake_items(spoiler, plan).items() if location in loose}
@@ -3381,9 +3385,11 @@ class SeedgenTest(unittest.TestCase):
         self.assertFalse(self.stones_naming(spoiler, plan, hinted))
         # At "Vanilla" the prize lines are written all the same, and the hints are not.
         self.assert_character_lines_are_true(quiet, quiet_plan)
-        quiet_written = {(entry["file"], entry["label"]) for entry in quiet_plan["message_texts"]}
-        self.assertLessEqual({(row["file"], row["label"]) for row in rows if row in PRIZE_LINES}, quiet_written)
-        self.assertFalse({(row["file"], row["label"]) for row in CHARACTER_HINTS} & quiet_written)
+        quiet_written = {(entry["file"], entry["label"], entry.get("after", False))
+                         for entry in quiet_plan["message_texts"]}
+        self.assertLessEqual({(row["file"], row["label"], False) for row in rows if row in PRIZE_LINES}, quiet_written)
+        self.assertFalse({(row["file"], row["label"], row["after"] == "yes") for row in CHARACTER_HINTS}
+                         & quiet_written)
 
     def test_sheik_names_what_the_moat_gives_where_the_door_opens_before_it(self):
         # At the defaults the moat's item place is kept and its song place shuffled among the songs.
@@ -3421,6 +3427,26 @@ class SeedgenTest(unittest.TestCase):
             spoiler, plan = self.generate(SARIA_SEED, settings)
             self.assert_character_lines_are_true(spoiler, plan)
             self.assertNotIn(SARIA_HINT, spoiler["hints from characters"])
+
+    def test_dampes_diary_names_what_his_grave_holds_and_where_both_hookshots_are(self):
+        for settings in (None, NO_CHARACTER_HINTS):
+            spoiler, plan = self.generate(DIARY_SEED, settings)
+            self.assert_character_lines_are_true(spoiler, plan)
+            self.assertNotEqual(spoiler_item(spoiler["locations"]["Graveyard Hookshot Chest"]), "Progressive Hookshot")
+            item = held_names(spoiler, plan)["Graveyard Hookshot Chest"]
+            pages = [plain(entry["text"]) for entry in plan["message_texts"]
+                     if entry["file"] == DIARY and not entry.get("after")]
+            self.assertEqual(len(pages), 2, settings)
+            self.assertTrue(all(item in page for page in pages), item)
+            said = spoiler["hints from characters"].get(DIARY_HINT, [])
+            if settings == NO_CHARACTER_HINTS:
+                self.assertFalse(said)
+                continue
+            hookshots = places_holding(spoiler, "Progressive Hookshot")
+            self.assertEqual(len(hookshots), 2)
+            self.assertEqual(len(said), 1)
+            for place in hookshots:
+                self.assertIn(PLACE_BY_AREA_PREFIX[place_of(place)], said[0])
 
     def test_the_altar_names_where_the_stones_and_the_medallions_are_and_the_rules(self):
         # At the defaults a reward lies at Rauru's place; with ALTAR_SETTINGS at a place that is no boss's.
@@ -3897,15 +3923,14 @@ class SeedgenTest(unittest.TestCase):
                                              entry)
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # Seed 24's route takes Din's Fire from the Hyrule Field tree skulltula that SoH calls LLR GS Back Wall, the
-        # only place of Hyrule Field the seed needs, and a hint says Hyrule Field is on the way of the hero. Seed 124's
-        # route takes the Golden Gauntlets from HC OGC GS, in the scene the game calls Ganondorf's Castle, and a hint
-        # says the Golden Gauntlets can be found at Ganondorf's Castle.
+        # Seed 22's route takes the Boomerang from the Hyrule Field tree skulltula that SoH calls LLR GS Back Wall, and a
+        # hint says Hyrule Field is on the way of the hero. Seed 1554's route takes Din's Fire from HC OGC GS, in the
+        # scene the game calls Ganondorf's Castle, and a hint says Din's Fire can be found at Ganondorf's Castle.
         for seed, skulltula, item, hint in (
-                ("24", "LLR GS Back Wall", "Din's Fire",
+                ("22", "LLR GS Back Wall", "Boomerang",
                  "They say that Hyrule Field is on the way of the hero."),
-                ("124", "HC OGC GS", "Golden Gauntlets",
-                 "They say that the Golden Gauntlets can be found at Ganondorf's Castle.")):
+                ("1554", "HC OGC GS", "Din's Fire",
+                 "They say that Din's Fire can be found at Ganondorf's Castle.")):
             spoiler, _ = self.assert_hints_are_true(seed, {"Gold Skulltulas": "In the overworld"})
             self.assertEqual(playthrough_steps(spoiler).get(skulltula), item, seed)
             self.assertIn(hint, spoiler["hints"].values())
