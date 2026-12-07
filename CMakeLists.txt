@@ -506,7 +506,9 @@ if(Qt6Test_FOUND)
                      theLineSaysTheSeedInUseTakesTheChoicesWhileAnotherSeedShows
                      eachChoiceShowsItsColorWithTheRowsKeepingTheirHeight
                      aCustomColorIsPickedWithQtsColorDialog aLockedEntryIsPassedOverByEachButton
-                     eachButtonKeepsNaviOneColor advancedShowsSohsAdvancedEntries theColorsLineSaysWhatIsChosen
+                     eachButtonKeepsNaviOneColor eachPressOfRandomizeAllDrawsTheSeedsNextColor
+                     theRandomButtonsDrawAgainForEachUnlockedPartAtRandom
+                     advancedShowsSohsAdvancedEntries theColorsLineSaysWhatIsChosen
                      colorChoicesAreRemembered
                      theLineShowsWhileTheSeedInUseLacksTheColorsShown theWindowOpensWhenTheGamesColorsCannotBeRead
                      theColorsLineSaysWhenTheSeedInUseDoesNotHaveThem

@@ -29,9 +29,9 @@ struct SeedInUse {
 };
 
 // The Colors window, over the main window. A swatch shows the color its entry takes from its color source: at Random
-// the color in the seed shown, named at the top, and at Vanilla "?" until the game's colors are shown. While the seed
-// in use does not hold what the choices give it, a line says it takes them when the window closes. Each change calls
-// changed with the choices the window shows.
+// the source's draw of the seed shown, named at the top, and at Vanilla "?" until the game's colors are shown. While
+// the seed in use does not hold what the choices give it, a line says it takes them when the window closes. Each change
+// calls changed with the choices the window shows.
 class ColorsWindow final : public QDialog {
 public:
     ColorsWindow(QWidget* window, ColorChoices chosen, const QString& seedShown, std::optional<SeedInUse> seedInUse,

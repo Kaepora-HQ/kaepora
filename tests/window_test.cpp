@@ -671,7 +671,7 @@ private:
     bool showsTheDrawOf(const QString& seed) {
         return std::ranges::all_of(ColorEntries(), [&](const ColorEntry& entry) {
             const ColorEntry& drawn = entry.follows.empty() ? entry : Entry(entry.follows);
-            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), drawn));
+            return Shown(showEntry(entry).swatch) == Hex(RandomColor(seed.toStdString(), drawn, 0));
         });
     }
 
@@ -3035,10 +3035,10 @@ private slots:
     // Every system runs this test, so each draws these colors. The hash reads its text four bytes at a time, and the
     // four texts end with each number of bytes left over.
     void aRandomColorComesFromTheSeedAndTheEntry() {
-        QCOMPARE(Hex(RandomColor("6332265119", Entry("Link.KokiriTunic"))), QString("#a1fe16"));
-        QCOMPARE(Hex(RandomColor("6332265119", Entry("Link.Hair"))), QString("#25a7aa"));
-        QCOMPARE(Hex(RandomColor("7", Entry("Link.KokiriTunic"))), QString("#578cdf"));
-        QCOMPARE(Hex(RandomColor("OWL", Entry("Link.Hair"))), QString("#696e08"));
+        QCOMPARE(Hex(RandomColor("6332265119", Entry("Link.KokiriTunic"), 0)), QString("#a1fe16"));
+        QCOMPARE(Hex(RandomColor("6332265119", Entry("Link.Hair"), 0)), QString("#25a7aa"));
+        QCOMPARE(Hex(RandomColor("7", Entry("Link.KokiriTunic"), 0)), QString("#578cdf"));
+        QCOMPARE(Hex(RandomColor("OWL", Entry("Link.Hair"), 0)), QString("#696e08"));
     }
 
     // An effect's color is its light, and so is Navi's: at Random a seed gives a light its hue at full brightness, also
@@ -3133,7 +3133,7 @@ private slots:
         std::map<std::string, Rgb> colors;
         for (const ColorEntry& entry : ColorEntries()) {
             if (!entry.materials.empty()) {
-                colors.emplace(entry.id, RandomColor("6332265119", entry));
+                colors.emplace(entry.id, RandomColor("6332265119", entry, 0));
             }
         }
         QCOMPARE(colors.size(), size_t(5));
@@ -3188,7 +3188,7 @@ private slots:
         choices.at(follower) = { .choice = ColorChoice::Custom, .picked = picked };
         std::map<std::string, Rgb> colors = SeedColors(choices, "7");
         QCOMPARE(colors.at(follower), picked);
-        QCOMPARE(colors.at(leader), RandomColor("7", Entry(leader)));
+        QCOMPARE(colors.at(leader), RandomColor("7", Entry(leader), 0));
         choices.at(follower).choice = ColorChoice::Vanilla;
         colors = SeedColors(choices, "7");
         QVERIFY(!colors.contains(follower) && colors.contains(leader));
@@ -3204,7 +3204,7 @@ private slots:
         QCOMPARE(follower.choice->currentText(), QString("Random"));
         QCOMPARE(Shown(follower.swatch), QString("#c03080"));
         leader.choice->setCurrentText("Random");
-        QCOMPARE(Shown(follower.swatch), Hex(RandomColor("7", Entry("SpinAttack.Level1Secondary"))));
+        QCOMPARE(Shown(follower.swatch), Hex(RandomColor("7", Entry("SpinAttack.Level1Secondary"), 0)));
         leader.choice->setCurrentText("Vanilla");
         QCOMPARE(Shown(follower.swatch), QString("?"));
     }
@@ -3246,7 +3246,7 @@ private slots:
         const std::map<std::string, Rgb> colors = SeedColors(choices, "7");
         QCOMPARE(colors.size(), ColorEntries().size() - 1);
         QVERIFY(!colors.contains("Link.Hair"));
-        QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", Entry("Link.KokiriTunic"))));
+        QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", Entry("Link.KokiriTunic"), 0)));
     }
 
     // In the mod in use, the first band of each entry of textures alone has the drawn color as its mean where no texel
@@ -3255,7 +3255,7 @@ private slots:
     // kinds.
     void aSeedInUseHoldsItsColorsUpToWhite() {
         const std::string seedText = "7";
-        QVERIFY(randomizeAllColors());
+        RememberColors(EveryEntryAt(ColorChoice::Random));
         QVERIFY(create(QString::fromStdString(seedText)));
         const Files seed = FilesIn(library + "/" + QString::fromStdString(seedText) + "/romfs");
         QVERIFY(use());
@@ -3304,7 +3304,7 @@ private slots:
                 }
             }
             const Rgb mean = MeanColor(band, everyTexel);
-            const Rgb color = RandomColor(seedText, entry);
+            const Rgb color = RandomColor(seedText, entry, 0);
             const QString seen = QString("%1: %2 for %3").arg(entry.id.c_str(), Hex(mean), Hex(color));
             if (white * 100 >= shown) {
                 ++reachWhite;
@@ -3686,7 +3686,7 @@ private slots:
             return QList<QRect>{ row.swatch->geometry(), row.name->geometry(), row.choice->geometry(),
                                  row.choose->geometry(), row.lock->geometry() } == places;
         };
-        const QString drawn = Hex(RandomColor("7", entry));
+        const QString drawn = Hex(RandomColor("7", entry, 0));
         QCOMPARE(Shown(row.swatch), drawn);
 
         row.choice->setCurrentText("Custom");
@@ -3694,7 +3694,7 @@ private slots:
         QCOMPARE(Shown(row.swatch), drawn);
         QVERIFY(inPlace());
         QCOMPARE(RememberedColors().at(entry.id),
-                 (EntryColor{ .choice = ColorChoice::Custom, .picked = RandomColor("7", entry) }));
+                 (EntryColor{ .choice = ColorChoice::Custom, .picked = RandomColor("7", entry, 0) }));
 
         row.choice->setCurrentText("Vanilla");
         QVERIFY(!row.choose->isEnabled());
@@ -3820,6 +3820,78 @@ private slots:
         colorsButton("Reset")->click();
         colorsButton("Random")->click();
         QVERIFY(oneColor());
+    }
+
+    // Every system runs this test, so each draws these colors.
+    void eachPressOfRandomizeAllDrawsTheSeedsNextColor() {
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        const ColorRow row = showEntry(Entry("Link.KokiriTunic"));
+        QCOMPARE(Shown(row.swatch), QString("#578cdf"));
+        colorsButton("Randomize all")->click();
+        QCOMPARE(Shown(row.swatch), QString("#6046fb"));
+        colorsButton("Randomize all")->click();
+        QCOMPARE(Shown(row.swatch), QString("#4d7673"));
+    }
+
+    void theRandomButtonsDrawAgainForEachUnlockedPartAtRandom() {
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        const std::string locked = "Link.KokiriTunic";
+        const std::string hidden = "Link.Hair";
+        const std::string hiddenPicked = "Link.Linen";
+        const std::string inGroup = "Link.GoronTunic";
+        const std::string outside = "Swords.KokiriBlade";
+        showEntry(Entry(locked)).lock->setChecked(true);
+        showEntry(Entry(hiddenPicked)).choice->setCurrentText("Custom");
+        const auto swatches = [&] {
+            std::map<std::string, QString> shown;
+            for (const std::string& id : { locked, hidden, hiddenPicked, inGroup, outside }) {
+                shown[id] = Shown(showEntry(Entry(id)).swatch);
+            }
+            advanced()->setChecked(false);
+            showGroup("Link");
+            return shown;
+        };
+        const std::map<std::string, QString> first = swatches();
+        colorsButton("Random")->click();
+        const std::map<std::string, QString> second = swatches();
+        QCOMPARE(second.at(locked), first.at(locked));
+        QVERIFY(second.at(hidden) != first.at(hidden));
+        QCOMPARE(second.at(hiddenPicked), first.at(hiddenPicked));
+        QVERIFY(second.at(inGroup) != first.at(inGroup));
+        QCOMPARE(second.at(outside), first.at(outside));
+        colorsButton("Randomize all")->click();
+        const std::map<std::string, QString> third = swatches();
+        QCOMPARE(third.at(locked), second.at(locked));
+        QVERIFY(third.at(hidden) != second.at(hidden));
+        QCOMPARE(third.at(hiddenPicked), second.at(hiddenPicked));
+        QVERIFY(third.at(inGroup) != second.at(inGroup));
+        QVERIFY(third.at(outside) != second.at(outside));
+        QCOMPARE(RememberedColors().at(hiddenPicked).choice, ColorChoice::Custom);
+    }
+
+    void aNewDrawIsKeptAndTheSeedInUseTakesIt() {
+        QSettings().remove("colors");
+        QVERIFY(create("7"));
+        QVERIFY(use());
+        const QString vest = "Tex/Mt_Vest_Player_Child_Alb.bntx.zs";
+        const QByteArray first = inUse().value(vest);
+        QVERIFY(openColors());
+        colorsButton("Randomize all")->click();
+        QVERIFY(shows(TakesTheChoices));
+        closeColors();
+        QVERIFY(QTest::qWaitFor([&] { return button("Use this seed")->isEnabled(); }, MakeTimeout));
+        QVERIFY(inUse().value(vest) != first);
+        QVERIFY(Read(mods + "/Kaepora/colors.txt").contains("Link.KokiriTunic #6046fb\n"));
+
+        window = std::make_unique<Window>(lichiiPort);
+        window->show();
+        QVERIFY(openColors());
+        QCOMPARE(Shown(showEntry(Entry("Link.KokiriTunic")).swatch), QString("#6046fb"));
+        QVERIFY(!shows(TakesTheChoices));
     }
 
     void advancedShowsSohsAdvancedEntries() {

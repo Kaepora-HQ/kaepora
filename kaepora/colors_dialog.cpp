@@ -68,6 +68,8 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
     for (const std::string& group : names) {
         groups->addItem(QString::fromStdString(group));
         auto* random = new QPushButton("Random");
+        random->setToolTip(
+            "Sets this group's parts to Random and draws a new color for each. A locked part keeps its choice.");
         auto* reset = new QPushButton("Reset");
         connect(random, &QPushButton::clicked, this, [this, group] { setEach(ColorChoice::Random, group); });
         connect(reset, &QPushButton::clicked, this, [this, group] { setEach(ColorChoice::Vanilla, group); });
@@ -143,6 +145,8 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
     connect(groups, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
 
     auto* randomizeAll = new QPushButton("Randomize all");
+    randomizeAll->setToolTip(
+        "Sets every part to Random and draws a new color for each. A locked part keeps its choice.");
     auto* resetAll = new QPushButton("Reset all");
     auto* close = new QPushButton("Close");
     close->setDefault(true);
@@ -212,7 +216,7 @@ std::optional<Rgb> ColorsWindow::shownColor(const ColorEntry& entry) const {
         }
         return std::nullopt;
     case ColorChoice::Random:
-        return seed.empty() ? std::nullopt : std::optional(RandomColor(seed, source));
+        return seed.empty() ? std::nullopt : std::optional(RandomColor(seed, source, color.draw));
     case ColorChoice::Custom:
         return color.picked;
     }
@@ -276,10 +280,15 @@ void ColorsWindow::change(const ColorEntry& entry, const EntryColor& color) {
 void ColorsWindow::setEach(ColorChoice choice, std::optional<std::string_view> group) {
     for (const Row& row : rows) {
         EntryColor& color = choices.at(row.entry->id);
-        // As in SoH's editor, Random passes over an entry that "Advanced" hides, and Reset reaches it.
-        const bool reached = choice == ColorChoice::Vanilla || shown(*row.entry);
-        if ((!group || row.entry->group == *group) && !color.locked && reached) {
+        if ((group && row.entry->group != *group) || color.locked) {
+            continue;
+        }
+        // As in SoH's editor, Random leaves the choice of an entry that "Advanced" hides, and Reset reaches it.
+        if (choice == ColorChoice::Vanilla || shown(*row.entry)) {
             color.choice = choice;
+        }
+        if (choice == ColorChoice::Random && color.choice == ColorChoice::Random) {
+            ++color.draw;
         }
     }
     changed(choices);

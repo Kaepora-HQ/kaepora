@@ -91,10 +91,10 @@ const std::vector<ColorEntry>& ColorEntries();
 // The game's texture of this name, or, for the copy a part names, that part's texture.
 std::string GameTexture(const std::string& texture);
 
-// The color of an entry in the seed: each channel uniform, from the seed's text and the entry's id alone, so that a
-// seed has the same colors each time and on every system. A light's color keeps its hue at full brightness, its
-// largest channel at 255, since a dark light is a faint one.
-Rgb RandomColor(std::string_view seed, const ColorEntry& entry);
+// The color of an entry in one of the seed's draws: each channel uniform, from the seed's text, the entry's id and the
+// draw alone, so that a seed has the same colors each time and on every system. A light's color keeps its hue at full
+// brightness, its largest channel at 255, since a dark light is a faint one.
+Rgb RandomColor(std::string_view seed, const ColorEntry& entry, unsigned draw);
 
 // Whether the texel lies in the band.
 bool InBand(const Band& band, Rgb texel);

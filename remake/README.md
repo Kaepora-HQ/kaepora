@@ -1896,8 +1896,11 @@ The color in the game of an entry of textures alone is the mean color of its fir
 alpha, so that row's texture is ASTC, BC1, BC3 or BC7, which the patcher reads. Every texel in a band of the entry's
 rows takes the color at its own brightness against the first band's mean brightness, so the parts keep the game's
 shading, the one against the other. A channel that would pass full brightness stops there, so a color whose lit texels
-would pass white comes out darker than drawn. Each entry draws its color from the seed's text and its id: the three
-channels are bytes of the MurmurHash3 of `<seed>/<id>`, the same on every system.
+would pass white comes out darker than drawn. Each entry draws its color from the seed's text, its id and its draw, a
+number the window keeps with the entry's choice: the three channels are bytes of the MurmurHash3 of `<seed>/<id>` at
+draw 0 and of `<seed>/<id>/<draw>` at any other, the same on every system. A press of "Random" or "Randomize all" sets
+each unlocked entry of its group, or of the window, to Random if the window shows it. Then each of those entries that
+is at Random gets its next draw, shown or hidden.
 
 An entry that follows another takes the other's color at Random, whatever gives it that color: its draw from the seed,
 a color picked for it, or the game's own at Vanilla, and then neither is written. A follower's color picked, or its

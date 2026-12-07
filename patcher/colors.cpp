@@ -204,8 +204,9 @@ static Rgb FullBrightness(Rgb color) {
     return { full(color.red), full(color.green), full(color.blue) };
 }
 
-Rgb RandomColor(std::string_view seed, const ColorEntry& entry) {
-    const uint32_t bits = Murmur3(std::format("{}/{}", seed, entry.id));
+Rgb RandomColor(std::string_view seed, const ColorEntry& entry, unsigned draw) {
+    const uint32_t bits =
+        Murmur3(draw == 0 ? std::format("{}/{}", seed, entry.id) : std::format("{}/{}/{}", seed, entry.id, draw));
     const Rgb color{ .red = uint8_t(bits), .green = uint8_t(bits >> 8), .blue = uint8_t(bits >> 16) };
     return entry.light ? FullBrightness(color) : color;
 }

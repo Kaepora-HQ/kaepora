@@ -8,11 +8,16 @@
 
 constexpr char ChoicesKey[] = "colors/";
 constexpr char LocksKey[] = "colorLocks";
+constexpr char DrawsKey[] = "colorDraws/";
 constexpr char VanillaWord[] = "Vanilla";
 constexpr char RandomWord[] = "Random";
 
 static QString Key(const ColorEntry& entry) {
     return ChoicesKey + QString::fromStdString(entry.id);
+}
+
+static QString DrawKey(const ColorEntry& entry) {
+    return DrawsKey + QString::fromStdString(entry.id);
 }
 
 ColorChoices RememberedColors() {
@@ -29,6 +34,7 @@ ColorChoices RememberedColors() {
             color.picked = { uint8_t(picked.red()), uint8_t(picked.green()), uint8_t(picked.blue()) };
         }
         color.locked = locked.contains(QString::fromStdString(entry.id));
+        color.draw = settings.value(DrawKey(entry)).toUInt();
     }
     return choices;
 }
@@ -42,6 +48,7 @@ void RememberColors(const ColorChoices& choices) {
         settings.setValue(Key(entry), color.choice == ColorChoice::Vanilla  ? VanillaWord
                                       : color.choice == ColorChoice::Random ? RandomWord
                                                                             : QColor(red, green, blue).name());
+        settings.setValue(DrawKey(entry), color.draw);
         if (color.locked) {
             locked << QString::fromStdString(entry.id);
         }
@@ -62,7 +69,7 @@ std::map<std::string, Rgb> SeedColors(const ColorChoices& choices, std::string_v
         const ColorEntry& source = ColorSource(choices, entry);
         const EntryColor& color = choices.at(source.id);
         if (color.choice == ColorChoice::Random) {
-            colors.emplace(entry.id, RandomColor(seed, source));
+            colors.emplace(entry.id, RandomColor(seed, source, color.draw));
         } else if (color.choice == ColorChoice::Custom) {
             colors.emplace(entry.id, color.picked);
         }
