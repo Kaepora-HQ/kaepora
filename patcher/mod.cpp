@@ -2193,6 +2193,34 @@ constexpr std::pair<std::string_view, std::string_view> ScrubFlowNext[] = { { Ha
                                                                             { HeartForArrows, OtherGoodsKept },
                                                                             { HeartsForArrows, OtherGoodsKept } };
 
+static const std::string& Page() {
+    static const std::string page = msbt::Encode(msbt::PageTag);
+    return page;
+}
+
+// The control codes every box of a message opens with, as each page of Dampé's diary opens every box with {1:2:}, a code
+// the game also opens shouted boxes with.
+// None for a message of one box, whose opening codes may be its speaker's voice and face, said once.
+static std::string_view BoxOpening(std::string_view text) {
+    std::vector<std::string_view> openings{ msbt::Opening(text) };
+    for (const size_t at : FindAll(text, Page())) {
+        openings.push_back(msbt::Opening(text.substr(at + Page().size())));
+    }
+    const std::string_view shortest =
+        std::ranges::min(openings, {}, [](std::string_view opening) { return opening.size(); });
+    const bool shared = openings.size() > 1 && std::ranges::all_of(openings, [&](std::string_view opening) {
+                            return opening.starts_with(shortest);
+                        });
+    return shared ? shortest : std::string_view();
+}
+
+static std::string OpenEveryBox(std::string text, std::string_view codes) {
+    for (const size_t at : std::views::reverse(FindAll(text, Page()))) {
+        text.insert(at + Page().size(), codes);
+    }
+    return text;
+}
+
 // The text pack with each planned stone saying its text, and each planned message its text after the codes the game's
 // message opens with. Another language's pack keeps the game's words, and a copy there says its copied message whole.
 static std::string TextPack(GameFile& game, const std::string& path, const std::string& dictionary, const Plan& plan,
@@ -2221,11 +2249,12 @@ static std::string TextPack(GameFile& game, const std::string& path, const std::
             }
         }
         // A message of the pack as the plan has an English pack say it: the planned text after the message's opening
-        // codes, or after the whole message in a box of its own. A new box starts at the normal size and in the box's
-        // color.
+        // codes, or after the whole message in a box of its own, each box opening as every box of the message does. A
+        // new box starts at the normal size and in the box's color.
         const auto said = [](const std::string& own, const PlannedMessageText& planned) {
-            return planned.after ? own + msbt::Encode(msbt::PageTag) + planned.text
-                                 : std::string(msbt::Opening(own)) + planned.text;
+            const std::string_view boxOpening = BoxOpening(own);
+            return planned.after ? own + OpenEveryBox(Page() + planned.text, boxOpening)
+                                 : std::string(msbt::Opening(own)) + OpenEveryBox(planned.text, boxOpening);
         };
         // Copies first, so that each copies the game's own message.
         for (const PlannedMessageText& planned : plan.messageTexts) {

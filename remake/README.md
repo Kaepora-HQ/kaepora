@@ -299,7 +299,9 @@ attendant's other two, Biggoron's and the elder's.
 - `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
   `chests.tsv`, a gift of `gifts.tsv` or a song place of `songs.tsv`.
 - `file` and `label`: the message, in the English text packs. The patcher keeps the control codes the game's message
-  opens with, the speaker's voice and face.
+  opens with, the speaker's voice and face. Where every box of the game's message opens with the same codes, as each
+  page of Dampé's diary opens every box with `{1:2:}`, a code the game also opens shouted boxes with, every box the
+  patcher writes there opens with them too.
 - `copy_of` and `shown_at`: for a line under a label the file lacks, the message it is a copy of, and the
   `flow:event:parameter` that shows it. Every language's pack gets the copy: the English ones with our words after the
   copied message's control codes, the others with the copied message whole. The plan points the event at the copy. The

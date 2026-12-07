@@ -5630,6 +5630,33 @@ def boxes_after_messages(patch, game):
             assert msbt(ours[file])[1] == msbt(theirs[file])[1] | changed, (path, file)
 
 
+DIARY_MESSAGES = "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt"
+DIARY_TEXT = "{page}".join(f"Day {n}: I dug a hole and found {{color:0}}a Piece of Heart{{color:65535}}."
+                           for n in range(1, 4))
+
+
+def box_opening(text):
+    openings = [opening(box) for box in text.split(PAGE)]
+    shortest = min(openings, key=len)
+    return shortest if len(openings) > 1 and all(each.startswith(shortest) for each in openings) else b""
+
+
+def boxes_open_as_the_game_s_do(patch, game):
+    """Where every box of the game's message opens with the same control codes, as each page of Dampé's diary opens
+    each box with {1:2:}, every box of the planned text opens with them too, and so does a box added after it."""
+    planned = plan([])
+    planned["message_texts"] = [{"file": DIARY_MESSAGES, "label": "Talk_03", "text": DIARY_TEXT},
+                                {"file": DIARY_MESSAGES, "label": "Talk_03", "after": True, "text": AFTER_TEXT}]
+    mod = patched(patch, game, planned)
+    for path in ENGLISH_PACKS:
+        ours, theirs = game.text_pack(mod[path]), game.text_pack(game.read(path))
+        page = msbt(theirs[DIARY_MESSAGES])[1]["Talk_03"]
+        codes = box_opening(page)
+        assert codes == opening(page) and page.count(PAGE) == page.count(PAGE + codes) == 4, path
+        expected = codes + message_bytes(DIARY_TEXT, PAGE + codes) + PAGE + codes + message_bytes(AFTER_TEXT)
+        assert msbt(ours[DIARY_MESSAGES])[1] == msbt(theirs[DIARY_MESSAGES])[1] | {"Talk_03": expected}, path
+
+
 def message_bytes(text, page=RUMOR_PAGE):
     data = b""
     for part in re.split(r"(\{color:\d+\}|\{page\})", text):
@@ -5731,8 +5758,9 @@ def seed_plan(patch, game, plan_file):
             game_texts = msbt(theirs[entry["file"]])[1]
             own = game_texts[entry["copy_of"]] if "copy_of" in entry else said.get(
                 (entry["file"], entry["label"]), game_texts.get(entry["label"]))
-            said[(entry["file"], entry["label"])] = (own + PAGE if entry.get("after") else opening(own)) \
-                + message_bytes(entry["text"], PAGE)
+            codes = box_opening(own)
+            said[(entry["file"], entry["label"])] = (own + PAGE + codes if entry.get("after") else opening(own)) \
+                + message_bytes(entry["text"], PAGE + codes)
         for (file, label), text in said.items():
             assert msbt(ours[file])[1][label] == text, (path, file, label)
         size = len(zstd.decompress(mod[path], zstd_dict=game.zs_dictionary))
@@ -6278,6 +6306,7 @@ def main():
         "message-texts": message_texts,
         "message-copies": message_copies,
         "boxes-after-messages": boxes_after_messages,
+        "boxes-open-as-the-game-s-do": boxes_open_as_the_game_s_do,
         "shop": shop,
         "shop-table": shop_table,
         "a-shuffled-slot-sells-once": a_shuffled_slot_sells_once,
