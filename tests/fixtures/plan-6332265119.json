@@ -1529,6 +1529,18 @@
       "event": "Event295",
       "param": "InstanceName",
       "text": "ExitLookPos"
+    },
+    {
+      "flow": "Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs",
+      "event": "Event37",
+      "param": "MessageId",
+      "text": "EventFlowMsg/Npc_Kokiri_Mido_Child:Talk_18_Hint"
+    },
+    {
+      "flow": "Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs",
+      "event": "Event119",
+      "param": "MessageId",
+      "text": "EventFlowMsg/Npc_Kokiri_Mido_Child:Talk_08_Hint"
     }
   ],
   "event_expressions": [
@@ -1614,11 +1626,6 @@
       "flow": "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs",
       "event": "Event177",
       "next": "Event267"
-    },
-    {
-      "flow": "Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs",
-      "event": "Event64",
-      "next": "Event54"
     },
     {
       "flow": "Event/EventFlow/Get_StoneOfWater.bfevfl.zs",
@@ -2061,17 +2068,103 @@
     {
       "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
       "label": "Talk_03",
-      "text": "Hrmph! You'll never find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo\nCavern{color:65535}! And without a {color:0}sword{color:65535} and a {color:0}shield{color:65535}, I won't let you\nthrough!"
+      "text": "Hrmph! You'll never find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo\nCavern{color:65535}, and you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}!\nWithout a {color:0}sword{color:65535} and a {color:0}shield{color:65535}, I won't let you through!"
     },
     {
       "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
       "label": "Talk_20",
-      "text": "You'll never find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo Cavern{color:65535}!\nHrmph!{page}Bring both a {color:0}sword{color:65535} and a {color:0}shield{color:65535}, and then I'll let you pass!"
+      "text": "You'll never find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!{page}Bring both a {color:0}sword{color:65535} and a {color:0}shield{color:65535}, and then I'll let you pass!"
     },
     {
       "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
       "label": "Talk_26",
-      "text": "But that's not enough! You still need a {color:0}sword{color:65535}, and you'll\nnever find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo Cavern{color:65535}!"
+      "text": "But that's not enough! You still need a {color:0}sword{color:65535}, and you'll\nnever find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo Cavern{color:65535}! Oh, and\nyou can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}."
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_09",
+      "after": true,
+      "text": "And you'll never find the {color:0}Kokiri Sword{color:65535} I hid in {color:0}Dodongo\nCavern{color:65535}! Oh, and you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}.\nHrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_19",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_27",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_23",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_18_Hint",
+      "copy_of": "Talk_18",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_08_Hint",
+      "copy_of": "Talk_08",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_30",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_100",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_102",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_105",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_205",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_206",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_211",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
+    },
+    {
+      "file": "EventFlowMsg/Npc_Kokiri_Mido_Child.msbt",
+      "label": "Talk_213",
+      "after": true,
+      "text": "Just so you know, I hid the {color:0}Kokiri Sword{color:65535} in {color:0}Dodongo Cavern{color:65535},\nand you can buy a {color:0}Deku Shield{color:65535} in {color:0}Kokiri Forest{color:65535}! Hrmph!"
     }
   ],
   "shops": [],

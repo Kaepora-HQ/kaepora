@@ -397,6 +397,19 @@ static void CheckEverySlot(const std::string& where, std::string_view sentence, 
     }
 }
 
+// The copy a table row asks for, if it names one: the label it copies and the flow:event:parameter that shows it.
+static std::optional<MessageCopy> Copy(const std::string& where, const std::string& file, const std::string& of,
+                                       const std::string& shownAt) {
+    if (of.empty() && shownAt.empty()) {
+        return std::nullopt;
+    }
+    const std::vector<std::string> shown = SohUtils::StringSplit(shownAt, ":");
+    if (of.empty() || shown.size() != 3 || !file.ends_with(".msbt")) {
+        Fail(where + "a copy names the label it copies and flow:event:parameter that shows it");
+    }
+    return MessageCopy{ .of = of, .flow = shown[0], .event = shown[1], .param = shown[2] };
+}
+
 static std::vector<RandomizerCheck> LocationsNamed(const std::string& where, const std::string& names) {
     std::vector<RandomizerCheck> locations;
     for (const std::string& name : SohUtils::StringSplit(names, ",")) {
@@ -639,61 +652,52 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
         if (row[1].empty() || row[2].empty() || row[5].empty()) {
             Fail(where + "no file, label or sentence");
         }
-        std::optional<MessageCopy> copy;
-        if (!row[3].empty() || !row[4].empty()) {
-            const std::vector<std::string> shown = SohUtils::StringSplit(row[4], ":");
-            if (row[3].empty() || shown.size() != 3 || !row[1].ends_with(".msbt")) {
-                Fail(where + "a copy names the label it copies and flow:event:parameter that shows it");
-            }
-            copy = MessageCopy{ .of = row[3], .flow = shown[0], .event = shown[1], .param = shown[2] };
-        }
         Slots(where, row[5], places.size());
         tables.prizeLines.push_back({ .places = places,
                                       .file = row[1],
                                       .label = row[2],
-                                      .copy = copy,
+                                      .copy = Copy(where, row[1], row[3], row[4]),
                                       .sentence = row[5],
                                       .fit = ReadFit(where, row[6], row[7]) });
     }
 
     line = 1;
-    for (const auto& row : ReadTable("remake/character_hints.tsv", characterHintTable,
-                                     "hint\titem\tplaces\tfile\tlabel\tsent_on\tsentence\tline_length\tbox_lines")) {
+    for (const auto& row :
+         ReadTable("remake/character_hints.tsv", characterHintTable,
+                   "hint\titems\tplaces\tfile\tlabel\tcopy_of\tshown_at\tafter\tsentence\tline_length\tbox_lines")) {
         const std::string where = std::format("remake/character_hints.tsv line {}: ", ++line);
-        if (row[0].empty() || row[1].empty() == row[2].empty() || row[3].empty() || row[4].empty()) {
-            Fail(where + "no name, file or label, or both an item and places or neither");
+        if (row[0].empty() || row[1].empty() == row[2].empty() || row[3].empty() || row[4].empty() ||
+            (row[7] != "" && row[7] != "yes")) {
+            Fail(where + "no name, file or label, both items and places or neither, or an after other than yes");
         }
-        std::variant<RandomizerGet, std::vector<RandomizerCheck>> subject;
+        std::variant<std::vector<RandomizerGet>, std::vector<RandomizerCheck>> subject;
         if (!row[1].empty()) {
-            const auto item = Rando::StaticData::itemNameToEnum.find(row[1]);
-            if (item == Rando::StaticData::itemNameToEnum.end() || item->second == RG_NONE) {
-                Fail(where + "\"" + row[1] + "\" is not a SoH item");
+            std::vector<RandomizerGet> items;
+            for (const std::string& name : SohUtils::StringSplit(row[1], ",")) {
+                const auto item = Rando::StaticData::itemNameToEnum.find(name);
+                if (item == Rando::StaticData::itemNameToEnum.end() || item->second == RG_NONE) {
+                    Fail(where + "\"" + name + "\" is not a SoH item");
+                }
+                items.push_back(item->second);
             }
-            subject = item->second;
-            CheckEverySlot(where, row[6], 1);
+            CheckEverySlot(where, row[8], items.size());
+            subject = items;
         } else {
             const std::vector<RandomizerCheck> places = LocationsNamed(where, row[2]);
             if (!std::ranges::all_of(places, chestOrGift)) {
                 Fail(where + "\"" + row[2] + "\" names a place that is no chest of remake/chests.tsv and no gift");
             }
             subject = places;
-            CheckEverySlot(where, row[6], places.size());
-        }
-        std::optional<EventNext> sentOn;
-        if (!row[5].empty()) {
-            const std::vector<std::string> sent = SohUtils::StringSplit(row[5], ":");
-            if (sent.size() != 3 || std::ranges::any_of(sent, [](const std::string& part) { return part.empty(); })) {
-                Fail(where + "sent_on is not flow:event:next");
-            }
-            sentOn = EventNext{ .flow = sent[0], .event = sent[1], .next = sent[2] };
+            CheckEverySlot(where, row[8], places.size());
         }
         tables.characterHints.push_back({ .name = row[0],
                                           .subject = subject,
                                           .file = row[3],
                                           .label = row[4],
-                                          .sentOn = sentOn,
-                                          .sentence = row[6],
-                                          .fit = ReadFit(where, row[7], row[8]) });
+                                          .copy = Copy(where, row[3], row[5], row[6]),
+                                          .after = row[7] == "yes",
+                                          .sentence = row[8],
+                                          .fit = ReadFit(where, row[9], row[10]) });
     }
 
     std::set<RandomizerCheck> shuffled;
@@ -2578,9 +2582,6 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
     }
     plan["message_texts"] = nlohmann::ordered_json::array();
     const auto addMessage = [&](const MessageText& message) {
-        if (message.sentOn) {
-            addNext(*message.sentOn);
-        }
         nlohmann::ordered_json& planned = plan["message_texts"].emplace_back(
             nlohmann::ordered_json{ { "file", message.file }, { "label", message.label } });
         if (message.copy) {
@@ -2589,6 +2590,9 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             addText(message.copy->flow, message.copy->event, message.copy->param,
                     message.file.substr(0, message.file.size() - std::string_view(".msbt").size()) + ":" +
                         message.label);
+        }
+        if (message.after) {
+            planned["after"] = true;
         }
         planned["text"] = message.tagged;
     };

@@ -929,9 +929,9 @@ void ChooseSettings(QWidget* window, const SeedSettings& settings,
                        { GossipStones::Vanilla, "stones say the game's rumors and ask for the mask." } }));
     AddRow(hintsForm, HintsFromCharactersSetting, hintsFromCharacters,
            Explained(HintsFromCharactersChoices,
-                     { { HintsFromCharacters::GiveHints, "Mido tells you where the Kokiri Sword went when he stops "
-                                                         "you on the way to the Great Deku Tree, and others tell you "
-                                                         "what their own prizes are." },
+                     { { HintsFromCharacters::GiveHints, "Mido tells you where he hid the Kokiri Sword and where to "
+                                                         "buy a Deku Shield whenever you talk to him, and others tell "
+                                                         "you what their own prizes are." },
                        { HintsFromCharacters::Vanilla, "no character gives a hint." } }));
     auto* hintsGroup = new QGroupBox("Hints");
     hintsGroup->setLayout(hintsForm);

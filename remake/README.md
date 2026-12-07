@@ -316,21 +316,39 @@ keeps the meaning of the line it replaces. A stone never names a place a charact
 - `hint`: the name the spoiler log lists the hint under: SoH's location for it where SoH has one, as for Mido, and
   SoH's name for it otherwise. SoH lists the House of Skulltula's hints under no name, so each takes the name of SoH's
   setting for it.
-- `item` or `places`, never both: the SoH item, by SoH's English name, whose place the hint names in `[[1]]`, the
-  first location in SoH's order that holds it; or the SoH locations, comma separated, whose items it names in its
-  slots, in their order. With "Kokiri Forest" at "Open" Mido gives no hint: he greets a Link with no sword and no
-  shield as one who has both, and never says the lines that carry it (seen in the game).
+- `items` or `places`, never both: the SoH items, by SoH's English names, comma separated, whose places the hint names
+  in its slots, in their order, each the first location in SoH's order that holds it, and for an item named again the
+  next; or the SoH locations, comma separated, whose items it names in its slots, in their order.
 - `file`, `label`, `line_length` and `box_lines`: as in `prize_lines.tsv`, but Mido's 60 characters are not read from
   the game's own lines. His widest line at full size is 53 characters, and a 60-character line of ours was seen in the
   game, whole on one line at normal size inside his box.
-- `sent_on`: for a line the game says only once, the `flow:event:next` that brings it on every talk: the plan sends
-  the event on to the next whatever it asks. Mido says `Talk_26`, his line for a Link with a shield and no sword,
-  until he has seen the shield (`KokiriForest_Npc_Kokiri_Mido_Child_Talk_02`). After that his question (`Event64`)
-  picks `Talk_18` or `Talk_19`, lines that a Link with the sword and no shield hears too. So the question goes on, on
-  either answer, to the game's own write of that flag (`Event54`), whose only next is `Talk_26` (`Event41`). The flag
-  is then written at the first such talk, as in the game: his question for a Link who wears both reads it, and so does
-  his balloon line, through the saved expression `KokiriForest_Npc_Kokiri_Blocker_Surprised_BoolExp`. A Link he met
-  before without a shield no longer hears `Talk_16`, his surprise at the shield.
+- `copy_of` and `shown_at`: as in `prize_lines.tsv`.
+- `after`: `yes` where the game's message stays whole and the sentence follows it in a box of its own. A new box starts
+  at the normal size and in the box's color, so the patcher adds the box with a page break alone (read from the game's
+  text: of 191 boxes that follow a box at size 125 and set no size of their own, 105 hold lines that fit only at the
+  normal size).
+
+Mido says where he hid the Kokiri Sword, and where a Deku Shield is sold, once in every way through every talk of his
+schedule, at his post and after he moves, at every choice of "Kokiri Forest" (read from his flow,
+`Npc_Kokiri_Mido_Child`, over every answer to its questions). He asks for both: his questions on the shield (`Event12`,
+`Event36`, `EventQueryCheckIsEquippedDynamicEquipment` on slot 4) ask whether a shield is worn, not which (read), so a
+child wearing the Hylian Shield passes too (not seen), and the hint names the Deku Shield, which a shop sells again
+after one burns. It names the first shop shelf in SoH's order that sells SoH's "Buy Deku Shield", shuffled among the
+shops or kept, where every seed sells one: with "Shop goods" at "Vanilla", the Kokiri Shop's. His three lines that stop
+a Link without a sword carry it in our words: `Talk_03`, `Talk_20` and `Talk_26`. Every other way has a box after one of
+the game's lines, in words that stay true for a Link who holds the sword: after `Talk_09` at the first meeting without a
+sword or a shield, after `Talk_19` and `Talk_27` at his post, after `Talk_23` as he lets Link by and in later talks,
+after `Talk_30` in later talks once the Deku Tree's quest is complete, after `Talk_100`, `Talk_102` and `Talk_105` after
+Gohma, and after `Talk_205`, `Talk_206`, `Talk_211` and `Talk_213` after Zelda. `Talk_18` and `Talk_08` end some ways
+and come after the hint in others, so the box follows a copy of each, shown only by the event that ends a way
+(`Event37`, `Event119`). What he says in an open forest is seen two ways. Seen in the game with the five start settings:
+"I can walk past Mido, and his talk is the one that happens if you have a sword and shield on first greet." Seen by an
+agent in "Open" seeds, from a new game with nothing in hand: his first meeting without a sword or a shield, and with
+this change its box after `Talk_09`. Both ways carry the hint. Seen in the game by an agent: once the Deku Tree had
+spoken he stood aside from his post and said `Talk_21`, `Talk_25` and `Talk_23`, then the box whole on one line. With
+the Deku Shield in his words, seen in the game by an agent (run `20261207-211410-88ui`): a child with nothing in hand
+met his first meeting, then the box after `Talk_09` whole in three lines, and on his next talk `Talk_20`, both naming
+the sword's place and the shield's.
 
 Who tells what his own places give, and when (read from the flows, the logic modules and the placements):
 

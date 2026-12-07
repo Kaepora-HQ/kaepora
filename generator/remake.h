@@ -296,11 +296,12 @@ struct PrizeLine {
 // A message in which a character tells where an item lies, or what places give, as SoH's hints of those kinds do.
 struct CharacterHint {
     std::string name; // the spoiler log lists the hint under it
-    // The item whose place the sentence names in its slot, or the places whose items it names in its slots, in order.
-    std::variant<RandomizerGet, std::vector<RandomizerCheck>> subject;
+    // The items whose places the sentence names, or the places whose items it names, a slot each, in order.
+    std::variant<std::vector<RandomizerGet>, std::vector<RandomizerCheck>> subject;
     std::string file; // the message file in the text packs
     std::string label;
-    std::optional<EventNext> sentOn; // for a line the game says once, the event that brings it on every talk
+    std::optional<MessageCopy> copy; // for a message under a label the file lacks
+    bool after;                      // the game's message stays, and the sentence follows it in a box of its own
     std::string sentence;            // in SoH's markup
     Fit fit;
 };
@@ -320,7 +321,7 @@ struct RemakeHintTables {
 // item, repeats one, or leaves out a shuffled chest of the chest table, its area or its item, a shop slot that can be
 // shuffled or its area, a gift, its area or its item, a skulltula or its area, or a song place or its area, or when a
 // prize line or a character's hint names a place that is no chest of the chest table and no gift, a character's hint
-// has no name, names an unknown item, or names both an item and places or neither, or when a sentence's slots are not
+// has no name, names an unknown item, or names both items and places or neither, or when a sentence's slots are not
 // those of what its row names.
 RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, const std::vector<RemakeShopSlot>& shops,
                                       const std::vector<RemakeGift>& gifts,
@@ -353,7 +354,7 @@ struct MessageText {
     std::string file;
     std::string label;
     std::optional<MessageCopy> copy;
-    std::optional<EventNext> sentOn;
+    bool after = false; // the game's message stays, and the text follows it in a box of its own
     std::string tagged;
 };
 

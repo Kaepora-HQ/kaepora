@@ -910,7 +910,9 @@ UNPLAYED_TEXTS = {("Event/EventFlow/Get_StoneOfWater.bfevfl.zs", "Event293"),
                   ("Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs", "Event208"),
                   (FIRE_QUEST_FLOW, "Event39"), (DOOR_OF_TIME_FLOW, "Event38"), (DOOR_OF_TIME_FLOW, "Event148"),
                   ("Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "Event295"),
-                  ("Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79")}
+                  ("Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79"),
+                  ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event37"),
+                  ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event119")}
 
 
 def tested_event_text_mods(patch, game, plan_file, *romfs):
@@ -3043,8 +3045,8 @@ def ways_through(flow, entry, state, noted=talks):
     messages its talks show) with the state it ends in, for a Link whose equipped slots and saved values state holds:
     ("slot", n) for slot n, and a Bool, an enum or an expression by its name. A switch named in state takes the case
     state gives it. A yes-or-no question takes case 0 for yes. A random choice and any other question take each case. A
-    write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow walks it; a
-    call into another flow is passed over."""
+    switch with no case for its answer ends the way. A write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow walks it; a
+    call into another flow is passed over, and a switch on a call's answer takes each case."""
     events, (names, entries) = flow["events"], flow["entry points"]
     starts = {name: struct.unpack_from("<H", point[0], 4)[0] for (_, name), point in zip(names[1:], entries)}
 
@@ -3068,6 +3070,10 @@ def ways_through(flow, entry, state, noted=talks):
                     ways = [way for way_said, way_state in ways for way in walk(forked, way_said, way_state)]
                 for way_said, way_state in ways:
                     yield from walk(second, way_said, way_state)
+                return
+            elif kind == 5:  # sub-flow switch: each case, past the call
+                for case in range(first):
+                    yield from walk(struct.unpack_from("<IH", event[3], 8 * case)[1], said, state)
                 return
             elif kind == 4:  # sub-flow call
                 if event[-2] in ("", flow["flowchart"]):
@@ -3097,10 +3103,12 @@ def ways_through(flow, entry, state, noted=talks):
                     answer = 0 if state[given["GameDataName"]] == given["Value"] else 1
                 elif query == "EventQueryCheckIsEquippedDynamicEquipment":
                     answer = 0 if state[("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little"))] else 1
-                for case in range(first):
-                    value, target = struct.unpack_from("<IH", event[3], 8 * case)
-                    if answer in (None, value):
-                        yield from walk(target, said, state)
+                cases = [struct.unpack_from("<IH", event[3], 8 * case) for case in range(first)]
+                targets = [target for value, target in cases if answer in (None, value)]
+                if not targets:
+                    break
+                for target in targets:
+                    yield from walk(target, said, state)
                 return
         yield said, state
 
@@ -3108,28 +3116,46 @@ def ways_through(flow, entry, state, noted=talks):
 
 
 MIDO_FLOW = "Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs"
-# What Mido's talk asks besides what Link wears: whether Mido has met him, and whether Mido has seen his sword and
-# his shield.
-MIDO_QUESTIONS = ("Meet_DekuTree_IsAfter_Step01_Exp", "KokiriForest_Npc_Kokiri_Mido_Child_Talk_01",
-                  "KokiriForest_Npc_Kokiri_Mido_Child_Talk_02")
+# The talks of Mido's schedule: at his post, after he lets Link by or the Deku Tree, after his scene once Gohma is
+# beaten, and after Zelda.
+MIDO_TALKS = ("Talk", "Meet_DekuTree_IsAfter_Step02_Exp_Talk", "Get_StoneOfForest_Complete_Mido_TalkEnd",
+              "DoorOfTime_IsAfter_Step01_Exp_Talk")
+
+
+def questions(flow):
+    """Every saved Bool and expression the flow's switches ask, and every equipped slot as ("slot", n)."""
+    asked = set()
+    for event in flow["events"]:
+        if event[1][0] != 1:
+            continue
+        actor, call = struct.unpack_from("<HH", event[1], 4)
+        keys, values = event[2] or ([None], [])
+        given = {key: value[1] for (_, key), value in zip(keys[1:], values)}
+        query = flow["actors"][actor][6][call]
+        if query in ("EventQueryIsGameDataBool", "EventQueryIsGameDataBoolExp"):
+            asked.add(given["GameDataName"])
+        elif query == "EventQueryCheckIsEquippedDynamicEquipment":
+            asked.add(("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little")))
+    return sorted(asked, key=str)
 
 
 def mido_hint_every_talk(patch, game, seedgen):
-    """In a seed with "Kokiri Forest" at "Closed" and hints from characters given, every way through Mido's talk for a
-    Link with the shield worn and no sword says a line with the hint, whatever Mido has seen before, and writes that he
-    has seen the shield, which his balloon line asks. No way through it says a line with the hint to a Link with the
-    sword worn."""
-    planned = generated_plan(seedgen, "1", {"Kokiri Forest": "Closed", "Hints from characters": "Give hints"})
-    hinted = {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in planned["message_texts"]
-              if text["file"] == MIDO_MESSAGES}
-    assert len(hinted) == 3, hinted
-    flow = game.event_flow(mod_files(patch, game, planned).get(MIDO_FLOW) or game.read(MIDO_FLOW))
-    for sword, shield in ((False, True), (True, False), (True, True)):
-        for seen in itertools.product((False, True), repeat=len(MIDO_QUESTIONS)):
-            state = {("slot", 0): sword, ("slot", 4): shield, **dict(zip(MIDO_QUESTIONS, seen))}
-            for said, end in ways_through(flow, "Talk", state):
-                assert bool(hinted & set(said)) != sword, (state, said)
-                assert end[MIDO_QUESTIONS[2]] or sword or not shield, (state, said)
+    """With hints from characters given, whatever "Kokiri Forest" says, every way through every talk of Mido's says the
+    hint once, naming the Kokiri Sword and a Deku Shield, whatever Link wears and whatever Mido has seen or said
+    before."""
+    for forest in ("Closed", "Closed Deku", "Open"):
+        planned = generated_plan(seedgen, "1", {"Kokiri Forest": forest, "Hints from characters": "Give hints"})
+        written = [text for text in planned["message_texts"] if text["file"] == MIDO_MESSAGES]
+        assert written and all("Kokiri Sword" in text["text"] and "Deku Shield" in text["text"] for text in written), (
+            forest, written)
+        hinted = {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in written}
+        flow = game.event_flow(mod_files(patch, game, planned)[MIDO_FLOW])
+        asked = questions(flow)
+        for entry in MIDO_TALKS:
+            for answers in itertools.product((False, True), repeat=len(asked)):
+                state = dict(zip(asked, answers))
+                for said, _ in ways_through(flow, entry, state):
+                    assert sum(note in hinted for note in said) == 1, (forest, entry, state, said)
 
 
 SKIPS = ["Opening movie", "Player skippable scenes", "Tutorial messages", "Saria's greeting"]
@@ -5662,7 +5688,10 @@ def seed_plan(patch, game, plan_file):
     assert seed["stone_texts"]
     planned_files = {STONE_MESSAGES} | {entry["file"] for entry in seed["message_texts"]}
     mod = patched(patch, game, seed)
-    written = sorted(changed + list(flows) + ENGLISH_PACKS + [STONE_FLOW] + list(schedules) + list(modules)
+    # A copy goes into every language's pack.
+    packs = (sorted(path for path in game.files if re.fullmatch(r"Mals/\w+\.Product\.110\.sarc\.zs", path))
+             if any("copy_of" in entry for entry in seed["message_texts"]) else ENGLISH_PACKS)
+    written = sorted(changed + list(flows) + packs + [STONE_FLOW] + list(schedules) + list(modules)
                      + [KAKARIKO_ARRIVAL_MOVIE] * seed["cutscenes_skipped"])
     assert sorted(set(mod) - {SIZE_TABLE, GAME_DATA_LIST}) == written, sorted(mod)
     for path in changed:
@@ -5681,10 +5710,16 @@ def seed_plan(patch, game, plan_file):
         ours, theirs = game.text_pack(mod[path]), game.text_pack(game.read(path))
         assert {name for name in ours if ours[name] != theirs[name]} == planned_files, path
         assert msbt(ours[STONE_MESSAGES])[1] == msbt(theirs[STONE_MESSAGES])[1] | stones, path
-        for entry in seed["message_texts"]:
-            game_text = msbt(theirs[entry["file"]])[1][entry["label"]]
-            written = msbt(ours[entry["file"]])[1][entry["label"]]
-            assert written == opening(game_text) + message_bytes(entry["text"], PAGE), (path, entry)
+        # Copies of the game's messages first, then the plan's own texts, then the boxes after them.
+        said = {}
+        for entry in sorted(seed["message_texts"], key=lambda entry: ("copy_of" not in entry, "after" in entry)):
+            game_texts = msbt(theirs[entry["file"]])[1]
+            own = game_texts[entry["copy_of"]] if "copy_of" in entry else said.get(
+                (entry["file"], entry["label"]), game_texts.get(entry["label"]))
+            said[(entry["file"], entry["label"])] = (own + PAGE if entry.get("after") else opening(own)) \
+                + message_bytes(entry["text"], PAGE)
+        for (file, label), text in said.items():
+            assert msbt(ours[file])[1][label] == text, (path, file, label)
         size = len(zstd.decompress(mod[path], zstd_dict=game.zs_dictionary))
         needed[size_key(path)] = load_size(size, TEXT_PACK_OVERHEAD)
     entries = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])

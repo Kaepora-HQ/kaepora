@@ -124,7 +124,7 @@ A stone may name the place an item went, say that a place is on the way to finis
 
 With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
-With **Hints from characters** at **Give hints**, Mido tells you where the Kokiri Sword went when he stops you on the way to the Great Deku Tree. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. With **Kokiri Forest** at **Open** he never stops you, so he gives no hint. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
+With **Hints from characters** at **Give hints**, Mido tells you where he hid the Kokiri Sword and where you can buy a Deku Shield every time you talk to him, at his post on the way to the Great Deku Tree and after he has moved, whatever you carry and whatever **Kokiri Forest** says. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
 
 Others tell you what their own prize is, when your seed shuffles it:
 
