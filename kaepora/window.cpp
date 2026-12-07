@@ -4,7 +4,6 @@
 #include "color_choices.h"
 #include "colors.h"
 #include "colors_dialog.h"
-#include "emulators.h"
 #include "game_file.h"
 #include "game_values.h"
 #include "generator/overloaded.h"
@@ -13,6 +12,7 @@
 #include "mod.h"
 #include "new_version.h"
 #include "pictures.h"
+#include "programs.h"
 #include "seed.h"
 #include "settings_dialog.h"
 #include "tracker_page.h"
@@ -79,6 +79,7 @@ constexpr char GameFileKey[] = "gameFile";
 constexpr char PlayWithKey[] = "playWith";
 constexpr char ModsFolderKey[] = "modsFolder";
 constexpr char EmulatorKey[] = "emulator";
+constexpr char LongshotKey[] = "longshot";
 constexpr char SettingsKey[] = "seedSettings";
 
 static bool IsSeed(const QString& text) {
@@ -91,7 +92,7 @@ static bool IsSeed(const QString& text) {
 bool (QFileInfo::*const IsEmulator)() const = &QFileInfo::isBundle;
 
 // Empty when the app is gone.
-static QString Program(const QString& app) {
+static QString Executable(const QString& app) {
     QString program;
     const CFURLRef url = QUrl::fromLocalFile(app).toCFURL();
     if (const CFBundleRef bundle = CFBundleCreate(kCFAllocatorDefault, url)) {
@@ -110,7 +111,7 @@ static QString Program(const QString& app) {
 #else
 bool (QFileInfo::*const IsEmulator)() const = &QFileInfo::isFile;
 
-static QString Program(const QString& emulator) {
+static QString Executable(const QString& emulator) {
     return emulator;
 }
 #endif
@@ -290,36 +291,46 @@ static void Ask(QWidget* window, const QString& question, const QString& action,
 Window::Window(quint16 port)
     : port(port), library(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/kaepora/seeds") {
     setWindowTitle("Kaepora");
-    auto* form = new QFormLayout;
+    form = new QFormLayout;
     // The Mac's style keeps a form's fields at their size hint, which leaves a wide window empty at both sides.
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
 
-    gameFile = addPathRow(form, "Game file", GameFileKey, &QFileInfo::isFile, [this] {
+    gameFile = new QLineEdit;
+    addPathRow(form, gameFile, "Game file", GameFileKey, &QFileInfo::isFile, [this] {
         return QFileDialog::getOpenFileName(this, "Choose the game file", {}, "Game file (*.nup)");
     });
     playWith = new QComboBox;
-    for (const Emulator& one : Emulators()) {
+    for (const Program& one : Programs()) {
         playWith->addItem(one.name);
     }
     showPlayWith();
     playWith->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     form->addRow("Play with", playWith);
-    modsFolder = addPathRow(form, "Mods folder", ModsFolderKey, &QFileInfo::isDir,
-                            [this] { return QFileDialog::getExistingDirectory(this, "Choose the mods folder"); });
-    if (modsFolder->text().isEmpty()) {
-        modsFolder->setText(emulatorChosen().modsFolder());
+    modsFolder = new QLineEdit;
+    modsFolderRow = addPathRow(form, modsFolder, "Mods folder", ModsFolderKey, &QFileInfo::isDir, [this] {
+        return QFileDialog::getExistingDirectory(this, "Choose the mods folder");
+    });
+    if (const auto* folder = std::get_if<ModsFolder>(&programChosen().seeds);
+        folder != nullptr && modsFolder->text().isEmpty()) {
+        modsFolder->setText(folder->folder());
     }
     modsFolderLine = new QLabel;
     modsFolderLine->setWordWrap(true);
     useEmulatorsFolder = new QPushButton;
+    acceptInLongshot = new QPushButton("Accept in Longshot…");
     modsFolderNote = new QWidget;
     auto* note = new QHBoxLayout(modsFolderNote);
     note->setContentsMargins({});
     note->addWidget(modsFolderLine, 1);
     note->addWidget(useEmulatorsFolder);
+    note->addWidget(acceptInLongshot);
     form->addRow(modsFolderNote);
-    emulator = addPathRow(form, "Emulator (optional)", EmulatorKey, IsEmulator,
-                          [this] { return QFileDialog::getOpenFileName(this, "Choose the emulator"); });
+    emulator = new QLineEdit;
+    emulatorRow = addPathRow(form, emulator, "Emulator (optional)", EmulatorKey, IsEmulator,
+                             [this] { return QFileDialog::getOpenFileName(this, "Choose the emulator"); });
+    longshotProgram = new QLineEdit;
+    longshotRow = addPathRow(form, longshotProgram, "Longshot (optional)", LongshotKey, &QFileInfo::isFile,
+                             [this] { return QFileDialog::getOpenFileName(this, "Choose Longshot's program"); });
 
     seedField = new QLineEdit;
     seedField->setValidator(new UpperCaseSeedValidator(QRegularExpression(SeedPattern), seedField));
@@ -388,12 +399,27 @@ Window::Window(quint16 port)
     });
     connect(playWith, &QComboBox::activated, this,
             [this] { QSettings().setValue(PlayWithKey, playWith->currentText()); });
-    connect(playWith, &QComboBox::currentIndexChanged, this, &Window::showModsFolder);
+    connect(playWith, &QComboBox::currentIndexChanged, this, [this] {
+        // The tracker and the checks window read through the channel of the program they were opened for.
+        if (tracker != nullptr) {
+            tracker->close();
+        }
+        if (checks != nullptr) {
+            checks->close();
+        }
+        askLongshot();
+        refresh();
+    });
     connect(useEmulatorsFolder, &QPushButton::clicked, this, [this] {
         const QString seed = inUse;
-        keepPath(modsFolder, ModsFolderKey, emulatorChosen().modsFolder());
+        keepPath(modsFolder, ModsFolderKey, std::get<ModsFolder>(programChosen().seeds).folder());
         if (!seed.isEmpty()) {
             putInUse(seed);
+        }
+    });
+    connect(acceptInLongshot, &QPushButton::clicked, this, [this] {
+        if (!OpenAcceptWindow(*longshotFound())) {
+            Tell(this, QMessageBox::Critical, "Longshot did not start.");
         }
     });
     connect(pasteButton, &QPushButton::clicked, this, &Window::pasteSeedCode);
@@ -409,6 +435,7 @@ Window::Window(quint16 port)
     connect(playButton, &QPushButton::clicked, this, &Window::play);
     connect(trackerButton, &QPushButton::clicked, this, &Window::openTracker);
     connect(checksButton, &QPushButton::clicked, this, &Window::openChecks);
+    askLongshot();
     refresh();
 }
 
@@ -427,14 +454,22 @@ Window::~Window() {
     if (readingPictures != nullptr) {
         readingPictures->wait();
     }
+    if (askingLongshot != nullptr) {
+        askingLongshot->wait();
+    }
+    if (removing != nullptr) {
+        removing->wait();
+    }
     delete tracker;
     delete checks;
 }
 
-// The player turns a mod on in the emulator, so the window reads the emulator's settings again when it comes back.
+// The player turns a mod on in the emulator, or accepts its code in Longshot, so the window reads the emulator's
+// settings, or asks Longshot, again when it comes back.
 void Window::changeEvent(QEvent* event) {
     if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
-        showModsFolder();
+        askLongshot();
+        showProgram();
     }
     QWidget::changeEvent(event);
 }
@@ -450,11 +485,10 @@ void Window::closeEvent(QCloseEvent* event) {
     QWidget::closeEvent(event);
 }
 
-// A row with a read-only path, from the settings under the key, and a button that asks for another with the dialog
-// the function opens. A path that is not what valid asks for counts as none.
-QLineEdit* Window::addPathRow(QFormLayout* form, const QString& label, const QString& key,
-                              bool (QFileInfo::*valid)() const, const std::function<QString()>& choose) {
-    auto* field = new QLineEdit;
+// A row with the field, which shows a read-only path from the settings under the key, and a button that asks for
+// another with the dialog the function opens. A path that is not what valid asks for counts as none.
+QLayout* Window::addPathRow(QFormLayout* form, QLineEdit* field, const QString& label, const QString& key,
+                            bool (QFileInfo::*valid)() const, const std::function<QString()>& choose) {
     field->setReadOnly(true);
     if (const QString saved = QSettings().value(key).toString(); (QFileInfo(saved).*valid)()) {
         field->setText(saved);
@@ -469,60 +503,171 @@ QLineEdit* Window::addPathRow(QFormLayout* form, const QString& label, const QSt
     row->addWidget(field);
     row->addWidget(button);
     form->addRow(label, row);
-    return field;
+    return row;
 }
 
 void Window::keepPath(QLineEdit* field, const QString& key, const QString& path) {
     QSettings().setValue(key, path);
     field->setText(path);
     showPlayWith();
+    askLongshot();
     refresh();
 }
 
-// The emulator the player picked. Until they pick one, the one the kept program and mods folder point to.
 void Window::showPlayWith() {
     const QSettings settings;
     if (settings.contains(PlayWithKey)) {
         playWith->setCurrentText(settings.value(PlayWithKey).toString());
         return;
     }
-    playWith->setCurrentText(
-        EmulatorOfClues(settings.value(EmulatorKey).toString(), settings.value(ModsFolderKey).toString()).name);
+    playWith->setCurrentText(ProgramOfClues(settings.value(EmulatorKey).toString(),
+                                            settings.value(ModsFolderKey).toString(),
+                                            !FindLongshot(settings.value(LongshotKey).toString()).isEmpty())
+                                 .name);
 }
 
-const Emulator& Window::emulatorChosen() const {
-    return Emulators()[playWith->currentIndex()];
+const Program& Window::programChosen() const {
+    return Programs()[playWith->currentIndex()];
 }
 
-void Window::showModsFolder() {
-    const Emulator& chosen = emulatorChosen();
-    const QString folder = modsFolder->text();
-    const QString own = chosen.modsFolder();
-    const auto owner = std::ranges::find_if(Emulators(), [&](const Emulator& one) { return one.isModsFolder(folder); });
-    const QString notLoaded =
-        owner != Emulators().end() && owner->name != chosen.name
-            ? QString("This is %1's mods folder. %2 does not load mods from it").arg(owner->name, chosen.name)
-        : !folder.isEmpty() && !IsNamedForTheGame(folder)
-            ? QString("%1 does not load this game's mods from this folder").arg(chosen.name)
-            : QString();
-    const QString find = QString("In %1, right-click the game and choose %2").arg(chosen.name, chosen.modsMenu);
-    QString line;
-    if (folder.isEmpty()) {
-        line = QString("Choose the folder %1 loads this game's mods from. %2.").arg(chosen.name, find);
-    } else if (!notLoaded.isEmpty()) {
-        line = notLoaded + ", so the game will not be randomized." +
-               (own.isEmpty() ? " " + find + ", then choose that folder here." : QString());
-    } else if (!inUse.isEmpty() && chosen.isModsFolder(folder) && chosen.modSwitch &&
-               chosen.modSwitch->keepsKaeporaOff()) {
-        line = QString("%1 starts a new mod switched off, so the game is not randomized yet. With the game closed, "
-                       "right-click it in %1, choose %2, turn on %3, and click OK. If %1 shows no game, click its %4 "
-                       "button and choose the folder that holds the game file first.")
-                   .arg(chosen.name, chosen.modSwitch->settingsMenu, ModName, chosen.modSwitch->addGames);
+// An emulator's debug server listens on the window's port. Longshot's bridge is named for the profile, so the games of
+// two profiles stay apart and a window opened again while a game runs finds it.
+GameChannel Window::channel() const {
+    if (programChosen().reads == Reads::DebugServer) {
+        return DebugServer{ port };
     }
+    const LongshotFound* found = longshotFound();
+    return ControlBridge{ found != nullptr ? LongshotBridge(found->profile) : QString() };
+}
+
+const LongshotFound* Window::longshotFound() const {
+    return std::holds_alternative<LongshotProfile>(programChosen().seeds) && longshotAnswer.has_value()
+               ? std::get_if<LongshotFound>(&*longshotAnswer)
+               : nullptr;
+}
+
+QString Window::modsFolderInUse() const {
+    if (std::holds_alternative<ModsFolder>(programChosen().seeds)) {
+        return modsFolder->text();
+    }
+    const LongshotFound* found = longshotFound();
+    return found != nullptr ? QDir(found->profile).filePath("mods") : QString();
+}
+
+QString Window::modsFolderInWords() const {
+    return std::holds_alternative<ModsFolder>(programChosen().seeds) ? "the mods folder" : "your Longshot profile";
+}
+
+void Window::askLongshot() {
+    if (!std::holds_alternative<LongshotProfile>(programChosen().seeds)) {
+        return;
+    }
+    if (askingLongshot != nullptr) {
+        askLongshotAgain = true;
+        return;
+    }
+    const QString builder = FindLongshot(longshotProgram->text());
+    auto answer = std::make_shared<Longshot>(LongshotMissing::NotFound);
+    askingLongshot = QThread::create([builder, answer] {
+        if (!builder.isEmpty()) {
+            *answer = AskLongshot(builder);
+        }
+    });
+    askingLongshot->setParent(this);
+    connect(askingLongshot, &QThread::finished, this, [this, answer] {
+        askingLongshot->deleteLater();
+        askingLongshot = nullptr;
+        longshotAnswer = *answer;
+        if (const LongshotFound* found = longshotFound();
+            found == nullptr || !found->kaepora || found->kaepora->mod != KaeporaMod::BuildDue) {
+            buildStarted = false;
+        }
+        if (std::exchange(askLongshotAgain, false)) {
+            askLongshot();
+        }
+        refresh();
+    });
+    askingLongshot->start();
+}
+
+void Window::showProgram() {
+    const Program& chosen = programChosen();
+    form->setRowVisible(modsFolderRow, std::holds_alternative<ModsFolder>(chosen.seeds));
+    form->setRowVisible(emulatorRow, std::holds_alternative<EmulatorProgram>(chosen.start));
+    form->setRowVisible(longshotRow, std::holds_alternative<LongshotBuilder>(chosen.start));
+    useEmulatorsFolder->hide();
+    acceptInLongshot->hide();
+    const QString line = std::visit(
+        Overloaded{ [&](const ModsFolder& folder) { return showFolderNote(chosen.name, folder); },
+                    [&](const LongshotProfile&) { return showLongshotNote(); } },
+        chosen.seeds);
     modsFolderLine->setText(line);
     modsFolderNote->setVisible(!line.isEmpty());
-    useEmulatorsFolder->setText(QString("Use %1's folder").arg(chosen.name));
+}
+
+QString Window::showFolderNote(const QString& name, const ModsFolder& chosen) {
+    const QString folder = modsFolder->text();
+    const QString own = chosen.folder();
+    const auto owner = std::ranges::find_if(Programs(), [&](const Program& one) {
+        const auto* its = std::get_if<ModsFolder>(&one.seeds);
+        return its != nullptr && its->is(folder);
+    });
+    const QString notLoaded =
+        owner != Programs().end() && owner->name != name
+            ? QString("This is %1's mods folder. %2 does not load mods from it").arg(owner->name, name)
+        : !folder.isEmpty() && !IsNamedForTheGame(folder)
+            ? QString("%1 does not load this game's mods from this folder").arg(name)
+            : QString();
+    const QString find = QString("In %1, right-click the game and choose %2").arg(name, chosen.modsMenu);
+    useEmulatorsFolder->setText(QString("Use %1's folder").arg(name));
     useEmulatorsFolder->setVisible(!own.isEmpty() && (folder.isEmpty() || !notLoaded.isEmpty()));
+    if (folder.isEmpty()) {
+        return QString("Choose the folder %1 loads this game's mods from. %2.").arg(name, find);
+    }
+    if (!notLoaded.isEmpty()) {
+        return notLoaded + ", so the game will not be randomized." +
+               (own.isEmpty() ? " " + find + ", then choose that folder here." : QString());
+    }
+    if (!inUse.isEmpty() && chosen.is(folder) && chosen.modSwitch && chosen.modSwitch->keepsKaeporaOff()) {
+        return QString("%1 starts a new mod switched off, so the game is not randomized yet. With the game closed, "
+                       "right-click it in %1, choose %2, turn on %3, and click OK. If %1 shows no game, click its %4 "
+                       "button and choose the folder that holds the game file first.")
+            .arg(name, chosen.modSwitch->settingsMenu, ModName, chosen.modSwitch->addGames);
+    }
+    return {};
+}
+
+QString Window::showLongshotNote() {
+    if (!longshotAnswer.has_value()) {
+        return "Asking Longshot…";
+    }
+    if (const auto* missing = std::get_if<LongshotMissing>(&*longshotAnswer)) {
+        return *missing == LongshotMissing::NotFound
+                   ? "Kaepora cannot find Longshot 4.0 or later. Set it up with the Longshot Launcher first, or choose "
+                     "Longshot's program below."
+               : *missing == LongshotMissing::TooOld
+                   ? "This Longshot is too old for Kaepora. Update it to 4.0 or later in the Longshot Launcher."
+                   : "This Longshot is newer than Kaepora knows. Check for a new version of Kaepora.";
+    }
+    const LongshotFound& found = std::get<LongshotFound>(*longshotAnswer);
+    if (!found.hasGame) {
+        return "Longshot has no game file yet. Build the game once in the Longshot Launcher.";
+    }
+    const QString line = QString("Kaepora puts seeds in your Longshot profile, %1.").arg(found.name);
+    if (inUse.isEmpty() || !found.kaepora.has_value()) {
+        return line;
+    }
+    const KaeporaMod kaepora = found.kaepora->mod;
+    acceptInLongshot->setVisible(kaepora == KaeporaMod::CodeAsks);
+    return kaepora == KaeporaMod::Off
+               ? line + "\nLongshot has Kaepora switched off, so the game will not be randomized. Click Use this seed "
+                        "to switch it on."
+           : kaepora == KaeporaMod::CodeAsks
+               ? line + "\nLongshot will load this seed. To let it skip scenes for you, accept Kaepora's code in "
+                        "Longshot."
+           : kaepora == KaeporaMod::BuildDue && !buildStarted
+               ? line + "\nLongshot builds the game again when you press Play. This takes about half a minute."
+               : line;
 }
 
 void Window::chooseSettings() {
@@ -602,17 +747,28 @@ void Window::useSeed() {
     putInUse(SeedOf(seeds->currentItem()));
 }
 
-// Copies the seed's mod into the mods folder and writes the colors the window keeps into the copy, while the window
-// goes on.
+// Longshot starts a mod copied into its profile switched off, so its own command then switches it on.
 void Window::putInUse(const QString& seed) {
     const QString folder = QDir(library).filePath(seed);
-    const QDir mods(modsFolder->text());
-    const QString kaepora = mods.filePath(ModName);
-    if (QFileInfo::exists(kaepora) && seedNamedBy(SeedFile).isEmpty() && seedNamedBy(CopyingFile).isEmpty()) {
+    // A place that is not an emulator's mods folder runs no seed code but the skip of scenes that this version writes.
+    if (const Program& chosen = programChosen();
+        !std::holds_alternative<ModsFolder>(chosen.seeds) && CodeHoldsMoreThanTheSkip(Path(folder))) {
         Tell(this, QMessageBox::Warning,
-             QString("The mods folder holds a folder named %1 that this program did not make. Move it out of the "
-                     "mods folder, then use the seed again.")
-                 .arg(ModName));
+             QString("Seed %1 was made by an older version of Kaepora and plays only in an emulator. Create a new seed "
+                     "to play with %2.")
+                 .arg(seed, chosen.name));
+        return;
+    }
+    const QDir mods(modsFolderInUse());
+    const QString kaepora = mods.filePath(ModName);
+    const QString place = modsFolderInWords();
+    if (QFileInfo::exists(kaepora) && seedNamedBy(SeedFile).isEmpty() && seedNamedBy(CopyingFile).isEmpty()) {
+        QString holder = place;
+        holder[0] = holder[0].toUpper();
+        Tell(this, QMessageBox::Warning,
+             QString("%1 holds a folder named %2 that this program did not make. Move it out of %3, then use the seed "
+                     "again.")
+                 .arg(holder, ModName, place));
         return;
     }
     const std::map<std::string, Rgb> colors = SeedColors(RememberedColors(), seed.toStdString());
@@ -620,14 +776,18 @@ void Window::putInUse(const QString& seed) {
     const QString game = QSettings().value(GameFileKey).toString();
     if (!colors.empty() && !QFileInfo(gameFile->text()).isReadable()) {
         Tell(this, QMessageBox::Critical,
-             QString("The seed could not be put in the mods folder.\n\nThe game file could not be opened: %1. Choose "
-                     "the game file again.")
-                 .arg(game));
+             QString("The seed could not be put in %1.\n\nThe game file could not be opened: %2. Choose the game file "
+                     "again.")
+                 .arg(place, game));
         return;
     }
     const std::filesystem::path target = Path(kaepora);
+    const LongshotFound* found = longshotFound();
+    const std::optional<LongshotFound> longshot = found != nullptr ? std::optional(*found) : std::nullopt;
     auto error = std::make_shared<QString>();
-    putting = QThread::create([seed, folder, target, nup = Path(gameFile->text()), colors, error] {
+    auto switchedOff = std::make_shared<QString>();
+    putting = QThread::create([seed, folder, target, nup = Path(gameFile->text()), colors, longshot, error,
+                               switchedOff] {
         try {
             // The folder is gone or holds the file naming a seed, checked above, so this program made it.
             std::filesystem::remove_all(target);
@@ -651,20 +811,33 @@ void Window::putInUse(const QString& seed) {
             std::error_code ignored;
             std::filesystem::remove_all(target, ignored);
             *error = QString::fromUtf8(e.what());
+            return;
+        }
+        if (longshot.has_value()) {
+            *switchedOff = SwitchOnKaepora(*longshot);
         }
     });
     putting->setParent(this);
-    connect(putting, &QThread::finished, this, [this, mods, kaepora, error] {
+    connect(putting, &QThread::finished, this, [this, mods, kaepora, place, longshot, error, switchedOff] {
         putting->deleteLater();
         putting = nullptr;
         if (!error->isEmpty()) {
             refresh();
-            Tell(this, QMessageBox::Critical, "The seed could not be put in the mods folder.\n\n" + *error);
+            Tell(this, QMessageBox::Critical, QString("The seed could not be put in %1.\n\n").arg(place) + *error);
             return;
         }
-        // A folder the window filled in is kept once a seed is in use there, so the emulator played with stays when
-        // another one first runs on this computer.
-        keepPath(modsFolder, ModsFolderKey, mods.path());
+        if (!longshot.has_value()) {
+            // A folder the window filled in is kept once a seed is in use there, so the emulator played with stays
+            // when another one first runs on this computer.
+            keepPath(modsFolder, ModsFolderKey, mods.path());
+        } else {
+            askLongshot();
+            refresh();
+        }
+        if (!switchedOff->isEmpty()) {
+            Tell(this, QMessageBox::Critical, "Longshot did not switch the seed on.\n\n" + *switchedOff);
+            return;
+        }
 
         // Each folder in the mods folder replaces the game's files it holds, so two that hold the same file conflict.
         const QDir romfs(kaepora + "/romfs");
@@ -683,9 +856,9 @@ void Window::putInUse(const QString& seed) {
         }
         if (!others.isEmpty()) {
             Tell(this, QMessageBox::Warning,
-                 "These folders in the mods folder change the same files as the seed:\n\n" + others.join('\n') +
-                     "\n\nThe game may load their files in place of the seed's. Move them out of the mods folder "
-                     "before you play.");
+                 QString("These folders in %1 change the same files as the seed:\n\n%2\n\nThe game may load their "
+                         "files in place of the seed's. Move them out of %1 before you play.")
+                     .arg(place, others.join('\n')));
         }
     });
     putting->start();
@@ -749,7 +922,7 @@ void Window::chooseColors() {
 // The colors the seed in use holds, as the file beside it lists them.
 std::map<std::string, Rgb> Window::heldColors() const {
     std::map<std::string, Rgb> held;
-    QFile file(QDir(modsFolder->text()).filePath(QString(ModName) + "/" + ColorsFile));
+    QFile file(QDir(modsFolderInUse()).filePath(QString(ModName) + "/" + ColorsFile));
     if (!file.open(QIODevice::ReadOnly)) {
         return held;
     }
@@ -796,34 +969,86 @@ void Window::deleteSeed() {
     const QString folder = FolderOf(seeds->currentItem());
     QString question = "Delete seed " + seed + "?";
     if (seed == seedNamedBy(SeedFile)) {
-        question += "\n\nIt is the seed in use, so it is also removed from the mods folder.";
+        question += QString("\n\nIt is the seed in use, so it is also removed from %1.").arg(modsFolderInWords());
     }
     Ask(this, question, "Delete", [this, seed, folder] {
+        const LongshotFound* found = longshotFound();
+        if (seedNamedBy(SeedFile) == seed && found != nullptr && found->kaepora.has_value() &&
+            found->kaepora->listed) {
+            removeFromLongshot(*found, folder);
+            return;
+        }
         try {
-            // Removes only the library folder the list found for this seed, and the mods folder's Kaepora folder
-            // while the file in it names this seed: folders this program made.
+            // Removes only the library folder the list found for this seed, and the Kaepora folder while the file in
+            // it names this seed: folders this program made.
             if (seedNamedBy(SeedFile) == seed) {
-                std::filesystem::remove_all(Path(QDir(modsFolder->text()).filePath(ModName)));
+                std::filesystem::remove_all(Path(QDir(modsFolderInUse()).filePath(ModName)));
             }
             std::filesystem::remove_all(Path(folder));
         } catch (const std::exception& e) {
             Tell(this, QMessageBox::Critical, "The seed could not be deleted.\n\n" + QString::fromUtf8(e.what()));
         }
+        askLongshot();
         refresh();
     });
 }
 
+// Longshot's own command takes the folder its profile's list names out of the profile, with the acceptance of its
+// code. A builder can take seconds to answer, so it runs on a thread, and the library's folder goes after it.
+void Window::removeFromLongshot(const LongshotFound& longshot, const QString& folder) {
+    auto error = std::make_shared<QString>();
+    removing = QThread::create([longshot, folder = Path(folder), error] {
+        *error = RemoveKaepora(longshot);
+        if (error->isEmpty()) {
+            std::error_code failed;
+            std::filesystem::remove_all(folder, failed);
+            *error = QString::fromStdString(failed ? failed.message() : std::string());
+        }
+    });
+    removing->setParent(this);
+    connect(removing, &QThread::finished, this, [this, error] {
+        removing->deleteLater();
+        removing = nullptr;
+        if (!error->isEmpty()) {
+            Tell(this, QMessageBox::Critical, "The seed could not be deleted.\n\n" + *error);
+        }
+        askLongshot();
+        refresh();
+    });
+    removing->start();
+    updateButtons();
+}
+
 void Window::play() {
-    QProcess game;
-    game.setProgram(Program(emulator->text()));
-    game.setArguments({ "-g", gameFile->text() });
-    // The tracker reads the game through the emulator's debug server, which listens only when this names its port.
+    const Program& chosen = programChosen();
+    // The tracker reads the game through a channel the program serves only when its start names it.
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.insert("EDEN_NX2_DEBUG_SERVER", QString("127.0.0.1:%1").arg(port));
-    game.setProcessEnvironment(environment);
-    if (!game.startDetached()) {
-        Tell(this, QMessageBox::Critical, "The emulator did not start.");
-    }
+    std::visit(Overloaded{ [&](const DebugServer& server) {
+                              environment.insert("EDEN_NX2_DEBUG_SERVER", QString("127.0.0.1:%1").arg(server.port));
+                          },
+                           [&](const ControlBridge& bridge) {
+                               environment.insert("HOS_CONTROL", bridge.name);
+                               environment.insert("HOS_CONTROL_MEM", "ro");
+                           } },
+               channel());
+    std::visit(Overloaded{ [&](const EmulatorProgram&) {
+                              QProcess game;
+                              game.setProgram(Executable(emulator->text()));
+                              game.setArguments({ "-g", gameFile->text() });
+                              game.setProcessEnvironment(environment);
+                              if (!game.startDetached()) {
+                                  Tell(this, QMessageBox::Critical, "The emulator did not start.");
+                              }
+                          },
+                           [&](const LongshotBuilder&) {
+                               if (!PlayLongshot(*longshotFound(), environment)) {
+                                   Tell(this, QMessageBox::Critical, "Longshot did not start.");
+                                   return;
+                               }
+                               buildStarted = true;
+                               refresh();
+                           } },
+               chosen.start);
 }
 
 void Window::openTracker() {
@@ -854,7 +1079,7 @@ void Window::openTracker() {
             return;
         }
         trackerStatus->clear();
-        tracker = new TrackerWindow(DebugServer{ port }, emulatorChosen().name, TrackerPagePort, std::move(*pictures));
+        tracker = new TrackerWindow(channel(), programChosen().name, TrackerPagePort, std::move(*pictures));
         tracker->setQuestGroup(questGroup);
         tracker->setAttribute(Qt::WA_DeleteOnClose);
         connect(tracker, &TrackerWindow::statusChanged, trackerStatus, &QLabel::setText);
@@ -882,7 +1107,7 @@ void Window::openChecks() {
 // A checks window follows one seed, the seed in use as it opens. It takes the place on screen the last one left.
 void Window::showChecks(Checks listed) {
     checksSeed = inUse;
-    checks = new ChecksWindow(DebugServer{ port }, emulatorChosen().name, std::move(listed));
+    checks = new ChecksWindow(channel(), programChosen().name, std::move(listed));
     checks->setAttribute(Qt::WA_DeleteOnClose);
     checks->show();
 }
@@ -908,11 +1133,11 @@ void Window::refresh(QString select) {
     if (putting == nullptr && !seedNamedBy(CopyingFile).isEmpty()) {
         // A copy that was cut short left part of a seed where the game loads it. The file shows this program made it.
         std::error_code ignored;
-        std::filesystem::remove_all(Path(QDir(modsFolder->text()).filePath(ModName)), ignored);
+        std::filesystem::remove_all(Path(QDir(modsFolderInUse()).filePath(ModName)), ignored);
     }
     inUse = seedNamedBy(SeedFile);
     questGroup = QuestGroup::Bosses;
-    showModsFolder();
+    showProgram();
     showColors();
     seeds->clear();
     for (const QFileInfo& folder : QDir(library).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -963,15 +1188,23 @@ void Window::refresh(QString select) {
 void Window::updateButtons() {
     const bool selected = seeds->currentItem() != nullptr;
     createButton->setEnabled(making == nullptr && !gameFile->text().isEmpty() && seedField->hasAcceptableInput());
-    useButton->setEnabled(selected && !modsFolder->text().isEmpty() && putting == nullptr);
+    useButton->setEnabled(selected && !modsFolderInUse().isEmpty() && putting == nullptr && removing == nullptr);
     spoilerButton->setEnabled(selected);
     const bool coded = selected && !CodeOf(seeds->currentItem()).isEmpty();
     codeButton->setEnabled(coded);
     codeButton->setToolTip(selected && !coded ? "Only a seed made by this version of Kaepora has a seed code."
                                               : QString());
-    deleteButton->setEnabled(selected && putting == nullptr);
-    playButton->setEnabled(!emulator->text().isEmpty() && !gameFile->text().isEmpty() && !inUse.isEmpty() &&
-                           putting == nullptr);
+    deleteButton->setEnabled(selected && putting == nullptr && removing == nullptr);
+    const bool startable = std::visit(
+        Overloaded{ [this](const EmulatorProgram&) {
+                       return !emulator->text().isEmpty() && !gameFile->text().isEmpty();
+                   },
+                    [this](const LongshotBuilder&) {
+                        const LongshotFound* found = longshotFound();
+                        return found != nullptr && found->hasGame;
+                    } },
+        programChosen().start);
+    playButton->setEnabled(startable && !inUse.isEmpty() && putting == nullptr);
     colorsButton->setEnabled(putting == nullptr);
     useEmulatorsFolder->setEnabled(putting == nullptr);
     trackerButton->setEnabled(readingPictures == nullptr && !gameFile->text().isEmpty());
@@ -979,13 +1212,14 @@ void Window::updateButtons() {
     checksButton->setToolTip(inUse.isEmpty() ? "Use a seed to follow its checks." : QString());
 }
 
-// The seed named by the file of this name in the mods folder's Kaepora folder. Empty when there is none. A folder with
-// neither file is one this program did not make.
+// The seed named by the file of this name in the Kaepora folder. Empty when there is none. A folder with neither file
+// is one this program did not make.
 QString Window::seedNamedBy(const char* fileName) const {
-    if (modsFolder->text().isEmpty()) {
+    const QString folder = modsFolderInUse();
+    if (folder.isEmpty()) {
         return {};
     }
-    QFile file(QDir(modsFolder->text()).filePath(QString(ModName) + "/" + fileName));
+    QFile file(QDir(folder).filePath(QString(ModName) + "/" + fileName));
     if (!file.open(QIODevice::ReadOnly)) {
         return {};
     }

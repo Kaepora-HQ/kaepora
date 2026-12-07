@@ -11,6 +11,8 @@ In Kaepora, click **Choose…** beside **Mods folder** and pick that folder, the
 
 Fritchii also starts every new mod switched off, so the first seed in its folder does nothing until you turn it on. With the game closed, right-click it in Fritchii, choose **Configure Game**, turn on **Kaepora** in the list of add-ons, and click **OK**. While a game runs, that list is gray. If Fritchii shows no game, click its **Add Folder** button and choose the folder that holds your game file first. Fritchii keeps **Kaepora** on for later seeds. The window says when Fritchii has it switched off.
 
+With Longshot, Kaepora puts the seed in the profile Longshot starts with: the start-up profile, if one is set in the Longshot Launcher, and else the profile you played last. The window names it. If the window says Longshot has Kaepora switched off, click **Use this seed** again.
+
 ## The game runs slowly or stutters. What should I change?
 
 How smoothly the game runs depends on your emulator's settings and your computer. These steps are for Lichii. Try them in order, and check the game after each one.

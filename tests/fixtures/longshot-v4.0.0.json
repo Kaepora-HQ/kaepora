@@ -1,0 +1,205 @@
+{
+  "info": {
+    "v": 1,
+    "type": "info",
+    "version": {
+      "tag": "v4.0.0",
+      "channel": "stable",
+      "source": "24582b3f699c11bc",
+      "stamp": "v4.0.0 24582b3f699c11bc"
+    },
+    "protocol": 2,
+    "program": "/home/p/.local/share/longshot/versions/4b6165706f726131/Longshot.x86_64",
+    "platform": "linux-x64",
+    "capabilities": {
+      "builder": [
+        "play",
+        "profiles",
+        "fetch",
+        "from_source",
+        "info",
+        "verify",
+        "doctor",
+        "mod",
+        "channel",
+        "storage",
+        "streamline",
+        "steam-art",
+        "dev_runtime"
+      ],
+      "game": [
+        "profile",
+        "launcher_startup",
+        "organized_build",
+        "managed_profile_id",
+        "game_language",
+        "settings_folder"
+      ]
+    },
+    "profile": {
+      "dir": "/home/p/.local/share/longshot/profiles/default",
+      "exists": true,
+      "readable": true,
+      "name": "Default",
+      "color": null,
+      "version": null,
+      "game": "/game/oot.nup",
+      "last_played": null,
+      "copy_of": null,
+      "start_slot": null,
+      "upscalers": [],
+      "keys": [
+        "v",
+        "name",
+        "game",
+        "mods_recorded"
+      ]
+    },
+    "game": {
+      "path": "/game/oot.nup",
+      "exists": true
+    }
+  },
+  "installed": {
+    "ok": true,
+    "command": "installed",
+    "result": {
+      "format": 1,
+      "mods": [
+        {
+          "id": "system/audio",
+          "kind": "system",
+          "on": true,
+          "build": {
+            "code": "system",
+            "needs_build": false
+          }
+        }
+      ]
+    }
+  },
+  "Kaepora off": {
+    "id": "local/Kaepora",
+    "kind": "files",
+    "on": false,
+    "folder": "/home/p/answers-profile/mods/Kaepora",
+    "state": "off",
+    "code_hash": "sha256:65f0ae47344d3cd665ea03c6d37901c6642409f94e3989a429df8cb619458230",
+    "trust": {
+      "accepted": false,
+      "asks": true
+    },
+    "build": {
+      "code": "asks",
+      "needs_build": false
+    },
+    "in_profile": false,
+    "path": null
+  },
+  "Kaepora on, its code asks": {
+    "id": "local/Kaepora",
+    "kind": "files",
+    "on": true,
+    "folder": "/home/p/answers-profile/mods/Kaepora",
+    "state": "off",
+    "code_hash": "sha256:65f0ae47344d3cd665ea03c6d37901c6642409f94e3989a429df8cb619458230",
+    "trust": {
+      "accepted": false,
+      "asks": true
+    },
+    "build": {
+      "code": "asks",
+      "needs_build": true
+    },
+    "in_profile": true,
+    "path": "mods/Kaepora"
+  },
+  "Kaepora on, its code waits for a build": {
+    "id": "local/Kaepora",
+    "kind": "files",
+    "on": true,
+    "folder": "/home/p/answers-profile/mods/Kaepora",
+    "state": "off",
+    "code_hash": "sha256:65f0ae47344d3cd665ea03c6d37901c6642409f94e3989a429df8cb619458230",
+    "trust": {
+      "accepted": true,
+      "asks": false
+    },
+    "build": {
+      "code": "waits",
+      "needs_build": true
+    },
+    "in_profile": true,
+    "path": "mods/Kaepora"
+  },
+  "Kaepora on, with no code": {
+    "id": "local/Kaepora",
+    "kind": "files",
+    "on": true,
+    "folder": "/home/p/answers-profile/mods/Kaepora",
+    "state": "off",
+    "code_hash": null,
+    "trust": {
+      "accepted": true,
+      "asks": false
+    },
+    "build": {
+      "code": "none",
+      "needs_build": false
+    },
+    "in_profile": true,
+    "path": "mods/Kaepora"
+  },
+  "enable": {
+    "ok": true,
+    "command": "enable",
+    "result": {
+      "id": "local/Kaepora",
+      "on": true,
+      "changed": true,
+      "code": false,
+      "restart": false
+    },
+    "notes": [
+      "local/Kaepora on"
+    ]
+  },
+  "remove": {
+    "ok": true,
+    "command": "remove",
+    "result": {
+      "id": "local/Kaepora",
+      "profiles": [
+        "/home/p/answers-profile"
+      ],
+      "deleted": [
+        "/home/p/answers-profile/mods/Kaepora"
+      ]
+    },
+    "notes": [
+      "removed local/Kaepora"
+    ]
+  },
+  "Kaepora listed, with its folder gone": {
+    "id": "local/Kaepora",
+    "kind": "manual",
+    "on": true,
+    "folder": null,
+    "state": "missing",
+    "code_hash": null,
+    "trust": null,
+    "build": null,
+    "in_profile": true,
+    "path": "mods/Kaepora"
+  },
+  "remove, of a folder the profile does not list": {
+    "ok": false,
+    "command": "remove",
+    "error": {
+      "code": "not_found",
+      "text": "local/Kaepora: not installed, and no folder of the profile's mods/"
+    },
+    "result": null,
+    "notes": []
+  }
+}

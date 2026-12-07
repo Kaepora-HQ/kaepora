@@ -202,9 +202,9 @@ if(Qt6_FOUND)
     target_link_libraries(kaepora-tracker-window PUBLIC kaepora-game-values kaepora-tracker-page Qt6::Widgets)
     target_compile_options(kaepora-tracker-window PRIVATE ${WARNINGS})
 
-    add_executable(kaepora kaepora/color_choices.cpp kaepora/colors_dialog.cpp kaepora/emulators.cpp kaepora/main.cpp
-                           kaepora/new_version.cpp kaepora/seed.cpp kaepora/settings_dialog.cpp kaepora/window.cpp
-                           $<$<PLATFORM_ID:Windows>:kaepora/kaepora.rc>)
+    add_executable(kaepora kaepora/color_choices.cpp kaepora/colors_dialog.cpp kaepora/longshot.cpp kaepora/main.cpp
+                           kaepora/new_version.cpp kaepora/programs.cpp kaepora/seed.cpp kaepora/settings_dialog.cpp
+                           kaepora/window.cpp $<$<PLATFORM_ID:Windows>:kaepora/kaepora.rc>)
     target_link_libraries(kaepora PRIVATE kaepora-generator kaepora-pictures kaepora-tracker-window Qt6::Widgets
                                           Qt6::Network)
     target_compile_options(kaepora PRIVATE ${WARNINGS})
@@ -439,13 +439,18 @@ add_test(NAME logic COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/te
 
 if(Qt6Test_FOUND)
     add_executable(kaepora-window-test tests/window_test.cpp kaepora/color_choices.cpp kaepora/colors_dialog.cpp
-                                       kaepora/emulators.cpp kaepora/new_version.cpp kaepora/seed.cpp
-                                       kaepora/settings_dialog.cpp kaepora/window.cpp)
+                                       kaepora/longshot.cpp kaepora/new_version.cpp kaepora/programs.cpp
+                                       kaepora/seed.cpp kaepora/settings_dialog.cpp kaepora/window.cpp)
     set_target_properties(kaepora-window-test PROPERTIES AUTOMOC ON)
     target_link_libraries(kaepora-window-test PRIVATE kaepora-generator kaepora-pictures kaepora-tracker-window
                                                       Qt6::Widgets Qt6::Network Qt6::Test)
     target_compile_options(kaepora-window-test PRIVATE ${WARNINGS})
-    target_compile_definitions(kaepora-window-test PRIVATE FIXTURES="${PROJECT_SOURCE_DIR}/tests/fixtures")
+    target_compile_definitions(kaepora-window-test PRIVATE FIXTURES="${PROJECT_SOURCE_DIR}/tests/fixtures"
+                                                           LONGSHOT_STAND_IN="$<TARGET_FILE:kaepora-longshot-stand-in>")
+    add_executable(kaepora-longshot-stand-in tests/longshot_stand_in.cpp)
+    target_link_libraries(kaepora-longshot-stand-in PRIVATE Qt6::Core)
+    target_compile_options(kaepora-longshot-stand-in PRIVATE ${WARNINGS})
+    add_dependencies(kaepora-window-test kaepora-longshot-stand-in)
     # The window's tests that make no seed need no game file.
     set(WINDOW_TESTS lichiisModsFolderIsTheDefault aModsFolderNotNamedForTheGameSaysLichiiDoesNotLoadIt
                      anEmptyModsFolderSaysWhereLichiiKeepsIt withNoSeedInUseUseLichiisFolderOnlyChangesTheFolder
@@ -455,6 +460,15 @@ if(Qt6Test_FOUND)
                      withNoPickChoosingFritchiisProgramPlaysWithFritchii aPickStaysWhenTheOtherEmulatorsProgramIsChosen
                      withFritchiiChosenUseFritchiisFolderPutsTheSeedInUseThere aFolderFilledInIsKeptOnceASeedIsInUseThere
                      aSeedFritchiiKeepsOffSaysHowToTurnItOnUntilItIsOn withoutFritchiisSettingsNoNoteSaysTheSeedIsOff
+                     longshotFoundThroughItsLauncherIsPickedAfterEmulatorsClues
+                     usingASeedWithLongshotPutsItInTheProfileAndSwitchesItOn
+                     withLongshotASeedWhoseCodeHoldsMoreThanTheSkipIsRefused
+                     theLongshotNoteSaysWhatLongshotSays withoutLongshotTheNoteSaysToSetItUp anOldLongshotSaysToUpdate
+                     theAcceptButtonOpensLongshotsWindowThatAsks playStartsLongshotsBuilderWithTheProfilesBridgeOn
+                     theBuildNoteGoesOncePlayHasStartedLongshot
+                     deletingTheSeedInUseRemovesItFromTheProfileTheWindowShows
+                     aListedKaeporaWhoseFolderIsGoneIsNoSeedInUse deletingAFolderLongshotDoesNotListRemovesItAndTheSeed
+                     withNoVersionNamedLongshotIsTheLibrarysDefaultOrNone
                      theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
                      theHintsChoicesShareAGroup theLogicChoicesShareAGroup aChoiceShowsInTheSummary
                      defaultsSetsEveryControlBack
@@ -497,7 +511,7 @@ if(Qt6Test_FOUND)
                      rememberedSettingsWithGiftsShuffledTickEveryGroupOfTheirTime
                      theChecksButtonWaitsForASeedInUse aSeedMadeBeforeTheListOfChecksSaysSo
                      theChecksFollowTheSeedInUseAndCloseWithoutOneOrWithTheWindow
-                     aReadSentForOneSeedNeverReachesTheNextSeedsList
+                     theChecksWindowClosesWhenPlayWithChanges aReadSentForOneSeedNeverReachesTheNextSeedsList
                      aGameFileWithoutPicturesOpensNoTracker aRandomColorComesFromTheSeedAndTheEntry
                      aLightsRandomColorIsAtFullBrightness aSeedsEffectTintsAreTheSameOnEverySystem
                      aSeedsMaterialValuesAreTheSameOnEverySystem aSeedsSwirlColorsAreTheSameOnEverySystem

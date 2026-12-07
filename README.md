@@ -7,7 +7,7 @@ Website and downloads: <https://kaepora.org>
 ## What you need
 
 - **Your own copy of the game**, version 1.1.1, as a `.nup` game file. Lichii and Fritchii show some game files of this version as 2.0.0. Kaepora contains none of Nintendo's data, and neither do its downloads.
-- **The [Lichii](https://github.com/zortos293/Lichii) or [Fritchii](https://github.com/Frizti/Fritchii) emulator.** Kaepora writes a mod that the emulator loads over the game. Fritchii has no version for macOS.
+- **The [Lichii](https://github.com/zortos293/Lichii) or [Fritchii](https://github.com/Frizti/Fritchii) emulator, or [Longshot](https://git.magicbean.dev/MagicBeanDev/Longshot) 4.0 or later** set up with the Longshot Launcher. Kaepora writes a mod that the emulator or Longshot loads over the game. Fritchii and Longshot have no version for macOS.
 - **A computer** with Linux, Windows 10 or 11, or macOS 15 or later on Apple silicon.
 
 ## Download
@@ -24,14 +24,14 @@ On a Mac, macOS blocks Kaepora the first time you open it. The download page has
 
 ## Make a seed and play it
 
-1. Open Kaepora and click **Choose…** beside **Game file** to pick your game file. In **Play with**, choose the emulator you play with. You do this once. Kaepora fills in the **Mods folder** with the folder your emulator loads the game's mods from. If the window says your emulator does not load the game's mods from that folder, click the button beside it, such as **Use Fritchii's folder**, or see the [FAQ](FAQ.md) for where to find it.
+1. Open Kaepora and click **Choose…** beside **Game file** to pick your game file. In **Play with**, choose what you play with: Lichii, Fritchii or Longshot. You do this once. Kaepora fills in the **Mods folder** with the folder your emulator loads the game's mods from. If the window says your emulator does not load the game's mods from that folder, click the button beside it, such as **Use Fritchii's folder**, or see the [FAQ](FAQ.md) for where to find it. With Longshot there is no folder to choose: Kaepora puts seeds in the profile the Longshot Launcher plays, and the window names it.
 2. Type a seed, or click **Random**. A seed is any text. Capital letters do not matter.
 3. To change what the seed shuffles, click **Settings…**.
 4. Click **Create seed**.
-5. Select the seed in the list and click **Use this seed**. Kaepora copies the seed into your emulator's mods folder. Fritchii starts a new mod switched off, so with Fritchii you turn it on once: with the game closed, right-click it in Fritchii, choose **Configure Game**, turn on **Kaepora**, and click **OK**. If Fritchii shows no game, click its **Add Folder** button and choose the folder that holds your game file first. Fritchii keeps **Kaepora** on for later seeds.
-6. Click **Play**, and start a new game.
+5. Select the seed in the list and click **Use this seed**. Kaepora copies the seed into your emulator's mods folder. Fritchii starts a new mod switched off, so with Fritchii you turn it on once: with the game closed, right-click it in Fritchii, choose **Configure Game**, turn on **Kaepora**, and click **OK**. If Fritchii shows no game, click its **Add Folder** button and choose the folder that holds your game file first. Fritchii keeps **Kaepora** on for later seeds. With Longshot, Kaepora switches the seed on in your profile itself. A seed that skips scenes for you has code of its own, which Longshot asks you to accept: click **Accept in Longshot…** and accept it in Longshot's window. Longshot asks once, and again after you delete the seed in use. It then builds the game again the next time you press **Play**, which takes about half a minute.
+6. Click **Play**, and start a new game. The first time Longshot starts the game on a computer, it prepares the game's shaders for a few minutes first.
 
-Kaepora keeps every seed you make. A save you started on an older seed still has its seed: select it and click **Use this seed** again before you load that save.
+Kaepora keeps every seed you make. A save you started on an older seed still has its seed: select it and click **Use this seed** again before you load that save. A seed made by an older version of Kaepora plays only in an emulator. With Longshot, **Use this seed** refuses it and says so. Create a new seed to play with Longshot.
 
 **Colors…** chooses a color for each part a seed can color, in the way of Ship of Harkinian's cosmetics editor. Each part is **Vanilla**, the game's own color, **Random**, a color drawn from the seed, or **Custom**, a color you pick. Every part starts at **Random**, so each seed has colors of its own, the same every time you use it.
 
@@ -54,7 +54,7 @@ If the game runs slowly or stutters, see the [FAQ](FAQ.md).
 
 The tracker is a window of the game's item pictures. A picture lights up when you find its item. The nine boss marks are the exception. Eight light once you have beaten that boss and taken the warp out of its room, and Ganon's lights when he falls. In this game the doors and scenes wait for the bosses, not for the stones and medallions, so a medallion found in a chest lights nothing. With a Door of Time or Rainbow Bridge choice that asks for the stones or medallions, those nine cells show the three Spiritual Stones and the six medallions instead, and each lights when you hold it.
 
-1. Start the game with **Play**. The tracker reads the game through the emulator, and the emulator lets it only when **Play** started the game.
+1. Start the game with **Play**. The tracker reads the game through the emulator or Longshot, which let it only when **Play** started the game.
 2. Click **Tracker**. Under the list of seeds, Kaepora says what the tracker is doing.
 3. Right-click the tracker to change the size of its pictures, its background color, or the groups it shows.
 
@@ -82,7 +82,7 @@ To capture the window itself instead:
 
 The checks window lists every place your seed shuffles, area by area, with how many of each area's places you have taken. A place shows what it held once you take it, and nothing before, so the list never tells you where an item is. It shows what the running game holds: a place you took and then lost by loading an older save shows as not taken again.
 
-1. Use a seed and start the game with **Play**. The window reads the game through the emulator, as the tracker does.
+1. Use a seed and start the game with **Play**. The window reads the game through the emulator or Longshot, as the tracker does.
 2. Click **Checks**.
 3. To find a place, an area, or an item you have taken, type in the search field.
 4. Tick **Hide taken** to show only the places you have not taken.

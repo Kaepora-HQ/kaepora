@@ -2,8 +2,11 @@
 
 #include "generator/generate.h"
 #include "mod.h"
+#include "program_patch.h"
 
 #include <format>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <stdexcept>
 #include <system_error>
@@ -30,4 +33,20 @@ void MakeSeed(const std::string& seed, const SeedSettings& settings, const std::
         std::filesystem::remove_all(seedDir, ignored);
         throw;
     }
+}
+
+bool CodeHoldsMoreThanTheSkip(const std::filesystem::path& seedDir) {
+    const std::filesystem::path skip = seedDir / "exefs" / std::format("{}.ips", PatchedBuildId);
+    // A seed that skips no scene has no exefs folder.
+    std::error_code none;
+    for (const auto& file : std::filesystem::recursive_directory_iterator(seedDir / "exefs", none)) {
+        if (file.path() != skip) {
+            return true;
+        }
+    }
+    if (!std::filesystem::exists(skip)) {
+        return false;
+    }
+    std::ifstream patch(skip, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(patch), {}) != ProgramPatch();
 }
