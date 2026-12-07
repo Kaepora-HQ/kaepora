@@ -13,6 +13,8 @@ Fritchii also starts every new mod switched off, so the first seed in its folder
 
 With Longshot, Kaepora puts the seed in the profile Longshot starts with: the start-up profile, if one is set in the Longshot Launcher, and else the profile you played last. The window names it. If the window says Longshot has Kaepora switched off, click **Use this seed** again.
 
+With Triforce, Kaepora puts the seed in the mods folder of the game Triforce built last, and the window names that folder. If you play a game in another folder, click **Choose…** beside **Triforce (optional)** and pick the game's program in that folder: `Triforce.exe` on Windows, and `bin/triforce` on Linux. A seed from Triforce's own randomizer that is switched on wins over Kaepora's seed in the files both change. Kaepora names it after **Use this seed**: switch it off in Triforce.
+
 ## The game runs slowly or stutters. What should I change?
 
 How smoothly the game runs depends on your emulator's settings and your computer. These steps are for Lichii. Try them in order, and check the game after each one.

@@ -51,9 +51,11 @@ private:
     QString modsFolderInUse() const;
     QString modsFolderInWords() const;
     void askLongshot();
+    QString findTriforce() const;
     void showProgram();
     QString showFolderNote(const QString& name, const ModsFolder& chosen);
     QString showLongshotNote();
+    QString showTriforceNote() const;
     void chooseSettings();
     void setNewSeedSettings(const SeedSettings& settings);
     void showSettings();
@@ -69,6 +71,7 @@ private:
     void removeFromLongshot(const LongshotFound& longshot, const QString& folder);
     void play();
     void openTracker();
+    void closeTrackers();
     void openChecks();
     std::optional<Checks> checksInUse();
     void showChecks(Checks listed);
@@ -93,6 +96,7 @@ private:
     std::optional<Longshot> longshotAnswer;
     // Longshot says the build is due until it has built the game, which Play starts.
     bool buildStarted = false;
+    QString triforceFolder;
     QPointer<TrackerWindow> tracker;
     QPointer<ChecksWindow> checks;
     QString checksSeed; // the seed whose checks the checks window follows
@@ -111,6 +115,8 @@ private:
     QLayout* emulatorRow;
     QLineEdit* longshotProgram;
     QLayout* longshotRow;
+    QLineEdit* triforceProgram;
+    QLayout* triforceRow;
     QLineEdit* seedField;
     QPushButton* createButton;
     QLabel* settingsSummary;

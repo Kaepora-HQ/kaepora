@@ -16,11 +16,13 @@ constexpr quint16 DebugServerPort = 21198;
 // An emulator's debug server, on a TCP port of this computer.
 struct DebugServer {
     quint16 port;
+    bool operator==(const DebugServer&) const = default;
 };
 
 // Longshot's control bridge: a Unix socket's path, or a Windows named pipe's name.
 struct ControlBridge {
     QString name;
+    bool operator==(const ControlBridge&) const = default;
 };
 
 using GameChannel = std::variant<DebugServer, ControlBridge>;

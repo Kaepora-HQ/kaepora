@@ -1,8 +1,10 @@
 #include "programs.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
+#include <QStandardPaths>
 
 #include <algorithm>
 
@@ -57,14 +59,13 @@ static bool FritchiiKeepsKaeporaOff() {
 
 std::span<const Program> Programs() {
     static const Program programs[] = {
-        { "Lichii",
-          ModsFolder{ "lichii", "Open folder → Mods", std::nullopt },
+        { "Lichii", ModsFolder{ "lichii", "Open folder → Mods", std::nullopt },
           EmulatorProgram{ { "lichii*.AppImage", "lichii.app" },
                            { "lichii-updater.exe", "io.github.zortos293.lichii.desktop" } },
           Reads::DebugServer },
 #ifndef Q_OS_MACOS
-        // Fritchii and Longshot have no build for macOS. Fritchii's Windows release holds a lichii.exe that starts
-        // the fritchii.exe beside it.
+        // Fritchii, Longshot and Triforce have no build for macOS. Fritchii's Windows release holds a lichii.exe that
+        // starts the fritchii.exe beside it.
         { "Fritchii",
           ModsFolder{ "fritchii", "Open Mod Data Location",
                       ModSwitch{ "Configure Game", "Add Folder", FritchiiKeepsKaeporaOff } },
@@ -72,6 +73,7 @@ std::span<const Program> Programs() {
                            { "fritchii.exe", "io.github.frizti.fritchii.desktop" } },
           Reads::DebugServer },
         { "Longshot", LongshotProfile{}, LongshotBuilder{}, Reads::ControlBridge },
+        { "Triforce", TriforceFolder{}, TriforceGame{}, Reads::ControlBridge },
 #endif
     };
     return programs;
@@ -100,7 +102,8 @@ static const Program* OnlyOne(Fits fits) {
 
 // The program comes before the mods folder: a player who pressed Play chose it, while the folder may be one it never
 // reads. Its own name comes before the files beside it, since one folder often holds both emulators' AppImages.
-const Program& ProgramOfClues(const QString& emulator, const QString& modsFolder, bool longshotFound) {
+const Program& ProgramOfClues(const QString& emulator, const QString& modsFolder, bool longshotFound,
+                              bool triforceFound) {
     const QFileInfo file(emulator);
     const auto named = [&](const Program& one) {
         const auto* program = std::get_if<EmulatorProgram>(&one.start);
@@ -123,11 +126,23 @@ const Program& ProgramOfClues(const QString& emulator, const QString& modsFolder
             return own != nullptr && !own->folder().isEmpty();
         }),
         OnlyOne([&](const Program& one) {
-            return longshotFound && std::holds_alternative<LongshotBuilder>(one.start);
+            return std::holds_alternative<LongshotBuilder>(one.start)
+                       ? longshotFound
+                       : std::holds_alternative<TriforceGame>(one.start) && triforceFound;
         }),
     };
     const auto told = std::ranges::find_if(clues, [](const Program* one) { return one != nullptr; });
     return told != std::end(clues) ? **told : Programs().front();
+}
+
+QString BridgeName(const QString& program, const QString& folder) {
+    const QString name = QString("kaepora-%1-%2").arg(
+        program.toLower(), QCryptographicHash::hash(folder.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+#ifdef Q_OS_WIN
+    return name;
+#else
+    return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/" + name + ".sock";
+#endif
 }
 
 bool IsNamedForTheGame(const QString& folder) {
