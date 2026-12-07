@@ -126,6 +126,8 @@ With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
 With **Hints from characters** at **Give hints**, Mido tells you where he hid the Kokiri Sword and where you can buy a Deku Shield every time you talk to him, at his post on the way to the Great Deku Tree and after he has moved, whatever you carry and whatever **Kokiri Forest** says. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
 
+With **Door of Time** at **Song only** or **Open**, Sheik in the Temple of Time names what Zelda leaves you at the castle's moat in the past, after whatever else he says, as long as he stands there.
+
 Others tell you what their own prize is, when your seed shuffles it:
 
 - The cursed children in the House of Skulltula each name the reward for their number of tokens. A child you already have the tokens for is gone, so if you start with tokens, the children for them say nothing.

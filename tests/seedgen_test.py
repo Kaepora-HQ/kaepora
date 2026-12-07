@@ -721,10 +721,17 @@ CHARACTER_HINTS = read_tsv("character_hints.tsv")
 HINT_COPY_TEXTS = [{"flow": flow, "event": event, "param": param,
                     "text": row["file"].removesuffix(".msbt") + ":" + row["label"]}
                    for row in CHARACTER_HINTS if row["shown_at"] for flow, event, param in [row["shown_at"].split(":")]]
+# What a place a line names gives in the game, as a hint names it.
+OWN_NAMES = ({row["location"]: ITEM_NAMES[row["item"]] for row in GIFT_SITES}
+             | {row["location"]: ITEM_NAMES[row["song"]] for row in SONG_PLACES})
+SHEIK_HINT = "Market Ocarina of Time Hint"
 CHEST_GAME_PRIZE = "Market Treasure Chest Game Reward"
 # The defaults with every group whose places a character names: the cows and the 100-token reward.
 EVERY_HINTED_PLACE = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["100 Gold Skulltulas", "Cows"]}
 CHARACTER_PLACES_SEED = "1"
+SHEIK_SEED = "1"
+# At "Song only" a stone names one of the moat's two places beside Sheik's hint.
+SHEIK_STONE_SEED = "19"
 # The tokens each House of Skulltula reward asks for. A cursed child hangs in the house only while Link holds fewer, and
 # the father names his own reward only while Link does.
 TOKENS_ASKED = {f"Kak {tokens} Gold Skulltula Reward": tokens for tokens in (10, 20, 30, 40, 50, 100)}
@@ -3245,11 +3252,15 @@ class SeedgenTest(unittest.TestCase):
         House of Skulltula reward whose tokens the seed starts with."""
         texts = {(entry["file"], entry["label"]): plain(entry["text"]) for entry in plan["message_texts"]}
         held = held_names(spoiler, plan)
+
+        def gives(place):
+            return held[place] if place in held else OWN_NAMES[place]
+
         for row in PRIZE_LINES:
             places = places_of(row)
-            if set(places) <= held.keys():
+            if set(places) & held.keys():
                 self.assertEqual(texts[(row["file"], row["label"])],
-                                 plain(filled(row["sentence"], [held[place] for place in places])), spoiler["seed"])
+                                 plain(filled(row["sentence"], [gives(place) for place in places])), spoiler["seed"])
             else:
                 self.assertNotIn((row["file"], row["label"]), texts, spoiler["seed"])
         said = collections.defaultdict(list)
@@ -3260,9 +3271,10 @@ class SeedgenTest(unittest.TestCase):
                 lines = item_lines(row, spoiler)
                 heard = not set(row["items"].split(",")) & set(spoiler["settings"]["Start with"]) and lines
             else:
-                heard = set(places) <= held.keys() and all(spoiler["settings"]["Tokens"] < TOKENS_ASKED.get(place, 101)
-                                                           for place in places)
-                lines = {plain(filled(row["sentence"], [held[place] for place in places]))} if heard else set()
+                heard = bool(set(places) & held.keys()) and (
+                    spoiler["settings"]["Door of Time"] in ("Song only", "Open") if row["hint"] == SHEIK_HINT
+                    else all(spoiler["settings"]["Tokens"] < TOKENS_ASKED.get(place, 101) for place in places))
+                lines = {plain(filled(row["sentence"], [gives(place) for place in places]))} if heard else set()
             if not (given and heard):
                 self.assertNotIn((row["file"], row["label"]), texts, spoiler["seed"])
                 continue
@@ -3297,14 +3309,15 @@ class SeedgenTest(unittest.TestCase):
 
     def test_characters_name_what_their_places_give(self):
         # At "Vanilla" a stone of seed CHARACTER_PLACES_SEED names a place that a character's hint names, Biggoron's:
-        # "They say that a Red Rupee can be found at the Death Mountain Trail."
-        hinted = {place for row in CHARACTER_HINTS for place in places_of(row)}
+        # "They say that a Red Rupee can be found at the Death Mountain Trail". Sheik's hint has a test of its own.
+        hinted = {place for row in CHARACTER_HINTS if row["hint"] != SHEIK_HINT for place in places_of(row)}
         quiet, quiet_plan = self.generate(CHARACTER_PLACES_SEED, EVERY_HINTED_PLACE | NO_CHARACTER_HINTS)
         self.assertTrue(self.stones_naming(quiet, quiet_plan, hinted))
         spoiler, plan = self.generate(CHARACTER_PLACES_SEED, EVERY_HINTED_PLACE)
         held = placed_remake_items(spoiler, plan)
         self.assertLessEqual(hinted, held.keys())
-        rows = [row for row in PRIZE_LINES + CHARACTER_HINTS if row["places"] and set(places_of(row)) <= held.keys()]
+        rows = [row for row in PRIZE_LINES + CHARACTER_HINTS
+                if row["places"] and set(places_of(row)) <= held.keys() and row.get("hint") != SHEIK_HINT]
         written = {(entry["file"], entry["label"]) for entry in plan["message_texts"]}
         self.assertLessEqual({(row["file"], row["label"]) for row in rows}, written)
         self.assert_character_lines_are_true(spoiler, plan)
@@ -3314,6 +3327,27 @@ class SeedgenTest(unittest.TestCase):
         quiet_written = {(entry["file"], entry["label"]) for entry in quiet_plan["message_texts"]}
         self.assertLessEqual({(row["file"], row["label"]) for row in rows if row in PRIZE_LINES}, quiet_written)
         self.assertFalse({(row["file"], row["label"]) for row in CHARACTER_HINTS} & quiet_written)
+
+    def test_sheik_names_what_the_moat_gives_where_the_door_opens_before_it(self):
+        # At the defaults the moat's item place is kept and its song place shuffled among the songs.
+        rows = [row for row in CHARACTER_HINTS if row["hint"] == SHEIK_HINT]
+        spoiler, plan = self.generate(SHEIK_SEED, {"Door of Time": "Song only"})
+        self.assert_character_lines_are_true(spoiler, plan)
+        held = held_names(spoiler, plan)
+        self.assertNotIn("HF Ocarina of Time Item", held)
+        said = f"the Ocarina of Time and {held['Song from Ocarina of Time']}."
+        self.assertEqual(len(spoiler["hints from characters"][SHEIK_HINT]), len(rows))
+        self.assertTrue(all(line.endswith(said) for line in spoiler["hints from characters"][SHEIK_HINT]), said)
+        # With the door at Vanilla it opens only after the moat's scene, and he says nothing of it.
+        spoiler, plan = self.generate(SHEIK_SEED)
+        self.assert_character_lines_are_true(spoiler, plan)
+        self.assertNotIn(SHEIK_HINT, spoiler["hints from characters"])
+        # He leaves once the Prelude of Light's lesson plays, which can come before a player reaches him, so a stone may
+        # still name his places.
+        spoiler, plan = self.generate(SHEIK_STONE_SEED, {"Door of Time": "Song only"})
+        self.assert_character_lines_are_true(spoiler, plan)
+        self.assertIn(SHEIK_HINT, spoiler["hints from characters"])
+        self.assertTrue(self.stones_naming(spoiler, plan, {"HF Ocarina of Time Item", "Song from Ocarina of Time"}))
 
     def test_malon_names_her_cow_s_item_only_with_the_cows_shuffled(self):
         [row] = [row for row in CHARACTER_HINTS if row["places"] == "KF Links House Cow"]

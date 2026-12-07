@@ -282,8 +282,8 @@ struct EventNext {
     std::optional<std::string> next;
 };
 
-// A line in which a character names what places give, or that shuffling them makes untrue. A seed that shuffles every
-// one of the places rewrites it.
+// A line in which a character names what places give, or that shuffling them makes untrue. A seed that shuffles one of
+// the places rewrites it.
 struct PrizeLine {
     std::vector<RandomizerCheck> places;
     std::string file; // the message file in the text packs
@@ -315,14 +315,16 @@ struct RemakeHintTables {
     std::vector<std::string> junk;
     std::vector<PrizeLine> prizeLines;
     std::vector<CharacterHint> characterHints;
+    // What each place a prize line or a hint names gives in the game, by its remake name.
+    std::map<RandomizerCheck, std::string> ownItems;
 };
 
 // The hint tables, read from the copies built into the program. Throws when a table names an unknown location, area or
 // item, repeats one, or leaves out a shuffled chest of the chest table, its area or its item, a shop slot that can be
 // shuffled or its area, a gift, its area or its item, a skulltula or its area, or a song place or its area, or when a
-// prize line or a character's hint names a place that is no chest of the chest table and no gift, a character's hint
-// has no name, names an unknown item, or names both items and places or neither, or when a sentence's slots are not
-// those of what its row names.
+// prize line or a character's hint names a place that is no chest of the chest table, no gift and no song place, a
+// character's hint has no name, names an unknown item, or names both items and places or neither, or when a
+// sentence's slots are not those of what its row names.
 RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, const std::vector<RemakeShopSlot>& shops,
                                       const std::vector<RemakeGift>& gifts,
                                       const std::vector<RemakeSkulltula>& skulltulas,

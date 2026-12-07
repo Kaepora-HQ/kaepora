@@ -637,18 +637,28 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
         tables.junk.push_back(row[0]);
     }
 
-    const auto chestOrGift = [&](RandomizerCheck location) {
-        return std::ranges::find(chests, location, &RemakeChest::location) != chests.end() ||
-               std::ranges::find(gifts, location, &RemakeGift::location) != gifts.end();
+    // Records what each place a line names gives in the game, which a line names where the seed keeps the place.
+    const auto keepOwnItems = [&](const std::string& where, const std::vector<RandomizerCheck>& places) {
+        for (RandomizerCheck place : places) {
+            if (const auto chest = std::ranges::find(chests, place, &RemakeChest::location); chest != chests.end()) {
+                tables.ownItems.emplace(place, chest->item);
+            } else if (const auto gift = std::ranges::find(gifts, place, &RemakeGift::location); gift != gifts.end()) {
+                tables.ownItems.emplace(place, gift->item);
+            } else if (const auto song = std::ranges::find(songs, place, &RemakeSongPlace::location);
+                       song != songs.end()) {
+                tables.ownItems.emplace(place, song->item);
+            } else {
+                Fail(where + "\"" + Rando::StaticData::GetLocation(place)->GetName() +
+                     "\" is no chest of remake/chests.tsv, no gift and no song place");
+            }
+        }
     };
     line = 1;
     for (const auto& row : ReadTable("remake/prize_lines.tsv", prizeLineTable,
                                      "places\tfile\tlabel\tcopy_of\tshown_at\tsentence\tline_length\tbox_lines")) {
         const std::string where = std::format("remake/prize_lines.tsv line {}: ", ++line);
         const std::vector<RandomizerCheck> places = LocationsNamed(where, row[0]);
-        if (!std::ranges::all_of(places, chestOrGift)) {
-            Fail(where + "\"" + row[0] + "\" names a place that is no chest of remake/chests.tsv and no gift");
-        }
+        keepOwnItems(where, places);
         if (row[1].empty() || row[2].empty() || row[5].empty()) {
             Fail(where + "no file, label or sentence");
         }
@@ -684,9 +694,7 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
             subject = items;
         } else {
             const std::vector<RandomizerCheck> places = LocationsNamed(where, row[2]);
-            if (!std::ranges::all_of(places, chestOrGift)) {
-                Fail(where + "\"" + row[2] + "\" names a place that is no chest of remake/chests.tsv and no gift");
-            }
+            keepOwnItems(where, places);
             subject = places;
             CheckEverySlot(where, row[8], places.size());
         }

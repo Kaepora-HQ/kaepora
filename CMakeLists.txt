@@ -387,6 +387,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_place_a_character_names_is_not_named_again_by_a_stone
                      characters_give_no_hints_at_vanilla
                      characters_name_what_their_places_give
+                     sheik_names_what_the_moat_gives_where_the_door_opens_before_it
                      a_house_of_skulltula_reward_whose_tokens_link_starts_with_is_not_named
                      malon_names_her_cow_s_item_only_with_the_cows_shuffled
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not

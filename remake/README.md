@@ -271,9 +271,9 @@ gave is unseen. The game names the letter a Bottle, so a hint does too.
 jokes, but for three about SoH's own project, and six of ours.
 
 `prize_lines.tsv` has the lines in which a character names what places give, and the lines that the changes a shuffled
-place needs make untrue. A seed that shuffles every place a line names rewrites it in our words, in SoH's markup, with
+place needs make untrue. A seed that shuffles a place a line names rewrites it in our words, in SoH's markup, with
 a slot where the item of a place goes, `[[1]]` for the first place's and `[[2]]` for the second's: the item the seed
-places there. A line that names no item has no slot. The game's own line names the unmodified game's item, which is
+places there, or at a place the seed keeps, its own. A line that names no item has no slot. The game's own line names the unmodified game's item, which is
 true only where the seed keeps it. Dampé's race has nine: his line at the finish names the first chest's item; his
 answer when Link asks about the treasure before a race, and his call in the graveyard, name nothing; four say that he
 lifts Link to the exit, where the game's tell Link to use the Hookshot or say that Dampé leaves; and two of his talk
@@ -297,7 +297,7 @@ and the attendant's `Talk_16` naming both prizes (run `20261207-212741-5s6o`). N
 attendant's other two, Biggoron's and the elder's.
 
 - `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
-  `chests.tsv` or a gift of `gifts.tsv`.
+  `chests.tsv`, a gift of `gifts.tsv` or a song place of `songs.tsv`.
 - `file` and `label`: the message, in the English text packs. The patcher keeps the control codes the game's message
   opens with, the speaker's voice and face.
 - `copy_of` and `shown_at`: for a line under a label the file lacks, the message it is a copy of, and the
@@ -307,11 +307,12 @@ attendant's other two, Biggoron's and the elder's.
 - `line_length` and `box_lines`: how much the message's box holds, the widest line in characters and the lines in one
   box, read from the game's own messages at full size in the same file. A test checks that every rewritten line fits.
 
-`character_hints.tsv` has the messages in which a character tells where an item lies, or what places of his own give,
-as SoH's hints of those two kinds do. A seed writes a hint about an item wherever a place holds it, shuffled or kept,
-and the hint names that place as the stones name it, and a hint about places only where the seed shuffles
-every one of them, naming the items it places there. Each sentence is in SoH's markup, with a slot for each name, and
-keeps the meaning of the line it replaces. A stone never names a place a character names.
+`character_hints.tsv` has the messages in which a character tells where an item lies, or what places of his own give, as
+SoH's hints of those two kinds do. A seed writes a hint about an item wherever a place holds it, shuffled or kept, and
+the hint names that place as the stones name it, and a hint about places only where the seed shuffles one of them,
+naming the item it places at each, or at a place it keeps, its own. Each sentence is in SoH's markup, with a slot for
+each name, and keeps the meaning of the line it replaces. A stone never names a place a character names, but for Sheik's
+two (below).
 
 - `hint`: the name the spoiler log lists the hint under: SoH's location for it where SoH has one, as for Mido, and
   SoH's name for it otherwise. SoH lists the House of Skulltula's hints under no name, so each takes the name of SoH's
@@ -381,9 +382,17 @@ the father's `Talk_27` with 50 tokens and the five rewards taken, on his second 
 for his children; the archery sign's two boxes; the mask shop sign's eight; the blue frog's `Talk_11`; and Biggoron's
 first talk, `Talk_12` (run `20261207-212516-x8j7`). Not seen yet: Biggoron's talk once he has given, and Malon's.
 
-SoH's hint by Sheik in the Temple of Time, which names the Ocarina of Time and the Song of Time, is not written. The
-remake's Sheik there picks among eleven talks by the Hookshot, the Minuet of Forest and his last talk, with no event
-all of them reach.
+Sheik in the Temple of Time names what the moat gives, both its places, as SoH's Ocarina of Time hint does, in a box
+after each of his eleven talks (`Talk_00` to `Talk_03`, `Talk_100` to `Talk_106`). Every way through his talk says
+exactly one of them, and none ends in a choice (read from his flow, `Npc_Hylia_Sheik_Adult`). He stands there from
+adult Link's first visit until the Prelude of Light's lesson (`Logic/Market_Adult_Prefab_7f43`, on
+`Market_Adult_GetLightPrelude`). With "Door of Time" at "Vanilla" or "Stones" the door opens only once the moat's
+scene has handed over both places, so the hint is written only at "Song only" or "Open". He says it on after the
+moat is taken, in words that stay true. A place of the two that the seed keeps names its own item, so with
+"Ocarinas" unticked he names the Ocarina of Time. The Prelude's lesson can play before a player reaches him (it starts
+as a Link who holds the Forest Medallion walks to the pedestal), so his two places are not kept from the stones, and a
+seed loses no hint when he is gone. Seen in the game by an agent with a prototype: `Talk_00` in its four boxes, then the
+box whole in three lines, and the talk ended.
 
 `shops.tsv` has a row for each of SoH's 64 shop locations, by shop and then by item number. Each row is one slot of a
 remake shop. With "Shop goods" at "Four per shop shuffled", items 5 to 8 of each shop are shuffled, the four that SoH's

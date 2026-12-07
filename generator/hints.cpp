@@ -304,16 +304,18 @@ std::vector<StoneHint> PickHints(const RemakeHintTables& tables, const std::map<
     return hints;
 }
 
-// The items the seed places at the places, as a hint names them, or none unless the seed shuffles every one.
+// What the places give, as a hint names it: the item the seed places at each, or its own at a place the seed keeps.
+// None unless the seed shuffles one of them.
 static std::vector<std::string> PlacedItems(const std::vector<RandomizerCheck>& places, const RemakeHintTables& tables,
                                             const std::map<RandomizerCheck, std::string>& items) {
+    if (std::ranges::none_of(places, [&](RandomizerCheck place) { return items.contains(place); })) {
+        return {};
+    }
     std::vector<std::string> names;
     for (RandomizerCheck place : places) {
         const auto placed = items.find(place);
-        if (placed == items.end()) {
-            return {};
-        }
-        names.push_back(tables.itemsByRemakeName.at(placed->second));
+        names.push_back(
+            tables.itemsByRemakeName.at(placed != items.end() ? placed->second : tables.ownItems.at(place)));
     }
     return names;
 }
@@ -341,9 +343,17 @@ constexpr std::pair<RandomizerCheck, int> TokenRewards[] = {
     { RC_KAK_50_GOLD_SKULLTULA_REWARD, 50 }, { RC_KAK_100_GOLD_SKULLTULA_REWARD, 100 },
 };
 
-// Whether a player of the seed can hear a hint that names the places. A hint about a House of Skulltula reward goes
-// unheard by a Link who starts with its tokens.
-static bool Heard(const std::vector<RandomizerCheck>& places, const SeedSettings& settings) {
+// The name the spoiler log lists Sheik's hint in the Temple of Time under, SoH's location for it.
+constexpr std::string_view SheikHint = "Market Ocarina of Time Hint";
+
+// Whether a player of the seed can hear the hint, which names the places. Sheik stands in the Temple of Time from adult
+// Link's first visit until the Prelude of Light's lesson. With the Door of Time at Vanilla or Stones the door opens
+// only after the moat's scene, which hands over both of the places his hint names. A hint about a House of Skulltula
+// reward goes unheard by a Link who starts with its tokens.
+static bool Heard(const CharacterHint& hint, const std::vector<RandomizerCheck>& places, const SeedSettings& settings) {
+    if (hint.name == SheikHint) {
+        return settings.doorOfTime == DoorOfTime::SongOnly || settings.doorOfTime == DoorOfTime::Open;
+    }
     return std::ranges::none_of(TokenRewards, [&](const auto& reward) {
         const auto& [place, tokens] = reward;
         return settings.tokens >= tokens && std::ranges::find(places, place) != places.end();
@@ -389,12 +399,14 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, co
                                        return NamedPlaces{ listed, PlacedItems(listed, tables, items) };
                                    } },
                        hint.subject);
-        if (names.empty() || !Heard(places, settings)) {
+        if (names.empty() || !Heard(hint, places, settings)) {
             continue;
         }
         const std::string markup = Filled(hint.sentence, names);
+        // Sheik leaves once the Prelude of Light's lesson plays, which can come before a player reaches him, so the
+        // stones may still name his places.
         texts.push_back({ .name = hint.name,
-                          .places = places,
+                          .places = hint.name == SheikHint ? std::vector<RandomizerCheck>{} : places,
                           .message = { .file = hint.file,
                                        .label = hint.label,
                                        .copy = hint.copy,
