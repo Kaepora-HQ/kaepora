@@ -9,7 +9,8 @@
 // A dungeon item counts for its dungeon from any giver. The pouch add counts a small key only for the dungeon Link
 // stands in, and the map, the compass and the boss key not at all: only a large chest's own events count them. The add
 // leaves the item's name in UI_MessageTargetActorName, and the credit asks it, for the game's own items and for a
-// dungeon item named for its dungeon, as Map_ForestTemple, which counts for that dungeon wherever it is found.
+// dungeon item named for its dungeon, as Map_ForestTemple, which counts for that dungeon wherever it is found. With
+// small keys that fit any lock, a small key counts in the one shared count from any giver (shared_keys.h).
 #pragma once
 
 #include "bfevfl.h"
@@ -59,16 +60,23 @@ std::vector<HeldLevel> TakeHeldLevels(GameFile& game, const std::string& packDic
 // gives: a dungeon's own scene, as ForestTemple, and GerudoFortress_Adult for the fortress.
 std::map<uint32_t, std::vector<std::string>> DungeonScenes(GameFile& game);
 
+// The scenes of DungeonScenes that count for the place, by its name in DungeonInfo: those Sequence_CurrentBanc names
+// while Link stands in it. Throws when no scene counts for it.
+const std::vector<std::string>& ScenesOf(const std::map<uint32_t, std::vector<std::string>>& dungeonScenes,
+                                         std::string_view place);
+
 // Adds the entry point KaeporaCredit to the get flow. For an item that sets a level it sets the level to that of the
 // best item Link held before, or to the item's own when it is better: the add records the item it adds only after the
 // credit has run (seen in the game). For the game's own map, compass and boss key it runs the large chest's action,
 // which counts the item for the dungeon Link stands in. A copy found in a scene that counts for its place counts there
 // the same way, so the key panel shows as for the game's own item. Found anywhere else, it sets the saved value the
-// copy counts, and for a small key adds one to its place's key count and total as well. Throws when no scene counts for
-// a copy's place.
+// copy counts, and for a small key adds one to its place's key count and total as well. A get of an item named in
+// sharedKeys counts the key for every place but the one the game counts it for (shared_keys.h). Throws when no scene
+// counts for a copy's place.
 void AddCredit(bfevfl::Flowchart& getFlow, std::span<const HeldLevel> levels,
                std::span<const PlannedDungeonItemCopy> copies,
-               const std::map<uint32_t, std::vector<std::string>>& dungeonScenes);
+               const std::map<uint32_t, std::vector<std::string>>& dungeonScenes,
+               std::span<const std::string> sharedKeys);
 
 // Sends each add of the flow on to a call of the get flow's KaeporaCredit, which goes on where the add went. An add is
 // a pouch add of more than none that names its item, a pickup's own add, or a shop's put. A shop's put names nothing,

@@ -632,9 +632,10 @@ void Window::putInUse(const QString& seed) {
             // The folder is gone or holds the file naming a seed, checked above, so this program made it.
             std::filesystem::remove_all(target);
             WriteFile(target / CopyingFile, seed.toStdString());
-            for (const char* part : { "romfs", "exefs" }) {
-                std::filesystem::copy(Path(folder + "/" + part), target / part,
-                                      std::filesystem::copy_options::recursive);
+            std::filesystem::copy(Path(folder + "/romfs"), target / "romfs", std::filesystem::copy_options::recursive);
+            // A seed that skips no scene has no program patch, so no exefs folder.
+            if (const std::filesystem::path exefs = Path(folder + "/exefs"); std::filesystem::exists(exefs)) {
+                std::filesystem::copy(exefs, target / "exefs", std::filesystem::copy_options::recursive);
             }
             WriteColors(nup, colors, target);
             if (!colors.empty()) {

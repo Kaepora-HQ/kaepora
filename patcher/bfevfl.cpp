@@ -975,6 +975,40 @@ uint16_t SetFlag(Flowchart& flowchart, std::string_view flag, uint16_t next) {
                                            { .key = "GameDataName", .value = std::string(flag) } } });
 }
 
+uint16_t AskText(Flowchart& flowchart, std::string_view name, std::string_view text, uint16_t yes, uint16_t no) {
+    const uint16_t actor = ActorNamed(flowchart, "GameDataActor");
+    return Append(flowchart, { .type = EventType::Switch,
+                               .actor = actor,
+                               .verb = Verb(flowchart.actors[actor].queries, "EventQueryIsGameDataString64"),
+                               .params = { { .key = "GameDataName", .value = std::string(name) },
+                                           { .key = "Index", .value = int32_t(-1) },
+                                           { .key = "Value", .value = std::string(text) } },
+                               .cases = { { .value = 0, .event = yes }, { .value = 1, .event = no } } });
+}
+
+uint16_t AddToInt(Flowchart& flowchart, std::string_view name, int32_t value, uint16_t next) {
+    const uint16_t actor = ActorNamed(flowchart, "GameDataActor");
+    return Append(flowchart, { .type = EventType::Action,
+                               .next = next,
+                               .actor = actor,
+                               .verb = Verb(flowchart.actors[actor].actions, "EventTriggerAddOrSubGameDataInt"),
+                               .params = { { .key = "GameDataName", .value = std::string(name) },
+                                           { .key = "Value", .value = value },
+                                           { .key = "Index", .value = int32_t(-1) } } });
+}
+
+uint16_t CopyInt(Flowchart& flowchart, std::string_view from, std::string_view to, uint16_t next) {
+    const uint16_t actor = ActorNamed(flowchart, "GameDataActor");
+    return Append(flowchart, { .type = EventType::Action,
+                               .next = next,
+                               .actor = actor,
+                               .verb = Verb(flowchart.actors[actor].actions, "EventTriggerCopyGameDataInt"),
+                               .params = { { .key = "DstGameDataName", .value = std::string(to) },
+                                           { .key = "SrcGameDataName", .value = std::string(from) },
+                                           { .key = "SrcGameDataIndex", .value = int32_t(-1) },
+                                           { .key = "DstGameDataIndex", .value = int32_t(-1) } } });
+}
+
 std::vector<uint16_t> Reached(const Flowchart& flowchart, uint16_t first) {
     std::vector<uint16_t> order{ first };
     std::set<uint16_t> seen{ first };

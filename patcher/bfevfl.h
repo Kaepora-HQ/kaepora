@@ -151,6 +151,18 @@ uint16_t AskFlag(Flowchart& flowchart, std::string_view flag, uint16_t yes, uint
 // Adds the action of the flowchart's GameDataActor that sets the Bool flag and goes on to next, and returns its index.
 uint16_t SetFlag(Flowchart& flowchart, std::string_view flag, uint16_t next);
 
+// Adds the question of the flowchart's GameDataActor whether the String64 holds the text, which goes to yes when it
+// does and to no when not, and returns its index.
+uint16_t AskText(Flowchart& flowchart, std::string_view name, std::string_view text, uint16_t yes, uint16_t no);
+
+// Adds the action of the flowchart's GameDataActor that adds the value to the Int and goes on to next, and returns its
+// index.
+uint16_t AddToInt(Flowchart& flowchart, std::string_view name, int32_t value, uint16_t next);
+
+// Adds the action of the flowchart's GameDataActor that copies one Int into another and goes on to next, and returns
+// its index.
+uint16_t CopyInt(Flowchart& flowchart, std::string_view from, std::string_view to, uint16_t next);
+
 // The events the event reaches in its flowchart, itself first, in the order a walk breadth first meets them: an
 // event's next, or a fork's join, then its cases, then its forks. It does not go into the entry points calls call.
 std::vector<uint16_t> Reached(const Flowchart& flowchart, uint16_t first);

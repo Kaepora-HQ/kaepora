@@ -2,6 +2,7 @@
 
 #include "bytes.h"
 #include "new_actor.h"
+#include "shared_keys.h"
 
 #include <algorithm>
 #include <format>
@@ -37,14 +38,6 @@ struct Events {
                                       .params = std::move(params) });
     }
 
-    uint16_t AddOne(std::string_view name, uint16_t next) {
-        return Act("GameDataActor", "EventTriggerAddOrSubGameDataInt",
-                   { { .key = "GameDataName", .value = std::string(name) },
-                     { .key = "Value", .value = int32_t(1) },
-                     { .key = "Index", .value = int32_t(-1) } },
-                   next);
-    }
-
     uint16_t Set(std::string_view name, const StartValue& value, uint16_t next) {
         if (const auto* choice = std::get_if<Choice>(&value)) {
             return Act("GameDataActor", "EventTriggerSetGameDataEnum",
@@ -58,17 +51,6 @@ struct Events {
                      { .key = "Index", .value = int32_t(-1) },
                      { .key = "Value", .value = std::get<float>(value) } },
                    next);
-    }
-
-    uint16_t IsText(std::string_view name, std::string_view value, uint16_t yes, uint16_t no) {
-        const uint16_t actor = bfevfl::ActorNamed(flow, "GameDataActor");
-        return bfevfl::Append(flow, { .type = bfevfl::EventType::Switch,
-                                      .actor = actor,
-                                      .verb = bfevfl::Verb(flow.actors[actor].queries, "EventQueryIsGameDataString64"),
-                                      .params = { { .key = "GameDataName", .value = std::string(name) },
-                                                  { .key = "Index", .value = int32_t(-1) },
-                                                  { .key = "Value", .value = std::string(value) } },
-                                      .cases = { { .value = 0, .event = yes }, { .value = 1, .event = no } } });
     }
 };
 
@@ -90,19 +72,17 @@ uint16_t DungeonAction(Events& events, std::string_view item) {
 uint16_t CopyCredit(Events& events, const PlannedDungeonItemCopy& copy,
                     const std::map<uint32_t, std::vector<std::string>>& dungeonScenes) {
     const std::string place = copy.counts.substr(0, copy.counts.rfind('.'));
-    const auto scenes = dungeonScenes.find(Murmur3(std::string_view(place).substr(place.find('.') + 1)));
-    if (scenes == dungeonScenes.end()) {
-        throw std::runtime_error(std::format("{}: no scene counts for {}", copy.name, place));
-    }
+    const std::vector<std::string>& scenes =
+        ScenesOf(dungeonScenes, std::string_view(place).substr(place.find('.') + 1));
     uint16_t elsewhere = bfevfl::SetFlag(events.flow, copy.counts, bfevfl::NoEvent);
     if (copy.item == SmallKey) {
-        elsewhere = events.AddOne(place + ".SmallKeyTotalNum", elsewhere);
-        elsewhere = events.AddOne(place + ".SmallKeyNum", elsewhere);
+        elsewhere = bfevfl::AddToInt(events.flow, place + ".SmallKeyTotalNum", 1, elsewhere);
+        elsewhere = bfevfl::AddToInt(events.flow, place + ".SmallKeyNum", 1, elsewhere);
     }
     const uint16_t inPlace = DungeonAction(events, copy.item);
     uint16_t next = elsewhere;
-    for (const std::string& scene : std::views::reverse(scenes->second)) {
-        next = events.IsText(CurrentScene, scene, inPlace, next);
+    for (const std::string& scene : std::views::reverse(scenes)) {
+        next = bfevfl::AskText(events.flow, CurrentScene, scene, inPlace, next);
     }
     return next;
 }
@@ -204,9 +184,19 @@ std::map<uint32_t, std::vector<std::string>> DungeonScenes(GameFile& game) {
     return scenes;
 }
 
+const std::vector<std::string>& ScenesOf(const std::map<uint32_t, std::vector<std::string>>& dungeonScenes,
+                                         std::string_view place) {
+    const auto scenes = dungeonScenes.find(Murmur3(place));
+    if (scenes == dungeonScenes.end()) {
+        throw std::runtime_error(std::format("no scene counts for {}", place));
+    }
+    return scenes->second;
+}
+
 void AddCredit(bfevfl::Flowchart& getFlow, std::span<const HeldLevel> levels,
                std::span<const PlannedDungeonItemCopy> copies,
-               const std::map<uint32_t, std::vector<std::string>>& dungeonScenes) {
+               const std::map<uint32_t, std::vector<std::string>>& dungeonScenes,
+               std::span<const std::string> sharedKeys) {
     Events events{ getFlow };
     std::vector<std::pair<std::string_view, uint16_t>> credits;
     for (const HeldLevel& level : levels) {
@@ -218,7 +208,7 @@ void AddCredit(bfevfl::Flowchart& getFlow, std::span<const HeldLevel> levels,
         }
     }
     for (const std::string_view item : DungeonActions | std::views::keys) {
-        // The pouch add counts the game's own small key already.
+        // The pouch add counts the game's own small key.
         if (item != SmallKey) {
             credits.emplace_back(item, DungeonAction(events, item));
         }
@@ -226,9 +216,15 @@ void AddCredit(bfevfl::Flowchart& getFlow, std::span<const HeldLevel> levels,
     for (const PlannedDungeonItemCopy& copy : copies) {
         credits.emplace_back(copy.name, CopyCredit(events, copy, dungeonScenes));
     }
+    if (!sharedKeys.empty()) {
+        const uint16_t key = AddSharedKeyCredit(getFlow, dungeonScenes);
+        for (const std::string& name : sharedKeys) {
+            credits.emplace_back(name, key);
+        }
+    }
     uint16_t next = bfevfl::NoEvent;
     for (const auto& [name, credit] : std::views::reverse(credits)) {
-        next = events.IsText(AddedName, name, credit, next);
+        next = bfevfl::AskText(getFlow, AddedName, name, credit, next);
     }
     getFlow.entries.push_back({ .name = std::string(CreditEntry), .main = next });
 }
