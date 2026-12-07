@@ -10,29 +10,11 @@
 
 namespace {
 
-constexpr std::string_view DataActor = "GameDataActor";
-constexpr std::string_view AsksBool = "EventQueryIsGameDataBool";
-constexpr std::string_view SetsBool = "EventTriggerSetGameDataBool";
-
 // The hand-over of an item by its name, with the item's window and no look at an object.
 constexpr std::string_view GiveFlow = "Dm_SY_GetInEvent";
 constexpr std::string_view GiveEntry = "GetInEvent_NotLookatObjectTurnOff";
 
 constexpr std::string_view Childhood = "Sequence_IsChildhood";
-
-uint16_t Verb(const std::vector<std::string>& verbs, std::string_view name) {
-    const auto verb = std::ranges::find(verbs, name);
-    if (verb == verbs.end()) {
-        throw std::runtime_error(std::format("the flow's {} has no {}", DataActor, name));
-    }
-    return uint16_t(verb - verbs.begin());
-}
-
-const std::string& Text(byml::Node& row, std::string_view key) {
-    static const std::string none;
-    const byml::Node* value = byml::Find(row, key);
-    return value == nullptr ? none : value->string;
-}
 
 // The name a flow's calls and the tables give it, from its RomFS path.
 std::string FlowName(std::string_view path) {
@@ -43,38 +25,15 @@ std::string FlowName(std::string_view path) {
 } // namespace
 
 void AddGates(bfevfl::Flowchart& flow, std::span<const PlannedGate> gates) {
-    const auto data = std::ranges::find_if(
-        flow.actors, [](const bfevfl::Actor& actor) { return actor.name == DataActor && actor.subName.empty(); });
-    if (data == flow.actors.end()) {
-        throw std::runtime_error(std::format("the flow has no {}", DataActor));
-    }
-    const auto actor = uint16_t(data - flow.actors.begin());
-    const uint16_t asks = Verb(data->queries, AsksBool);
-    const uint16_t sets = Verb(data->actions, SetsBool);
     const std::string& entry = gates.front().entry;
     const uint16_t first = bfevfl::EntryNamed(flow, entry).main;
-    // A Bool question's case 0 is true.
-    const auto asked = [&](std::string_view flag, uint16_t yes, uint16_t no) {
-        return bfevfl::Event{ .type = bfevfl::EventType::Switch,
-                              .actor = actor,
-                              .verb = asks,
-                              .params = { { .key = "Index", .value = int32_t(-1) },
-                                          { .key = "GameDataName", .value = std::string(flag) } },
-                              .cases = { { .value = 0, .event = yes }, { .value = 1, .event = no } } };
-    };
     // The question on the gate's claim, the claim's write and the item's hand-over. Answers the question.
     const auto gated = [&](const PlannedGate& gate) {
         const auto question = uint16_t(flow.events.size());
         const auto write = uint16_t(question + 1);
         const auto give = uint16_t(question + 2);
-        bfevfl::Append(flow, asked(gate.claim, first, write));
-        bfevfl::Append(flow, { .type = bfevfl::EventType::Action,
-                               .next = give,
-                               .actor = actor,
-                               .verb = sets,
-                               .params = { { .key = "Value", .value = true },
-                                           { .key = "Index", .value = int32_t(-1) },
-                                           { .key = "GameDataName", .value = gate.claim } } });
+        bfevfl::AskFlag(flow, gate.claim, first, write);
+        bfevfl::SetFlag(flow, gate.claim, give);
         bfevfl::Append(flow, { .type = bfevfl::EventType::Subflow,
                                .params = { { .key = "ActorName", .value = gate.item } },
                                .flowchart = std::string(GiveFlow),
@@ -87,7 +46,7 @@ void AddGates(bfevfl::Flowchart& flow, std::span<const PlannedGate> gates) {
     } else {
         const PlannedGate& child = gates[0].age == GateAge::Child ? gates[0] : gates[1];
         const PlannedGate& adult = gates[0].age == GateAge::Child ? gates[1] : gates[0];
-        bfevfl::Append(flow, asked(Childhood, bfevfl::NoEvent, bfevfl::NoEvent));
+        bfevfl::AskFlag(flow, Childhood, bfevfl::NoEvent, bfevfl::NoEvent);
         const uint16_t forChild = gated(child);
         const uint16_t forAdult = gated(adult);
         flow.events[head].cases = { { .value = 0, .event = forChild }, { .value = 1, .event = forAdult } };

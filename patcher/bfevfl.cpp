@@ -691,15 +691,6 @@ std::string PoolOrder(std::string_view text) {
     return bits.empty() ? "0" : bits;
 }
 
-Param& ParamOf(Flowchart& flowchart, std::string_view event, std::string_view key) {
-    Event& found = flowchart.events[EventIndex(flowchart, event)];
-    const auto param = std::ranges::find(found.params, key, &Param::key);
-    if (param != found.params.end()) {
-        return *param;
-    }
-    throw std::runtime_error("the event has no parameter with this name");
-}
-
 } // namespace
 
 Flowchart Parse(std::string_view data) {
@@ -834,8 +825,38 @@ uint16_t EventIndex(const Flowchart& flowchart, std::string_view name) {
     return uint16_t(event - flowchart.events.begin());
 }
 
+uint16_t ActorNamed(const Flowchart& flowchart, std::string_view name) {
+    const auto actor = std::ranges::find_if(
+        flowchart.actors, [&](const Actor& actor) { return actor.name == name && actor.subName.empty(); });
+    if (actor == flowchart.actors.end()) {
+        throw std::runtime_error(std::format("{} declares no actor {}", flowchart.name, name));
+    }
+    return uint16_t(actor - flowchart.actors.begin());
+}
+
+uint16_t Verb(std::vector<std::string>& verbs, std::string_view name) {
+    const auto verb = std::ranges::find(verbs, name);
+    if (verb == verbs.end()) {
+        verbs.emplace_back(name);
+        return uint16_t(verbs.size() - 1);
+    }
+    return uint16_t(verb - verbs.begin());
+}
+
+const Value& ParamValue(const Event& event, std::string_view key) {
+    const auto param = std::ranges::find(event.params, key, &Param::key);
+    if (param == event.params.end()) {
+        throw std::runtime_error(std::format("the event {} has no parameter {}", event.name, key));
+    }
+    return param->value;
+}
+
+Value& ParamValue(Event& event, std::string_view key) {
+    return const_cast<Value&>(ParamValue(std::as_const(event), key));
+}
+
 bool SetString(Flowchart& flowchart, std::string_view event, std::string_view param, std::string_view value) {
-    std::string* found = std::get_if<std::string>(&ParamOf(flowchart, event, param).value);
+    std::string* found = std::get_if<std::string>(&ParamValue(flowchart.events[EventIndex(flowchart, event)], param));
     if (found == nullptr) {
         throw std::runtime_error("the parameter is not a string");
     }
@@ -847,7 +868,7 @@ bool SetString(Flowchart& flowchart, std::string_view event, std::string_view pa
 }
 
 bool SetInt(Flowchart& flowchart, std::string_view event, std::string_view param, int32_t value) {
-    int32_t* found = std::get_if<int32_t>(&ParamOf(flowchart, event, param).value);
+    int32_t* found = std::get_if<int32_t>(&ParamValue(flowchart.events[EventIndex(flowchart, event)], param));
     if (found == nullptr) {
         throw std::runtime_error("the parameter is not an integer");
     }
@@ -930,6 +951,28 @@ uint16_t Append(Flowchart& flowchart, Event event) {
     event.name = std::format("{}{}", Prefix, highest + 1);
     flowchart.events.push_back(std::move(event));
     return uint16_t(flowchart.events.size() - 1);
+}
+
+uint16_t AskFlag(Flowchart& flowchart, std::string_view flag, uint16_t yes, uint16_t no) {
+    const uint16_t actor = ActorNamed(flowchart, "GameDataActor");
+    // A Bool question's case 0 is true.
+    return Append(flowchart, { .type = EventType::Switch,
+                               .actor = actor,
+                               .verb = Verb(flowchart.actors[actor].queries, "EventQueryIsGameDataBool"),
+                               .params = { { .key = "Index", .value = int32_t(-1) },
+                                           { .key = "GameDataName", .value = std::string(flag) } },
+                               .cases = { { .value = 0, .event = yes }, { .value = 1, .event = no } } });
+}
+
+uint16_t SetFlag(Flowchart& flowchart, std::string_view flag, uint16_t next) {
+    const uint16_t actor = ActorNamed(flowchart, "GameDataActor");
+    return Append(flowchart, { .type = EventType::Action,
+                               .next = next,
+                               .actor = actor,
+                               .verb = Verb(flowchart.actors[actor].actions, "EventTriggerSetGameDataBool"),
+                               .params = { { .key = "Value", .value = true },
+                                           { .key = "Index", .value = int32_t(-1) },
+                                           { .key = "GameDataName", .value = std::string(flag) } } });
 }
 
 std::vector<uint16_t> Reached(const Flowchart& flowchart, uint16_t first) {

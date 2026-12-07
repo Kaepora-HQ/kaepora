@@ -256,6 +256,12 @@ Node* Find(Node& dict, std::string_view key) {
     return entry == dict.dict.end() ? nullptr : &entry->value;
 }
 
+const std::string& Text(Node& dict, std::string_view key) {
+    static const std::string none;
+    const Node* value = Find(dict, key);
+    return value == nullptr ? none : value->string;
+}
+
 Node& FindOrAdd(Node& dict, const std::string& key, Type type) {
     const auto at = std::ranges::lower_bound(dict.dict, key, {}, &Entry::key);
     if (at != dict.dict.end() && at->key == key) {

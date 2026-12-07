@@ -107,6 +107,16 @@ Entry& EntryNamed(Flowchart& flowchart, std::string_view name);
 // The index of the event with the name. Throws when the flowchart has none.
 uint16_t EventIndex(const Flowchart& flowchart, std::string_view name);
 
+// The index of the actor with the name and no sub-name. Throws when the flowchart declares none.
+uint16_t ActorNamed(const Flowchart& flowchart, std::string_view name);
+
+// The index of the name among an actor's actions or queries, added after them when they hold none.
+uint16_t Verb(std::vector<std::string>& verbs, std::string_view name);
+
+// The value of the event's parameter under the key. Throws when the event has none.
+const Value& ParamValue(const Event& event, std::string_view key);
+Value& ParamValue(Event& event, std::string_view key);
+
 // Sets the string parameter of the named event to the value. Returns whether it changed. Throws, saying what is
 // missing, when the flowchart has no such event or parameter, or the parameter holds no string.
 bool SetString(Flowchart& flowchart, std::string_view event, std::string_view param, std::string_view value);
@@ -133,6 +143,13 @@ uint16_t RenameActor(Flowchart& flowchart, std::string_view actor, std::string_v
 // Adds the event under the name EventN, N one past the highest such number the flowchart's events have, and returns
 // its index.
 uint16_t Append(Flowchart& flowchart, Event event);
+
+// Adds the question of the flowchart's GameDataActor whether the Bool flag is set, which goes to yes when it is and to
+// no when not, and returns its index.
+uint16_t AskFlag(Flowchart& flowchart, std::string_view flag, uint16_t yes, uint16_t no);
+
+// Adds the action of the flowchart's GameDataActor that sets the Bool flag and goes on to next, and returns its index.
+uint16_t SetFlag(Flowchart& flowchart, std::string_view flag, uint16_t next);
 
 // The events the event reaches in its flowchart, itself first, in the order a walk breadth first meets them: an
 // event's next, or a fork's join, then its cases, then its forks. It does not go into the entry points calls call.

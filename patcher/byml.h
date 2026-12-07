@@ -66,6 +66,9 @@ Document Parse(std::string_view data);
 
 Node* Find(Node& dict, std::string_view key);
 
+// The dict's string under the key, empty when the dict has none.
+const std::string& Text(Node& dict, std::string_view key);
+
 // The dict's value for the key, added in key order as the game's dicts are when the dict has none.
 Node& FindOrAdd(Node& dict, const std::string& key, Type type);
 
