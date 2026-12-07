@@ -393,6 +393,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_altar_says_ganon_s_boss_key_lies_in_its_tower_where_the_castle_is_not_shuffled
                      dampes_diary_names_what_his_grave_holds_and_where_both_hookshots_are
                      ganondorf_names_where_the_light_arrows_are_in_his_scene
+                     more_characters_name_the_prize_the_seed_put_at_their_place
                      a_house_of_skulltula_reward_whose_tokens_link_starts_with_is_not_named
                      malon_names_her_cow_s_item_only_with_the_cows_shuffled
                      the_moat_waits_for_zelda_and_the_stone_bosses_do_not

@@ -36,3 +36,70 @@ DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_11			You c
 LW Deku Theater Skull Mask	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_01			According to the youngsters...your face is truly divine.^Please accept this as an offering: #[[1]]#.	50	2
 LW Deku Theater Mask of Truth	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_02			According to the youngsters...you have a truly frightening face.^I've got #[[1]]# for you, so, please, spare me!	50	2
 LW Gift From Saria	EventFlowMsg/Npc_Kokiri_Saria_Child.msbt	Talk_26			Link... Take good care of my gift, #[[1]]#, OK? It's proof that we'll always be friends.	52	3
+Market Bombchu Bowling First Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_06			This time, the prize for winning will be... #[[1]]#!	53	2
+Market Bombchu Bowling First Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_22			This time, the prize for winning will be... #[[1]]#!	53	2
+Market Bombchu Bowling Second Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_05			This time, the prize for winning will be... #[[1]]#!	53	2
+Market Bombchu Bowling First Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_31			You wanna play after all, do ya? It's the call of #[[1]]#, isn't it?	53	2
+Market Bombchu Bowling Second Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_30			You wanna play after all, do ya? It's the call of #[[1]]#, isn't it?	53	2
+Market Bombchu Bowling First Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_74			I can't believe you're back so soon after all that. You've got your eye on #[[1]]#, huh?	53	2
+Market Bombchu Bowling Second Prize	EventFlowMsg/Npc_Hylia_067_Shop_Child.msbt	Talk_72			I can't believe you're back so soon after all that. You've got your eye on #[[1]]#, huh?	53	2
+Market Shooting Gallery	EventFlowMsg/Npc_Hylia_019_Shop_Child.msbt	Talk_04			I'll give you #[[1]]#!	55	3
+Market Shooting Gallery	EventFlowMsg/Npc_Hylia_019_Shop_Child.msbt	Talk_23			The promise of a prize pique your interest? Oooh, #[[1]]#...	55	3
+Kak Shooting Gallery Reward	EventFlowMsg/Npc_Hylia_019_Shop_Adult.msbt	Talk_04			I'll give you #[[1]]#!	52	3
+Kak Shooting Gallery Reward	EventFlowMsg/Npc_Hylia_019_Shop_Adult.msbt	Talk_05			The promise of a prize pique your interest? Oooh, #[[1]]#...	52	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_08			{size:125}Truly a magnificent dive!^Come here, and I will give you #[[1]]#, just as promised.	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_57			But I should be quite able to train you, and reward you with #[[1]]#!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_14			{size:125}I was awaiting your return!^In all of Hyrule, only I can train the finless to dive as well as any Zora.^The world beneath the water is dangerous, and it is not to be taken lightly.^If you wish to earn #[[1]]#, then show me what you're made of!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_64			Oh? Are you ready at last? Good!^Diving is a stellar way to broaden one's horizons!^Are you prepared to learn what I have to teach?	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_21			Understood. I'll be here whenever you feel prepared to try once more.^When you return, #[[1]]# will be waiting for you!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_18			What?!^It's true that danger should be avoided when it is unsafe to engage.^Still, if you do want to earn #[[1]]#, I'll be here!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_16			{size:125}I was waiting for you!^Yes, last time it had to be canceled due to unavoidable circumstances...^But I was hoping I'd see you again!^Master my training, and #[[1]]# is yours!^If you want to learn, show me what you can do!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_67			Take good care of #[[1]]#.^Use it well, and enjoy your adventures in the aquatic world that we call home.	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_69			I knew you would return!^Anyone with my experience as a teacher would be able to see the thirst for knowledge that only I am able to quench.^Since you have proven yourself, I have prepared a new training regimen already!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_49			Most impressive!^You wish to reach for greater depths, eh? Fantastic!^Since you have proven yourself, allow me to plan some special training for you!	54	3
+ZD Diving Minigame	EventFlowMsg/MiniGame_Diving.msbt	Talk_39			Fail as many times as you need, and try as many as you want! Failing is the only way one learns to succeed!^With your skills, you're sure to accomplish the feat!	54	3
+LH Child Fishing	EventFlowMsg/MiniGame_Fishing.msbt	Talk_153			If ya bring me a fish that's bigger than #50 cm#, I'll give ya #[[1]]#!	56	3
+LH Adult Fishing	EventFlowMsg/MiniGame_Fishing.msbt	Talk_154			If you bring me a fish that's bigger than #60 cm#, I'll give ya #[[1]]#!	56	3
+GC Rolling Goron as Child	EventFlowMsg/Npc_Goron_006_Child.msbt	Talk_06			Aha! It's you! The kid who stopped me in the perfect spot.^Do ya like #[[1]]#? I sure hope so. That'd make me happy.	55	2
+GC Rolling Goron as Child	EventFlowMsg/Npc_Goron_012_Child.msbt	Talk_06			Someone in #Goron City# might have something for you... Go ask around.	54	2
+GC Rolling Goron as Adult	EventFlowMsg/SageOfFire.msbt	Talk_0028_2			I'll give you #[[1]]#, so please go save my dad and the others!	54	3
+GC Rolling Goron as Adult	EventFlowMsg/Npc_Goron_DaruniaJr_Adult.msbt	Talk_0027			Put on a #Goron Tunic# and go get the #evil dragon#!	50	3
+GC Rolling Goron as Adult	EventFlowMsg/Npc_Goron_DaruniaJr_Adult.msbt	Talk_0028			The dragon is deep in the #Fire Temple#, so put on a #Goron Tunic# and go get it!	50	3
+GC Rolling Goron as Adult	EventFlowMsg/Npc_Goron_DaruniaJr_Adult.msbt	Talk_0032			Just make sure ya put on a #Goron Tunic#!	50	3
+Kak 10 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_029.msbt	Talk_12			Dad gave you #[[1]]#, right? Want me to tell you what it's good for?	53	2
+Kak 10 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_029.msbt	Talk_13			Hmm... I'm sure you'll find a use for it! Oh, and...	53	2
+Kak 30 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_029.msbt	Talk_16			Dad gave you #[[1]]#, too! Want me to tell you what it's good for?	53	2
+Kak 30 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_029.msbt	Talk_15			Hmm... I'm sure you'll find a use for it! Good luck!	53	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_11			Oh, nice! You got #[[1]]#! Want me to teach you how to use it?	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_08			Actually... I don't know how it works either!	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_02			But I'm sure it'll come in handy!	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_09			Hopefully you can save the rest of my family!	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_10			Keep gathering those tokens!	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_14			He gave you #[[1]]#, right? I was going to tell you how to use it...	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_01			But you've already gathered all of the tokens, so you don't need my help anymore.	56	2
+Kak 20 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_028.msbt	Talk_03			To save him, we'll probably need #100# tokens, so put #[[1]]# to good use!	56	2
+Kak 30 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_027.msbt	Talk_06			Pop gave you #[[1]]#, right? Then allow me to teach you a little something about finance!	53	2
+Kak 30 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_027.msbt	Talk_14			Now that Pop's given you #[[1]]#, want to learn a little something about finance?	53	2
+Kak 30 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_027.msbt	Talk_05			Remember... A heavy bag of rupees might make you feel jolly, but sooner or later, it will lead to your folly!^It means... money makes the world go 'round, so never be afraid to spend it!	53	2
+Kak 40 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_026.msbt	Talk_09			Oh, nice! Dad gave you #[[1]]#! Do you know how to use it?	52	2
+Kak 40 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_026.msbt	Talk_14			As a thank-you, would you like me to teach you how to use #[[1]]#?	52	2
+Kak 40 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_026.msbt	Talk_06			Hmm... Actually, I'm not so sure myself! But I bet you'll figure it out!	52	2
+Kak 40 Gold Skulltula Reward	EventFlowMsg/Npc_Hylia_026.msbt	Talk_05			Alrighty, then! I'm sure you'll get the hang of it!	52	2
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_50			I came across something very rare: #[[1]]#!	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_49			Speaking of rare things, you look like you've handled your fair share of cuccos.	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_52			What do you think? Would you be willing to look after #[[1]]# for me?	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_56			My offer still stands. Wanna take #[[1]]# after all?	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_51			I just know it would be in good hands with you.	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_53			Excellent! I'm relieved I can leave #[[1]]# in your capable hands!	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_57			Take good care of it, OK?	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Near_01			Hey! Check this out!	25	1
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_101			How's #[[1]]# doing? Want me to take a look?	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_112			How's #[[1]]# doing? Want me to take a look?	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_108			Looks like you're taking good care of it!	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_106			Looks like you're taking good care of it!	55	3
+Kak Anju as Adult	EventFlowMsg/Npc_Hylia_049_Adult.msbt	Talk_109			Come see me again anytime!	55	3
+LLR Talons Chickens	EventFlowMsg/Npc_Hylia_Talon_Child.msbt	Talk_29			Find 'em all, and you'll win a prize!	56	3
+LLR Talons Chickens	EventFlowMsg/Npc_Hylia_Talon_Child.msbt	Talk_30			And for first-time winners, I've got somethin' special: #[[1]]#!	56	3
+LLR Talons Chickens	EventFlowMsg/Npc_Hylia_Talon_Child.msbt	Talk_09_2			Here's your prize: #[[1]]#! Cheers!	56	3
+LLR Talons Chickens	EventFlowMsg/Npc_Hylia_Talon_Child.msbt	Talk_28			Come back and play again anytime!	56	3
+Graveyard Dampe Gravedigging Tour	EventFlowMsg/Npc_Hylia_Dampe_001.msbt	Talk_26			{size:125}Hoo-whee! We got ourselves a #big win#!^My most prized treasure... #[[1]]#!^I dug it up, but it's all yours. Take it before someone else tries to nab it from ya!	60	3

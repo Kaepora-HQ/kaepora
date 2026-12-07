@@ -301,6 +301,34 @@ Seen in the game by an agent: the Poe Collector's line, whole in its box and nam
 and the attendant's `Talk_16` naming both prizes (run `20261207-212741-5s6o`). Not seen yet: Anju's, the frogs', the
 attendant's other two, Biggoron's and the elder's.
 
+More lines name the prize of a shuffled place, read from the game's text and flows, each in its flow:
+
+- the Bombchu Bowling clerk the bag of his second win and the heart of his third, as he announces it (`Talk_06` or
+  `Talk_22` by the bag Link holds, `Talk_05`), when Link comes back after turning it down (`Talk_31`, `Talk_30`) and
+  after Link loses all his hearts in the alley (`Talk_74`, `Talk_72`); his first win's Bombchus and later rupees are
+  no place. Seen in the game by an agent: his announcement naming the seed's item (run `20261207-212350-vuzn`);
+- both shooting galleries' owner his first perfect score's prize, the child's seed bag and the adult's quiver
+  (`Npc_Hylia_019_Shop_Child` `Talk_04`, `Talk_23`, `Npc_Hylia_019_Shop_Adult` `Talk_04`, `Talk_05`); `Talk_04`
+  ends the sentence `Talk_19` "If you get a perfect score..." starts;
+- the diving game's teacher the Silver Scale: what he promises to teach before the clear (`Talk_08`, `Talk_57`,
+  `Talk_14`, `Talk_64`, `Talk_21`, `Talk_18`, `Talk_16`), and the scale after it (`Talk_67`, `Talk_69`, `Talk_49`,
+  `Talk_39`);
+- the fishing pond's owner both prizes at every paid start until each is won (`Talk_153`, `Talk_154`);
+- the rolling Goron his bag, after he gives (`Npc_Goron_006_Child` `Talk_06`), and as an adult his tunic, just before
+  he gives (`SageOfFire` `Talk_0028_2`) and in his own talk after (`Npc_Goron_DaruniaJr_Adult` `Talk_0027`,
+  `Talk_0028`, `Talk_0032`), which now speak of a Goron Tunic as any Goron would. The market's Goron who sells bombs
+  asks only which bag Link holds, so where he sends Link to Goron City for a bigger bag (`Npc_Goron_012_Child`
+  `Talk_06`) he now names no item. Seen in the game by an agent with the rolling Goron's prize given and no bigger bag
+  (run `20261207-231851-95d6`): "That bomb bag looks a little on the small side...", then "Someone in Goron City might
+  have something for you... Go ask around.";
+- the House of Skulltula's cured sons the reward their father gave for them, each paired by the reward flag his own
+  flow reads (`Npc_Hylia_029` for 10 tokens, and for 30 once it is given, `_028` for 20, `_027` for 30, `_026` for
+  40);
+- adult Anju her egg, in her offer before the gift and her talk after it (`Npc_Hylia_049_Adult`);
+- Talon his first win's milk and bottle (`Npc_Hylia_Talon_Child` `Talk_29`, `Talk_30`, `Talk_09_2`, `Talk_28`);
+  `Talk_29` is also said after the first win, when his prize is milk outside the shuffle, so it names no prize;
+- Dampé the digging tour's heart piece, as he digs it up (`Npc_Hylia_Dampe_001` `Talk_26`).
+
 - `places`: the SoH locations whose items the line names, comma separated, in the order of its slots, each a chest of
   `chests.tsv`, a gift of `gifts.tsv` or a song place of `songs.tsv`.
 - `file` and `label`: the message, in the English text packs. The patcher keeps the control codes the game's message

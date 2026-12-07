@@ -738,6 +738,13 @@ CHILD_ALTAR, ADULT_ALTAR = "Market ToT Child Altar Hint", "Market ToT Adult Alta
 DIARY = "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt"
 DIARY_HINT = "Graveyard Diary Hint"
 GANONDORF_HINT = "Ganon's Castle Ganondorf Hint"
+# The message files of characters whose lines name the prizes of the places of the minigames, the House of Skulltula's
+# sons, adult Anju, Talon and Dampé's digging tour.
+RETOLD = {f"EventFlowMsg/{name}.msbt" for name in (
+    "Npc_Hylia_067_Shop_Child", "Npc_Hylia_019_Shop_Child", "Npc_Hylia_019_Shop_Adult", "MiniGame_Diving",
+    "MiniGame_Fishing", "Npc_Goron_006_Child", "Npc_Goron_012_Child", "SageOfFire", "Npc_Goron_DaruniaJr_Adult",
+    "Npc_Hylia_029", "Npc_Hylia_028", "Npc_Hylia_027", "Npc_Hylia_026", "Npc_Hylia_049_Adult", "Npc_Hylia_Talon_Child",
+    "Npc_Hylia_Dampe_001")}
 # Every skip but the player's skippable scenes, so Ganondorf's scene plays before his fight.
 SCENES_PLAYED = {"Skip": ["Opening movie", "Tutorial messages", "Saria's greeting"]}
 # Rewards anywhere, and other choices of the three settings whose rules the altar tells.
@@ -3457,6 +3464,15 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(len(said), 1)
             for place in hookshots:
                 self.assertIn(PLACE_BY_AREA_PREFIX[place_of(place)], said[0])
+
+    def test_more_characters_name_the_prize_the_seed_put_at_their_place(self):
+        rows = [row for row in PRIZE_LINES if row["file"] in RETOLD]
+        self.assertEqual({row["file"] for row in rows}, RETOLD)
+        for settings in (GIFTS_SHUFFLED, GIFTS_SHUFFLED | NO_CHARACTER_HINTS):
+            spoiler, plan = self.generate("1", settings)
+            self.assert_character_lines_are_true(spoiler, plan)
+            written = {(entry["file"], entry["label"]) for entry in plan["message_texts"] if not entry.get("after")}
+            self.assertLessEqual({(row["file"], row["label"]) for row in rows}, written, settings)
 
     def test_ganondorf_names_where_the_light_arrows_are_in_his_scene(self):
         spoiler, plan = self.generate("1", SCENES_PLAYED)
