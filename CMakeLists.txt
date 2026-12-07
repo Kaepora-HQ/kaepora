@@ -495,7 +495,8 @@ if(Qt6Test_FOUND)
                      aFollowersSwatchShowsTheColorItTakes
                      aChoiceKeptByAnEarlierBuildKeepsItsMeaning
                      everyEntryIsRandomUntilAChoiceIsKept colorsHaveAButtonInTheSeedRowAndALineUnderTheSettings
-                     theColorsWindowListsTheGroupsAndEntriesOfTheList everyColorStartsRandomAndUnlocked
+                     theColorsWindowListsTheGroupsAndEntriesOfTheList oneRowColorsTheHiltAndTheSheath
+                     everyColorStartsRandomAndUnlocked
                      aNewNumberInTheSeedBoxClearsTheSelectionAndTheWindowShowsIt
                      aRowSelectedShowsItsSeedsDraw withNoRowAndNoNumberTheWindowShowsTheSeedInUse
                      theLineSaysTheSeedInUseTakesTheChoicesWhileAnotherSeedShows

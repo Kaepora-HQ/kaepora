@@ -3190,9 +3190,10 @@ private slots:
         QCOMPARE(Hex(colors.at("Link.KokiriTunic")), Hex(RandomColor("7", Entry("Link.KokiriTunic"))));
     }
 
-    // Each entry's first band in the mod in use has the drawn color as its mean where no texel of the band reaches
-    // white, and no channel above the drawn color's where lit texels do. A few such texels move the mean less than the
-    // encoder does, so a band counts as reaching white from 1% of its texels. Seed 7 draws both kinds.
+    // In the mod in use, the first band of each entry of textures alone has the drawn color as its mean where no texel
+    // of the band reaches white, and no channel above the drawn color's where lit texels do. A few such texels move the
+    // mean less than the encoder does, so a band counts as reaching white from 1% of its texels. Seed 7 draws both
+    // kinds.
     void aSeedInUseHoldsItsColorsUpToWhite() {
         const std::string seedText = "7";
         QVERIFY(randomizeAllColors());
@@ -3222,6 +3223,9 @@ private slots:
             for (const ColorPart& part : entry.parts) {
                 const auto [was, is] = read(part);
                 QVERIFY2(is != was, part.texture.c_str());
+            }
+            if (!entry.materials.empty()) {
+                continue;
             }
             const ColorPart& first = entry.parts.front();
             const auto [was, is] = read(first);
@@ -3354,6 +3358,123 @@ private slots:
         const Rgb mean =
             WrittenMean(ReadLevels(was, first.texture).front(), ReadLevels(is, first.texture).front(), first.band);
         QVERIFY2(Near(mean, { 0x90, 0x40, 0x60 }, 4), qPrintable(Hex(mean)));
+    }
+
+    // The hilt's color reaches the blue of the Master Sword's sheath at the blue's strength against the hilt's
+    // strongest value: their brightest channels in linear light, the blue's that of its mean. Each blue texel takes it
+    // at its own brightness against that mean, and every other texel keeps the game's color. On the largest level the
+    // encoder writes each block of 8 by 8 texels on its own: a block with no blue texel is written as an unchanged
+    // redraw writes it, the steel clip's light blue-gray among them, no texel of a block with blue is farther from what
+    // is asked than the redraw moves a texel of the game's, and the blue is as near what is asked, on the mean, as the
+    // redraw keeps the game's blue.
+    void aSeedPutInUseHoldsTheHiltsColorOnTheSheath() {
+        ColorChoices choices = RememberedColors();
+        choices.at("Swords.MasterHilt") = { .choice = ColorChoice::Custom, .picked = { 0xff, 0x80, 0x00 } };
+        RememberColors(choices);
+        QVERIFY(create("7"));
+        QVERIFY(use());
+        QVERIFY(box() == nullptr);
+
+        const std::string texture = "Mt_Weapon_Sheath_Master_Alb";
+        const QString path = QString::fromStdString("Tex/" + texture + ".bntx.zs");
+        QVERIFY(inUse().contains(path));
+        GameFile files(QFileInfo(game).filesystemFilePath());
+        const std::string bntx = Decompress(files.Read(path.toStdString()));
+        const Picture was = ReadLevels(bntx, texture).front();
+        const Picture redrawn =
+            ReadLevels(RecolorTexture(bntx, texture, [](Rgb texel) { return texel; }), texture).front();
+        const Picture is = ReadLevels(Decompress(inUse().value(path).toStdString()), texture).front();
+        const Band blue{ .hue = { 200, 260 }, .saturation = { 0.1f, 1 }, .value = { 0, 0.6f } };
+        const auto texel = [](const Picture& picture, size_t at) {
+            return Rgb{ uint8_t(picture.rgba[4 * at]), uint8_t(picture.rgba[4 * at + 1]),
+                        uint8_t(picture.rgba[4 * at + 2]) };
+        };
+        const auto linear = [](Rgb color) {
+            std::array<double, 3> channels{ color.red / 255.0, color.green / 255.0, color.blue / 255.0 };
+            for (double& value : channels) {
+                value = value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+            }
+            return channels;
+        };
+        const auto luma = [](const std::array<double, 3>& color) {
+            return 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
+        };
+        const auto farthest = [](Rgb a, Rgb b) {
+            return std::max({ std::abs(a.red - b.red), std::abs(a.green - b.green), std::abs(a.blue - b.blue) });
+        };
+        const size_t texels = size_t(was.width) * was.height;
+        const auto block = [&](size_t at) { return at % was.width / 8 + at / was.width / 8 * ((was.width + 7) / 8); };
+
+        for (const size_t x : { 238, 239 }) {
+            for (const size_t y : { 168, 169, 170 }) {
+                const size_t at = y * was.width + x;
+                QCOMPARE(Hex(texel(was, at)), QString("#b2bdc8"));
+                QCOMPARE(Hex(texel(is, at)), Hex(texel(redrawn, at)));
+            }
+        }
+
+        std::array<double, 3> mean{};
+        double shown = 0;
+        std::vector<bool> withBlue(size_t((was.width + 7) / 8) * ((was.height + 7) / 8));
+        int redrawMoves = 0;
+        for (size_t at = 0; at < texels; ++at) {
+            redrawMoves = std::max(redrawMoves, farthest(texel(redrawn, at), texel(was, at)));
+            if (InBand(blue, texel(was, at))) {
+                const double alpha = uint8_t(was.rgba[4 * at + 3]) / 255.0;
+                const std::array<double, 3> color = linear(texel(was, at));
+                for (size_t channel = 0; channel < mean.size(); ++channel) {
+                    mean[channel] += color[channel] * alpha;
+                }
+                shown += alpha;
+                withBlue[block(at)] = true;
+            }
+        }
+        for (double& channel : mean) {
+            channel /= shown;
+        }
+        float strongest = 0;
+        for (const MaterialPart& value : Entry("Swords.MasterHilt").materials) {
+            strongest = std::max(strongest, std::ranges::max(value.own));
+        }
+        const double strength = std::ranges::max(mean) / strongest;
+        const std::array<double, 3> orange = linear({ 0xff, 0x80, 0x00 });
+
+        const auto channelsOff = [](Rgb a, Rgb b) {
+            return std::abs(a.red - b.red) + std::abs(a.green - b.green) + std::abs(a.blue - b.blue);
+        };
+        size_t unlikeTheRedraw = 0;
+        int off = 0;
+        std::array<double, 2> blueOff{};
+        size_t blueChannels = 0;
+        for (size_t at = 0; at < texels; ++at) {
+            if (!withBlue[block(at)]) {
+                unlikeTheRedraw += std::string_view(is.rgba).substr(4 * at, 4) !=
+                                   std::string_view(redrawn.rgba).substr(4 * at, 4);
+                continue;
+            }
+            const Rgb held = texel(was, at);
+            if (!InBand(blue, held)) {
+                off = std::max(off, farthest(texel(is, at), held));
+                continue;
+            }
+            const double scale = strength * luma(linear(held)) / luma(mean);
+            const auto lit = [&](size_t channel) { return float(std::min(1.0, orange[channel] * scale)); };
+            const Rgb asked = Srgb({ lit(0), lit(1), lit(2) });
+            off = std::max(off, farthest(texel(is, at), asked));
+            blueOff[0] += channelsOff(texel(is, at), asked);
+            blueOff[1] += channelsOff(texel(redrawn, at), held);
+            blueChannels += 3;
+        }
+        QVERIFY2(unlikeTheRedraw == 0 && off <= redrawMoves && blueOff[0] <= blueOff[1],
+                 qPrintable(QString("strength %1: %2 texels of blocks with no blue unlike the redraw; a texel of a "
+                                    "block with blue off by %3 a channel where the redraw moves one by %4; the blue "
+                                    "off by %5 a channel on the mean where the redraw moves it by %6")
+                                .arg(strength)
+                                .arg(unlikeTheRedraw)
+                                .arg(off)
+                                .arg(redrawMoves)
+                                .arg(blueOff[0] / double(blueChannels))
+                                .arg(blueOff[1] / double(blueChannels))));
     }
 
     void aColorFileTheSeedHoldsIsRefusedByName() {
@@ -3561,6 +3682,11 @@ private slots:
                 ReadLevels(Decompress(file.Read("Tex/" + part.texture + ".bntx.zs")), part.texture).front();
             QCOMPARE(Shown(row.swatch), Hex(MeanColor(picture, part.band)));
         }
+    }
+
+    void oneRowColorsTheHiltAndTheSheath() {
+        QVERIFY(openColors());
+        QCOMPARE(showEntry(Entry("Swords.MasterHilt")).name->text(), QString("Master Sword Hilt and Sheath"));
     }
 
     void aCustomColorIsPickedWithQtsColorDialog() {

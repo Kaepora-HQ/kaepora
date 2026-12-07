@@ -58,14 +58,15 @@ struct MaterialPart {
     std::vector<std::string> drawnBy;
 };
 
-// An entry holds its color in textures, in effects or in values of materials. A texture entry's color is the mean
-// color of its first part's band. Every texel in a band of the entry's parts takes the color at its own brightness
-// against the first band's mean brightness, so the parts keep the game's shading, the one against the other. A channel
-// that would pass full brightness stops there, so a color whose lit texels would pass white comes out darker than
-// drawn. An effect entry's color in the game is its first effect's own. A material entry's color in the game is its
-// strongest value's own, the value whose brightest channel is the brightest. Every value takes the color at its own
-// strength, its brightest channel against the strongest value's, so the values keep the game's strengths, the one
-// against the other, and none passes full brightness.
+// An entry holds its color in effects, or in textures, values of materials or both. An entry of textures alone has the
+// mean color of its first part's band as its color in the game. Every texel in a band of the entry's parts takes the
+// color at its own brightness against the first band's mean brightness, so the parts keep the game's shading, the one
+// against the other. A channel that would pass full brightness stops there, so a color whose lit texels would pass
+// white comes out darker than drawn. An effect entry's color in the game is its first effect's own. An entry with
+// values has its strongest value's own, the value whose brightest channel is the brightest. Every value takes the color
+// at its own strength, its brightest channel against the strongest value's, so the values keep the game's strengths,
+// the one against the other, and none passes full brightness. Its textures count the first band's mean as one more
+// value, and their texels take the color at that strength.
 struct ColorEntry {
     std::string group;
     // SoH's id of the entry.

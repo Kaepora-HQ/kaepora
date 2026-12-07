@@ -170,9 +170,9 @@ static std::vector<ColorEntry> ReadEntries() {
                                 entry.follows));
             }
         }
-        if (!entry.parts.empty() + !entry.effects.empty() + !entry.materials.empty() != 1) {
+        if (entry.effects.empty() == (entry.parts.empty() && entry.materials.empty())) {
             throw std::runtime_error(std::format(
-                "{}: an entry holds its color in textures, in effects or in values of materials, one of the three",
+                "{}: an entry holds its color in effects alone, or in textures, values of materials or both",
                 entry.id));
         }
     }
@@ -318,6 +318,10 @@ float Strength(const MaterialPart& part) {
     return std::ranges::max(part.own);
 }
 
+const MaterialPart& Strongest(const ColorEntry& entry) {
+    return *std::ranges::max_element(entry.materials, {}, Strength);
+}
+
 // A tint, a material's value or the color a swirl ends at is written in steps of this size, far below what shows, so
 // that the last bit of each system's pow cannot change the value written.
 constexpr double WrittenStep = 1.0 / 4096;
@@ -390,9 +394,7 @@ std::map<std::string, Rgb> GameColors(const std::filesystem::path& nup) {
     std::map<std::string, Rgb> colors;
     for (const ColorEntry& entry : ColorEntries()) {
         if (!entry.effects.empty() || !entry.materials.empty()) {
-            const auto [red, green, blue] =
-                entry.effects.empty() ? std::ranges::max_element(entry.materials, {}, Strength)->own
-                                      : entry.effects.front().own;
+            const auto [red, green, blue] = entry.effects.empty() ? Strongest(entry).own : entry.effects.front().own;
             colors.emplace(entry.id, Rgb{ SrgbChannel(red), SrgbChannel(green), SrgbChannel(blue) });
             continue;
         }
@@ -449,7 +451,7 @@ std::vector<MaterialValue> MaterialValues(const std::map<std::string, Rgb>& colo
             continue;
         }
         const Linear chosen = ToLinear(color->second);
-        const double strongest = Strength(*std::ranges::max_element(entry.materials, {}, Strength));
+        const double strongest = Strength(Strongest(entry));
         for (const MaterialPart& part : entry.materials) {
             const double strength = Strength(part) / strongest;
             values.push_back({ .path = WrittenModelFile(part),
@@ -478,10 +480,13 @@ void WriteColors(const std::filesystem::path& nup, const std::map<std::string, R
         const std::string path = TexturePath(first.texture);
         const std::string names[] = { first.texture };
         const std::string bntx = Decompress(game.Read(path));
-        const double mean =
-            Named(path, [&] { return Luma(MeanLinear(ReadTextures(bntx, names).at(first.texture), first.band)); });
+        const Linear mean =
+            Named(path, [&] { return MeanLinear(ReadTextures(bntx, names).at(first.texture), first.band); });
+        const double strength = entry.materials.empty() ? 1 : std::ranges::max(mean) / Strength(Strongest(entry));
+        const Linear chosen = ToLinear(color->second);
+        const Linear tint{ chosen[0] * strength, chosen[1] * strength, chosen[2] * strength };
         for (const ColorPart& part : entry.parts) {
-            tints[part.texture].push_back({ part.band, ToLinear(color->second), mean });
+            tints[part.texture].push_back({ part.band, tint, Luma(mean) });
         }
     }
     std::vector<const ColorPart*> kept;

@@ -29,7 +29,7 @@ Swords	Swords.BiggoronBlade	Biggoron Sword Blade	false		Mt_Weapon_Sword_Biggoron
 					Mt_Weapon_Sword_Biggoron_Alb.01	0-360	0-0.13	0.55-1		
 					Mt_Weapon_Sword_BrokenBiggoron_Alb.01	0-360	0-0.13	0.55-1		
 Swords	Swords.KokiriHilt	Kokiri Sword Hilt	true		Mt_Weapon_Sword_Kokiri_Alb	12-45	0.2-1	0-1		
-Swords	Swords.MasterHilt	Master Sword Hilt	true							
+Swords	Swords.MasterHilt	Master Sword Hilt and Sheath	true		Mt_Weapon_Sheath_Master_Alb	200-260	0.1-1	0-0.6		
 Swords	Swords.BiggoronHilt	Biggoron Sword Hilt	true		Mt_Weapon_Sword_Biggoron_Alb.00	205-245	0.3-1	0-1		
 					Mt_Weapon_Sword_BrokenBiggoron_Alb.00	205-245	0.3-1	0-1		
 Gloves	Gloves.GoronBracelet	Goron Bracelet	false		Mt_Item_Gauntlet_Goron_Alb	25-60	0.25-1	0.35-1		

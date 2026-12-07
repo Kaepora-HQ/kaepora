@@ -1889,14 +1889,15 @@ before `texture`.
   `texture`, and then it takes that entry's color.
 
 An entry with no texture holds its color in effects, which `effect_colors.tsv` gives it (Effect colors, below), or
-in values of materials, which `material_colors.tsv` gives it (Material colors, below).
+in values of materials, which `material_colors.tsv` gives it (Material colors, below). An entry with values can have
+textures too, which take its color at their strength (Material colors). An entry with effects has nothing else.
 
-An entry's color is the mean color of its first row's band, each texel counted by its alpha, so that row's texture is
-ASTC, BC1, BC3 or BC7, which the patcher reads. Every texel in a band of the entry's rows takes the color at its own
-brightness against the first band's mean brightness, so the parts keep the game's shading, the one against the other. A
-channel that would pass full brightness stops there, so a color whose lit texels would pass white comes out darker than
-drawn. Each entry draws its color from the seed's text and its id: the three channels are bytes of the MurmurHash3 of
-`<seed>/<id>`, the same on every system.
+The color in the game of an entry of textures alone is the mean color of its first row's band, each texel counted by its
+alpha, so that row's texture is ASTC, BC1, BC3 or BC7, which the patcher reads. Every texel in a band of the entry's
+rows takes the color at its own brightness against the first band's mean brightness, so the parts keep the game's
+shading, the one against the other. A channel that would pass full brightness stops there, so a color whose lit texels
+would pass white comes out darker than drawn. Each entry draws its color from the seed's text and its id: the three
+channels are bytes of the MurmurHash3 of `<seed>/<id>`, the same on every system.
 
 An entry that follows another takes the other's color at Random, whatever gives it that color: its draw from the seed,
 a color picked for it, or the game's own at Vanilla, and then neither is written. A follower's color picked, or its
@@ -2783,6 +2784,12 @@ size table. With every material entry at Vanilla, a mod has none of these files.
 strongest value's brightest channel is 1, so a value is the chosen color in linear light times the value's own
 brightest channel.
 
+An entry with values can have rows in `colors.tsv` too: textures that take its color with its values. Their first band's
+mean counts as one more value. The bands take the chosen color at the mean's strength, its brightest channel over the
+strongest value's, both in linear light, and each texel at its own brightness against that mean, as a texture entry's
+texels do. The mean is read from the game's texture when the colors are written; the strongest value is the list's,
+which a test holds to the game's model. At Vanilla nothing is written, and the swatch shows the strongest value.
+
 Navi is drawn bright: the middle of her body takes the value's color, and her wings, the white rim of her body and
 the glow around her stay white (seen at blue, red and green). Her entry is a light: its random color keeps the hue
 the seed draws at full brightness, its largest channel at 255, as an effect's does, so her body is never darker in its
@@ -2829,10 +2836,31 @@ The entries, with SoH's entries and the words of the window:
   of the front material and three of the back of `Obj_RedIce_A_01`, `_02`, `_04`, `_06` (two) and `_07`, whose
   albedos are gray (measured). `Obj_RedIce_A_03`, before the Zora Shop, holds no red and is pale frost in the game
   (seen by an agent), so it is not a row.
-- Master Sword Hilt: `Swords.MasterHilt`, SoH's "Master Sword Hilt", in Swords, advanced: `68e131e7`, `e647277d` and
-  `0187464e` on `Mt_Weapon_Sword_Master` of `Weapon_Sword_Master.Weapon_Sword_Master`, the sword Link holds, and of
-  `Weapon_Sword_Master.Land_HrlCity_MasterSword`, the sword in its pedestal. The blade is the albedo's
-  (`Swords.MasterBlade`); written cyan and red, the albedo's hilt band showed nowhere (seen by an agent).
+- Master Sword Hilt and Sheath: `Swords.MasterHilt`, SoH's "Master Sword Hilt", in Swords, advanced: `68e131e7`,
+  `e647277d` and `0187464e` on `Mt_Weapon_Sword_Master` of `Weapon_Sword_Master.Weapon_Sword_Master`, the sword Link
+  holds, and of `Weapon_Sword_Master.Land_HrlCity_MasterSword`, the sword in its pedestal. The blade is the albedo's
+  (`Swords.MasterBlade`); written cyan and red, the albedo's hilt band showed nowhere (seen by an agent). The sheath on
+  Link's back takes the same color. Its blue is one band of `Mt_Weapon_Sheath_Master_Alb` (ASTC 8x8), the albedo of the
+  sheath's own model, `Weapon_Sheath_Master`, whose color values are all white (read). The band is chosen from the
+  texture's texels: hue 200 to 260 and saturation from 0.1 take the blue and its faint outlines, whose value runs from
+  0.28 to 0.49 on every level. Six texels of the steel clip's light blue-gray, `#b2bdc8` at (238..239, 168..170) of the
+  largest level, hue 210 and saturation 0.11, stand at 0.78, and no texel of that hue and saturation lies between, so
+  the value stops at 0.6. The band holds 36,224, 9,229, 2,398, 684, 195, 50, 12 and 2 texels from the largest level down
+  and none on the two smallest, all in the sheath's face panel, and none of the gold trim, the steel clip or the strap
+  (measured on every level). Its mean is (0.0370, 0.0475, 0.1428) in linear light, `#363e6a`, against the hilt's
+  strongest value `e647277d`, (0.8317, 0.4283, 1), so the sheath takes the color at 0.1428 (measured). Written at the
+  color itself, as an entry of textures alone writes it, the sheath came out far lighter than the hilt: on the Equipment
+  page a green sheath read 14 times the hilt's luminance, where the game's blue sheath reads 4.4 times its hilt's
+  (measured on the pictures). At 0.143 it read 4.4 times, and at orange and at green the sheath and the hilt read as one
+  color, by day from behind and on the Equipment page (seen by an agent, on mods whose sheath agrees with this writing's
+  within a mean of 0.045 a channel on the largest level, where the encoder's own error on this texture is 0.56 to 1.0,
+  but for the clip's block: those mods recolored its six texels). On this writing's mod with the entry at `#ff8000`: the
+  sheath's face red-orange and the hilt a darker red-orange, by day from behind, with the sword drawn and on the
+  Equipment page, and the gold trim, its gray studs and the Triforce as the game has them, with no hole, seam or colored
+  dot where the sheath meets the hilt (seen by an agent, run `20261207-053512-3hci`); whether the six clip texels are
+  drawn on a face the camera sees is not known. Dark Link's sheath, `Weapon_Sheath_Master_Dark`, samples the same
+  texture under a metal map and an emission of its own (read); what shows on him is not seen. The Kokiri Sword's and the
+  Biggoron Sword's sheaths hold no texel in the band (measured).
 - Goron Bracelet Gem: `Remake.BraceletGem`, the remake's own, in Gloves, advanced: the three values of
   `Mt_Item_Gauntlet_Goron_Glass` in `Item_Gauntlet_Goron.Item_Gauntlet_Goron`.
 - Boomerang Gem: `Equipment.BoomerangGem`, SoH's "Boomerang Gem", in Equipment, advanced: the three values of

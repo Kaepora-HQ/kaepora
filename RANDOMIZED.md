@@ -186,7 +186,7 @@ With **Needed**, it may. With **Never needed**, no seed waits for the Lens, so y
 
 - **Link:** his three tunics, his linen, his boots and his hair, the Iron Boots and the Hover Boots. The Kokiri Tunic's color reaches the cloth case at Link's hip that holds the Fairy Ocarina too. Mido never wears Link's tunic color.
 - **Mirror Shield:** its red body and its mirror.
-- **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword, the Master Sword and the Biggoron Sword. The Master Sword in its pedestal takes its hilt's color too.
+- **Swords:** the blades of the Kokiri Sword, the Master Sword and the Biggoron Sword, the Giant's Knife's with them, and the hilts of the Kokiri Sword, the Master Sword and the Biggoron Sword. The Master Sword in its pedestal takes its hilt's color too, and so does the blue of the sheath on Link's back, in a darker shade that stands to the hilt as the game's blue does, so the two read as one color. Dark Link's sheath draws the same texture.
 - **Gloves:** the Goron's Bracelet and its gem, and the Silver and Golden Gauntlets. The Golden Gauntlets keep their silver band.
 - **Equipment:** the Boomerang and its gem, the Slingshot's string, the Megaton Hammer's head and handle, the Hookshot's chain, the bow's tips, string, body and handle, the Bombchus' face and body, the Bunny Hood, the Deku Shield, the Hylian Shield, the Fairy Ocarina and the Ocarina of Time.
 - **Spin Attack:** the spin attack, and the spin with the magic of the Gift of Improved Spin: the glow on the sword, the sparkles, the light on Link and the large swirl around him.

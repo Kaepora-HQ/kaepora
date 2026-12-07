@@ -313,6 +313,7 @@ MATERIAL_ROWS = [
     *[("Navi.IdlePrimary", "Npc_Navi.Npc_Navi", material, "e647277d46e8c1d8")
       for material in ("Mt_Body", "Mt_Body_AlphaMask")],
 ]
+TEXTURE_ROWS_WITH_VALUES = [("Swords.MasterHilt", "Mt_Weapon_Sheath_Master_Alb", "200-260", "0.1-1", "0-0.6")]
 
 class RemakeTablesTest(unittest.TestCase):
     @classmethod
@@ -507,6 +508,18 @@ class RemakeTablesTest(unittest.TestCase):
                 if f"{actors[actor]['ModelProjectName']}.{actors[actor]['FmdbName']}" != row["model"]:
                     wrong.append((actor, row["model"]))
         self.assertEqual(wrong, [])
+
+    def test_every_texture_of_an_entry_with_values_is_a_texture_of_the_game(self):
+        valued = {row["entry"] for row in read_tsv("material_colors.tsv")}
+        entry, rows = "", []
+        for row in read_tsv("colors.tsv"):
+            entry = row["entry"] or entry
+            if entry in valued and row["texture"]:
+                rows.append((entry, row["texture"], row["hue"], row["saturation"], row["value"]))
+        self.assertEqual(rows, TEXTURE_ROWS_WITH_VALUES)
+        for _, texture, *_ in rows:
+            bntx = patch_test.zstd.decompress(self.game.read(f"Tex/{texture}.bntx.zs"))
+            self.assertIn(texture.encode(), bntx)
 
 if __name__ == "__main__":
     GAME, PATCH = sys.argv[1:3]
