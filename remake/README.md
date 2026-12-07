@@ -1093,8 +1093,8 @@ flag, and the scrub is gone for good (seen). Its AI module creates it only while
 nothing of the item before the sale, and the bridge scrub's two questions of what Link holds only pick which of its
 three calls gives (read from the flows and the modules). The field's scrub sells only to child Link, and only once Link
 has read the password on the Fairy Thought outside, which only the adult field holds; to an adult its talk says a fairy
-bought what it sold (read). An adult buys at the bridge, from the Lost Woods' copy of the scrub (seen). The sale is
-talk, which nothing under "Skip" skips.
+bought what it sold (read), though he stands there only until his sale, so those lines name no item. An adult buys at
+the bridge, from the Lost Woods' copy of the scrub (seen). The sale is talk, which nothing under "Skip" skips.
 
 A location with two or three rows gives its item from that many events of one flow, such as the frogs' game on a first
 try and on a retry, and both give the placed item. Dampé's tour names the `.110` copy of its flow, the copy the game
