@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.11.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.10.0...v0.11.0) (2026-12-07)
+
+
+### Features
+
+* color Navi's glow and light at a person, a thing or an enemy ([296478f](https://github.com/Kaepora-HQ/kaepora/commit/296478f6fca6770431015ac731ff879b100d9cb9))
+* color Navi's glow as she flies beside Link, with her body ([7a274ab](https://github.com/Kaepora-HQ/kaepora/commit/7a274aba743e3e542bcdb22ed47dd24ce90a2760))
+* color the red ice, the Master Sword's hilt and two items' gems ([7010f0e](https://github.com/Kaepora-HQ/kaepora/commit/7010f0e6409925e89d834a35a54fe87f9cc1f75f))
+* color the spin attack's swirl ([5fb3b34](https://github.com/Kaepora-HQ/kaepora/commit/5fb3b343d4935a9e79e35661f93fb1978b0bf1de))
+* **generator:** write each seed's list of checks ([f2c77e3](https://github.com/Kaepora-HQ/kaepora/commit/f2c77e339c2de2517d77ab2f49db96fdbe9e41fb))
+* give the Master Sword's sheath its hilt's color ([5c7a9d2](https://github.com/Kaepora-HQ/kaepora/commit/5c7a9d22df2eee61a641e630bdb233feebe0d7c0))
+* give the two spins one color at Random ([5834c73](https://github.com/Kaepora-HQ/kaepora/commit/5834c73c3b3ae2dcb655076471c2a23b411f91d2))
+* have Dampé offer another race after his first chest ([919439a](https://github.com/Kaepora-HQ/kaepora/commit/919439a4b28b9f97fe8eb952ca8f8b3204c251da)), closes [#242](https://github.com/Kaepora-HQ/kaepora/issues/242)
+* have the Gerudo let Link pass for the Gerudo Pass ([b33caea](https://github.com/Kaepora-HQ/kaepora/commit/b33caeaf966516340269a9a185831a127b03f3f9))
+* let a seed color Navi, apart from the Kokiri's fairies ([0f530b1](https://github.com/Kaepora-HQ/kaepora/commit/0f530b159505b8ff6c0802984f525a3bda2a0c38))
+* **patch:** let a plan expression name what must be false ([5e0089b](https://github.com/Kaepora-HQ/kaepora/commit/5e0089bd554d3723b88d2f3b980d0dbc4db888ae))
+* **patch:** let a plan move a quest step on by a saved value ([e89ad08](https://github.com/Kaepora-HQ/kaepora/commit/e89ad083e609314981cc9b2c7629626e2e482c56))
+* **patch:** let a plan swap a string of a pack member ([63420ac](https://github.com/Kaepora-HQ/kaepora/commit/63420acb04da9adc0577cf61327b5510a2f49e59))
+* **tracker:** let the tracker's blocks stand side by side in columns ([9586acd](https://github.com/Kaepora-HQ/kaepora/commit/9586acd8123f1e9e3c67a607b571909fe4cffb6a))
+* **tracker:** show the maps and compasses by choice ([a131c5b](https://github.com/Kaepora-HQ/kaepora/commit/a131c5bb02302f314b77c1a0a940220dc19e8c93)), closes [#243](https://github.com/Kaepora-HQ/kaepora/issues/243)
+* **tracker:** show the stones and medallions and the bosses by choice ([f66b048](https://github.com/Kaepora-HQ/kaepora/commit/f66b048f1e3e0dae0203c601d2b5e185e7fa84c0)), closes [#237](https://github.com/Kaepora-HQ/kaepora/issues/237)
+* **window:** draw new random colors on each press of Random ([adf2470](https://github.com/Kaepora-HQ/kaepora/commit/adf247091eb16b3cff8a4765a5ef5c30ca3a9f6c))
+* **window:** follow a seed's checks in a window of their own ([d2bed4f](https://github.com/Kaepora-HQ/kaepora/commit/d2bed4fb7780f9ae788b266af2bdff1c027f0245))
+* **window:** read the game's per-actor keys ([eed4bf7](https://github.com/Kaepora-HQ/kaepora/commit/eed4bf7764e18d53dcdd807d951fd26866ca80ee))
+* **window:** reroll one part's random color ([3a3dfba](https://github.com/Kaepora-HQ/kaepora/commit/3a3dfba9a329d397e777835c09d34009eb281df6))
+* **window:** tick the Echo Gem when the Gold Skulltulas are shuffled ([528d8fa](https://github.com/Kaepora-HQ/kaepora/commit/528d8fa6ef7475318f7af7b11a06ef9d66a47908))
+
+
+### Bug Fixes
+
+* color Mido with the other Kokiri ([80c8f31](https://github.com/Kaepora-HQ/kaepora/commit/80c8f31efd7e9326e88fa86cb1fc3b8272577be3))
+* give no free Deku Shield in the Kokiri Shop ([91e0b17](https://github.com/Kaepora-HQ/kaepora/commit/91e0b17a0e0f687e78a31c0136c1a792ba57f74c)), closes [#256](https://github.com/Kaepora-HQ/kaepora/issues/256)
+* keep a Deku Scrub with nothing to sell from freezing the game ([8230144](https://github.com/Kaepora-HQ/kaepora/commit/823014430a849714935b0aa22c1af6e141129c1f)), closes [#259](https://github.com/Kaepora-HQ/kaepora/issues/259)
+* keep the Golden Gauntlets' silver in a scene's copy of their model ([bb89ace](https://github.com/Kaepora-HQ/kaepora/commit/bb89acecc561edbe4f9f22ce326badf234e2bccd))
+* leave the cucco glide out of Impa's heart piece and cow ([944851f](https://github.com/Kaepora-HQ/kaepora/commit/944851f4d83e330a8a8c4e97416b9bd5b5447b32))
+* let a child ride Zora's River down past its boulders ([2ea1613](https://github.com/Kaepora-HQ/kaepora/commit/2ea161379763d0ea3b4a2798fec4af844c420f45)), closes [#257](https://github.com/Kaepora-HQ/kaepora/issues/257)
+* let the Longshot catch the vines on Lake Hylia's big tree ([47a58fd](https://github.com/Kaepora-HQ/kaepora/commit/47a58fd7eec0b3aca61777c66e1ec6ae7d21622f)), closes [#264](https://github.com/Kaepora-HQ/kaepora/issues/264)
+* lift Link to the ledge when he turns down Dampé's next race ([5446c89](https://github.com/Kaepora-HQ/kaepora/commit/5446c89647981a3f3731a1fafbd423e8bd3bd373)), closes [#242](https://github.com/Kaepora-HQ/kaepora/issues/242)
+* sell a shuffled shop item once, whichever shopkeeper stands ([d7df818](https://github.com/Kaepora-HQ/kaepora/commit/d7df8186ece41eb18043b7d965f3914194fc3883)), closes [#247](https://github.com/Kaepora-HQ/kaepora/issues/247)
+* **tracker:** draw the boss mark at two thirds of its cell ([e6f9d7c](https://github.com/Kaepora-HQ/kaepora/commit/e6f9d7cc88081beccd23f96c414a910ad44c7a3f))
+* **tracker:** show one small key count when any key fits any lock ([0a629f9](https://github.com/Kaepora-HQ/kaepora/commit/0a629f96f54db90b63d5f9104d935a52cef796f2))
+* **window:** open the spoiler log's folder when no program opens it ([8d63313](https://github.com/Kaepora-HQ/kaepora/commit/8d63313fad49b616868f2acdca4cf5f90f34a06c))
+
+
+### Performance Improvements
+
+* **patcher:** compress a file over 8 MiB at level 9 ([b53bf5a](https://github.com/Kaepora-HQ/kaepora/commit/b53bf5a7196382dc3a54ea12bf58a0b434911c2f))
+
 ## [0.10.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.9.1...v0.10.0) (2026-12-04)
 
 
