@@ -102,9 +102,9 @@ add_library(kaepora-patch-files STATIC patcher/bfevfl.cpp patcher/byml.cpp patch
                                        patcher/cow_copy.cpp patcher/effect_link.cpp patcher/game_file.cpp
                                        patcher/gate.cpp patcher/get_credit.cpp patcher/layouts.cpp
                                        patcher/materials.cpp patcher/program_patch.cpp patcher/mod.cpp patcher/msbt.cpp
-                                       patcher/new_actor.cpp patcher/sarc.cpp patcher/size_table.cpp
-                                       patcher/held_model.cpp patcher/song_notes.cpp patcher/spin_swirl.cpp
-                                       patcher/navi_lights.cpp)
+                                       patcher/new_actor.cpp patcher/sarc.cpp patcher/shared_keys.cpp
+                                       patcher/size_table.cpp patcher/held_model.cpp patcher/song_notes.cpp
+                                       patcher/spin_swirl.cpp patcher/navi_lights.cpp)
 target_include_directories(kaepora-patch-files PUBLIC patcher)
 target_link_libraries(kaepora-patch-files PUBLIC nlohmann_json::nlohmann_json PRIVATE ${ZSTD_LIBRARY})
 target_compile_options(kaepora-patch-files PRIVATE ${WARNINGS})
@@ -681,7 +681,8 @@ if(KAEPORA_GAME_NUP)
                  shelf-placement single-goods-sign bundle-goods-sign shop-scenes-whole gift-table reward-table
                  program-patch-records strength-and-depth-only-rise skulltulas
                  skulltula-table loose-items copies-play-every-get loose-item-heights goods-and-copies dungeon-item-copies
-                 boss-key-copies small-key-copies small-keys-fit-any-lock every-add-credits-its-item
+                 boss-key-copies small-key-copies shared-keys-follow-every-unlock small-key-gets-raise-every-place
+                 every-add-credits-its-item
                  dungeon-items-count-where-named
                  loose-item-table loose-spot-keys claims expressions redefined-expressions weapons-bring-containers
                  bigger-containers-bring-the-small-one bombs-bring-no-bag goron-shop-waits-for-the-gift

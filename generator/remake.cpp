@@ -1952,10 +1952,10 @@ static constexpr std::string_view bossKeyDungeons[] = {
     "ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple",
 };
 
-// With one kind of small key the program patch keeps every key in one shared count, that of Ganon's last battlefield,
-// a saved place no lock or key of the game counts. A new game holds two spare keys there, which the logic does not
-// count, and marks each place with locks as having had a key, as the patch does at a key found, so its map page shows
-// the count from the start: the dungeons with small keys and the Gerudo Fortress, whose cells are locks too. The total
+// With one kind of small key every key counts in one shared count, that of Ganon's last battlefield, a saved place no
+// lock or key of the game counts, which the patcher keeps in every place with locks. A new game holds two spare keys
+// there, which the logic does not count, and marks each place with locks as having had a key, so its map page shows the
+// count from the start: the dungeons with small keys and the Gerudo Fortress, whose cells are locks too. The total
 // counts every key taken, and a carpenter free from the start counts as his thief's key taken.
 constexpr std::string_view SharedSmallKeys = "FinalBattleField";
 constexpr int32_t SpareSmallKeys = 2;

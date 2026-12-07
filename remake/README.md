@@ -2276,24 +2276,41 @@ Temple's compass from Darunia. Found in the Forest Temple's first room, its smal
 from 0 to 1 and the key panel showed 1; no picture caught the count-up itself. The game's own boss key from a small
 chest in the Forest Temple counted and opened the boss door (seen with an earlier build of the credit).
 
-A mod whose small keys fit any lock carries, in its program patch, a routine that keeps one shared count at
-`0x3C46660`, in the 772 bytes up to `0x3C46800` that no built-in patch of Lichii writes (`src/core/file_sys/patch_manager.cpp`
-at the fork's `nx2` `b1510716d3`, read 2026-11-30): `DungeonInfo.FinalBattleField`'s `SmallKeyNum` and `SmallKeyTotalNum`, a saved
-place of Ganon's last battlefield that no lock or key of the game counts (read in the game's files). Six words of the
-game go to it. The pouch add's credit of a small key to the dungeon Link stands in (its call of `0x33AC500` at
-`0x1110758`) and the large chest's key node's search for that dungeon (`0x28CB3B0`, and the branch after it) call its
-key found, which adds 1 to the count and its total by their hashes (`0xFC42D0`), sets `IsGetSmallKeyOnce` of the eight
-dungeons with locks and of the Gerudo Fortress, the mark the map page asks before it shows a place's keys, and sets
-`UI_RequestSmallKeyCountUpDemo` as the game's credit does. The key counter (`0x3283160`), which a lock calls to spend a
-key, takes one from the shared count while it holds one, as the game's counter does for a dungeon. The getters of a
-place's count (`0xB2B260`) and total (`0x3282D00`), which a lock and the map page read, answer the shared ones, read by
-hash (`0x837070`). The counter and the getters are reached only by calls, never through a pointer in the program's data
-(measured). The routine is 224 bytes of code and 44 of hashes, and ends at `0x3C4676C`, 148 bytes short of the room's
-end. `llvm-mc` and `ld.lld` make the same bytes from its
-source, linked at `0x3C46660` against the program, and each word the six replace is the program's own (measured). The
-Treasure Chest Game keeps its keys in `MiniGame_SmallKeyNum`, a count of its own that its doors read and spend by name,
-and the routine leaves it alone (read; seen by an agent with the routine at `0x3C46500`: the keeper's key and a door
-moved only that count).
+A mod whose small keys fit any lock keeps one shared count in the game's own event flows (`patcher/shared_keys.h`):
+`DungeonInfo.FinalBattleField`'s `SmallKeyNum` and `SmallKeyTotalNum`, a saved place of Ganon's last battlefield that no
+lock or key of the game counts (read in the game's files). A lock reads and spends only the count of the place Link
+stands in, the place its scene's `Scene/Component/DungeonParam` names, so each of the nine places with small-key locks,
+the eight dungeons and the Gerudo Fortress, holds the same number (read in every scene's placements; one more lock
+stands in the museum's thief arena, `GerudoThiefStage`, a scene that counts for no place, with no door).
+
+A key found counts for the place Link stands in as the game counts it, by the pouch add of an item whose row's
+`PouchSpecialDeal` is `SmallKey` (the game's key, the loose key `Obj_Dungeon_SmallKey` and the thieves' keys
+`Obj_Dungeon_SmallKey_GerudoFortress_01` to `_04`) and by the large chest's own node, `Dm_SY_Treasurebox` `Event30`
+`GameSystemActor.EventGetDungeonSmallKey`. The get flow's entry `KaeporaSmallKey` counts it for every other place: it
+adds 1 to the count and the total of the shared count and of every place with locks, and takes the 1 back from the place
+the scene counts for. The credit runs it for each of those items' names, and the large chest's node goes on to a call of
+it. The rows keep their deal: the key panel asks it, and with `NotPushToPouch` it showed the Treasure Chest Game's count
+after a key from a dungeon's chest (seen by an agent, run `20261207-031713-mrlq`).
+
+A lock spends: the only node of the game's AI files and flows that spends a dungeon's key is `OneShotDungeonUseSmallKey`,
+in `AI/DoorChainLock.root.ainb` and in `GameSystemActor`'s action `EventUseDungeonSmallKey`, which no flow runs; the
+program's key counter (`0x3283160`) has no other caller that takes a key but the unused `OneShotUseSmallKey`, and no
+flow or AI file writes a key count by name (read). The lock spends when its door's opening runs
+`DoorShutter_EventStarter.EventDoorUnlockChain`. Seven entry points of four flows hold that action, and the game's 11
+events that open a chain door reach them: `Common_Dungeon_OpenShutterMove`'s `UnlockMoveTo`,
+`Unlock_Then_LockedMoveTo_Sub`, `UnlockMoveToBoss` and `UnlockGanonBossRoomMoveTo0`,
+`Common_Dungeon_OpenDungeonDoorSingleMove`'s `UnlockMoveTo`, `Common_Dungeon_OpenDoorChainLockMove`'s
+`GerudoFortress_OpenDoorChainLock_MainFlow`, and `SageOfSpirit`'s `SageOfSpirit_MiddleBossStart` (read; the same 11
+events the doors' placements name). The patcher finds them by the action. Each end of those entries calls the flow's
+new entry `KaeporaShareKeys`, which asks `Sequence_CurrentBanc` and copies the count of the place that scene counts for
+to every other place. The copies read the spent place itself: the game applies a change to an Int only after the events
+that follow have read it, so a copy of a count just changed reads the old value (seen by an agent, run
+`20261207-025307-c1g8`). Three of those openings unlock a boss key's lock, which spends no small key, and there the
+copy changes nothing. A new game starts every place with the shared count's start.
+
+The Treasure Chest Game keeps its keys in `MiniGame_SmallKeyNum`, a count of its own that its doors read and spend by
+name, and its own key's row is `NotPushToPouch`. Its doors play `Common_Dungeon_OpenDungeonDoorSingleMove`'s
+`UnlockMoveTo` too, in `Market_Child`, a scene that counts for no place, so the copy copies nothing there.
 
 With "Maps and compasses" at "Any dungeon", "Overworld" or "Anywhere", every map and compass of a shuffled dungeon is
 such a copy wherever it lands, in its own dungeon too, as SoH names each for its dungeon once they may leave it. Its
@@ -2456,8 +2473,8 @@ dungeon as SoH's Anywhere places "Forest Temple Small Key", and a lock of a dung
 dealt to that dungeon are found, so a seed draws as it would at "Anywhere": the same places, route and hints but for the
 keys' names (measured over seeds 1 to 50 at the defaults and 1 to 30 with every shuffle, each twin ending at Ganon with
 its route in reach and only true hints, and each seed patching; none needed another attempt). Only the game differs. The
-plan gives the game's own small key wherever one lies, so the mod holds no copy of one, and the program patch keeps the
-shared count above. So the seed promises keys enough for the locks it needs: spending each key in the dungeon it was
+plan gives the game's own small key wherever one lies, so the mod holds no copy of one, and the flows above keep the
+shared count. So the seed promises keys enough for the locks it needs: spending each key in the dungeon it was
 dealt to always works. It promises nothing about a key spent on a lock the seed does not need yet.
 
 The Gerudo Fortress is counted in. Its four cells are a dungeon's own locks, `Obj_DoorChainLock_A_01` in
@@ -2507,19 +2524,20 @@ short, 165 two, 24 three, 11 four and 4 five, and each seed's earliest strand is
 of the fortress shut, and none stands at one: in every strand the four cells are open, and the player stands at a lock
 of the Forest Temple (563 of 589), the Spirit Temple (335), the Fire Temple (281), the Gerudo Proving Grounds (248) or
 the Shadow Temple (243), among others. A thief's key spent in a temple is one more key spent where it was not dealt,
-which these searches hold. Seen in the game by an agent, with this generator's and patcher's mods: Mido's top right
-chest, a small chest, and the Kokiri Sword chest, a large chest, each gave the game's key with "You found a small key!"
-and the new caption and raised the count from the 2 a new game starts with to 3, and the first chest's autosave holds 3
-and 3; with the count set to 0, the Forest Temple's first room chest raised it to 1, the temple's own count staying 0,
-and a thief's key raised it to 1 with the same two lines, the fortress's own staying 0. From saves set to what those
-runs left, the Forest Temple's map page showed a key and 3, its first locked door took one and the page showed 2; the
-Fire Temple's showed 1 and its first locked door took the key the Forest Temple's chest gave; the Forest Temple's door
-took the thief's key alone; and with the two spare keys and no thief's key, the first carpenter's cell opened, 2 to 1.
-No number showed over Link after a key was found, outside every dungeon or inside one. A new game started from the
-title's menu, with the count set to 0 in the running game before, held the count and its total at 2 and every place's
-mark, and the game's own autosave of the new game holds them so; from a save with those two keys, the Forest Temple's
-first locked door took one, 2 to 1. A save made from the menu with the count at 3, the count then set to 7 in the
-running game, and the save loaded back from the menu gave 3 again.
+which these searches hold. Seen in the game by an agent, with this generator's and patcher's mods (runs under
+`20261207-032159` to `-033813`): the game's key from Mido's top left chest, a small chest, from the Kokiri Sword chest, a
+large chest opened by a child, from the crater's loose spot, from the House of Skulltula's 10-token reward, and from the
+Forest Temple's first room chest, and a thief's key, each raised the shared count and all nine places from the 2 a new
+game starts with to 3, totals too, with "You found a small key!" and the new caption. The Forest Temple's map page then
+showed 3. A door of each kind of opening took one key and left all ten at 1, totals at 2: the Forest Temple's first
+locked door, a single door; a door of the Bottom of the Well's main room, a shutter, opened by a child; the Spirit
+Temple's room 10 door, which locks again behind Link; the Fire Temple's door to its third floor's Flare Dancer, through
+that temple's own flow; and the first carpenter's cell, whose autosave after the carpenter's scene holds 1 in every
+place. The map pages of the Forest, Spirit and Fire Temples and the Bottom of the Well's key panel showed 1. A save
+made from the menu with every place at 3, the shared count and the Forest Temple's then set to 7 in the running game,
+and the save loaded back gave 3 in every place again. The Treasure Chest Game's first door took its own key, 1 to 0,
+and every place kept 2. A whole seed, seed 1 at the defaults with the choice, opened the Forest Temple's first locked
+door with the two keys a new game holds, 2 to 1 in every place, and saved from the menu.
 
 ## What a new game starts with
 

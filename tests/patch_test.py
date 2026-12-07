@@ -30,7 +30,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|redefined-expressions| \
            goods-and-copies| \
            weapons-bring-containers|bombs-bring-no-bag|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
-           gift-songs|presence|small-keys-fit-any-lock| \
+           gift-songs|presence|shared-keys-follow-every-unlock|small-key-gets-raise-every-place| \
+           program-patch-records| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
            a-child-comes-back-with-the-sword-he-left-with|a-child-buys-a-tunic|kakariko-arrival-movie-plays| \
@@ -1100,20 +1101,20 @@ def tested_get_credit_mod(patch, game, plan_file, mod):
 
 def program_patch_records(patch, game):
     """A plan's program patch holds the skip word alone when scenes are skipped, and nothing otherwise, with dungeon
-    items named for their dungeons too. No record touches the bytes of a built-in patch of Lichii, which Lichii leaves
-    out where a mod's patch changes them, so the text speed a player turns on in Add-Ons and the Epona jump's fix with
-    FPS Unlock stand, and neither does the shared count of a plan whose small keys fit any lock."""
+    items named for their dungeons or small keys that fit any lock too. No record touches the bytes of a built-in patch
+    of Lichii, which Lichii leaves out where a mod's patch changes them, so the text speed a player turns on in Add-Ons
+    and the Epona jump's fix with FPS Unlock stand."""
     copies = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], "Map_ForestTemple")], loose_items=[
         (*IMPAS_HOUSE_HEART_PIECE, "SmallKey_ShadowTemple")], event_texts=[(*BOTTLE_GIFT, "BossKey_FireTemple")])
     copies["dungeon_item_copies"] = ["Map_ForestTemple", "SmallKey_ShadowTemple", "BossKey_FireTemple"]
-    for planned, kept in ((plan([]), set()), (plan([], cutscenes_skipped=True), {SKIP_PROMPT_CHOICE}), (copies, set()),
-                          (plan([]) | {"small_keys_fit_any_lock": True}, None)):
-        (ips,) = patched(patch, game, planned, part="exefs").values()
-        records = ips_records(ips)
-        assert kept is None or set(records) == kept, sorted(map(hex, records))
-        overlaps = [(hex(start), len(data)) for start, data in records.items()
-                    for place, length in LICHII_BUILT_INS if start < place + length and place < start + len(data)]
-        assert not overlaps, overlaps
+    for planned in (plan([]), copies, plan([]) | {"small_keys_fit_any_lock": True}):
+        for skipped, kept in ((False, set()), (True, {SKIP_PROMPT_CHOICE})):
+            (ips,) = patched(patch, game, planned | {"cutscenes_skipped": skipped}, part="exefs").values()
+            records = ips_records(ips)
+            assert set(records) == kept, sorted(map(hex, records))
+            overlaps = [(hex(start), len(data)) for start, data in records.items()
+                        for place, length in LICHII_BUILT_INS if start < place + length and place < start + len(data)]
+            assert not overlaps, overlaps
 
 
 # The skip controller's update, in its state for a scene that allows Skip now, tests a flag here to choose the prompt of
@@ -3748,22 +3749,28 @@ def events_reached(flows, name, first):
     return seen
 
 
-def credit_writes(flow, name, state=None):
-    """What the get flow's credit writes, in order, for a get that names the item, by Link's saved values in state: a
-    Bool or an enum as it is set, an Int's addition, a Float as it is set, or a game action alone."""
-    def written(actor, action, given):
-        if actor == "GameSystemActor":
-            return (action,)
-        if action in ("EventTriggerSetGameDataBool", "EventTriggerSetGameDataEnum"):
-            return given["GameDataName"], given["Value"] if action.endswith("Enum") else given["Value"] != bytes(4)
-        if action == "EventTriggerAddOrSubGameDataInt":
-            return given["GameDataName"], "+", struct.unpack("<i", given["Value"])[0]
-        if action == "EventTriggerSetGameDataFloat":
-            return given["GameDataName"], struct.unpack("<f", given["Value"])[0]
-        return None
+def flow_writes(actor, action, given):
+    """What an action of a flow writes, for ways_through: a Bool or an enum as it is set, an Int's addition or copy, a
+    Float as it is set, a game action alone, or a lock's spend at its door's unlock."""
+    if (actor, action) == UNLOCK:
+        return ("spend",)
+    if actor == "GameSystemActor":
+        return (action,)
+    if action in ("EventTriggerSetGameDataBool", "EventTriggerSetGameDataEnum"):
+        return given["GameDataName"], given["Value"] if action.endswith("Enum") else given["Value"] != bytes(4)
+    if action == "EventTriggerAddOrSubGameDataInt":
+        return given["GameDataName"], "+", struct.unpack("<i", given["Value"])[0]
+    if action == "EventTriggerCopyGameDataInt":
+        return given["DstGameDataName"], "=", given["SrcGameDataName"]
+    if action == "EventTriggerSetGameDataFloat":
+        return given["GameDataName"], struct.unpack("<f", given["Value"])[0]
+    return None
 
+
+def credit_writes(flow, name, state=None):
+    """What the get flow's credit writes, in order, for a get that names the item, by Link's saved values in state."""
     assert CREDIT in [entry for _, entry in flow["entry points"][0][1:]], f"{flow['flowchart']} has no {CREDIT}"
-    (way,) = ways_through(flow, CREDIT, {"UI_MessageTargetActorName": name, **(state or {})}, written)
+    (way,) = ways_through(flow, CREDIT, {"UI_MessageTargetActorName": name, **(state or {})}, flow_writes)
     return list(way[0])
 
 
@@ -4056,62 +4063,130 @@ def small_key_copies(patch, game):
                                                            (UINT, NOT_PUSH_TO_POUCH)), gives
 
 
-# The places a seed with one kind of small key sends to its shared count: the pouch add's credit of a small key to the
-# dungeon Link stands in, the large chest's key node's search for that dungeon and the branch after it, the key
-# counter, and the getters of a dungeon's key count and total.
-POUCH_ADD_KEY_CREDIT, KEY_CREDIT = 0x1110758, 0x33AC500
-LARGE_CHEST_KEY_SEARCH, LARGE_CHEST_KEY_END = 0x28CB3B0, 0x28CB3C8
-KEY_COUNTER, KEY_COUNT, KEY_TOTAL = 0x3283160, 0xB2B260, 0x3282D00
-GET_INT_BY_HASH, ADD_INT_BY_HASH, SET_BOOL_BY_HASH = 0x837070, 0xFC42D0, 0x682B20
-# Zero space after the program's code that no built-in patch of Lichii writes, from its second solver steps routine to
-# its sound gate (src/core/file_sys/patch_manager.cpp, Kaepora-HQ/Lichii nx2 at b1510716d3).
-SHARED_KEYS_ROOM = range(0x3C464FC, 0x3C46800)
-# The places with locks, whose first-key mark the map page asks before it shows their keys.
+# With small keys that fit any lock, the one count is that of Ganon's last battlefield, which no lock reads, and each
+# place with small-key locks holds a copy of it, as a lock reads and spends only the count of the place Link stands in.
+SHARED_COUNT = "DungeonInfo.FinalBattleField"
+# The places with small-key locks, whose first-key mark the map page asks before it shows their keys.
 PLACES_WITH_LOCKS = ["ForestTemple", "FireTemple", "WaterTemple", "ShadowTemple", "SpiritTemple", "BottomOfTheWell",
                      "GerudoTrainingGround", "InsideGanonCastle", "GerudoFortress"]
+KEY_COUNTS = [SHARED_COUNT, *(f"DungeonInfo.{place}" for place in PLACES_WITH_LOCKS)]
+# A door's opening unlocks its chain lock by this action, which the lock's AI answers by spending a key of the place
+# Link stands in (OneShotDungeonUseSmallKey in AI/DoorChainLock.root.ainb, the only spend any AI file or flow runs).
+UNLOCK = ("DoorShutter_EventStarter", "EventDoorUnlockChain")
+# The large chest's own key node, which counts the game's key for the dungeon Link stands in.
+LARGE_CHEST_KEY = ("GameSystemActor", "EventGetDungeonSmallKey")
+SMALL_KEY_CREDIT = "KaeporaSmallKey"
 
 
-def small_keys_fit_any_lock(patch, game):
-    """A plan whose small keys fit any lock carries a routine that keeps one shared count, DungeonInfo.FinalBattleField's
-    SmallKeyNum and SmallKeyTotalNum. The pouch add's key credit and the large chest's key node call it in place of the
-    credit to the dungeon Link stands in, and the key counter and the two getters go to it, so a key counts and a lock
-    reads and spends the same count wherever Link stands. A key found marks every place with locks as having had one.
-    Every other record is the plain plan's, with dungeon items named for their dungeons too."""
-    planned = plan([])
-    planned["small_keys_fit_any_lock"] = True
-    (ips,) = patched(patch, game, planned, part="exefs").values()
-    records = ips_records(ips)
-    (credit,) = struct.unpack("<I", records.pop(POUCH_ADD_KEY_CREDIT))
-    routine = branch_target(POUCH_ADD_KEY_CREDIT, credit)
-    assert credit >> 26 == 0b100101 and routine in SHARED_KEYS_ROOM, hex(credit)
-    search, after = struct.unpack("<II", records.pop(LARGE_CHEST_KEY_SEARCH))
-    assert search >> 26 == 0b100101 and branch_target(LARGE_CHEST_KEY_SEARCH, search) == routine, hex(search)
-    assert after >> 26 == 0b000101 and branch_target(LARGE_CHEST_KEY_SEARCH + 4, after) == LARGE_CHEST_KEY_END
-    code = records.pop(routine)
-    assert routine + len(code) - 1 in SHARED_KEYS_ROOM, len(code)
-    entries = {}
-    for at in (KEY_COUNTER, KEY_COUNT, KEY_TOTAL):
-        (word,) = struct.unpack("<I", records.pop(at))
-        entries[at] = branch_target(at, word)
-        assert word >> 26 == 0b000101 and entries[at] in range(routine, routine + len(code)), (hex(at), hex(word))
-    assert len(set(entries.values())) == 3, entries
-    words = [word for (word,) in struct.iter_unpack("<I", code)]
-    targets = {branch_target(routine + 4 * i, word) for i, word in enumerate(words) if is_branch(word)}
-    assert {t for t in targets if t not in range(routine, routine + len(code))} == {
-        ADD_INT_BY_HASH, SET_BOOL_BY_HASH, GET_INT_BY_HASH}, sorted(map(hex, targets))
-    hashes = {murmur3(f"DungeonInfo.FinalBattleField.{member}") for member in ("SmallKeyNum", "SmallKeyTotalNum")}
-    hashes |= {murmur3(f"DungeonInfo.{place}.IsGetSmallKeyOnce") for place in PLACES_WITH_LOCKS}
-    assert hashes <= set(words), sorted(map(hex, hashes - set(words)))
-    assert KEY_CREDIT not in targets
-    (plain,) = patched(patch, game, plan([]), part="exefs").values()
-    assert records == ips_records(plain)
+def scene_of(place):
+    """The scene that counts for the place, by its Scene/Component/DungeonParam."""
+    return "GerudoFortress_Adult" if place == "GerudoFortress" else place
 
-    copies = plan([(SLINGSHOT_CHEST, [DEKU_STATIC], "Map_ForestTemple")], event_texts=[(*BOTTLE_GIFT, "BossKey_FireTemple")])
-    copies["dungeon_item_copies"] = ["Map_ForestTemple", "BossKey_FireTemple"]
-    (alone,) = patched(patch, game, copies, part="exefs").values()
-    (both,) = patched(patch, game, copies | {"small_keys_fit_any_lock": True}, part="exefs").values()
-    shared = {at: data for at, data in ips_records(ips).items() if at not in ips_records(plain)}
-    assert ips_records(both) == ips_records(alone) | shared
+
+def key_counts_after(writes, counts, spent=None):
+    """The key counts after the writes: a lock's spend of a key of the place spent, an Int's addition, and a copy of one
+    Int into another. The lock has spent before the opening's events go on, but the game applies an event's addition
+    only after the events after it have read the count (seen: a copy right after an addition read the count from
+    before it), so each copy reads the counts as the spend left them, and the additions add up."""
+    counts = dict(counts)
+    if spent and ("spend",) in writes:
+        counts[f"{spent}.SmallKeyNum"] -= 1
+    before = dict(counts)
+    for write in writes:
+        if write[1:2] == ("+",):
+            counts[write[0]] += write[2]
+        elif write[1:2] == ("=",):
+            counts[write[0]] = before[write[2]]
+    return counts
+
+
+def flows_holding(game, word):
+    """The names of the game's event flows whose file holds the word."""
+    names = {match[1] for path in game.files
+             if (match := re.fullmatch(r"Event/EventFlow/([^.]+)\.(?:\d+\.)?bfevfl\.zs", path))}
+    return sorted(name for name in names
+                  if word.encode() in zstd.decompress(game.read(flow_path(game, name)), zstd_dict=game.zs_dictionary))
+
+
+def shared_keys_follow_every_unlock(patch, game):
+    """With small keys that fit any lock, a lock's spend leaves every place with locks holding the one count. A lock
+    spends a key of the place Link stands in when its door's opening unlocks its chain. Every way through every entry
+    point of the mod's flows that unlocks a chain, in its own events or its flow's own entries it calls, ends with the
+    shared count and each place with locks holding what the lock left in its own place, in a scene of each place with
+    locks; in a scene that counts for no place, every count stays as it was."""
+    flows = mod_flows(game, mod_files(patch, game, plan([]) | {"small_keys_fit_any_lock": True}))
+    before = {f"{count}.{member}": held for count in KEY_COUNTS
+              for member, held in (("SmallKeyNum", 3), ("SmallKeyTotalNum", 5))}
+    unlocking = set()
+    for name in flows_holding(game, UNLOCK[1]):
+        theirs, ours = game.event_flow(game.read(flow_path(game, name))), flows(name)
+        for _, entry in theirs["entry points"][0][1:]:
+            if not any(readable(theirs, i).get("verb") == UNLOCK[1] for i in flow_reach(theirs, roots=[entry])):
+                continue
+            unlocking.add(name)
+            for place in [None, *PLACES_WITH_LOCKS]:
+                scene = scene_of(place) if place else "Market_Child"
+                spent = place and f"DungeonInfo.{place}"
+                for writes, _ in ways_through(ours, entry, {"Sequence_CurrentBanc": scene}, flow_writes):
+                    after = key_counts_after(writes, before, spent)
+                    left = after[f"{spent}.SmallKeyNum"] if spent else 3
+                    assert after == {name: left if name.endswith(".SmallKeyNum") else held
+                                     for name, held in before.items()}, (name, entry, scene, writes)
+    # Every chain door's opening, the fortress's cells and the Spirit Temple's door to its Iron Knuckle among them.
+    assert unlocking == {"Common_Dungeon_OpenDoorChainLockMove", "Common_Dungeon_OpenDungeonDoorSingleMove",
+                         "Common_Dungeon_OpenShutterMove", "SageOfSpirit"}, unlocking
+
+
+def small_key_gets_raise_every_place(patch, game):
+    """With small keys that fit any lock, a key found raises the one count once, wherever it is found. The game counts
+    a key for the place Link stands in, by the pouch add of an item whose row counts a small key and by the large
+    chest's own node. The get flow's credit, asked for each such item, the game's key and the thieves' keys of the Gerudo
+    Fortress among them, a loose spot's pickup copy of the key too, and called right after the large chest's node,
+    counts it for every other place: with the game's own count, the shared count and every place with locks rise by
+    one, count and total, in a scene of any of those places and in a scene that counts for none. A get of another item,
+    the Fairy Bow, leaves the counts as they were."""
+    mod = mod_files(patch, game, plan([], loose_items=[(*IMPAS_HOUSE_HEART_PIECE, SMALL_KEY)]) |
+                    {"small_keys_fit_any_lock": True})
+    flows = mod_flows(game, mod)
+    # The rows of the mod's pouch table that count a small key. The key panel asks the row's deal before it shows the
+    # count of the place Link stands in, so the game's own rows keep it (seen: a key whose row was NotPushToPouch
+    # showed the Treasure Chest Game's count).
+    rows = {row["__RowId"]: row for row in byml(zstd.decompress(mod[POUCH_ACTOR_INFO]))}
+    givers = sorted(name for name, row in rows.items() if row.get("PouchSpecialDeal") == "SmallKey")
+    assert givers == sorted([SMALL_KEY, "Obj_Dungeon_SmallKey", f"Obj_PickupShield_{SMALL_KEY}",
+                             *(f"Obj_Dungeon_SmallKey_GerudoFortress_0{n}" for n in "1234")]), givers
+    before = {f"{count}.{member}": held for count in KEY_COUNTS
+              for member, held in (("SmallKeyNum", 3), ("SmallKeyTotalNum", 5))}
+    raised = {name: held + 1 for name, held in before.items()}
+
+    def counted(writes, place):
+        """The counts after the game's own count of a key for the place Link stands in, and the writes."""
+        counts = key_counts_after(writes, before)
+        for member in ("SmallKeyNum", "SmallKeyTotalNum"):
+            if place:
+                counts[f"DungeonInfo.{place}.{member}"] += 1
+        return counts
+
+    get_flow = flows(GET_FLOW)
+    chest, theirs = flows("Dm_SY_Treasurebox"), game.event_flow(game.read(flow_path(game, "Dm_SY_Treasurebox")))
+    (node,) = [i for i in range(len(theirs["events"])) if readable(theirs, i).get("verb") == LARGE_CHEST_KEY[1]]
+    ours = next(i for i, event in enumerate(chest["events"]) if event[0] == theirs["events"][node][0])
+    call = readable(chest, readable(chest, ours)["next"])
+    assert call["calls"] == [GET_FLOW, SMALL_KEY_CREDIT], call
+    assert chest["events"][call["next"]][0] == theirs["events"][readable(theirs, node)["next"]][0]
+    for place in [None, *PLACES_WITH_LOCKS]:
+        state = {"Sequence_CurrentBanc": scene_of(place) if place else "KokiriForest_Child"}
+        for name in givers:
+            writes = credit_writes(get_flow, name, state)
+            assert counted(writes, place) == raised, (name, place, writes)
+        (way,) = ways_through(get_flow, SMALL_KEY_CREDIT, state, flow_writes)
+        assert counted(way[0], place) == raised, (place, way)
+        assert credit_writes(get_flow, "Item_Range_Bow", state) == []
+    for name in flows_holding(game, LARGE_CHEST_KEY[1]):
+        flow = flows(name)
+        for i in range(len(flow["events"])):
+            if (readable(flow, i).get("actor"), readable(flow, i).get("verb")) == LARGE_CHEST_KEY:
+                assert readable(flow, readable(flow, i)["next"]).get("calls") == [GET_FLOW, SMALL_KEY_CREDIT], name
 
 
 # A seed whose maps and compasses lie anywhere, with a map in a chest, a compass at a loose spot and one at a gift.
@@ -4242,10 +4317,10 @@ ANY_KEY_FITS_ANY_LOCK_SEED = "1"
 
 def any_key_fits_any_lock(patch, game, seedgen):
     """A seed whose small keys fit any lock gives the game's own small key wherever one lies, so its mod holds no copy
-    of one. It carries the routine of the shared count, and a new game starts with two keys in that count and every
-    place with locks marked as having had one, so each map page shows the count. The key's own words in each English
-    text pack say it fits a lock anywhere, each pack within its size table entry, and every other language keeps the
-    game's words."""
+    of one. A new game starts with two keys and a total of two in the shared count and in every place with locks, and
+    every place with locks marked as having had one, so each map page shows the count. The key's own words in each
+    English text pack say it fits a lock anywhere, each pack within its size table entry, and every other language
+    keeps the game's words."""
     planned = generated_plan(seedgen, ANY_KEY_FITS_ANY_LOCK_SEED, {"Small keys": "Any key fits any lock (experimental)"})
     assert "dungeon_item_copies" not in planned
     assert any(chest["drop_actor"] == SMALL_KEY for chest in planned["chests"])
@@ -4253,14 +4328,11 @@ def any_key_fits_any_lock(patch, game, seedgen):
         tmp = pathlib.Path(tmp)
         result = run(patch, game, planned, tmp)
         assert result.returncode == 0, result.stderr
-        mod, exefs = files(tmp / "mod" / "romfs"), files(tmp / "mod" / "exefs")
+        mod = files(tmp / "mod" / "romfs")
     assert not [path for path in mod if "SmallKey_" in path], sorted(mod)
-    (ips,) = exefs.values()
-    records = ips_records(ips)
-    assert POUCH_ADD_KEY_CREDIT in records, sorted(map(hex, records))
     data = game.game_data_list(mod[GAME_DATA_LIST])["Data"]
     defaults = {entry["Hash"][1]: entry["DefaultValue"] for kind in ("Int", "Bool") for entry in data[kind]}
-    started = {f"DungeonInfo.FinalBattleField.{member}": (INT, 2) for member in ("SmallKeyNum", "SmallKeyTotalNum")}
+    started = {f"{count}.{member}": (INT, 2) for count in KEY_COUNTS for member in ("SmallKeyNum", "SmallKeyTotalNum")}
     started |= {f"DungeonInfo.{place}.IsGetSmallKeyOnce": (BOOL, 1) for place in PLACES_WITH_LOCKS}
     assert {name: defaults[murmur3(name)] for name in started} == started
     caption = f"{SMALL_KEY}_GetCaption"
@@ -6317,7 +6389,8 @@ def main():
         "dungeon-items-count-where-named": dungeon_items_count_where_named,
         "boss-key-copies": boss_key_copies,
         "small-key-copies": small_key_copies,
-        "small-keys-fit-any-lock": small_keys_fit_any_lock,
+        "shared-keys-follow-every-unlock": shared_keys_follow_every_unlock,
+        "small-key-gets-raise-every-place": small_key_gets_raise_every_place,
         "tested-pickup-mod": tested_pickup_mod,
         "loose-items": loose_items,
         "copies-play-every-get": copies_play_every_get,

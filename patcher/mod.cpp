@@ -12,6 +12,7 @@
 #include "new_actor.h"
 #include "program_patch.h"
 #include "sarc.h"
+#include "shared_keys.h"
 #include "size_table.h"
 #include "sold_count.h"
 #include "song_notes.h"
@@ -2625,13 +2626,56 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             changedFlows.insert(scrubFlow);
         }
     }
+    // Each new actor, with its rows in the actor tables, so the credit reads the pouch table as the mod writes it.
+    std::vector<const NewActor*> newActors;
+    for (const auto* actors :
+         { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies, &sceneCopies }) {
+        for (const NewActor& actor : std::views::values(*actors)) {
+            newActors.push_back(&actor);
+        }
+    }
+    for (auto& [path, rows] : tables) {
+        for (const NewActor* actor : newActors) {
+            if (const auto row = actor->rows.find(path); row != actor->rows.end()) {
+                AddRow(rows.root, row->second);
+            }
+        }
+    }
+    std::vector<std::string> sharedKeys;
+    if (plan.smallKeysFitAnyLock) {
+        sharedKeys = SmallKeyItems(tables.find(PouchActorInfoPath)->second.root);
+    }
     // After the plan's own edits, so that a credit goes on wherever an add goes, and before the gates are checked, so
     // that their events are checked with the credit's call.
-    AddCredit(flowAt(FlowPath(game, std::string(GetFlow))), levels, plan.dungeonItemCopies, DungeonScenes(game));
+    const std::map<uint32_t, std::vector<std::string>> dungeonScenes = DungeonScenes(game);
+    bfevfl::Flowchart& getFlow = flowAt(FlowPath(game, std::string(GetFlow)));
+    AddCredit(getFlow, levels, plan.dungeonItemCopies, dungeonScenes, sharedKeys);
     for (const std::string_view name : CreditedFlows) {
         const std::string path = FlowPath(game, std::string(name));
         CallCredit(flowAt(path));
         changedFlows.insert(path);
+    }
+    if (plan.smallKeysFitAnyLock) {
+        const bfevfl::Actor& gameData = getFlow.actors[bfevfl::ActorNamed(getFlow, "GameDataActor")];
+        std::set<std::string> paths;
+        for (const auto& [file, _] : game.Files()) {
+            constexpr std::string_view Folder = "Event/EventFlow/";
+            if (file.starts_with(Folder) && file.ends_with(".bfevfl.zs")) {
+                paths.insert(FlowPath(game, file.substr(Folder.size(), file.find('.') - Folder.size())));
+            }
+        }
+        for (const std::string& path : paths) {
+            if (!NamesKeyActions(Decompress(game.Read(path), zsDictionary))) {
+                continue;
+            }
+            try {
+                bfevfl::Flowchart& flow = flowAt(path);
+                const bool spends = ShareSpentKeys(flow, gameData, dungeonScenes);
+                if (CallSharedKeyCredit(flow) || spends) {
+                    changedFlows.insert(path);
+                }
+            } catch (const std::exception& e) { throw std::runtime_error(std::format("{}: {}", path, e.what())); }
+        }
     }
     // The events a cow's copy adds, and the claims, each a Bool of the mod's own that the game keeps in the save.
     std::vector<std::string> saved = plan.claims;
@@ -2674,7 +2718,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     }
 
     std::map<std::string, std::string> mod{ { std::format("exefs/{}.ips", PatchedBuildId),
-                                              ProgramPatch(plan.cutscenesSkipped, plan.smallKeysFitAnyLock) } };
+                                              ProgramPatch(plan.cutscenesSkipped) } };
     const auto addToRomfs = [&](std::string_view path, std::string data) {
         mod.emplace(std::format("romfs/{}", path), std::move(data));
     };
@@ -2806,13 +2850,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         compressToRomfs(NotePath(song), NoteModel(rupee, song), zsDictionary);
     }
     // Each new actor's pack.
-    std::vector<const NewActor*> newActors;
-    for (const auto* actors :
-         { &goodsActors, &tokenCopies, &pickupCopies, &cowCopies, &dungeonItemCopies, &sceneCopies }) {
-        for (const NewActor& actor : std::views::values(*actors)) {
-            newActors.push_back(&actor);
-        }
-    }
     for (const NewActor* actor : newActors) {
         const std::string path = std::format("Pack/Actor/{}.pack.zs", actor->name);
         const std::string data = sarc::Write(actor->pack, sarc::ActorPackAlignment);
@@ -2839,11 +2876,6 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             path == PouchActorInfoPath || (path == ActorInfoPath && (!notes.empty() || !ocarinas.empty()));
         if (newActors.empty() && !edited) {
             continue;
-        }
-        for (const NewActor* actor : newActors) {
-            if (const auto row = actor->rows.find(path); row != actor->rows.end()) {
-                AddRow(rows.root, row->second);
-            }
         }
         const std::string data = byml::Write(rows);
         const size_t overhead = path == ActorInfoPath ? ActorInfoOverhead : ActorTableOverhead;
@@ -2872,6 +2904,14 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
     for (const auto& [name, value] : plan.startValues) {
         if (const std::string* other = start(name, value)) {
             throw std::runtime_error(std::format("start values \"{}\" and \"{}\" name one saved value", *other, name));
+        }
+    }
+    if (plan.smallKeysFitAnyLock) {
+        for (const auto& [name, value] : SharedStartKeys(plan.startValues)) {
+            if (const std::string* other = start(name, value)) {
+                throw std::runtime_error(std::format("the plan's start value \"{}\" names {}, a place's shared count",
+                                                     *other, name));
+            }
         }
     }
     if (plan.openingSkipped) {
