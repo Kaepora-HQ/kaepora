@@ -46,6 +46,7 @@ private:
         QLabel* swatch;
         QLabel* name;
         QComboBox* choice;
+        QPushButton* reroll;
         QPushButton* choose;
         QCheckBox* lock;
     };

@@ -763,6 +763,7 @@ private:
         QLabel* swatch = nullptr;
         QLabel* name = nullptr;
         QComboBox* choice = nullptr;
+        QPushButton* reroll = nullptr;
         QPushButton* choose = nullptr;
         QCheckBox* lock = nullptr;
     };
@@ -780,8 +781,12 @@ private:
             int columnSpan = 0;
             grid->getItemPosition(grid->indexOf(choice), &row, &column, &rowSpan, &columnSpan);
             const auto at = [&](int column) { return grid->itemAtPosition(row, column)->widget(); };
-            rows << ColorRow{ qobject_cast<QLabel*>(at(column - 2)), qobject_cast<QLabel*>(at(column - 1)), choice,
-                              qobject_cast<QPushButton*>(at(column + 1)), qobject_cast<QCheckBox*>(at(column + 2)) };
+            rows << ColorRow{ qobject_cast<QLabel*>(at(column - 2)),
+                              qobject_cast<QLabel*>(at(column - 1)),
+                              choice,
+                              qobject_cast<QPushButton*>(at(column + 1)),
+                              qobject_cast<QPushButton*>(at(column + 2)),
+                              qobject_cast<QCheckBox*>(at(column + 3)) };
         }
         std::ranges::sort(rows, {}, [](const ColorRow& row) { return row.choice->y(); });
         return rows;
@@ -3568,6 +3573,8 @@ private slots:
     }
 
     void theColorsWindowListsTheGroupsAndEntriesOfTheList() {
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
         QVERIFY(openColors());
         advanced()->setChecked(true);
         // The order in which SoH's groups first appear in its cosmeticOptions.
@@ -3588,6 +3595,7 @@ private slots:
                 QCOMPARE(row.choice->itemText(0), QString("Vanilla"));
                 QCOMPARE(row.choice->itemText(1), QString("Random"));
                 QCOMPARE(row.choice->itemText(2), QString("Custom"));
+                QCOMPARE(row.reroll->text(), QString("Reroll"));
                 QCOMPARE(row.choose->text(), QString("Choose…"));
                 QCOMPARE(row.lock->text(), QString("Lock"));
             }
@@ -3596,7 +3604,7 @@ private slots:
         showGroup(groups.front());
         QList<QWidget*> order{ colorGroups(), colorsButton("Random"), colorsButton("Reset") };
         for (const ColorRow& row : shownRows()) {
-            order << row.choice << row.lock;
+            order << row.choice << row.reroll << row.lock;
         }
         order << advanced() << colorsButton("Randomize all") << colorsButton("Reset all") << colorsButton("Close");
         QList<QWidget*> tabbed{ colorGroups() };
@@ -3892,6 +3900,44 @@ private slots:
         QVERIFY(openColors());
         QCOMPARE(Shown(showEntry(Entry("Link.KokiriTunic")).swatch), QString("#6046fb"));
         QVERIFY(!shows(TakesTheChoices));
+    }
+
+    void rerollDrawsTheNextColorOfTheRowsColorSource() {
+        QSettings().remove("colors");
+        openWithSeedInUse("7");
+        QVERIFY(openColors());
+        const ColorRow hair = showEntry(Entry("Link.Hair"));
+        const ColorRow tunic = colorRow(Entry("Link.KokiriTunic"));
+        const QString tunicColor = Shown(tunic.swatch);
+        hair.lock->setChecked(true);
+        QCOMPARE(Shown(hair.swatch), QString("#1ca5bb"));
+        hair.reroll->click();
+        QCOMPARE(Shown(hair.swatch), QString("#5fba04"));
+        QCOMPARE(Shown(tunic.swatch), tunicColor);
+
+        const ColorRow leader = showEntry(Entry("SpinAttack.Level1Secondary"));
+        const ColorRow follower = colorRow(Entry("SpinAttack.Level2Secondary"));
+        const QString leaderColor = Shown(leader.swatch);
+        QCOMPARE(Shown(follower.swatch), leaderColor);
+        follower.reroll->click();
+        QVERIFY(Shown(leader.swatch) != leaderColor);
+        QCOMPARE(Shown(follower.swatch), Shown(leader.swatch));
+        for (const char* choice : { "Vanilla", "Custom" }) {
+            leader.choice->setCurrentText(choice);
+            QVERIFY(!leader.reroll->isEnabled());
+            QVERIFY(!follower.reroll->isEnabled());
+        }
+
+        window = std::make_unique<Window>(lichiiPort);
+        window->show();
+        QVERIFY(openColors());
+        QCOMPARE(Shown(showEntry(Entry("Link.Hair")).swatch), QString("#5fba04"));
+        QVERIFY(QFile::remove(mods + "/Kaepora/seed.txt"));
+        window = std::make_unique<Window>(lichiiPort);
+        window->show();
+        QVERIFY(openColors());
+        QCOMPARE(showEntry(Entry("Link.Hair")).choice->currentText(), QString("Random"));
+        QVERIFY(!showEntry(Entry("Link.Hair")).reroll->isEnabled());
     }
 
     void advancedShowsSohsAdvancedEntries() {

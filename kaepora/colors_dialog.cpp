@@ -90,6 +90,7 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
                            new QLabel,
                            new QLabel(QString::fromStdString(entry.name)),
                            new QComboBox,
+                           new QPushButton("Reroll"),
                            new QPushButton("Choose…"),
                            new QCheckBox("Lock") };
             const int height = row.choice->sizeHint().height();
@@ -97,6 +98,7 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
             row.swatch->setFrameShape(QFrame::Box);
             row.swatch->setAlignment(Qt::AlignCenter);
             row.name->setBuddy(row.choice);
+            row.reroll->setToolTip("Draws another random color for this part.");
             for (const auto& [choice, words] : ChoiceWords) {
                 row.choice->addItem(words, int(choice));
             }
@@ -104,8 +106,9 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
             grid->addWidget(row.swatch, place, 0);
             grid->addWidget(row.name, place, 1);
             grid->addWidget(row.choice, place, 2);
-            grid->addWidget(row.choose, place, 3);
-            grid->addWidget(row.lock, place, 4);
+            grid->addWidget(row.reroll, place, 3);
+            grid->addWidget(row.choose, place, 4);
+            grid->addWidget(row.lock, place, 5);
 
             connect(row.choice, &QComboBox::currentIndexChanged, this, [this, &entry, box = row.choice] {
                 EntryColor color = choices.at(entry.id);
@@ -115,6 +118,12 @@ ColorsWindow::ColorsWindow(QWidget* window, ColorChoices chosen, const QString& 
                     color.picked = swatch.value_or(color.picked);
                 }
                 change(entry, color);
+            });
+            connect(row.reroll, &QPushButton::clicked, this, [this, &entry] {
+                const ColorEntry& source = ColorSource(choices, entry);
+                EntryColor color = choices.at(source.id);
+                ++color.draw;
+                change(source, color);
             });
             connect(row.choose, &QPushButton::clicked, this, [this, &entry] {
                 const auto [red, green, blue] = choices.at(entry.id).picked;
@@ -231,6 +240,8 @@ void ColorsWindow::showRow(const Row& row) const {
         row.choice->setCurrentIndex(row.choice->findData(int(color.choice)));
         row.lock->setChecked(color.locked);
     }
+    row.reroll->setEnabled(!seed.empty() &&
+                           choices.at(ColorSource(choices, *row.entry).id).choice == ColorChoice::Random);
     row.choose->setEnabled(color.choice == ColorChoice::Custom);
     if (const std::optional<Rgb> shown = shownColor(*row.entry)) {
         const QColor fill(shown->red, shown->green, shown->blue);
@@ -248,7 +259,7 @@ void ColorsWindow::showRow(const Row& row) const {
 void ColorsWindow::showAdvanced() {
     for (const Row& row : rows) {
         for (QWidget* control :
-             std::initializer_list<QWidget*>{ row.swatch, row.name, row.choice, row.choose, row.lock }) {
+             std::initializer_list<QWidget*>{ row.swatch, row.name, row.choice, row.reroll, row.choose, row.lock }) {
             control->setVisible(shown(*row.entry));
         }
     }

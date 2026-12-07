@@ -1900,7 +1900,8 @@ would pass white comes out darker than drawn. Each entry draws its color from th
 number the window keeps with the entry's choice: the three channels are bytes of the MurmurHash3 of `<seed>/<id>` at
 draw 0 and of `<seed>/<id>/<draw>` at any other, the same on every system. A press of "Random" or "Randomize all" sets
 each unlocked entry of its group, or of the window, to Random if the window shows it. Then each of those entries that
-is at Random gets its next draw, shown or hidden.
+is at Random gets its next draw, shown or hidden. A press of a row's "Reroll" gives its next draw to the entry that
+gives the row its color: the row's own entry, or the entry it follows while it is at Random.
 
 An entry that follows another takes the other's color at Random, whatever gives it that color: its draw from the seed,
 a color picked for it, or the game's own at Vanilla, and then neither is written. A follower's color picked, or its
