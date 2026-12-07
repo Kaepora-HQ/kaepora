@@ -96,10 +96,11 @@ static QWidget* Link(const QString& link) {
     return row;
 }
 
-TrackerWindow::TrackerWindow(quint16 port, const QString& emulator, quint16 pagePort, QHash<QString, QImage> pictures)
+TrackerWindow::TrackerWindow(const GameChannel& channel, const QString& program, quint16 pagePort,
+                             QHash<QString, QImage> pictures)
     : pictures(std::move(pictures)), cells(tracker.cells()), look(RememberedLook()),
       backgroundStrength(RememberedStrength()), network(QSettings().value(NetworkKey).toBool()), menu(new QMenu(this)),
-      pagePort(pagePort), page(pagePort), watch(port, emulator, tracker.values()) {
+      pagePort(pagePort), page(pagePort), watch(channel, program, tracker.values()) {
     setWindowTitle(Title);
 
     QMenu* sizes = menu->addMenu("Icon size");

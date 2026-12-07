@@ -1,7 +1,9 @@
 #pragma once
 
 #include "checks.h"
+#include "game_values.h"
 #include "generator/seed_settings.h"
+#include "longshot.h"
 #include "pictures.h"
 
 #include <QPointer>
@@ -14,11 +16,13 @@
 
 class ChecksWindow;
 class ColorsWindow;
-struct Emulator;
+struct ModsFolder;
+struct Program;
 class QComboBox;
 class QFileInfo;
 class QFormLayout;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QPushButton;
 class QThread;
@@ -37,12 +41,19 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    QLineEdit* addPathRow(QFormLayout* form, const QString& label, const QString& key,
-                          bool (QFileInfo::*valid)() const, const std::function<QString()>& choose);
+    QLayout* addPathRow(QFormLayout* form, QLineEdit* field, const QString& label, const QString& key,
+                        bool (QFileInfo::*valid)() const, const std::function<QString()>& choose);
     void keepPath(QLineEdit* field, const QString& key, const QString& path);
     void showPlayWith();
-    const Emulator& emulatorChosen() const;
-    void showModsFolder();
+    const Program& programChosen() const;
+    GameChannel channel() const;
+    const LongshotFound* longshotFound() const;
+    QString modsFolderInUse() const;
+    QString modsFolderInWords() const;
+    void askLongshot();
+    void showProgram();
+    QString showFolderNote(const QString& name, const ModsFolder& chosen);
+    QString showLongshotNote();
     void chooseSettings();
     void setNewSeedSettings(const SeedSettings& settings);
     void showSettings();
@@ -55,6 +66,7 @@ private:
     std::map<std::string, Rgb> heldColors() const;
     void openSpoilerLog();
     void deleteSeed();
+    void removeFromLongshot(const LongshotFound& longshot, const QString& folder);
     void play();
     void openTracker();
     void openChecks();
@@ -75,18 +87,30 @@ private:
     QString gameColorsFile;
     QPointer<ColorsWindow> colorsWindow;
     QThread* readingPictures = nullptr;
+    QThread* askingLongshot = nullptr;
+    QThread* removing = nullptr;
+    bool askLongshotAgain = false;
+    std::optional<Longshot> longshotAnswer;
+    // Longshot says the build is due until it has built the game, which Play starts.
+    bool buildStarted = false;
     QPointer<TrackerWindow> tracker;
     QPointer<ChecksWindow> checks;
     QString checksSeed; // the seed whose checks the checks window follows
     SeedSettings newSeedSettings;
 
+    QFormLayout* form;
     QLineEdit* gameFile;
     QComboBox* playWith;
     QLineEdit* modsFolder;
+    QLayout* modsFolderRow;
     QWidget* modsFolderNote;
     QLabel* modsFolderLine;
     QPushButton* useEmulatorsFolder;
+    QPushButton* acceptInLongshot;
     QLineEdit* emulator;
+    QLayout* emulatorRow;
+    QLineEdit* longshotProgram;
+    QLayout* longshotRow;
     QLineEdit* seedField;
     QPushButton* createButton;
     QLabel* settingsSummary;

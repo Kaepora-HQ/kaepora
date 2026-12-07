@@ -9,11 +9,12 @@
 #include "kaepora/game_values.h"
 #include "kaepora/checks_window.h"
 #include "kaepora/tracker_window.h"
-#include "tests/fake_lichii.h"
+#include "tests/fake_game.h"
 #include "kaepora/window.h"
 #include "materials.h"
 #include "new_actor.h"
 #include "pictures.h"
+#include "program_patch.h"
 #include "size_table.h"
 #include "version.h"
 
@@ -45,6 +46,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSaveFile>
 #include <QSet>
 #include <QSettings>
 #include <QSignalSpy>
@@ -175,6 +177,11 @@ static quint16 ClosedPort() {
     QTcpServer closed;
     closed.listen(QHostAddress::LocalHost);
     return closed.serverPort();
+}
+
+// Where a seed keeps the skip of scenes, its one piece of code.
+static QString SkipFile() {
+    return QString("exefs/%1.ips").arg(QLatin1StringView(PatchedBuildId));
 }
 
 static void Write(const QString& path, const QByteArray& data) {
@@ -910,6 +917,128 @@ private:
 #endif
     }
 
+    // Where the Longshot Launcher keeps its settings, and Longshot's profiles and versions.
+    static QString longshotLauncher() {
+#ifdef Q_OS_WIN
+        return QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("LongshotLauncher");
+#else
+        return QDir::home().filePath(".local/share/longshot/launcher");
+#endif
+    }
+
+    static QString longshotData() {
+#ifdef Q_OS_WIN
+        return QDir(qEnvironmentVariable("LOCALAPPDATA")).filePath("Longshot/data");
+#else
+        return QDir::home().filePath(".local/share/longshot");
+#endif
+    }
+
+    static QString longshotProfile() {
+        return longshotData() + "/profiles/default";
+    }
+
+    static QString standInFolder() {
+        return qEnvironmentVariable("KAEPORA_LONGSHOT_ANSWERS");
+    }
+
+    // What Longshot v4.0.0 answered in a run, cut to what Kaepora reads.
+    static QJsonObject longshotSaid(const QString& name) {
+        return QJsonDocument::fromJson(fixture("longshot-v4.0.0.json")).object()[name].toObject();
+    }
+
+    // Whole or not at all, as the stand-in may be reading the file. Windows refuses to replace a file another program
+    // has open, so the write is tried again until it lands.
+    static void writeWhole(const QString& path, const QByteArray& data) {
+        QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+        QVERIFY(QTest::qWaitFor([&] {
+            QSaveFile file(path);
+            return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
+        }));
+    }
+
+    static void longshotAnswers(const QString& command, const QJsonObject& answer, int status = 0) {
+        writeWhole(standInFolder() + "/" + command + ".out",
+                   QJsonDocument(answer).toJson(QJsonDocument::Compact) + "\n");
+        writeWhole(standInFolder() + "/" + command + ".status", QByteArray::number(status));
+    }
+
+    static void longshotLists(const QString& row) {
+        QJsonObject installed = longshotSaid("installed");
+        QJsonObject result = installed["result"].toObject();
+        QJsonArray mods = result["mods"].toArray();
+        mods.append(longshotSaid(row));
+        result["mods"] = mods;
+        installed["result"] = result;
+        longshotAnswers("mod-installed", installed);
+    }
+
+    static QJsonObject longshotInfo(const std::function<void(QJsonObject& info)>& change = {},
+                                    const QString& profileFolder = longshotProfile()) {
+        QJsonObject info = longshotSaid("info");
+        QJsonObject profile = info["profile"].toObject();
+        profile["dir"] = profileFolder;
+        info["profile"] = profile;
+        if (change) {
+            change(info);
+        }
+        return info;
+    }
+
+    static void installLongshot() {
+        const QString version = longshotData() + "/versions/4b6165706f726131";
+        Write(longshotLauncher() + "/launcher-settings.json", R"({"format":2,"currentProfile":"default"})");
+        Write(longshotProfile() + "/profile.json",
+              R"({"v":1,"name":"Default","game":"/game/oot.nup","mods_recorded":1,"version":"4b6165706f726131"})");
+        Write(version + "/version.json",
+              R"({"format":1,"id":"4b6165706f726131","version":"v4.0.0","build":"default"})");
+#ifdef Q_OS_WIN
+        const QString builder = version + "/Longshot.exe";
+#else
+        const QString builder = version + "/Longshot.x86_64";
+#endif
+        QVERIFY(QDir().mkpath(version));
+        QVERIFY(QFile::copy(LONGSHOT_STAND_IN, builder));
+        longshotAnswers("info", longshotInfo());
+        longshotAnswers("mod-installed", longshotSaid("installed"));
+        longshotAnswers("mod-enable", longshotSaid("enable"));
+        longshotAnswers("mod-remove", longshotSaid("remove"));
+    }
+
+    // Each with the bridge's switches after its arguments.
+    static QStringList longshotCallsWithSwitches() {
+        QStringList calls;
+        for (const QFileInfo& call : QDir(standInFolder() + "/calls").entryInfoList(QDir::Files)) {
+            calls << QString::fromUtf8(Read(call.filePath()));
+        }
+        return calls;
+    }
+
+    // The bridge each Play in the profile named, with Longshot's memory served to read only.
+    static QStringList bridgesPlayed(const QString& profile) {
+        const QString play = "play --profile " + profile + " --output user HOS_CONTROL=";
+        const QString readOnly = " HOS_CONTROL_MEM=ro";
+        QStringList bridges;
+        for (const QString& call : longshotCallsWithSwitches()) {
+            if (call.startsWith(play) && call.endsWith(readOnly)) {
+                bridges << call.mid(play.size()).chopped(readOnly.size());
+            }
+        }
+        return bridges;
+    }
+
+    static QStringList longshotCalls() {
+        QStringList calls;
+        for (const QString& call : longshotCallsWithSwitches()) {
+            calls << call.section(" HOS_CONTROL=", 0, 0);
+        }
+        return calls;
+    }
+
+    static QString longshotNote(const QString& line) {
+        return "Kaepora puts seeds in your Longshot profile, Default." + (line.isEmpty() ? QString() : "\n" + line);
+    }
+
     // The fixtures are the add-on groups of settings files that Fritchii v6.5 wrote.
     static QByteArray fixture(const QString& name) {
         QFile written(QString(FIXTURES) + "/" + name);
@@ -936,7 +1065,7 @@ private:
     // Seed 7 in the library, with the files its mod holds.
     void putSevenInLibrary() {
         Write(library + "/7/romfs/Pack/Other.pack.zs", "seven");
-        Write(library + "/7/exefs/E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348.ips", "patch");
+        Write(library + "/7/" + SkipFile(), QByteArray::fromStdString(ProgramPatch()));
         Write(library + "/7/spoiler.json", "{}");
     }
 
@@ -1002,6 +1131,9 @@ private slots:
             QDir(loadFolder(emulator)).removeRecursively();
         }
         QFile::remove(fritchiisSettings());
+        for (const QString& longshot : { longshotLauncher(), longshotData(), standInFolder() }) {
+            QDir(longshot).removeRecursively();
+        }
         QSettings settings;
         settings.clear();
         settings.setValue("gameFile", game);
@@ -1295,6 +1427,342 @@ private slots:
         Write(fritchiisSettings(), on.left(on.indexOf("1\\seen\\2\\s\\default") + 15));
         reopen();
         QVERIFY2(lineWith("switched off").isEmpty(), qPrintable(texts().join("\n")));
+    }
+
+    void longshotFoundThroughItsLauncherIsPickedAfterEmulatorsClues() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        QSettings().remove("modsFolder");
+        reopen();
+        QCOMPARE(playingWith(), QString("Longshot"));
+        QVERIFY2(shows("Asking Longshot…"), qPrintable(texts().join("\n")));
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+        QVERIFY(!shows("Mods folder"));
+        QVERIFY(!shows("Emulator (optional)"));
+        QVERIFY(shows("Longshot (optional)"));
+        QVERIFY(longshotCalls().contains("info --output json"));
+
+        const QString lichii = home + "/Applications/lichii-linux-x86_64.AppImage";
+        Write(lichii, {});
+        QSettings().setValue("emulator", lichii);
+        reopen();
+        QCOMPARE(playingWith(), QString("Lichii"));
+        QSettings().remove("emulator");
+        QVERIFY(QDir().mkpath(loadFolder("fritchii")));
+        reopen();
+        QCOMPARE(playingWith(), QString("Fritchii"));
+    }
+
+    void usingASeedWithLongshotPutsItInTheProfileAndSwitchesItOn() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        putSevenInLibrary();
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+        // Longshot lists the folder copied in once Kaepora's command has switched it on.
+        longshotLists("Kaepora on, with no code");
+        select("7");
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QCOMPARE(FilesIn(longshotProfile() + "/mods/Kaepora/romfs"), FilesIn(library + "/7/romfs"));
+        QCOMPARE(FilesIn(longshotProfile() + "/mods/Kaepora/exefs"), FilesIn(library + "/7/exefs"));
+        QVERIFY2(longshotCalls().contains("mod --profile " + longshotProfile() + " --output json enable local/Kaepora"),
+                 qPrintable(longshotCalls().join("\n")));
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+    }
+
+    // Longshot runs no seed code but the skip of scenes, and a seed from Kaepora 0.10.0 holds more.
+    void withLongshotASeedWhoseCodeHoldsMoreThanTheSkipIsRefused() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        putSevenInLibrary();
+        // A record before the IPS32 file's EEOF changes one more word of the program.
+        QByteArray more = QByteArray::fromStdString(ProgramPatch());
+        more.insert(more.size() - 4, QByteArray::fromHex("001000000004d503201f"));
+        Write(library + "/8/romfs/Pack/Eight.pack.zs", "eight");
+        Write(library + "/8/" + SkipFile(), more);
+        Write(library + "/8/spoiler.json", "{}");
+        longshotLists("Kaepora on, with no code");
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+        select("8");
+        button("Use this seed")->click();
+        QTRY_VERIFY(box() != nullptr);
+        QCOMPARE(box()->text(), QString("Seed 8 was made by an older version of Kaepora and plays only in an emulator. "
+                                        "Create a new seed to play with Longshot."));
+        answer("OK");
+        QVERIFY(!QFileInfo::exists(longshotProfile() + "/mods/Kaepora"));
+        select("7");
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+    }
+
+    void theLongshotNoteSaysWhatLongshotSays_data() {
+        QTest::addColumn<QString>("row");
+        QTest::addColumn<bool>("game");
+        QTest::addColumn<int>("protocol");
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<bool>("play");
+        QTest::addColumn<bool>("accept");
+        QTest::newRow("found") << QString() << true << 2 << longshotNote({}) << false << false;
+        QTest::newRow("no game file") << "Kaepora on, with no code" << false << 2
+                                      << "Longshot has no game file yet. Build the game once in the Longshot Launcher."
+                                      << false << false;
+        QTest::newRow("newer") << QString() << true << 3
+                               << "This Longshot is newer than Kaepora knows. Check for a new version of Kaepora."
+                               << false << false;
+        QTest::newRow("switched off")
+            << "Kaepora off" << true << 2
+            << longshotNote("Longshot has Kaepora switched off, so the game will not be randomized. Click Use this "
+                            "seed to switch it on.")
+            << true << false;
+        QTest::newRow("code asks") << "Kaepora on, its code asks" << true << 2
+                                   << longshotNote("Longshot will load this seed. To let it skip scenes for you, "
+                                                   "accept Kaepora's code in Longshot.")
+                                   << true << true;
+        QTest::newRow("build due") << "Kaepora on, its code waits for a build" << true << 2
+                                   << longshotNote("Longshot builds the game again when you press Play. This takes "
+                                                   "about half a minute.")
+                                   << true << false;
+        QTest::newRow("no code") << "Kaepora on, with no code" << true << 2 << longshotNote({}) << true << false;
+    }
+
+    void theLongshotNoteSaysWhatLongshotSays() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        QFETCH(QString, row);
+        QFETCH(bool, game);
+        QFETCH(int, protocol);
+        QFETCH(QString, line);
+        QFETCH(bool, play);
+        QFETCH(bool, accept);
+        installLongshot();
+        longshotAnswers("info", longshotInfo([&](QJsonObject& info) {
+                            info["protocol"] = protocol;
+                            info["game"] = QJsonObject{ { "path", "/game/oot.nup" }, { "exists", game } };
+                        }));
+        if (!row.isEmpty()) {
+            Write(longshotProfile() + "/mods/Kaepora/seed.txt", "7");
+            longshotLists(row);
+        }
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows(line), qPrintable(texts().join("\n")));
+        QCOMPARE(button("Play")->isEnabled(), play);
+        QCOMPARE(button("Accept in Longshot…") != nullptr, accept);
+    }
+
+    void withoutLongshotTheNoteSaysToSetItUp() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows("Kaepora cannot find Longshot 4.0 or later. Set it up with the Longshot Launcher first, or "
+                           "choose Longshot's program below."),
+                     qPrintable(texts().join("\n")));
+        listSeed("7");
+        select("7");
+        QVERIFY(!button("Use this seed")->isEnabled());
+        QVERIFY(!button("Play")->isEnabled());
+    }
+
+    // Longshot 3.2's builder has no info command, and Kaepora needs one that runs mod commands.
+    void anOldLongshotSaysToUpdate() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        const QString old = "This Longshot is too old for Kaepora. Update it to 4.0 or later in the Longshot Launcher.";
+        installLongshot();
+        QSettings().setValue("playWith", "Longshot");
+        longshotAnswers("info", {}, 2);
+        reopen();
+        QTRY_VERIFY2(shows(old), qPrintable(texts().join("\n")));
+        window.reset();
+        longshotAnswers("info", longshotInfo([](QJsonObject& info) {
+                            QJsonObject capabilities = info["capabilities"].toObject();
+                            QJsonArray builder;
+                            for (const QJsonValue& can : capabilities["builder"].toArray()) {
+                                if (can.toString() != "mod") {
+                                    builder.append(can);
+                                }
+                            }
+                            capabilities["builder"] = builder;
+                            info["capabilities"] = capabilities;
+                        }));
+        reopen();
+        QTRY_VERIFY2(shows(old), qPrintable(texts().join("\n")));
+    }
+
+    void theAcceptButtonOpensLongshotsWindowThatAsks() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        Write(longshotProfile() + "/mods/Kaepora/seed.txt", "7");
+        longshotLists("Kaepora on, its code asks");
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(button("Accept in Longshot…") != nullptr, qPrintable(texts().join("\n")));
+        button("Accept in Longshot…")->click();
+        QTRY_VERIFY2(
+            longshotCalls().contains("mod --profile " + longshotProfile() + " --output user allow local/Kaepora"),
+            qPrintable(longshotCalls().join("\n")));
+    }
+
+    // Named for the profile, so that a Kaepora opened again reads the game a Play started, and never takes another
+    // profile's game for it.
+    void playStartsLongshotsBuilderWithTheProfilesBridgeOn() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        const QString other = longshotData() + "/profiles/p-0000000b";
+        Write(longshotProfile() + "/mods/Kaepora/seed.txt", "7");
+        Write(other + "/mods/Kaepora/seed.txt", "7");
+        longshotLists("Kaepora on, with no code");
+        QSettings().setValue("playWith", "Longshot");
+        for (int plays = 1; plays <= 2; ++plays) {
+            reopen();
+            QTRY_VERIFY2(button("Play")->isEnabled(), qPrintable(texts().join("\n")));
+            button("Play")->click();
+            QTRY_COMPARE(bridgesPlayed(longshotProfile()).size(), plays);
+        }
+        longshotAnswers("info", longshotInfo({}, other));
+        reopen();
+        QTRY_VERIFY2(button("Play")->isEnabled(), qPrintable(texts().join("\n")));
+        button("Play")->click();
+        QTRY_COMPARE(bridgesPlayed(other).size(), 1);
+        const QStringList bridges = bridgesPlayed(longshotProfile());
+        QCOMPARE(bridges[1], bridges[0]);
+        QVERIFY2(bridgesPlayed(other)[0] != bridges[0], qPrintable(bridges[0]));
+#ifdef Q_OS_WIN
+        QVERIFY2(!bridges[0].contains('/') && !bridges[0].contains('\\'), qPrintable(bridges[0]));
+#else
+        QCOMPARE(QFileInfo(bridges[0]).path(), QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
+#endif
+    }
+
+    // Longshot says the build is due until it has built the game, and the Play that started the build told the player.
+    void theBuildNoteGoesOncePlayHasStartedLongshot() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        Write(longshotProfile() + "/mods/Kaepora/seed.txt", "7");
+        longshotLists("Kaepora on, its code waits for a build");
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        const QString due = "Longshot builds the game again when you press Play. This takes about half a minute.";
+        QTRY_VERIFY2(shows(longshotNote(due)), qPrintable(texts().join("\n")));
+        button("Play")->click();
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+
+        // The window asks Longshot again when it comes to the front, while Longshot still builds. The profile's new name
+        // shows the answer is in.
+        QWidget elsewhere;
+        elsewhere.show();
+        elsewhere.activateWindow();
+        QTRY_VERIFY(!window->isActiveWindow());
+        longshotAnswers("info", longshotInfo([](QJsonObject& info) {
+                            QJsonObject profile = info["profile"].toObject();
+                            profile["name"] = "Main";
+                            info["profile"] = profile;
+                        }));
+        window->activateWindow();
+        QTRY_VERIFY2(shows("Kaepora puts seeds in your Longshot profile, Main."), qPrintable(texts().join("\n")));
+    }
+
+    // The launcher's own choice of profile can change while the window shows the one it asked about.
+    void deletingTheSeedInUseRemovesItFromTheProfileTheWindowShows() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        putSevenInLibrary();
+        Write(longshotProfile() + "/mods/Kaepora/seed.txt", "7");
+        longshotLists("Kaepora on, with no code");
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        select("7");
+        button("Delete")->click();
+        QCOMPARE(box()->text(), QString("Delete seed 7?\n\nIt is the seed in use, so it is also removed from your "
+                                        "Longshot profile."));
+        longshotAnswers("info", longshotInfo({}, longshotData() + "/profiles/p-0000000b"));
+        answer("Delete");
+        QTRY_VERIFY(!QFileInfo::exists(library + "/7"));
+        QStringList removals = longshotCalls().filter(" remove ");
+        QCOMPARE(removals, QStringList{ "mod --profile " + longshotProfile() + " --output json remove local/Kaepora" });
+    }
+
+    // A copy cut short, or a folder taken away by hand, leaves the profile's entry with no folder.
+    void aListedKaeporaWhoseFolderIsGoneIsNoSeedInUse() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        putSevenInLibrary();
+        longshotLists("Kaepora listed, with its folder gone");
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
+        QVERIFY(shows("No seed in use"));
+        select("7");
+        QVERIFY(button("Use this seed")->isEnabled());
+        QVERIFY(use());
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QVERIFY2(longshotCalls().contains("mod --profile " + longshotProfile() + " --output json enable local/Kaepora"),
+                 qPrintable(longshotCalls().join("\n")));
+    }
+
+    // A switch that failed leaves Kaepora's folder with no entry in the profile's list, and Longshot's command finds
+    // nothing to take out.
+    void deletingAFolderLongshotDoesNotListRemovesItAndTheSeed() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        putSevenInLibrary();
+        Write(longshotProfile() + "/mods/Kaepora/seed.txt", "7");
+        longshotLists("Kaepora off");
+        longshotAnswers("mod-remove", longshotSaid("remove, of a folder the profile does not list"), 1);
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        select("7");
+        button("Delete")->click();
+        answer("Delete");
+        QTRY_VERIFY(!QFileInfo::exists(library + "/7"));
+        QVERIFY(!QFileInfo::exists(longshotProfile() + "/mods/Kaepora"));
+        QCOMPARE(box(), nullptr);
+    }
+
+    // Another version of Longshot builds another game, so Kaepora takes no version the launcher would pick by an order
+    // of its own.
+    void withNoVersionNamedLongshotIsTheLibrarysDefaultOrNone() {
+#ifdef Q_OS_MACOS
+        QSKIP("Longshot has no build for macOS");
+#endif
+        installLongshot();
+        Write(longshotProfile() + "/profile.json", R"({"v":1,"name":"Default","game":"/game/oot.nup"})");
+        QSettings().setValue("playWith", "Longshot");
+        reopen();
+        QTRY_VERIFY2(shows("Kaepora cannot find Longshot 4.0 or later. Set it up with the Longshot Launcher first, or "
+                           "choose Longshot's program below."),
+                     qPrintable(texts().join("\n")));
+        Write(longshotLauncher() + "/library.json", R"({"format":1,"default":"4b6165706f726131"})");
+        reopen();
+        QTRY_VERIFY2(shows(longshotNote({})), qPrintable(texts().join("\n")));
     }
 
     void createSeed() {
@@ -3294,6 +3762,20 @@ private slots:
         QTRY_COMPARE(checksList(), nullptr);
     }
 
+    // It reads the game through the channel of the program it was opened for, while the seed in use stays.
+    void theChecksWindowClosesWhenPlayWithChanges() {
+#ifdef Q_OS_MACOS
+        QSKIP("Lichii is the one program on macOS");
+#endif
+        putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
+        openWithSeedInUse("7");
+        button("Checks")->click();
+        QVERIFY(checksList() != nullptr);
+        pick("Fritchii");
+        QVERIFY2(shows("Seed 7 is in use"), qPrintable(texts().join("\n")));
+        QTRY_COMPARE(checksList(), nullptr);
+    }
+
     void aReadSentForOneSeedNeverReachesTheNextSeedsList() {
         putChecksInLibrary("7", "Kokiri Forest", { "KF Kokiri Sword Chest" });
         putChecksInLibrary("8", "Lost Woods", { "LW Skull Kid", "LW Ocarina Memory Game" });
@@ -3360,6 +3842,17 @@ private slots:
         button("Tracker")->click();
         QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
         window->close();
+        QTRY_COMPARE(trackerWindow(), nullptr);
+    }
+
+    // A tracker reads through the channel of the program it was opened for.
+    void theTrackerClosesWhenPlayWithChanges() {
+#ifdef Q_OS_MACOS
+        QSKIP("Lichii is the one program on macOS");
+#endif
+        button("Tracker")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
+        pick("Fritchii");
         QTRY_COMPARE(trackerWindow(), nullptr);
     }
 
@@ -4396,10 +4889,13 @@ int main(int argc, char** argv) {
     qputenv("CFFIXED_USER_HOME", home.path().toUtf8());
     QStandardPaths::setTestModeEnabled(true);
     // Test mode does not move the Windows registry, so the settings go to a file in the temporary folder. The
-    // emulators' data and settings are looked for there too: in APPDATA on Windows, and under HOME elsewhere.
+    // emulators' and Longshot's data and settings are looked for there too: in APPDATA and LOCALAPPDATA on Windows,
+    // and under HOME elsewhere.
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, home.path());
     qputenv("APPDATA", (home.path() + "/AppData/Roaming").toUtf8());
+    qputenv("LOCALAPPDATA", (home.path() + "/AppData/Local").toUtf8());
+    qputenv("KAEPORA_LONGSHOT_ANSWERS", (home.path() + "/longshot-answers").toUtf8());
     qunsetenv("XDG_DATA_HOME");
     qunsetenv("XDG_CONFIG_HOME");
     QApplication app(argc, argv);
