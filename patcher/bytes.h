@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 static_assert(std::endian::native == std::endian::little, "the game's data is read in place as little endian");
 
@@ -39,6 +40,15 @@ void WriteAt(std::string& data, size_t offset, T value) {
         throw std::runtime_error("write past the end of the data");
     }
     std::memcpy(data.data() + offset, &value, sizeof(T));
+}
+
+// Every place the data holds the bytes, in order, overlapping places too.
+inline std::vector<size_t> FindAll(std::string_view data, std::string_view bytes) {
+    std::vector<size_t> places;
+    for (size_t at = data.find(bytes); at != std::string_view::npos; at = data.find(bytes, at + 1)) {
+        places.push_back(at);
+    }
+    return places;
 }
 
 constexpr size_t AlignUp(size_t size, size_t alignment) {

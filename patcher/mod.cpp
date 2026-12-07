@@ -201,7 +201,7 @@ static PlannedStoneText ParseStoneText(const nlohmann::json& stone) {
         throw std::runtime_error(std::format("{} is not a stone of remake/stones.tsv", label));
     }
     std::string text = std::string(RumorOpening) + words;
-    for (size_t page = text.find(msbt::PageTag); page != std::string::npos; page = text.find(msbt::PageTag, page + 1)) {
+    for (const size_t page : std::views::reverse(FindAll(text, msbt::PageTag))) {
         text.insert(page + msbt::PageTag.size(), RumorPageReset);
     }
     return { .label = label, .text = msbt::Encode(text) };

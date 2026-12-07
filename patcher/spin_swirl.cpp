@@ -47,7 +47,7 @@ std::vector<std::vector<size_t>> ColorImmediatesOfEachPass(std::string_view bund
     const auto bytes = std::bit_cast<std::array<char, 4>>(Anchor);
     const std::string_view anchor(bytes.data(), bytes.size());
     std::vector<std::vector<size_t>> blocks;
-    for (size_t at = bundle.find(anchor); at != std::string_view::npos; at = bundle.find(anchor, at + 1)) {
+    for (const size_t at : FindAll(bundle, anchor)) {
         const size_t start = at - 4;
         if ((ReadAt<uint64_t>(bundle, start) & FormMask) != Move) {
             continue;
