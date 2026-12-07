@@ -725,6 +725,8 @@ HINT_COPY_TEXTS = [{"flow": flow, "event": event, "param": param,
 OWN_NAMES = ({row["location"]: ITEM_NAMES[row["item"]] for row in GIFT_SITES}
              | {row["location"]: ITEM_NAMES[row["song"]] for row in SONG_PLACES})
 SHEIK_HINT = "Market Ocarina of Time Hint"
+SARIA_HINT = "KF Saria Ocarina Hint"
+OCARINAS = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["Ocarinas"]}
 CHEST_GAME_PRIZE = "Market Treasure Chest Game Reward"
 # The defaults with every group whose places a character names: the cows and the 100-token reward.
 EVERY_HINTED_PLACE = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["100 Gold Skulltulas", "Cows"]}
@@ -732,6 +734,7 @@ CHARACTER_PLACES_SEED = "1"
 SHEIK_SEED = "1"
 # At "Song only" a stone names one of the moat's two places beside Sheik's hint.
 SHEIK_STONE_SEED = "19"
+SARIA_SEED = "1"
 # The tokens each House of Skulltula reward asks for. A cursed child hangs in the house only while Link holds fewer, and
 # the father names his own reward only while Link does.
 TOKENS_ASKED = {f"Kak {tokens} Gold Skulltula Reward": tokens for tokens in (10, 20, 30, 40, 50, 100)}
@@ -3245,12 +3248,14 @@ class SeedgenTest(unittest.TestCase):
         return spoiler, plan
 
     def assert_character_lines_are_true(self, spoiler, plan):
-        """Each prize line whose places the seed shuffles names the items the seed places there, whatever the setting.
-        Each character's hint names the places of the seed that hold its items, or the items the seed places at its
-        places where the seed shuffles every one, in each of its messages, and the spoiler log has what each message
-        says. With the forest open, or a seed that starts with the Kokiri Sword, Mido says none, and no hint names a
-        House of Skulltula reward whose tokens the seed starts with."""
-        texts = {(entry["file"], entry["label"]): plain(entry["text"]) for entry in plan["message_texts"]}
+        """Each prize line one of whose places the seed shuffles names what its places give, whatever the setting. Each
+        character's hint names the places of the seed that hold its items, or what its places give where the seed
+        shuffles one of them, in each of its messages, and the spoiler log has what each message says. A place the seed
+        keeps names its own item. A seed that starts with an item a hint names writes it nowhere, Sheik speaks only where
+        the Door of Time opens before the moat's scene, and no hint names a House of Skulltula reward whose tokens the
+        seed starts with."""
+        texts = {(entry["file"], entry["label"], entry.get("after", False)): plain(entry["text"])
+                 for entry in plan["message_texts"]}
         held = held_names(spoiler, plan)
 
         def gives(place):
@@ -3259,14 +3264,14 @@ class SeedgenTest(unittest.TestCase):
         for row in PRIZE_LINES:
             places = places_of(row)
             if set(places) & held.keys():
-                self.assertEqual(texts[(row["file"], row["label"])],
+                self.assertEqual(texts[(row["file"], row["label"], False)],
                                  plain(filled(row["sentence"], [gives(place) for place in places])), spoiler["seed"])
             else:
-                self.assertNotIn((row["file"], row["label"]), texts, spoiler["seed"])
+                self.assertNotIn((row["file"], row["label"], False), texts, spoiler["seed"])
         said = collections.defaultdict(list)
         given = spoiler["settings"]["Hints from characters"] == "Give hints"
         for row in CHARACTER_HINTS:
-            places = places_of(row)
+            places, key = places_of(row), (row["file"], row["label"], row["after"] == "yes")
             if row["items"]:
                 lines = item_lines(row, spoiler)
                 heard = not set(row["items"].split(",")) & set(spoiler["settings"]["Start with"]) and lines
@@ -3276,19 +3281,20 @@ class SeedgenTest(unittest.TestCase):
                     else all(spoiler["settings"]["Tokens"] < TOKENS_ASKED.get(place, 101) for place in places))
                 lines = {plain(filled(row["sentence"], [gives(place) for place in places]))} if heard else set()
             if not (given and heard):
-                self.assertNotIn((row["file"], row["label"]), texts, spoiler["seed"])
+                self.assertNotIn(key, texts, spoiler["seed"])
                 continue
-            self.assertIn(texts[(row["file"], row["label"])], lines, spoiler["seed"])
+            self.assertIn(texts[key], lines, spoiler["seed"])
             self.assert_written_as_the_row_asks(plan, row)
-            said[row["hint"]].append(texts[(row["file"], row["label"])])
+            said[row["hint"]].append(texts[key])
         self.assertEqual(spoiler["hints from characters"], said)
 
     def assert_written_as_the_row_asks(self, plan, row):
         """The row's message is in the plan after the game's own, or as a copy that its event shows, where the row asks
         for either."""
         [entry] = [entry for entry in plan["message_texts"]
-                   if (entry["file"], entry["label"]) == (row["file"], row["label"])]
-        self.assertEqual((entry.get("copy_of", ""), entry.get("after", False)), (row["copy_of"], row["after"] == "yes"))
+                   if (entry["file"], entry["label"], entry.get("after", False))
+                   == (row["file"], row["label"], row["after"] == "yes")]
+        self.assertEqual(entry.get("copy_of", ""), row["copy_of"])
         if row["shown_at"]:
             flow, event, param = row["shown_at"].split(":")
             self.assertIn({"flow": flow, "event": event, "param": param,
@@ -3348,6 +3354,22 @@ class SeedgenTest(unittest.TestCase):
         self.assert_character_lines_are_true(spoiler, plan)
         self.assertIn(SHEIK_HINT, spoiler["hints from characters"])
         self.assertTrue(self.stones_naming(spoiler, plan, {"HF Ocarina of Time Item", "Song from Ocarina of Time"}))
+
+    def test_saria_names_every_place_that_holds_an_ocarina(self):
+        rows = [row for row in CHARACTER_HINTS if row["hint"] == SARIA_HINT]
+        spoiler, plan = self.generate(SARIA_SEED, OCARINAS)
+        self.assert_character_lines_are_true(spoiler, plan)
+        ocarinas = places_holding(spoiler, "Progressive Ocarina")
+        self.assertEqual(len(ocarinas), 2)
+        said = spoiler["hints from characters"][SARIA_HINT]
+        self.assertEqual(len(said), len(rows))
+        for place in ocarinas:
+            self.assertTrue(all(PLACE_BY_AREA_PREFIX[place_of(place)] in line for line in said), place)
+        # Without "Ocarinas" her gift is the Fairy Ocarina in its place, and with one at the start no Link lacks one.
+        for settings in ({}, OCARINAS | {"Start with": ["Fairy Ocarina"]}):
+            spoiler, plan = self.generate(SARIA_SEED, settings)
+            self.assert_character_lines_are_true(spoiler, plan)
+            self.assertNotIn(SARIA_HINT, spoiler["hints from characters"])
 
     def test_malon_names_her_cow_s_item_only_with_the_cows_shuffled(self):
         [row] = [row for row in CHARACTER_HINTS if row["places"] == "KF Links House Cow"]

@@ -346,11 +346,19 @@ constexpr std::pair<RandomizerCheck, int> TokenRewards[] = {
 // The name the spoiler log lists Sheik's hint in the Temple of Time under, SoH's location for it.
 constexpr std::string_view SheikHint = "Market Ocarina of Time Hint";
 
-// Whether a player of the seed can hear the hint, which names the places. Sheik stands in the Temple of Time from adult
-// Link's first visit until the Prelude of Light's lesson. With the Door of Time at Vanilla or Stones the door opens
-// only after the moat's scene, which hands over both of the places his hint names. A hint about a House of Skulltula
-// reward goes unheard by a Link who starts with its tokens.
-static bool Heard(const CharacterHint& hint, const std::vector<RandomizerCheck>& places, const SeedSettings& settings) {
+// The name the spoiler log lists Saria's hint about the ocarinas under.
+constexpr std::string_view SariaHint = "KF Saria Ocarina Hint";
+
+// Whether a character says the hint in the seed, which names the places. Saria names the ocarinas only where the seed
+// shuffles one: else they lie where the game has them. Sheik stands in the Temple of Time from adult Link's first visit
+// until the Prelude of Light's lesson. With the Door of Time at Vanilla or Stones the door opens only after the moat's
+// scene, which hands over both of the places his hint names. A hint about a House of Skulltula reward goes unheard by a
+// Link who starts with its tokens.
+static bool Heard(const CharacterHint& hint, const std::vector<RandomizerCheck>& places, const SeedSettings& settings,
+                  const std::map<RandomizerCheck, std::string>& items) {
+    if (hint.name == SariaHint) {
+        return std::ranges::any_of(places, [&](RandomizerCheck place) { return items.contains(place); });
+    }
     if (hint.name == SheikHint) {
         return settings.doorOfTime == DoorOfTime::SongOnly || settings.doorOfTime == DoorOfTime::Open;
     }
@@ -399,7 +407,7 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, co
                                        return NamedPlaces{ listed, PlacedItems(listed, tables, items) };
                                    } },
                        hint.subject);
-        if (names.empty() || !Heard(hint, places, settings)) {
+        if (names.empty() || !Heard(hint, places, settings, items)) {
             continue;
         }
         const std::string markup = Filled(hint.sentence, names);

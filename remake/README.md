@@ -382,6 +382,20 @@ the father's `Talk_27` with 50 tokens and the five rewards taken, on his second 
 for his children; the archery sign's two boxes; the mask shop sign's eight; the blue frog's `Talk_11`; and Biggoron's
 first talk, `Talk_12` (run `20261207-212516-x8j7`). Not seen yet: Biggoron's talk once he has given, and Malon's.
 
+Saria names every place that holds an ocarina, with "Ocarinas" ticked: a box after `Talk_69`, "Oh! Hi, Link. I was
+caught up playing my ocarina.", with which every talk with her seated in Kokiri Forest while she plays opens, from
+the first minute until the Deku Tree, a box after `Talk_26`, her line after her farewell on the bridge, until Zelda,
+and a box after the meadow's `Talk_004`, "Hee hee... I'm surprised to see you here.", with which a talk there that is
+no recent repeat opens, after her lesson (read from her flows, `Npc_Kokiri_Saria_Child` and
+`Npc_Kokiri_Saria_Child_SacredForestMeadow`). The meadow's talk waits for her lesson played through: a start that
+wrote only the lesson's played flag showed no talk, and once the lesson was played through her talk opened (seen in
+the game by an agent; the first talk after the lesson counts as a repeat and skips `Talk_004`). The box says "an ocarina" and names both places, since the
+route takes either first (measured over seeds 1 to 200 with "Ocarinas" ticked: the first ocarina the playthrough uses
+is the one named the Ocarina of Time in 97). Without "Ocarinas" her gift is the Fairy Ocarina in its place, and with
+the Fairy Ocarina at the start no Link lacks one: only one ocarina is shuffled then, and she says nothing of them. The
+box is said to a Link who holds one too, and points him at the other. `Talk_26` names her gift, "that ocarina", which
+is a prize line with her place shuffled.
+
 Sheik in the Temple of Time names what the moat gives, both its places, as SoH's Ocarina of Time hint does, in a box
 after each of his eleven talks (`Talk_00` to `Talk_03`, `Talk_100` to `Talk_106`). Every way through his talk says
 exactly one of them, and none ends in a choice (read from his flow, `Npc_Hylia_Sheik_Adult`). He stands there from

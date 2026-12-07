@@ -126,6 +126,8 @@ With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
 With **Hints from characters** at **Give hints**, Mido tells you where he hid the Kokiri Sword and where you can buy a Deku Shield every time you talk to him, at his post on the way to the Great Deku Tree and after he has moved, whatever you carry and whatever **Kokiri Forest** says. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
 
+With **Ocarinas** ticked, Saria tells you where both ocarinas are when you find her playing hers in Kokiri Forest, after she says goodbye on the bridge, and when you visit her in the Sacred Grove after her lesson, unless you start with the Fairy Ocarina.
+
 With **Door of Time** at **Song only** or **Open**, Sheik in the Temple of Time names what Zelda leaves you at the castle's moat in the past, after whatever else he says, as long as he stands there.
 
 Others tell you what their own prize is, when your seed shuffles it:
@@ -140,7 +142,7 @@ Others tell you what their own prize is, when your seed shuffles it:
 
 A gossip stone never names a place a character names. With **Vanilla**, they all keep their own lines.
 
-Whatever you choose, these characters name the prize your seed put at their place, since their own lines would be wrong: the owner of the Treasure Chest Game, Dampé at his race, the Deku Scrubs that sell once, Anju with her cuccos, the Poe Collector, the frogs as they explain their game, the woman at the horseback archery range, Biggoron while he makes it, as he hands it over and after, and the Forest Stage's elder.
+Whatever you choose, these characters name the prize your seed put at their place, since their own lines would be wrong: the owner of the Treasure Chest Game, Dampé at his race, the Deku Scrubs that sell once, Anju with her cuccos, the Poe Collector, the frogs as they explain their game, the woman at the horseback archery range, Biggoron while he makes it, as he hands it over and after, the Forest Stage's elder, and Saria after she says goodbye.
 
 ## How the game starts
 

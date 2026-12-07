@@ -33,3 +33,4 @@ DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_10			How's
 DMT Trade Claim Check	EventFlowMsg/Npc_Goron_Biggoron_Adult.msbt	Talk_11			You can call it #[[1]]#, gorrro!	55	3
 LW Deku Theater Skull Mask	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_01			According to the youngsters...your face is truly divine.^Please accept this as an offering: #[[1]]#.	50	2
 LW Deku Theater Mask of Truth	EventFlowMsg/SubEvent_ForestStage.msbt	Talk_02			According to the youngsters...you have a truly frightening face.^I've got #[[1]]# for you, so, please, spare me!	50	2
+LW Gift From Saria	EventFlowMsg/Npc_Kokiri_Saria_Child.msbt	Talk_26			Link... Take good care of my gift, #[[1]]#, OK? It's proof that we'll always be friends.	52	3
