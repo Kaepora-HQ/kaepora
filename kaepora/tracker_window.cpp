@@ -50,6 +50,14 @@ constexpr Block Blocks[] = { { "items", "Items" },
                              { "songs", "Songs" },
                              { "dungeons", "Dungeon keys" } };
 
+struct Choice {
+    CellGroup group;
+    const char* name;
+    const char* key;
+};
+constexpr Choice Choices[] = { { CellGroup::Rewards, "Stones and medallions", "tracker/rewards" },
+                               { CellGroup::Bosses, "Bosses", "tracker/bosses" } };
+
 constexpr char CellKey[] = "tracker/cell";
 constexpr char BackgroundKey[] = "tracker/background";
 constexpr char HiddenKey[] = "tracker/hidden";
@@ -128,13 +136,33 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
             }
             lookChanged();
         });
+        if (std::string_view(block) == "quest") {
+            auto* choices = new QActionGroup(show);
+            choices->setExclusionPolicy(QActionGroup::ExclusionPolicy::None);
+            choices->setEnabled(shown->isChecked());
+            connect(shown, &QAction::toggled, choices, &QActionGroup::setEnabled);
+            for (const auto& [group, entryName, key] : Choices) {
+                QAction* entry = choices->addAction(entryName);
+                entry->setCheckable(true);
+                show->addAction(entry);
+                groupEntries.emplace(group, entry);
+                connect(entry, &QAction::triggered, this, [this, group, key](bool on) {
+                    QSettings settings;
+                    if (on == seedGroups.contains(group)) {
+                        settings.remove(key);
+                    } else {
+                        settings.setValue(key, on);
+                    }
+                    groupsChanged();
+                });
+            }
+        }
     }
     menu->addSeparator();
     menu->addAction("Browser source…", this, &TrackerWindow::openBrowserSource);
 
     restoreGeometry(QSettings().value(PlaceKey).toByteArray());
-    setFixedSize(TrackerSize(look, cells));
-    showOnPage();
+    groupsChanged();
     page.listen(network);
 
     connect(&watch, &GameWatch::changed, this, [this](const std::vector<quint32>& read) {
@@ -150,11 +178,8 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
 }
 
 void TrackerWindow::setSeedGroups(std::set<CellGroup> groups) {
-    tracker.show(std::move(groups));
-    cells = tracker.cells();
-    setFixedSize(TrackerSize(look, cells));
-    update();
-    showOnPage();
+    seedGroups = std::move(groups);
+    groupsChanged();
 }
 
 bool TrackerWindow::event(QEvent* event) {
@@ -198,6 +223,37 @@ void TrackerWindow::lookChanged() {
         hidden << QString::fromStdString(block);
     }
     settings.setValue(HiddenKey, hidden);
+    setFixedSize(TrackerSize(look, cells));
+    update();
+    showOnPage();
+}
+
+void TrackerWindow::groupsChanged() {
+    const QSettings settings;
+    std::set<CellGroup> shown = seedGroups;
+    for (const auto& [group, name, key] : Choices) {
+        if (const QVariant chosen = settings.value(key); chosen.isValid()) {
+            if (chosen.toBool()) {
+                shown.insert(group);
+            } else {
+                shown.erase(group);
+            }
+        }
+        groupEntries.at(group)->setChecked(shown.contains(group));
+    }
+    const bool rewards = shown.contains(CellGroup::Rewards);
+    const bool bosses = shown.contains(CellGroup::Bosses);
+    if (rewards == bosses) {
+        shown.erase(CellGroup::Counts);
+        shown.insert(CellGroup::CountsRow);
+    }
+    if (rewards && bosses) {
+        shown.erase(CellGroup::Rewards);
+        shown.erase(CellGroup::Bosses);
+        shown.insert(CellGroup::RewardsAndBosses);
+    }
+    tracker.show(shown);
+    cells = tracker.cells();
     setFixedSize(TrackerSize(look, cells));
     update();
     showOnPage();

@@ -25,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <vector>
 
 static const QColor Red(200, 40, 40);
@@ -83,12 +84,16 @@ static QHash<QString, QImage> Pictures(const Tracker& tracker) {
     return pictures;
 }
 
-static QPoint CenterOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
+static QRect BoxOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
     Tracker tracker;
     tracker.show(groups);
     const std::vector<CellView> cells = tracker.cells();
     const auto cell = std::ranges::find(cells, name, &CellView::name);
-    return TrackerBoxes(FirstLook, cells).at(cell - cells.begin()).center();
+    return TrackerBoxes(FirstLook, cells).at(cell - cells.begin());
+}
+
+static QPoint CenterOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
+    return BoxOf(name, groups).center();
 }
 
 static QColor ColorAt(const QImage& shot, const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
@@ -101,7 +106,7 @@ static QSize SizeShowing(const std::set<CellGroup>& groups) {
     return TrackerSize(FirstLook, tracker.cells());
 }
 
-static const std::set<CellGroup> RewardsSeed = { CellGroup::Rewards, CellGroup::DungeonKeys };
+static const std::set<CellGroup> RewardsSeed = { CellGroup::Counts, CellGroup::Rewards, CellGroup::DungeonKeys };
 
 static QString NameAt(QWidget& window, const QPoint& point) {
     QHelpEvent help(QEvent::ToolTip, point, window.mapToGlobal(point));
@@ -408,7 +413,7 @@ private slots:
         }
     }
 
-    void theWindowAndThePageFollowTheQuestGroup() {
+    void theWindowThePageAndTheEntriesFollowTheSeedInUse() {
         const Tracker tracker;
         FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
                                                  { "Step_Get_StoneOfForest", Murmur3("Complete") },
@@ -421,17 +426,115 @@ private slots:
         const QColor emerald = ColorOf("DataFileImportantIcon_00");
         QTRY_COMPARE(window.grab().toImage().pixelColor(place), mark);
         QCOMPARE(Served(port).pixelColor(place), mark);
+        QVERIFY(!Entry(window, { "Show", "Stones and medallions" })->isChecked());
+        QVERIFY(Entry(window, { "Show", "Bosses" })->isChecked());
 
         window.setSeedGroups(RewardsSeed);
         QCOMPARE(window.grab().toImage().pixelColor(place), emerald);
         QCOMPARE(Served(port).pixelColor(place), emerald);
         QTRY_COMPARE(NameAt(window, place), "Kokiri Emerald");
         QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
+        QVERIFY(Entry(window, { "Show", "Stones and medallions" })->isChecked());
+        QVERIFY(!Entry(window, { "Show", "Bosses" })->isChecked());
 
         window.setSeedGroups(NoSeedGroups);
         QCOMPARE(window.grab().toImage().pixelColor(place), mark);
         QCOMPARE(Served(port).pixelColor(place), mark);
         QTRY_COMPARE(NameAt(window, place), "Gohma");
+        QVERIFY(!Entry(window, { "Show", "Stones and medallions" })->isChecked());
+        QVERIFY(Entry(window, { "Show", "Bosses" })->isChecked());
+    }
+
+    void bothChosenStandUnderTheCountsAndLightFromWhatIsHeld() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
+                                                 { "PouchData.Item_Medal_Fire.StockNum", 1 },
+                                                 { "Step_SageOfShadow", Murmur3("Complete") },
+                                                 { "PlayerStatus.MaxLife", 28 } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.show();
+        QVERIFY(Choose(window, { "Show", "Stones and medallions" }));
+        QVERIFY(Entry(window, { "Show", "Stones and medallions" })->isChecked());
+        QVERIFY(Entry(window, { "Show", "Bosses" })->isChecked());
+        const std::set both = { CellGroup::CountsRow, CellGroup::RewardsAndBosses, CellGroup::DungeonKeys };
+        QCOMPARE(window.size(), SizeShowing(both));
+        QCOMPARE(window.size(), QSize(332, 862));
+        const QColor mark = ColorOf("MapIconBoss_01");
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Bongo Bongo", both), mark);
+        const QImage grid = window.grab().toImage();
+        const QImage page = Served(port);
+        QCOMPARE(page.size(), grid.size());
+        for (const QImage& shown : { grid, page }) {
+            QCOMPARE(ColorAt(shown, "Fire Medallion", both), ColorOf("DataFileImportantIcon_05"));
+            QVERIFY(ColorAt(shown, "Shadow Medallion", both) != ColorOf("DataFileImportantIcon_08"));
+            QCOMPARE(ColorAt(shown, "Bongo Bongo", both), mark);
+            QVERIFY(ColorAt(shown, "Volvagia", both) != mark);
+            QCOMPARE(ColorAt(shown, "Hearts", both), ColorOf("HeartW_00_ASTC4x4"));
+        }
+        QTRY_COMPARE(NameAt(window, CenterOf("Gohma", both)), "Gohma");
+        QTRY_COMPARE(NameAt(window, CenterOf("Kokiri Emerald", both)), "Kokiri Emerald");
+    }
+
+    void aCountInARowOfItsOwnStandsCenteredOverTwoColumnsWithBothOrNeither() {
+        const std::set both = { CellGroup::CountsRow, CellGroup::RewardsAndBosses, CellGroup::DungeonKeys };
+        const std::set neither = { CellGroup::CountsRow, CellGroup::DungeonKeys };
+        for (const auto& [count, left, right] : { std::tuple{ "Gold Skulltula Tokens", "Kokiri Emerald", "Goron Ruby" },
+                                                  std::tuple{ "Hearts", "Zora Sapphire", "Gohma" },
+                                                  std::tuple{ "Pieces of Heart", "King Dodongo", "Barinade" } }) {
+            const QRect box = BoxOf(count, both);
+            QCOMPARE(box.center().x(), (BoxOf(left, both).center().x() + BoxOf(right, both).center().x()) / 2);
+            QCOMPARE(box.size(), BoxOf(left, both).size());
+            QVERIFY2(box.bottom() < BoxOf(left, both).top(), count);
+            QCOMPARE(BoxOf(count, neither), box);
+        }
+    }
+
+    void aChoiceOutlastsAChangeOfSeedAndANewWindow() {
+        const Tracker tracker;
+        const quint16 port = ClosedPort();
+        const std::set neither = { CellGroup::CountsRow, CellGroup::DungeonKeys };
+        auto first = std::make_unique<TrackerWindow>(port, ClosedPort(), Pictures(tracker));
+        first->show();
+        QVERIFY(Choose(*first, { "Show", "Bosses" }));
+        QCOMPARE(first->size(), SizeShowing(neither));
+        first->setSeedGroups(RewardsSeed);
+        QCOMPARE(first->size(), SizeShowing(RewardsSeed));
+        first->setSeedGroups(NoSeedGroups);
+        QCOMPARE(first->size(), SizeShowing(neither));
+        QVERIFY(!Entry(*first, { "Show", "Bosses" })->isChecked());
+        first->close();
+        first.reset();
+
+        TrackerWindow second(port, ClosedPort(), Pictures(tracker));
+        second.setSeedGroups(NoSeedGroups);
+        second.show();
+        QCOMPARE(second.size(), SizeShowing(neither));
+        QVERIFY(!Entry(second, { "Show", "Bosses" })->isChecked());
+    }
+
+    void aChoiceEqualToTheSeedsDefaultFollowsTheNextSeed() {
+        TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
+        window.show();
+        QVERIFY(Choose(window, { "Show", "Stones and medallions" }));
+        QVERIFY(Choose(window, { "Show", "Stones and medallions" }));
+        QCOMPARE(window.size(), SizeShowing(NoSeedGroups));
+        window.setSeedGroups(RewardsSeed);
+        QVERIFY(Entry(window, { "Show", "Stones and medallions" })->isChecked());
+        QVERIFY(!Entry(window, { "Show", "Bosses" })->isChecked());
+        QCOMPARE(window.size(), SizeShowing(RewardsSeed));
+        QTRY_COMPARE(NameAt(window, CenterOf("Kokiri Emerald", RewardsSeed)), "Kokiri Emerald");
+    }
+
+    void theQuestEntriesWaitForTheQuestStatus() {
+        TrackerWindow window(ClosedPort(), ClosedPort(), Pictures(Tracker()));
+        window.show();
+        QVERIFY(Choose(window, { "Show", "Quest status" }));
+        QVERIFY(!Entry(window, { "Show", "Stones and medallions" })->isEnabled());
+        QVERIFY(!Entry(window, { "Show", "Bosses" })->isEnabled());
+        QVERIFY(Choose(window, { "Show", "Quest status" }));
+        QVERIFY(Entry(window, { "Show", "Stones and medallions" })->isEnabled());
+        QVERIFY(Entry(window, { "Show", "Bosses" })->isEnabled());
     }
 
     void theWindowAndThePageTakeTheSizeOfTheSeedsKeys() {
@@ -441,7 +544,7 @@ private slots:
         const quint16 port = ClosedPort();
         TrackerWindow window(lichii.port, port, Pictures(tracker));
         window.show();
-        const std::set shared = { CellGroup::Bosses, CellGroup::SharedKeys };
+        const std::set shared = { CellGroup::Counts, CellGroup::Bosses, CellGroup::SharedKeys };
         window.setSeedGroups(shared);
         QCOMPARE(window.size(), SizeShowing(shared));
         QVERIFY(window.height() < SizeShowing(NoSeedGroups).height());

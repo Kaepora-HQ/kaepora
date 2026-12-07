@@ -1787,7 +1787,8 @@ columns before `picture` and after `when`.
 
 - `block`, `row` and `column`: where the cell stands. A block is a group of cells drawn apart from the others: `items`,
   `equipment`, `quest` and `songs`, six across, and `dungeons`, eight across, or seven with keys that fit any lock.
-  `row` and `column` count from 0 within the block.
+  `row` and `column` count from 0 within the block. A `column` that ends in `.5` centers the cell over two columns, as
+  `2.5` over the third and the fourth.
 - `name`: the cell's name in the player's words, the game's English name for its item or boss where it has one.
 - `picture`: the stage's picture, by the name the game gives it.
 - `value` and `type`: the saved value that tells the stage, and its type in the game data list, `Bool`, `Int` or `Enum`.
@@ -1798,10 +1799,15 @@ columns before `picture` and after `when`.
 - `tint`: the color a song's white symbol is drawn in, as `#rrggbb`, for the six warp songs.
 - `label`: a dungeon's short name, drawn above its small keys, above its boss key where its small keys are not shown,
   and above its boss's mark, or the first word of a stone's or a medallion's name, drawn above it.
-- `group`: the group the cell is shown with, and empty for a cell every seed shows. `rewards` is shown with a seed whose
-  Door of Time or Rainbow Bridge waits for stones or medallions held, and `bosses` with any other seed.
-  `shared_keys`, the one small key count and the boss keys beside it, is shown with a seed whose small keys fit any
-  lock, and `dungeon_keys`, each dungeon's small keys and the boss keys under them, with any other seed.
+- `group`: the group the cell is shown with, and empty for a cell every seed shows. The quest block lists its cells once
+  for each look. `counts` holds the three counts beside one group, `rewards` the stones and medallions and `bosses` the
+  bosses' marks, each group alone. With both groups or neither, `counts_row` holds the counts in a row of their own, and
+  with both `rewards_and_bosses` holds the 18 cells under it. By default a seed whose Door of Time or Rainbow Bridge
+  waits for stones or medallions held shows `rewards`, and a seed whose door or bridge waits for bosses, or that waits
+  for no stone or medallion, shows `bosses`. The player can show either, both or neither, and the window picks the
+  groups of that look. `shared_keys`, the one small key count and the boss keys beside it, is shown with a seed whose
+  small keys fit any lock, and `dungeon_keys`, each dungeon's small keys and the boss keys under them, with any other
+  seed. So the table holds every place of every look.
 
 A cell shows the picture of its last stage that holds, lit, and its first picture unlit when none holds. While no game
 is in play, every cell shows its first picture unlit and no count. The game's menu state tells it, an Enum whose name is
@@ -1853,13 +1859,28 @@ not seen: no testing tool can beat Ganon.
 
 The window reads the Door of Time, Rainbow Bridge and Small keys choices from the spoiler log of the seed in use each
 time it lists the seeds, and asks the generator's `RewardsAwaited` about the door and the bridge. With a Door of Time at
-"Stones", or a Rainbow Bridge at "Medallions" or "Stones and medallions", the quest group shows the three Spiritual
-Stones and the six medallions in the marks' places. Each stands where the mark of the boss that gives it in the game
-stands. The Light Medallion stands in Ganon's place. His mark has no place then, since it lights only once the game is
-won. A stone or a medallion lights while Link holds it, `PouchData.<item>.StockNum` at 1 or more. The door's and the
-bridge's checks read `IsGet.<item>`, which the first get sets. The two records agree for all nine items in each of 2,239
-kept saves (measured). Each stone and medallion has a label, so the window keeps its size. With no seed in use, or with
-a spoiler log the window cannot read, the tracker shows the marks and each dungeon's small keys.
+"Stones", or a Rainbow Bridge at "Medallions" or "Stones and medallions", the tracker shows the three Spiritual Stones
+and the six medallions by default. It shows the boss marks by default where the door or the bridge waits for bosses, as
+the generator's `WaitsForBosses` says, or where neither waits for a stone or a medallion. At "Vanilla" the door waits
+for Zelda's escape, which follows King Dodongo and Barinade (the Door of Time's rule asks for the moat's scene, and the
+scene's rule for both dungeons cleared). At "Vanilla" the bridge waits for her scene in the Temple of Time, which
+follows Bongo Bongo and Twinrova, and at "All dungeons" for all eight bosses. So a door at "Stones" with the default
+bridge shows both. Alone, the stones and medallions stand in the marks' places, each where the mark of the boss that
+gives it in the game stands. The Light Medallion stands in Ganon's place, and with the stones and medallions alone his
+mark has no place, since it lights only once the game is won. A stone or a medallion lights while Link holds it,
+`PouchData.<item>.StockNum` at 1 or more. The door's and the bridge's checks read `IsGet.<item>`, which the first get
+sets. The two records agree for all nine items in each of 2,239 kept saves (measured). Each stone and medallion has a
+label, so the window keeps its size. With no seed in use, or with a spoiler log the window cannot read, the tracker
+shows the marks and each dungeon's small keys.
+
+The player's choice under "Show" comes first. "Stones and medallions" and "Bosses" stand after "Quest status", and the
+window keeps a choice in its settings, `tracker/rewards` or `tracker/bosses`, for every later seed. It drops a choice
+that equals what the seed in use shows by default, so that entry follows each seed again. Without this, a player who
+shows the medallions in a seed of marks and hides them again would find them hidden in a later seed whose bridge waits
+for them. With both groups shown, the block is six across and four rows. The counts have the top row, each centered over
+two columns, with no label strip. Under them stand the three stones beside their three bosses in the same order, then
+the six medallions, then the temples' bosses, each under its medallion, with Ganon under the Light Medallion. With
+neither shown, the counts stand in the same row alone.
 
 A boss's mark is the dungeon map's, `MapIconBoss_01`. It stands in the middle of a picture made for the map, 128 pixels
 square, so the window cuts it to its drawn part. Stones and medallions have flat pictures only on the save file screen,

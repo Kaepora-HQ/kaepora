@@ -51,7 +51,7 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
             block = blocks.insert(blocks.end(), { .name = cell.block });
         }
         block->rows = std::max(block->rows, cell.row + 1);
-        block->columns = std::max(block->columns, cell.column + 1);
+        block->columns = std::max(block->columns, int(std::ceil(cell.column)) + 1);
         if (!cell.label.empty()) {
             block->labeledRows.insert(cell.row);
         }
@@ -75,7 +75,7 @@ Layout LayOut(const TrackerLook& look, std::span<const CellView> cells) {
             if (cell.block != block.name) {
                 continue;
             }
-            const QRect box(left + cell.column * (side + gap), rowTops[cell.row], side, side);
+            const QRect box(left + qRound(cell.column * (side + gap)), rowTops[cell.row], side, side);
             layout.boxes[i] = box;
             if (!cell.label.empty()) {
                 layout.labels.emplace_back(QRect(box.x() - gap, box.y() - labelHeight, side + 2 * gap, labelHeight),

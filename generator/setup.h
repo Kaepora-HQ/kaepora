@@ -18,5 +18,15 @@ void SetOptions(const SeedSettings& settings);
 std::span<const RandomizerGet> RewardsAwaited(DoorOfTime door);
 std::span<const RandomizerGet> RewardsAwaited(Bridge bridge);
 
+// Whether the choice waits for bosses beaten. At "Vanilla" the Door of Time waits for Zelda's escape, which follows
+// King Dodongo and Barinade. The bridge waits for her scene in the Temple of Time, which follows Bongo Bongo and
+// Twinrova at "Vanilla" and all eight bosses at "All dungeons".
+inline bool WaitsForBosses(DoorOfTime door) {
+    return door == DoorOfTime::Vanilla;
+}
+inline bool WaitsForBosses(Bridge bridge) {
+    return bridge == Bridge::Vanilla || bridge == Bridge::AllDungeons;
+}
+
 // SoH tricks whose rule is what the game asks. SoH's FinalizeSettings turns on these and no others.
 extern const std::set<RandomizerTrick> enabledTricks;

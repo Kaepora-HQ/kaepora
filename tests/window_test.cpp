@@ -2981,28 +2981,50 @@ private slots:
         QVERIFY2(drawn >= shot.width() * 3 / 4, qPrintable(QString("%1 of %2 columns").arg(drawn).arg(shot.width())));
     }
 
-    void theTrackerShowsTheRewardsWhileTheSeedInUseWaitsForThem() {
+    void theTrackerShowsWhatTheGatesOfTheSeedInUseWaitFor() {
         SeedSettings stones;
         stones.doorOfTime = DoorOfTime::Stones;
+        SeedSettings stonesAndMedallions = stones;
+        stonesAndMedallions.bridge = Bridge::Medallions;
         putInLibrary("7", KAEPORA_VERSION, stones);
-        putInLibrary("8", KAEPORA_VERSION, {});
+        putInLibrary("8", KAEPORA_VERSION, stonesAndMedallions);
+        putInLibrary("9", KAEPORA_VERSION, {});
         QVERIFY(QDir().mkpath(library + "/8/exefs"));
+        QVERIFY(QDir().mkpath(library + "/9/exefs"));
         openWithSeedInUse("7");
         button("Tracker")->click();
         QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
-        const std::vector<CellView> cells = Tracker().cells();
-        const auto gohma = std::ranges::find(cells, "Gohma", &CellView::name);
-        const QPoint place =
-            TrackerBoxes({ .cell = 48, .background = {}, .hidden = {} }, cells)[gohma - cells.begin()].center();
-        const auto nameAt = [&] {
+        const TrackerLook look{ .cell = 48, .background = {}, .hidden = {} };
+        const auto shownWith = [&](const std::set<CellGroup>& groups) {
+            Tracker tracker;
+            tracker.show(groups);
+            return tracker.cells();
+        };
+        const auto nameAt = [&](const std::vector<CellView>& cells, const std::string& name) {
+            const auto cell = std::ranges::find(cells, name, &CellView::name);
+            const QPoint place = TrackerBoxes(look, cells)[cell - cells.begin()].center();
             QHelpEvent help(QEvent::ToolTip, place, trackerWindow()->mapToGlobal(place));
             QApplication::sendEvent(trackerWindow(), &help);
             return QToolTip::text();
         };
-        QTRY_COMPARE(nameAt(), QString("Kokiri Emerald"));
+        const std::vector<CellView> both =
+            shownWith({ CellGroup::CountsRow, CellGroup::RewardsAndBosses, CellGroup::DungeonKeys });
+        QTRY_COMPARE(nameAt(both, "Kokiri Emerald"), QString("Kokiri Emerald"));
+        QTRY_COMPARE(nameAt(both, "Gohma"), QString("Gohma"));
+        QCOMPARE(trackerWindow()->size(), TrackerSize(look, both));
+
         select("8");
         QVERIFY(use());
-        QTRY_COMPARE(nameAt(), QString("Gohma"));
+        const std::vector<CellView> rewards =
+            shownWith({ CellGroup::Counts, CellGroup::Rewards, CellGroup::DungeonKeys });
+        QTRY_COMPARE(trackerWindow()->size(), TrackerSize(look, rewards));
+        QTRY_COMPARE(nameAt(rewards, "Kokiri Emerald"), QString("Kokiri Emerald"));
+
+        select("9");
+        QVERIFY(use());
+        const std::vector<CellView> bosses = shownWith(NoSeedGroups);
+        QTRY_COMPARE(trackerWindow()->size(), TrackerSize(look, bosses));
+        QTRY_COMPARE(nameAt(bosses, "Gohma"), QString("Gohma"));
     }
 
     void theTrackerShowsOneSmallKeyCountWhileEveryKeyOfTheSeedInUseFitsEveryLock() {
@@ -3020,7 +3042,8 @@ private slots:
             tracker.show(groups);
             return tracker.cells();
         };
-        const std::vector<CellView> sharedCells = shownWith({ CellGroup::Bosses, CellGroup::SharedKeys });
+        const std::vector<CellView> sharedCells =
+            shownWith({ CellGroup::Counts, CellGroup::Bosses, CellGroup::SharedKeys });
         const std::vector<CellView> ownCells = shownWith(NoSeedGroups);
         const auto nameAt = [&](const std::vector<CellView>& cells, const std::string& name) {
             const auto cell = std::ranges::find(cells, name, &CellView::name);

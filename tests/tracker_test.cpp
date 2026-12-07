@@ -292,12 +292,38 @@ private slots:
 
     void theRewardsTakeTheBossMarksPlaces() {
         Tracker tracker;
-        tracker.show({ CellGroup::Rewards, CellGroup::DungeonKeys });
+        tracker.show({ CellGroup::Counts, CellGroup::Rewards, CellGroup::DungeonKeys });
         QCOMPARE(Places(tracker, "quest"),
                  QStringList({ "0 0: Gold Skulltula Tokens", "0 1: Hearts", "0 2: Pieces of Heart",
                                "0 3: Kokiri Emerald", "0 4: Goron Ruby", "0 5: Zora Sapphire", "1 0: Forest Medallion",
                                "1 1: Fire Medallion", "1 2: Water Medallion", "1 3: Spirit Medallion",
                                "1 4: Shadow Medallion", "1 5: Light Medallion" }));
+    }
+
+    void bothGroupsStandUnderARowOfTheCounts() {
+        Tracker tracker;
+        tracker.show({ CellGroup::CountsRow, CellGroup::RewardsAndBosses, CellGroup::DungeonKeys });
+        QCOMPARE(Places(tracker, "quest"),
+                 QStringList({ "0 0.5: Gold Skulltula Tokens", "0 2.5: Hearts", "0 4.5: Pieces of Heart",
+                              "1 0: Kokiri Emerald", "1 1: Goron Ruby", "1 2: Zora Sapphire", "1 3: Gohma",
+                              "1 4: King Dodongo", "1 5: Barinade", "2 0: Forest Medallion", "2 1: Fire Medallion",
+                              "2 2: Water Medallion", "2 3: Spirit Medallion", "2 4: Shadow Medallion",
+                              "2 5: Light Medallion", "3 0: Phantom Ganon", "3 1: Volvagia", "3 2: Morpha",
+                              "3 3: Twinrova", "3 4: Bongo Bongo", "3 5: Ganon" }));
+        QCOMPARE(Labels(tracker, "quest"),
+                 QStringList({ "Barinade: Jabu", "Bongo Bongo: Shadow", "Fire Medallion: Fire",
+                              "Forest Medallion: Forest", "Ganon: Ganon", "Gohma: Deku", "Goron Ruby: Goron",
+                              "King Dodongo: Dodongo", "Kokiri Emerald: Kokiri", "Light Medallion: Light",
+                              "Morpha: Water", "Phantom Ganon: Forest", "Shadow Medallion: Shadow",
+                              "Spirit Medallion: Spirit", "Twinrova: Spirit", "Volvagia: Fire",
+                              "Water Medallion: Water", "Zora Sapphire: Zora" }));
+        tracker.take(Read(tracker, "None",
+                          { { "PouchData.Item_Medal_Fire.StockNum", 1 },
+                            { "Step_SageOfShadow", Murmur3("Complete") },
+                            { "PlayerStatus.MaxLife", 28 } }));
+        QCOMPARE(RewardsShown(tracker), RewardsLit({ "Fire Medallion" }));
+        QCOMPARE(BossesShown(tracker), BossesLit({ "Bongo Bongo" }));
+        QCOMPARE(Shown(tracker, { "Hearts" }), QStringList{ "Hearts: HeartW_00_ASTC4x4 lit 7" });
     }
 
     void aRewardLightsAloneOnceHeld() {

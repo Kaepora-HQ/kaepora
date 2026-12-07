@@ -552,7 +552,8 @@ if(Qt6Test_FOUND)
                           withKeysThatFitAnyLockOneCountStandsBesideTheLabeledBossKeys
                           aBossLightsAloneOnceBeaten aBossFallenBeforeItsWarpOutShowsDark
                           aNewGameShowsEveryBossDark theQuestGroupHoldsItsCellsInPlace
-                          theRewardsTakeTheBossMarksPlaces aRewardLightsAloneOnceHeld
+                          theRewardsTakeTheBossMarksPlaces bothGroupsStandUnderARowOfTheCounts
+                          aRewardLightsAloneOnceHeld
                           withTheBossMarksARewardHeldLightsNothing theQuestGroupChangesEitherWay
                           aCellWithNothingHeldShowsItsFirstPictureUnlit nothingShowsFromTheTitleUntilPlay
                           aNewGameShowsWhatLinkHolds nothingShowsWhileTheGameBootsBeforeTheTitle)
@@ -570,7 +571,11 @@ if(Qt6Test_FOUND)
                           aSeeThroughBackgroundLeavesSeeThroughPixels aWindowLightsWhatTheGameHolds
                           theBossesBeatenLightInTheWindowAndOnThePage ganonAloneLightsInTheWindowAndOnThePage
                           theRewardsHeldLightInTheWindowAndOnThePageAtTheSameSize
-                          theWindowAndThePageFollowTheQuestGroup theWindowAndThePageTakeTheSizeOfTheSeedsKeys
+                          theWindowThePageAndTheEntriesFollowTheSeedInUse
+                          bothChosenStandUnderTheCountsAndLightFromWhatIsHeld
+                          aCountInARowOfItsOwnStandsCenteredOverTwoColumnsWithBothOrNeither
+                          aChoiceOutlastsAChangeOfSeedAndANewWindow aChoiceEqualToTheSeedsDefaultFollowsTheNextSeed
+                          theQuestEntriesWaitForTheQuestStatus theWindowAndThePageTakeTheSizeOfTheSeedsKeys
                           aWindowSaysWhatItDoesUntilItCloses
                           iconSizeChangesTheCells showHidesABlock
                           backgroundColorSetsTheColor aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName

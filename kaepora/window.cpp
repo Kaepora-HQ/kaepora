@@ -233,10 +233,17 @@ static LoggedSettings SettingsOf(const QString& folder) {
 }
 
 static std::set<CellGroup> TrackerGroupsOf(const SeedSettings& settings) {
-    return { RewardsAwaited(settings.doorOfTime).empty() && RewardsAwaited(settings.bridge).empty()
-                 ? CellGroup::Bosses
-                 : CellGroup::Rewards,
-             settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock ? CellGroup::SharedKeys : CellGroup::DungeonKeys };
+    std::set groups = { CellGroup::Counts, settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock
+                                               ? CellGroup::SharedKeys
+                                               : CellGroup::DungeonKeys };
+    const bool rewards = !RewardsAwaited(settings.doorOfTime).empty() || !RewardsAwaited(settings.bridge).empty();
+    if (rewards) {
+        groups.insert(CellGroup::Rewards);
+    }
+    if (!rewards || WaitsForBosses(settings.doorOfTime) || WaitsForBosses(settings.bridge)) {
+        groups.insert(CellGroup::Bosses);
+    }
+    return groups;
 }
 
 static bool IsTheGame(const QString& folder, const SeedSettings& settings) {

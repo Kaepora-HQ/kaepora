@@ -29,11 +29,20 @@ static std::optional<CellGroup> ParseGroup(const std::string& where, std::string
     if (group.empty()) {
         return std::nullopt;
     }
+    if (group == "counts") {
+        return CellGroup::Counts;
+    }
+    if (group == "counts_row") {
+        return CellGroup::CountsRow;
+    }
     if (group == "rewards") {
         return CellGroup::Rewards;
     }
     if (group == "bosses") {
         return CellGroup::Bosses;
+    }
+    if (group == "rewards_and_bosses") {
+        return CellGroup::RewardsAndBosses;
     }
     if (group == "dungeon_keys") {
         return CellGroup::DungeonKeys;
@@ -41,8 +50,14 @@ static std::optional<CellGroup> ParseGroup(const std::string& where, std::string
     if (group == "shared_keys") {
         return CellGroup::SharedKeys;
     }
-    throw std::runtime_error(
-        std::format("{}the group \"{}\" is not rewards, bosses, dungeon_keys or shared_keys", where, group));
+    throw std::runtime_error(std::format("{}the group \"{}\" is not counts, counts_row, rewards, bosses, "
+                                         "rewards_and_bosses, dungeon_keys or shared_keys",
+                                         where, group));
+}
+
+static double Column(const std::string& where, std::string_view column) {
+    return column.ends_with(".5") ? WholeNumber(where, column.substr(0, column.size() - 2)) + 0.5
+                                  : WholeNumber(where, column);
 }
 
 Tracker::Tracker() {
@@ -70,7 +85,7 @@ Tracker::Tracker() {
             Cell& cell = table.emplace_back();
             cell.view = { .block = std::string(block),
                           .row = WholeNumber(where, row),
-                          .column = WholeNumber(where, column),
+                          .column = Column(where, column),
                           .name = std::string(name),
                           .tint = std::string(tint),
                           .label = std::string(label) };

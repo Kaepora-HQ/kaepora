@@ -12,7 +12,7 @@
 struct CellView {
     std::string block;
     int row;
-    int column;
+    double column; // a half stands between two columns, as 2.5 centered over the third and the fourth
     std::string name;
     std::string picture;
     bool lit;
@@ -24,9 +24,9 @@ struct CellView {
     bool operator==(const CellView&) const = default;
 };
 
-enum class CellGroup { Rewards, Bosses, DungeonKeys, SharedKeys };
+enum class CellGroup { Counts, CountsRow, Rewards, Bosses, RewardsAndBosses, DungeonKeys, SharedKeys };
 
-inline const std::set<CellGroup> NoSeedGroups = { CellGroup::Bosses, CellGroup::DungeonKeys };
+inline const std::set<CellGroup> NoSeedGroups = { CellGroup::Counts, CellGroup::Bosses, CellGroup::DungeonKeys };
 
 class Tracker {
 public:
