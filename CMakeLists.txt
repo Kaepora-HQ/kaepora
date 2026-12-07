@@ -202,8 +202,8 @@ if(Qt6_FOUND)
     target_link_libraries(kaepora-tracker-window PUBLIC kaepora-game-values kaepora-tracker-page Qt6::Widgets)
     target_compile_options(kaepora-tracker-window PRIVATE ${WARNINGS})
 
-    add_executable(kaepora kaepora/color_choices.cpp kaepora/colors_dialog.cpp kaepora/main.cpp kaepora/new_version.cpp
-                           kaepora/seed.cpp kaepora/settings_dialog.cpp kaepora/window.cpp
+    add_executable(kaepora kaepora/color_choices.cpp kaepora/colors_dialog.cpp kaepora/emulators.cpp kaepora/main.cpp
+                           kaepora/new_version.cpp kaepora/seed.cpp kaepora/settings_dialog.cpp kaepora/window.cpp
                            $<$<PLATFORM_ID:Windows>:kaepora/kaepora.rc>)
     target_link_libraries(kaepora PRIVATE kaepora-generator kaepora-pictures kaepora-tracker-window Qt6::Widgets
                                           Qt6::Network)
@@ -439,14 +439,23 @@ add_test(NAME logic COMMAND ${Python3_EXECUTABLE} -I -B ${PROJECT_SOURCE_DIR}/te
 
 if(Qt6Test_FOUND)
     add_executable(kaepora-window-test tests/window_test.cpp kaepora/color_choices.cpp kaepora/colors_dialog.cpp
-                                       kaepora/new_version.cpp kaepora/seed.cpp kaepora/settings_dialog.cpp
-                                       kaepora/window.cpp)
+                                       kaepora/emulators.cpp kaepora/new_version.cpp kaepora/seed.cpp
+                                       kaepora/settings_dialog.cpp kaepora/window.cpp)
     set_target_properties(kaepora-window-test PROPERTIES AUTOMOC ON)
     target_link_libraries(kaepora-window-test PRIVATE kaepora-generator kaepora-pictures kaepora-tracker-window
                                                       Qt6::Widgets Qt6::Network Qt6::Test)
     target_compile_options(kaepora-window-test PRIVATE ${WARNINGS})
+    target_compile_definitions(kaepora-window-test PRIVATE FIXTURES="${PROJECT_SOURCE_DIR}/tests/fixtures")
     # The window's tests that make no seed need no game file.
-    set(WINDOW_TESTS lichiisModsFolderIsTheDefault theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
+    set(WINDOW_TESTS lichiisModsFolderIsTheDefault aModsFolderNotNamedForTheGameSaysLichiiDoesNotLoadIt
+                     anEmptyModsFolderSaysWhereLichiiKeepsIt withNoSeedInUseUseLichiisFolderOnlyChangesTheFolder
+                     useLichiisFolderPutsTheSeedInUseThere lichiisFolderFoundAfterTheWindowOpenedShowsTheButton
+                     withOnlyFritchiiFoundTheWindowPlaysWithFritchii aKeptModsFolderOfFritchiisPlaysWithFritchii
+                     aKeptProgramOfFritchiisPlaysWithFritchiiOverLichiisFolder
+                     withNoPickChoosingFritchiisProgramPlaysWithFritchii aPickStaysWhenTheOtherEmulatorsProgramIsChosen
+                     withFritchiiChosenUseFritchiisFolderPutsTheSeedInUseThere aFolderFilledInIsKeptOnceASeedIsInUseThere
+                     aSeedFritchiiKeepsOffSaysHowToTurnItOnUntilItIsOn withoutFritchiisSettingsNoNoteSaysTheSeedIsOff
+                     theChoicesOfEachColumnLineUp whatJoinsTheShuffleHasItsOwnGroup
                      theHintsChoicesShareAGroup theLogicChoicesShareAGroup aChoiceShowsInTheSummary
                      defaultsSetsEveryControlBack
                      theSettingsStartWithSohsDefaultShuffles theKokiriForestRowExplainsClosedDeku
@@ -586,7 +595,8 @@ if(Qt6Test_FOUND)
                           aListOrALogNotAsASeedWritesItIsRefused theWindowFollowsTheGameInItsOwnWords
                           aSceneOfSeveralAreasMakesEachOfThemCurrent theTitleClosesEveryAreaWhileFollowLinkIsOn
                           followLinkOpensEveryAreaOfLinksScene
-                          theWindowSaysWhyItCannotReadTheGame aGameThatLacksAValueOfTheSeedWasNotStartedWithIt
+                          theWindowSaysWhyItCannotReadTheGame aGameItCannotReadIsNamedForTheEmulatorPlayedWith
+                          aGameThatLacksAValueOfTheSeedWasNotStartedWithIt
                           followLinkOpensLinksAreaAloneAndOffLeavesTheListAsItIs
                           searchOpensEveryAreaWithAMatchAndFollowLinkWaits
                           hideTakenHidesTakenPlacesAndAnAreaWithNothingLeft aNewWindowOpensAsTheLastWasLeft)

@@ -8,8 +8,9 @@
 
 #include <algorithm>
 #include <charconv>
+#include <format>
 
-// main's first 12 bytes in version 1.1.1, and where in Lichii's memory main loads.
+// main's first 12 bytes in version 1.1.1, and where in the emulator's memory main loads.
 constexpr char ProgramStart[] = "010000005c70c4039070c403";
 constexpr quint64 ProgramFrom = 0x80000000;
 constexpr quint64 ProgramTo = 0x82000000;
@@ -45,17 +46,16 @@ constexpr quint64 KeyValue = 0xC;
 // The largest table, Bool, holds 11,292 values and the key list 11,660, so no map or list of the game's has 2^20.
 constexpr quint32 MostEntries = 1 << 20;
 
-// The most bytes Lichii returns from one read.
+// The most bytes the debug server returns from one read.
 constexpr qsizetype ReadLimit = 64 * 1024;
 
-// How long a call waits for Lichii. The longest call, a search, ends after 2 seconds.
+// How long a call waits for the emulator. The longest call, a search, ends after 2 seconds.
 constexpr int Timeout = 5000;
 
-constexpr char Garbled[] = "Lichii gave an answer Kaepora does not understand.";
 constexpr char Unreached[] = "Kaepora cannot reach the game. Start it with Play.";
 
 namespace {
-// Lichii answered a call with an error, as it does for a read of memory the game has not mapped.
+// The emulator answered a call with an error, as it does for a read of memory the game has not mapped.
 struct Refused : GameUnreadable {
     using GameUnreadable::GameUnreadable;
 };
@@ -69,16 +69,11 @@ static QString Hex(quint64 address) {
     return "0x" + QString::number(address, 16);
 }
 
-static quint64 Address(const QJsonValue& value) {
-    bool ok = false;
-    const quint64 address = value.toString().toULongLong(&ok, 16);
-    if (!ok) {
-        throw GameUnreadable(Garbled);
-    }
-    return address;
+GameUnreadable GameValues::garbled() const {
+    return GameUnreadable(emulator + " gave an answer Kaepora does not understand.");
 }
 
-GameValues::GameValues(quint16 port) {
+GameValues::GameValues(quint16 port, const QString& name) : emulator(name.toStdString()) {
     socket.connectToHost(QHostAddress::LocalHost, port);
     if (!socket.waitForConnected(Timeout)) {
         throw GameUnreadable(Unreached);
@@ -90,24 +85,31 @@ GameValues::GameValues(quint16 port) {
                                                        { "max_hits", 2 } });
     const QJsonArray hits = search["hits"].toArray();
     if (hits.size() > 1) {
-        throw GameUnreadable("Kaepora finds the game twice in Lichii's memory and cannot tell which one runs.");
+        throw GameUnreadable(
+            std::format("Kaepora finds the game twice in {}'s memory and cannot tell which one runs.", emulator));
     }
     if (!search["complete"].toBool()) {
-        throw GameUnreadable("Lichii was too busy to look for the game.");
+        throw GameUnreadable(emulator + " was too busy to look for the game.");
     }
     if (hits.isEmpty()) {
-        throw GameUnreadable("Lichii runs another game, or another version of this one. Kaepora works only with "
-                             "version 1.1.1, which Lichii shows as 1.1.1 or 2.0.0.");
+        throw GameUnreadable(std::format("{0} runs another game, or another version of this one. Kaepora works only "
+                                         "with version 1.1.1, which {0} shows as 1.1.1 or 2.0.0.",
+                                         emulator));
     }
-    program = Address(hits[0]);
+    bool ok = false;
+    program = hits[0].toString().toULongLong(&ok, 16);
+    if (!ok) {
+        throw garbled();
+    }
 }
 
 std::vector<quint32> GameValues::read(std::span<const SavedValue> values) {
     const auto pointer = [this](quint64 address) {
         return qFromLittleEndian<quint64>(readMemory(address, 8).constData());
     };
-    // From the boot until the title, main's pointer to the manager leads nowhere Lichii can read (measured in a running
-    // game): main's offset of the manager's slot until the loader relocates it, then a slot that holds no manager.
+    // From the boot until the title, main's pointer to the manager leads nowhere the emulator can read (measured in a
+    // running game): main's offset of the manager's slot until the loader relocates it, then a slot that holds no
+    // manager.
     quint64 manager = 0;
     QByteArray tables;
     try {
@@ -146,10 +148,10 @@ QJsonObject GameValues::call(const QString& method, const QJsonObject& params) {
     }
     const QJsonObject reply = QJsonDocument::fromJson(socket.readLine()).object();
     if (reply["id"].toInt() != id) {
-        throw GameUnreadable(Garbled);
+        throw garbled();
     }
     if (reply.contains("error")) {
-        throw Refused("Lichii could not read the game: " + reply["error"].toString().toStdString());
+        throw Refused(emulator + " could not read the game: " + reply["error"].toString().toStdString());
     }
     return reply["result"].toObject();
 }
@@ -162,7 +164,7 @@ QByteArray GameValues::readMemory(quint64 address, qsizetype size) {
             call("read_memory", { { "address", Hex(address + offset) }, { "size", qint64(piece) } });
         const QByteArray held = QByteArray::fromHex(read["hex"].toString().toLatin1());
         if (held.size() != piece) {
-            throw GameUnreadable(Garbled);
+            throw garbled();
         }
         bytes += held;
     }

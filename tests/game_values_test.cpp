@@ -15,7 +15,7 @@ constexpr quint64 ElsewhereAt = 0x80E51000;
 
 static QString Refusal(quint16 port) {
     try {
-        GameValues game(port);
+        GameValues game(port, "Lichii");
         return {};
     } catch (const GameUnreadable& unreadable) { return unreadable.what(); }
 }
@@ -44,19 +44,19 @@ private slots:
         const std::vector<SavedValue> wanted = {
             { "Found", Bool }, { "Hearts", Int }, { "Grade", Enum }, { "Scene", String64 }
         };
-        QCOMPARE(GameValues(lichii.port).read(wanted),
+        QCOMPARE(GameValues(lichii.port, "Lichii").read(wanted),
                  (std::vector<quint32>{ 1, 13, Murmur3("Second"), Murmur3("LostWood_Child") }));
     }
 
     void readsAValueTheGameNamesOnlyByItsHash() {
         FakeLichii lichii({ { "Menu", Enum, Murmur3("Title") } });
         const std::vector<SavedValue> wanted = { { std::format("0x{:08x}", Murmur3("Menu")), Enum } };
-        QCOMPARE(GameValues(lichii.port).read(wanted), (std::vector<quint32>{ Murmur3("Title") }));
+        QCOMPARE(GameValues(lichii.port, "Lichii").read(wanted), (std::vector<quint32>{ Murmur3("Title") }));
     }
 
     void readsAPerActorKeyByItsNumber() {
         FakeLichii lichii({ { "13609975487234437568", Key, 0 }, { "Found", Bool, 1 }, { "341792603838029977", Key, 1 } });
-        GameValues game(lichii.port);
+        GameValues game(lichii.port, "Lichii");
         const std::vector<SavedValue> wanted = {
             { "13609975487234437568", Key }, { "Found", Bool }, { "341792603838029977", Key }
         };
@@ -67,7 +67,7 @@ private slots:
 
     void saysTheGameIsStartingUntilItsDataIsThere() {
         FakeLichii lichii({ { "Found", Bool, 1 } });
-        GameValues game(lichii.port);
+        GameValues game(lichii.port, "Lichii");
         const std::vector<SavedValue> found = { { "Found", Bool } };
         lichii.starting(false);
         QCOMPARE(Failure(game, found), "The game is starting.");
@@ -99,7 +99,7 @@ private slots:
         std::vector<std::vector<quint32>> changes;
         QObject reports;
         FakeLichii lichii({ { "Found", Bool, 0 }, { "Rupees", Int, 5 } });
-        GameWatch watch(lichii.port, { { "Found", Bool }, { "Rupees", Int } });
+        GameWatch watch(lichii.port, "Lichii", { { "Found", Bool }, { "Rupees", Int } });
         connect(&watch, &GameWatch::changed, &reports,
                 [&](const std::vector<quint32>& read) { changes.push_back(read); });
         watch.start();
@@ -117,7 +117,7 @@ private slots:
         QVERIFY(closed.listen(QHostAddress::LocalHost));
         const quint16 port = closed.serverPort();
         closed.close();
-        GameWatch watch(port, { { "Found", Bool } });
+        GameWatch watch(port, "Lichii", { { "Found", Bool } });
         connect(&watch, &GameWatch::unreadable, &reports, [&](const QString& why) { reasons << why; });
         watch.start();
         QTRY_VERIFY(!reasons.isEmpty());
@@ -129,7 +129,7 @@ private slots:
         QStringList reasons;
         QObject reports;
         FakeLichii lichii({ { "Found", Bool, 1 } });
-        GameWatch watch(lichii.port, { { "Found", Bool } });
+        GameWatch watch(lichii.port, "Lichii", { { "Found", Bool } });
         connect(&watch, &GameWatch::changed, &reports,
                 [&](const std::vector<quint32>& read) { changes.push_back(read); });
         connect(&watch, &GameWatch::unreadable, &reports, [&](const QString& why) { reasons << why; });

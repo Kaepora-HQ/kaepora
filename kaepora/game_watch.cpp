@@ -2,7 +2,8 @@
 
 #include <optional>
 
-GameWatch::GameWatch(quint16 port, std::vector<SavedValue> values) : port(port), values(std::move(values)) {
+GameWatch::GameWatch(quint16 port, QString emulator, std::vector<SavedValue> values)
+    : port(port), emulator(std::move(emulator)), values(std::move(values)) {
 }
 
 GameWatch::~GameWatch() {
@@ -14,7 +15,7 @@ void GameWatch::run() {
     std::optional<std::vector<quint32>> last;
     do {
         try {
-            GameValues game(port);
+            GameValues game(port, emulator);
             do {
                 std::vector<quint32> read = game.read(values);
                 if (read != last) {

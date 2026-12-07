@@ -35,10 +35,10 @@ static void Dim(QTreeWidgetItem* row, bool dimmed) {
     row->setForeground(1, brush);
 }
 
-ChecksWindow::ChecksWindow(quint16 port, Checks checks)
+ChecksWindow::ChecksWindow(quint16 port, const QString& emulator, Checks checks)
     : checks(std::move(checks)), areas(this->checks.areas()), status(new QLabel(Waiting)), search(new QLineEdit),
       hideTaken(new QCheckBox("Hide taken")), followLinkBox(new QCheckBox("Follow Link")), tree(new QTreeWidget),
-      watch(port, this->checks.values()) {
+      watch(port, emulator, this->checks.values()) {
     setWindowTitle("Kaepora Checks");
     const QSettings settings;
     search->setPlaceholderText("Search places and items");
