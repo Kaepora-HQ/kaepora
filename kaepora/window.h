@@ -10,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 
 class ChecksWindow;
@@ -22,7 +23,7 @@ class QPushButton;
 class QThread;
 class QTreeWidget;
 class TrackerWindow;
-enum class QuestGroup;
+enum class CellGroup;
 
 class Window : public QWidget {
 public:
@@ -58,9 +59,9 @@ private:
     QString seedNamedBy(const char* fileName) const;
 
     const quint16 port;
-    const QString library; // holds a folder for each seed made
-    QString inUse;         // the seed in the mods folder, as of the last refresh
-    QuestGroup questGroup; // the tracker's quest group for the seed in use, as of the last refresh
+    const QString library;             // holds a folder for each seed made
+    QString inUse;                     // the seed in the mods folder, as of the last refresh
+    std::set<CellGroup> trackerGroups; // the groups the seed in use asks the tracker to show, as of the last refresh
     QThread* making = nullptr;
     QThread* putting = nullptr;
     QThread* readingColors = nullptr;

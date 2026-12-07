@@ -232,9 +232,11 @@ static LoggedSettings SettingsOf(const QString& folder) {
              log.at("kaepora").get<std::string>() };
 }
 
-static QuestGroup QuestGroupOf(const SeedSettings& settings) {
-    return RewardsAwaited(settings.doorOfTime).empty() && RewardsAwaited(settings.bridge).empty() ? QuestGroup::Bosses
-                                                                                                  : QuestGroup::Rewards;
+static std::set<CellGroup> TrackerGroupsOf(const SeedSettings& settings) {
+    return { RewardsAwaited(settings.doorOfTime).empty() && RewardsAwaited(settings.bridge).empty()
+                 ? CellGroup::Bosses
+                 : CellGroup::Rewards,
+             settings.smallKeys == DungeonItems::AnyKeyFitsAnyLock ? CellGroup::SharedKeys : CellGroup::DungeonKeys };
 }
 
 static bool IsTheGame(const QString& folder, const SeedSettings& settings) {
@@ -780,7 +782,7 @@ void Window::openTracker() {
         }
         trackerStatus->clear();
         tracker = new TrackerWindow(port, TrackerPagePort, std::move(*pictures));
-        tracker->setQuestGroup(questGroup);
+        tracker->setSeedGroups(trackerGroups);
         tracker->setAttribute(Qt::WA_DeleteOnClose);
         connect(tracker, &TrackerWindow::statusChanged, trackerStatus, &QLabel::setText);
         connect(tracker, &QObject::destroyed, trackerStatus, &QLabel::hide);
@@ -836,7 +838,7 @@ void Window::refresh(QString select) {
         std::filesystem::remove_all(Path(QDir(modsFolder->text()).filePath(ModName)), ignored);
     }
     inUse = seedNamedBy(SeedFile);
-    questGroup = QuestGroup::Bosses;
+    trackerGroups = NoSeedGroups;
     showColors();
     seeds->clear();
     for (const QFileInfo& folder : QDir(library).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -848,7 +850,7 @@ void Window::refresh(QString select) {
         try {
             const LoggedSettings made = SettingsOf(folder.filePath());
             if (seed == inUse) {
-                questGroup = QuestGroupOf(made.settings);
+                trackerGroups = TrackerGroupsOf(made.settings);
             }
             item->setText(1, Summary(made.settings, made.gifts));
             item->setToolTip(1, Details(made.settings, made.gifts));
@@ -865,7 +867,7 @@ void Window::refresh(QString select) {
         }
     }
     if (tracker != nullptr) {
-        tracker->setQuestGroup(questGroup);
+        tracker->setSeedGroups(trackerGroups);
     }
     // While a seed is put in use, the mods folder holds none.
     if (checks != nullptr && putting == nullptr && inUse != checksSeed) {

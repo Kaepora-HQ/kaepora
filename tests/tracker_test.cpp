@@ -120,15 +120,26 @@ static std::map<std::string, quint32> EveryRewardHeld() {
     return held;
 }
 
-static QStringList QuestPlaces(const Tracker& tracker) {
+static QStringList Places(const Tracker& tracker, std::string_view block) {
     QStringList places;
     for (const CellView& cell : tracker.cells()) {
-        if (cell.block == "quest") {
+        if (cell.block == block) {
             places.append(QString("%1 %2: %3").arg(cell.row).arg(cell.column).arg(cell.name));
         }
     }
     places.sort();
     return places;
+}
+
+static QStringList Labels(const Tracker& tracker, std::string_view block) {
+    QStringList labels;
+    for (const CellView& cell : tracker.cells()) {
+        if (cell.block == block && !cell.label.empty()) {
+            labels.append(QString("%1: %2").arg(cell.name, cell.label));
+        }
+    }
+    labels.sort();
+    return labels;
 }
 
 class TrackerTest : public QObject {
@@ -217,6 +228,37 @@ private slots:
                                "Water Temple Small Keys: Item_Dungeon_SmallKey unlit 0/4" }));
     }
 
+    void eachDungeonShowsItsSmallKeysWithNoSharedCount() {
+        QCOMPARE(Places(Tracker(), "dungeons"),
+                 QStringList({ "0 0: Forest Temple Small Keys", "0 1: Fire Temple Small Keys",
+                               "0 2: Water Temple Small Keys", "0 3: Spirit Temple Small Keys",
+                               "0 4: Shadow Temple Small Keys", "0 5: Bottom of the Well Small Keys",
+                               "0 6: Gerudo Proving Grounds Small Keys", "0 7: Ganondorf's Castle Small Keys",
+                               "1 0: Forest Temple Boss Key", "1 1: Fire Temple Boss Key", "1 2: Water Temple Boss Key",
+                               "1 3: Spirit Temple Boss Key", "1 4: Shadow Temple Boss Key",
+                               "1 7: Ganondorf's Castle Boss Key" }));
+    }
+
+    void withKeysThatFitAnyLockOneCountStandsBesideTheLabeledBossKeys() {
+        Tracker tracker;
+        tracker.show({ CellGroup::Bosses, CellGroup::SharedKeys });
+        QCOMPARE(Places(tracker, "dungeons"),
+                 QStringList({ "0 0: Small Keys", "0 1: Forest Temple Boss Key", "0 2: Fire Temple Boss Key",
+                               "0 3: Water Temple Boss Key", "0 4: Spirit Temple Boss Key",
+                               "0 5: Shadow Temple Boss Key", "0 6: Ganondorf's Castle Boss Key" }));
+        QCOMPARE(Labels(tracker, "dungeons"),
+                 QStringList({ "Fire Temple Boss Key: Fire", "Forest Temple Boss Key: Forest",
+                               "Ganondorf's Castle Boss Key: Ganon", "Shadow Temple Boss Key: Shadow",
+                               "Spirit Temple Boss Key: Spirit", "Water Temple Boss Key: Water" }));
+        tracker.take(Read(tracker, "None",
+                          { { "DungeonInfo.FinalBattleField.SmallKeyTotalNum", 12 },
+                            { "DungeonInfo.WaterTemple.IsGetBossKey", 1 } }));
+        QCOMPARE(Shown(tracker, { "Small Keys", "Water Temple Boss Key", "Fire Temple Boss Key" }),
+                 QStringList({ "Small Keys: Item_Dungeon_SmallKey lit 12/45",
+                               "Water Temple Boss Key: Item_Dungeon_BossKey lit",
+                               "Fire Temple Boss Key: Item_Dungeon_BossKey unlit" }));
+    }
+
     void aBossLightsAloneOnceBeaten() {
         for (const auto& [name, value, beaten] : Bosses) {
             Tracker tracker;
@@ -242,7 +284,7 @@ private slots:
     }
 
     void theQuestGroupHoldsItsCellsInPlace() {
-        QCOMPARE(QuestPlaces(Tracker()),
+        QCOMPARE(Places(Tracker(), "quest"),
                  QStringList({ "0 0: Gold Skulltula Tokens", "0 1: Hearts", "0 2: Pieces of Heart", "0 3: Gohma",
                                "0 4: King Dodongo", "0 5: Barinade", "1 0: Phantom Ganon", "1 1: Volvagia",
                                "1 2: Morpha", "1 3: Twinrova", "1 4: Bongo Bongo", "1 5: Ganon" }));
@@ -250,8 +292,8 @@ private slots:
 
     void theRewardsTakeTheBossMarksPlaces() {
         Tracker tracker;
-        tracker.setQuestGroup(QuestGroup::Rewards);
-        QCOMPARE(QuestPlaces(tracker),
+        tracker.show({ CellGroup::Rewards, CellGroup::DungeonKeys });
+        QCOMPARE(Places(tracker, "quest"),
                  QStringList({ "0 0: Gold Skulltula Tokens", "0 1: Hearts", "0 2: Pieces of Heart",
                                "0 3: Kokiri Emerald", "0 4: Goron Ruby", "0 5: Zora Sapphire", "1 0: Forest Medallion",
                                "1 1: Fire Medallion", "1 2: Water Medallion", "1 3: Spirit Medallion",
@@ -261,7 +303,7 @@ private slots:
     void aRewardLightsAloneOnceHeld() {
         for (const auto& [name, picture, value] : Rewards) {
             Tracker tracker;
-            tracker.setQuestGroup(QuestGroup::Rewards);
+            tracker.show({ CellGroup::Rewards, CellGroup::DungeonKeys });
             tracker.take(Read(tracker, "None", { { value, 1 } }));
             QCOMPARE(RewardsShown(tracker), RewardsLit({ name }));
         }
@@ -279,12 +321,12 @@ private slots:
         held.emplace("Step_Get_StoneOfForest", Murmur3("Complete"));
         Tracker tracker;
         tracker.take(Read(tracker, "None", held));
-        tracker.setQuestGroup(QuestGroup::Rewards);
+        tracker.show({ CellGroup::Rewards, CellGroup::DungeonKeys });
         QCOMPARE(RewardsShown(tracker),
                  RewardsLit({ "Kokiri Emerald", "Goron Ruby", "Zora Sapphire", "Forest Medallion", "Fire Medallion",
                               "Water Medallion", "Spirit Medallion", "Shadow Medallion", "Light Medallion" }));
         QCOMPARE(Shown(tracker, { "Gohma" }), QStringList{ "Gohma: no such cell" });
-        tracker.setQuestGroup(QuestGroup::Bosses);
+        tracker.show({ CellGroup::Bosses, CellGroup::DungeonKeys });
         QCOMPARE(BossesShown(tracker), BossesLit({ "Gohma" }));
         QCOMPARE(Shown(tracker, { "Kokiri Emerald" }), QStringList{ "Kokiri Emerald: no such cell" });
     }

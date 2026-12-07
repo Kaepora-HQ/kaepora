@@ -1786,8 +1786,8 @@ A row is one stage of a cell. A cell's rows come together, in the order of its s
 columns before `picture` and after `when`.
 
 - `block`, `row` and `column`: where the cell stands. A block is a group of cells drawn apart from the others: `items`,
-  `equipment`, `quest` and `songs`, six across, and `dungeons`, eight across. `row` and `column` count from 0 within
-  the block.
+  `equipment`, `quest` and `songs`, six across, and `dungeons`, eight across, or seven with keys that fit any lock.
+  `row` and `column` count from 0 within the block.
 - `name`: the cell's name in the player's words, the game's English name for its item or boss where it has one.
 - `picture`: the stage's picture, by the name the game gives it.
 - `value` and `type`: the saved value that tells the stage, and its type in the game data list, `Bool`, `Int` or `Enum`.
@@ -1796,10 +1796,12 @@ columns before `picture` and after `when`.
   `per`, or by 1 where `per` is empty. `PlayerStatus.MaxLife` counts quarter hearts, so the hearts' `per` is 4.
 - `total`: where the cell shows its count out of a number, that number, as the `5` of `2/5`.
 - `tint`: the color a song's white symbol is drawn in, as `#rrggbb`, for the six warp songs.
-- `label`: a dungeon's short name, drawn above its small keys and above its boss's mark, or the first word of a stone's
-  or a medallion's name, drawn above it.
-- `quest_group`: `rewards` for a cell shown only with a seed whose Door of Time or Rainbow Bridge waits for stones or
-  medallions held, `bosses` for a cell shown only with any other seed, and empty for a cell every seed shows.
+- `label`: a dungeon's short name, drawn above its small keys, above its boss key where its small keys are not shown,
+  and above its boss's mark, or the first word of a stone's or a medallion's name, drawn above it.
+- `group`: the group the cell is shown with, and empty for a cell every seed shows. `rewards` is shown with a seed whose
+  Door of Time or Rainbow Bridge waits for stones or medallions held, and `bosses` with any other seed.
+  `shared_keys`, the one small key count and the boss keys beside it, is shown with a seed whose small keys fit any
+  lock, and `dungeon_keys`, each dungeon's small keys and the boss keys under them, with any other seed.
 
 A cell shows the picture of its last stage that holds, lit, and its first picture unlit when none holds. While no game
 is in play, every cell shows its first picture unlit and no count. The game's menu state tells it, an Enum whose name is
@@ -1849,15 +1851,15 @@ The saves keep the count, so the mark stays lit when a cleared game is loaded: i
 made from the one cleared game, and 0 in every other. That the count rises at the fall is read from the game's files,
 not seen: no testing tool can beat Ganon.
 
-The window reads the Door of Time and Rainbow Bridge choices from the spoiler log of the seed in use each time it lists
-the seeds, and asks the generator's `RewardsAwaited` about them. With a Door of Time at "Stones", or a Rainbow Bridge at
-"Medallions" or "Stones and medallions", the quest group shows the three Spiritual Stones and the six medallions in the
-marks' places. Each stands where the mark of the boss that gives it in the game stands. The Light Medallion stands in
-Ganon's place. His mark has no place then, since it lights only once the game is won. A stone or a medallion lights
-while Link holds it, `PouchData.<item>.StockNum` at 1 or more. The door's and the bridge's checks read `IsGet.<item>`,
-which the first get sets. The two records agree for all nine items in each of 2,239 kept saves (measured). Each stone
-and medallion has a label, so the window keeps its size. With no seed in use, or with a spoiler log the window cannot
-read, the tracker shows the marks.
+The window reads the Door of Time, Rainbow Bridge and Small keys choices from the spoiler log of the seed in use each
+time it lists the seeds, and asks the generator's `RewardsAwaited` about the door and the bridge. With a Door of Time at
+"Stones", or a Rainbow Bridge at "Medallions" or "Stones and medallions", the quest group shows the three Spiritual
+Stones and the six medallions in the marks' places. Each stands where the mark of the boss that gives it in the game
+stands. The Light Medallion stands in Ganon's place. His mark has no place then, since it lights only once the game is
+won. A stone or a medallion lights while Link holds it, `PouchData.<item>.StockNum` at 1 or more. The door's and the
+bridge's checks read `IsGet.<item>`, which the first get sets. The two records agree for all nine items in each of 2,239
+kept saves (measured). Each stone and medallion has a label, so the window keeps its size. With no seed in use, or with
+a spoiler log the window cannot read, the tracker shows the marks and each dungeon's small keys.
 
 A boss's mark is the dungeon map's, `MapIconBoss_01`. It stands in the middle of a picture made for the map, 128 pixels
 square, so the window cuts it to its drawn part. Stones and medallions have flat pictures only on the save file screen,
@@ -2442,12 +2444,12 @@ The small key's caption, `Item_Dungeon_SmallKey_GetCaption`, said "You can use i
 it won't fit locks you find elsewhere.", which the choice makes false. A thief's key shows the same caption, after "You
 found a small key!" (seen; the English packs hold no other line that says a key won't fit). The choice writes "You can
 use it to unlock a door in any dungeon / or a cell in Gerudo Fortress." in both English packs; the other languages keep
-the game's line. The tracker's dungeon block has one more cell, under the Bottom of the Well's small keys, for
-`DungeonInfo.FinalBattleField.SmallKeyTotalNum` out of 45: the 39 keys of the dungeons, the fortress's 4 and the 2 a
+the game's line. In the tracker's dungeon block one cell takes the place of the eight dungeons' small keys:
+`DungeonInfo.FinalBattleField.SmallKeyTotalNum` out of 45, the 39 keys of the dungeons, the fortress's 4 and the 2 a
 new game starts with. A carpenter free from the start under "Gerudo Fortress" brings no thief's key, so the new game
 starts the total at one more for each, and the count of keys held at 2: the total reaches 45 from the save alone, and
-the cell reads no setting of the seed. The cell is in every seed's tracker and stays dark outside this choice, and the
-eight dungeons' small key cells stay dark in it. The Treasure Chest Game's keys keep their own count.
+the cell reads no setting of the seed. It starts the block's one row, and the six boss keys follow it, each under its
+dungeon's label. The Treasure Chest Game's keys keep their own count.
 
 How often some order of spending strands a player was measured on a model of the worst player, from the design of this
 choice, with the fortress added (scripts kept outside the repository). A player's state is the keys spent at each of the

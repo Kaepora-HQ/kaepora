@@ -149,9 +149,10 @@ TrackerWindow::TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QIma
     watch.start();
 }
 
-void TrackerWindow::setQuestGroup(QuestGroup group) {
-    tracker.setQuestGroup(group);
+void TrackerWindow::setSeedGroups(std::set<CellGroup> groups) {
+    tracker.show(std::move(groups));
     cells = tracker.cells();
+    setFixedSize(TrackerSize(look, cells));
     update();
     showOnPage();
 }

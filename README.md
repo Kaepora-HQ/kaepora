@@ -52,7 +52,7 @@ If the game runs slowly or stutters, see the [FAQ](FAQ.md).
 
 ### The tracker
 
-The tracker is a window of the game's item pictures. A picture lights up when you find its item. The nine boss marks are the exception. Eight light once you have beaten that boss and taken the warp out of its room, and Ganon's lights when he falls. In this game the doors and scenes wait for the bosses, not for the stones and medallions, so a medallion found in a chest lights nothing. With a Door of Time or Rainbow Bridge choice that asks for the stones or medallions, those nine cells show the three Spiritual Stones and the six medallions instead, and each lights when you hold it.
+The tracker is a window of the game's item pictures. A picture lights up when you find its item. The nine boss marks are the exception. Eight light once you have beaten that boss and taken the warp out of its room, and Ganon's lights when he falls. In this game the doors and scenes wait for the bosses, not for the stones and medallions, so a medallion found in a chest lights nothing. With a Door of Time or Rainbow Bridge choice that asks for the stones or medallions, those nine cells show the three Spiritual Stones and the six medallions instead, and each lights when you hold it. With **Small keys** at **Any key fits any lock (experimental)**, one count of small keys takes the place of each dungeon's.
 
 1. Start the game with **Play**. The tracker reads the game through Lichii, and Lichii lets it only when **Play** started the game.
 2. Click **Tracker**. Under the list of seeds, Kaepora says what the tracker is doing.
@@ -64,7 +64,7 @@ To show the tracker on stream with OBS, use a Browser source. It shows the game 
 2. In OBS, add a **Browser** source. Paste the link that Kaepora gives, and set the width and height that Kaepora names.
 3. Move the **Background** slider to choose how much of the game shows through, from see-through to solid.
 
-The page is there while the tracker is open. If the source stays empty, open the tracker. Then open the source's properties in OBS and click **Refresh cache of current page**. If you change the size of the pictures or the groups shown, set the source's new width and height.
+The page is there while the tracker is open. If the source stays empty, open the tracker. Then open the source's properties in OBS and click **Refresh cache of current page**. If you change the size of the pictures or the groups shown, set the source's new width and height. Do the same when a new seed in use changes what the tracker shows.
 
 If OBS runs on a second computer, start the game and Kaepora on the first:
 

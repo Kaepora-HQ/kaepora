@@ -25,17 +25,24 @@ static ValueType Type(const std::string& where, std::string_view type) {
     throw std::runtime_error(std::format("{}the type \"{}\" is not Bool, Int or Enum", where, type));
 }
 
-static std::optional<QuestGroup> ParseQuestGroup(const std::string& where, std::string_view group) {
+static std::optional<CellGroup> ParseGroup(const std::string& where, std::string_view group) {
     if (group.empty()) {
         return std::nullopt;
     }
-    if (group == "bosses") {
-        return QuestGroup::Bosses;
-    }
     if (group == "rewards") {
-        return QuestGroup::Rewards;
+        return CellGroup::Rewards;
     }
-    throw std::runtime_error(std::format("{}the quest group \"{}\" is not bosses or rewards", where, group));
+    if (group == "bosses") {
+        return CellGroup::Bosses;
+    }
+    if (group == "dungeon_keys") {
+        return CellGroup::DungeonKeys;
+    }
+    if (group == "shared_keys") {
+        return CellGroup::SharedKeys;
+    }
+    throw std::runtime_error(
+        std::format("{}the group \"{}\" is not rewards, bosses, dungeon_keys or shared_keys", where, group));
 }
 
 Tracker::Tracker() {
@@ -53,10 +60,10 @@ Tracker::Tracker() {
     size_t line = 1;
     for (const auto& fields : ReadTable("remake/tracker.tsv", { trackerTable, sizeof trackerTable },
                                         "block\trow\tcolumn\tname\tpicture\tvalue\ttype\twhen\tcount\tcount_type\tper\t"
-                                        "total\ttint\tlabel\tquest_group")) {
+                                        "total\ttint\tlabel\tgroup")) {
         const std::string where = std::format("remake/tracker.tsv line {}: ", ++line);
         const auto& [block, row, column, name, picture, value, type, when, count, countType, per, total, tint, label,
-                     questGroup] =
+                     group] =
             std::tie(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], fields[6], fields[7], fields[8],
                      fields[9], fields[10], fields[11], fields[12], fields[13], fields[14]);
         if (!name.empty()) {
@@ -67,7 +74,7 @@ Tracker::Tracker() {
                           .name = std::string(name),
                           .tint = std::string(tint),
                           .label = std::string(label) };
-            cell.group = ParseQuestGroup(where, questGroup);
+            cell.group = ParseGroup(where, group);
             if (!count.empty()) {
                 if (Type(where, countType) != ValueType::Int) {
                     throw std::runtime_error(where + "a count is an Int");
@@ -81,7 +88,7 @@ Tracker::Tracker() {
             }
         } else if (table.empty() ||
                    !(block.empty() && row.empty() && column.empty() && count.empty() && countType.empty() &&
-                     per.empty() && total.empty() && tint.empty() && label.empty() && questGroup.empty())) {
+                     per.empty() && total.empty() && tint.empty() && label.empty() && group.empty())) {
             throw std::runtime_error(where +
                                      "a row with no name adds a stage to the cell above, and gives nothing else");
         }
@@ -125,14 +132,14 @@ bool Tracker::inPlay() const {
     return play.read().has_value();
 }
 
-void Tracker::setQuestGroup(QuestGroup group) {
-    this->group = group;
+void Tracker::show(std::set<CellGroup> groups) {
+    shown = std::move(groups);
 }
 
 std::vector<CellView> Tracker::cells() const {
     std::vector<CellView> views;
     for (const Cell& cell : table) {
-        if (cell.group && *cell.group != group) {
+        if (cell.group && !shown.contains(*cell.group)) {
             continue;
         }
         CellView& view = views.emplace_back(cell.view);

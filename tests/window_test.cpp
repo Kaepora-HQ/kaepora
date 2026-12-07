@@ -3005,6 +3005,38 @@ private slots:
         QTRY_COMPARE(nameAt(), QString("Gohma"));
     }
 
+    void theTrackerShowsOneSmallKeyCountWhileEveryKeyOfTheSeedInUseFitsEveryLock() {
+        SeedSettings shared;
+        shared.smallKeys = DungeonItems::AnyKeyFitsAnyLock;
+        putInLibrary("7", KAEPORA_VERSION, shared);
+        putInLibrary("8", KAEPORA_VERSION, {});
+        QVERIFY(QDir().mkpath(library + "/8/exefs"));
+        openWithSeedInUse("7");
+        button("Tracker")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(trackerWindow() != nullptr, MakeTimeout);
+        const TrackerLook look{ .cell = 48, .background = {}, .hidden = {} };
+        const auto shownWith = [&](const std::set<CellGroup>& groups) {
+            Tracker tracker;
+            tracker.show(groups);
+            return tracker.cells();
+        };
+        const std::vector<CellView> sharedCells = shownWith({ CellGroup::Bosses, CellGroup::SharedKeys });
+        const std::vector<CellView> ownCells = shownWith(NoSeedGroups);
+        const auto nameAt = [&](const std::vector<CellView>& cells, const std::string& name) {
+            const auto cell = std::ranges::find(cells, name, &CellView::name);
+            const QPoint place = TrackerBoxes(look, cells)[cell - cells.begin()].center();
+            QHelpEvent help(QEvent::ToolTip, place, trackerWindow()->mapToGlobal(place));
+            QApplication::sendEvent(trackerWindow(), &help);
+            return QToolTip::text();
+        };
+        QTRY_COMPARE(nameAt(sharedCells, "Small Keys"), QString("Small Keys"));
+        QCOMPARE(trackerWindow()->size(), TrackerSize(look, sharedCells));
+        select("8");
+        QVERIFY(use());
+        QTRY_COMPARE(nameAt(ownCells, "Forest Temple Small Keys"), QString("Forest Temple Small Keys"));
+        QCOMPARE(trackerWindow()->size(), TrackerSize(look, ownCells));
+    }
+
     // On macOS the emulator is an app, a folder, and Play starts the program its Info.plist names.
     void playStartsLichiiWithItsDebugServerOn() {
 #ifdef Q_OS_WIN

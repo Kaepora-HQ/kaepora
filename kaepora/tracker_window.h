@@ -18,7 +18,8 @@ public:
     // Follows the game through Lichii's debug server on this port, serves its page on pagePort, and draws these
     // pictures by their names.
     TrackerWindow(quint16 port, quint16 pagePort, QHash<QString, QImage> pictures);
-    void setQuestGroup(QuestGroup group);
+    // Shows the groups of cells the seed in use asks for.
+    void setSeedGroups(std::set<CellGroup> groups);
 
 signals:
     // What the tracker is doing, in a sentence, each time it changes.

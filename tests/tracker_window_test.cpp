@@ -83,17 +83,25 @@ static QHash<QString, QImage> Pictures(const Tracker& tracker) {
     return pictures;
 }
 
-static QPoint CenterOf(const std::string& name, QuestGroup group = QuestGroup::Bosses) {
+static QPoint CenterOf(const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
     Tracker tracker;
-    tracker.setQuestGroup(group);
+    tracker.show(groups);
     const std::vector<CellView> cells = tracker.cells();
     const auto cell = std::ranges::find(cells, name, &CellView::name);
     return TrackerBoxes(FirstLook, cells).at(cell - cells.begin()).center();
 }
 
-static QColor ColorAt(const QImage& shot, const std::string& name, QuestGroup group = QuestGroup::Bosses) {
-    return shot.pixelColor(CenterOf(name, group) * shot.devicePixelRatio());
+static QColor ColorAt(const QImage& shot, const std::string& name, const std::set<CellGroup>& groups = NoSeedGroups) {
+    return shot.pixelColor(CenterOf(name, groups) * shot.devicePixelRatio());
 }
+
+static QSize SizeShowing(const std::set<CellGroup>& groups) {
+    Tracker tracker;
+    tracker.show(groups);
+    return TrackerSize(FirstLook, tracker.cells());
+}
+
+static const std::set<CellGroup> RewardsSeed = { CellGroup::Rewards, CellGroup::DungeonKeys };
 
 static QString NameAt(QWidget& window, const QPoint& point) {
     QHelpEvent help(QEvent::ToolTip, point, window.mapToGlobal(point));
@@ -379,10 +387,9 @@ private slots:
                                                  { "PouchData.Item_Medal_Shadow.StockNum", 1 } }));
         const quint16 port = ClosedPort();
         TrackerWindow window(lichii.port, port, Pictures(tracker));
-        window.setQuestGroup(QuestGroup::Rewards);
+        window.setSeedGroups(RewardsSeed);
         window.show();
-        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Goron Ruby", QuestGroup::Rewards),
-                     ColorOf("DataFileImportantIcon_01"));
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Goron Ruby", RewardsSeed), ColorOf("DataFileImportantIcon_01"));
         const QImage grid = window.grab().toImage();
         const QImage page = Served(port);
         QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
@@ -396,8 +403,8 @@ private slots:
         };
         for (const auto& [reward, picture] : rewards) {
             const bool held = reward == "Goron Ruby" || reward == "Shadow Medallion";
-            QVERIFY2((ColorAt(grid, reward, QuestGroup::Rewards) == ColorOf(picture)) == held, reward.c_str());
-            QVERIFY2((page.pixelColor(CenterOf(reward, QuestGroup::Rewards)) == ColorOf(picture)) == held, reward.c_str());
+            QVERIFY2((ColorAt(grid, reward, RewardsSeed) == ColorOf(picture)) == held, reward.c_str());
+            QVERIFY2((page.pixelColor(CenterOf(reward, RewardsSeed)) == ColorOf(picture)) == held, reward.c_str());
         }
     }
 
@@ -415,16 +422,38 @@ private slots:
         QTRY_COMPARE(window.grab().toImage().pixelColor(place), mark);
         QCOMPARE(Served(port).pixelColor(place), mark);
 
-        window.setQuestGroup(QuestGroup::Rewards);
+        window.setSeedGroups(RewardsSeed);
         QCOMPARE(window.grab().toImage().pixelColor(place), emerald);
         QCOMPARE(Served(port).pixelColor(place), emerald);
         QTRY_COMPARE(NameAt(window, place), "Kokiri Emerald");
         QCOMPARE(window.size(), TrackerSize(FirstLook, tracker.cells()));
 
-        window.setQuestGroup(QuestGroup::Bosses);
+        window.setSeedGroups(NoSeedGroups);
         QCOMPARE(window.grab().toImage().pixelColor(place), mark);
         QCOMPARE(Served(port).pixelColor(place), mark);
         QTRY_COMPARE(NameAt(window, place), "Gohma");
+    }
+
+    void theWindowAndThePageTakeTheSizeOfTheSeedsKeys() {
+        const Tracker tracker;
+        FakeLichii lichii(TrackerGame(tracker, { { MenuState.name, Murmur3("None") },
+                                                 { "DungeonInfo.FinalBattleField.SmallKeyTotalNum", 3 } }));
+        const quint16 port = ClosedPort();
+        TrackerWindow window(lichii.port, port, Pictures(tracker));
+        window.show();
+        const std::set shared = { CellGroup::Bosses, CellGroup::SharedKeys };
+        window.setSeedGroups(shared);
+        QCOMPARE(window.size(), SizeShowing(shared));
+        QVERIFY(window.height() < SizeShowing(NoSeedGroups).height());
+        const QColor key = ColorOf("Item_Dungeon_SmallKey");
+        QTRY_COMPARE(ColorAt(window.grab().toImage(), "Small Keys", shared), key);
+        QCOMPARE(Served(port).pixelColor(CenterOf("Small Keys", shared)), key);
+        QTRY_COMPARE(NameAt(window, CenterOf("Small Keys", shared)), "Small Keys");
+
+        window.setSeedGroups(NoSeedGroups);
+        QCOMPARE(window.size(), SizeShowing(NoSeedGroups));
+        QCOMPARE(Served(port).size(), window.size());
+        QTRY_COMPARE(NameAt(window, CenterOf("Forest Temple Small Keys")), "Forest Temple Small Keys");
     }
 
     void aWindowSaysWhatItDoesUntilItCloses() {

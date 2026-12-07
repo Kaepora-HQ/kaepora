@@ -4,6 +4,7 @@
 #include "play.h"
 
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -23,7 +24,9 @@ struct CellView {
     bool operator==(const CellView&) const = default;
 };
 
-enum class QuestGroup { Bosses, Rewards };
+enum class CellGroup { Rewards, Bosses, DungeonKeys, SharedKeys };
+
+inline const std::set<CellGroup> NoSeedGroups = { CellGroup::Bosses, CellGroup::DungeonKeys };
 
 class Tracker {
 public:
@@ -36,7 +39,8 @@ public:
     bool take(std::span<const quint32> read);
     // Whether a game is in play, as of the last read.
     bool inPlay() const;
-    void setQuestGroup(QuestGroup group);
+    // Shows the cells of these groups and of no other group.
+    void show(std::set<CellGroup> groups);
     std::vector<CellView> cells() const;
 
 private:
@@ -53,11 +57,11 @@ private:
         CellView view;
         std::vector<Stage> stages;
         std::optional<Count> count;
-        std::optional<QuestGroup> group;
+        std::optional<CellGroup> group;
     };
 
     std::vector<SavedValue> saved;
     std::vector<Cell> table;
     InPlay play;
-    QuestGroup group = QuestGroup::Bosses;
+    std::set<CellGroup> shown = NoSeedGroups;
 };

@@ -1,4 +1,4 @@
-block	row	column	name	picture	value	type	when	count	count_type	per	total	tint	label	quest_group
+block	row	column	name	picture	value	type	when	count	count_type	per	total	tint	label	group
 items	0	0	Deku Sticks	Item_DekuStick	IsGet.Item_DekuStick	Bool	true	PouchContentMaxNum.DekuStick	Int					
 items	0	1	Deku Nuts	Item_DekuNut	IsGet.Item_DekuNut	Bool	true	PouchContentMaxNum.DekuNut	Int					
 items	0	2	Bombs	Item_Bomb	PouchContentMaxNum.Bomb	Int	1	PouchContentMaxNum.Bomb	Int					
@@ -165,18 +165,24 @@ songs	1	2	Serenade of Water	OcarinaMelodyIcon_09	IsGet.Item_Melody_WaterSerenade
 songs	1	3	Requiem of Spirit	OcarinaMelodyIcon_10	IsGet.Item_Melody_SpiritRequiem	Bool	true					#ffa63d		
 songs	1	4	Nocturne of Shadow	OcarinaMelodyIcon_11	IsGet.Item_Melody_ShadowNocturne	Bool	true					#c08bff		
 songs	1	5	Prelude of Light	OcarinaMelodyIcon_12	IsGet.Item_Melody_LightPrelude	Bool	true					#ffe45c		
-dungeons	0	0	Forest Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.ForestTemple.SmallKeyTotalNum	Int	1	DungeonInfo.ForestTemple.SmallKeyTotalNum	Int		5		Forest	
-dungeons	0	1	Fire Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.FireTemple.SmallKeyTotalNum	Int	1	DungeonInfo.FireTemple.SmallKeyTotalNum	Int		8		Fire	
-dungeons	0	2	Water Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.WaterTemple.SmallKeyTotalNum	Int	1	DungeonInfo.WaterTemple.SmallKeyTotalNum	Int		4		Water	
-dungeons	0	3	Spirit Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.SpiritTemple.SmallKeyTotalNum	Int	1	DungeonInfo.SpiritTemple.SmallKeyTotalNum	Int		5		Spirit	
-dungeons	0	4	Shadow Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.ShadowTemple.SmallKeyTotalNum	Int	1	DungeonInfo.ShadowTemple.SmallKeyTotalNum	Int		5		Shadow	
-dungeons	0	5	Bottom of the Well Small Keys	Item_Dungeon_SmallKey	DungeonInfo.BottomOfTheWell.SmallKeyTotalNum	Int	1	DungeonInfo.BottomOfTheWell.SmallKeyTotalNum	Int		2		Well	
-dungeons	0	6	Gerudo Proving Grounds Small Keys	Item_Dungeon_SmallKey	DungeonInfo.GerudoTrainingGround.SmallKeyTotalNum	Int	1	DungeonInfo.GerudoTrainingGround.SmallKeyTotalNum	Int		9		Gerudo	
-dungeons	0	7	Ganondorf's Castle Small Keys	Item_Dungeon_SmallKey	DungeonInfo.InsideGanonCastle.SmallKeyTotalNum	Int	1	DungeonInfo.InsideGanonCastle.SmallKeyTotalNum	Int		1		Ganon	
-dungeons	1	0	Forest Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ForestTemple.IsGetBossKey	Bool	true							
-dungeons	1	1	Fire Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.FireTemple.IsGetBossKey	Bool	true							
-dungeons	1	2	Water Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.WaterTemple.IsGetBossKey	Bool	true							
-dungeons	1	3	Spirit Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.SpiritTemple.IsGetBossKey	Bool	true							
-dungeons	1	4	Shadow Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ShadowTemple.IsGetBossKey	Bool	true							
-dungeons	1	5	Small Keys	Item_Dungeon_SmallKey	DungeonInfo.FinalBattleField.SmallKeyTotalNum	Int	1	DungeonInfo.FinalBattleField.SmallKeyTotalNum	Int		45			
-dungeons	1	7	Ganondorf's Castle Boss Key	Item_Dungeon_BossKey	DungeonInfo.InsideGanonCastle.IsGetBossKey	Bool	true							
+dungeons	0	0	Forest Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.ForestTemple.SmallKeyTotalNum	Int	1	DungeonInfo.ForestTemple.SmallKeyTotalNum	Int		5		Forest	dungeon_keys
+dungeons	0	1	Fire Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.FireTemple.SmallKeyTotalNum	Int	1	DungeonInfo.FireTemple.SmallKeyTotalNum	Int		8		Fire	dungeon_keys
+dungeons	0	2	Water Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.WaterTemple.SmallKeyTotalNum	Int	1	DungeonInfo.WaterTemple.SmallKeyTotalNum	Int		4		Water	dungeon_keys
+dungeons	0	3	Spirit Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.SpiritTemple.SmallKeyTotalNum	Int	1	DungeonInfo.SpiritTemple.SmallKeyTotalNum	Int		5		Spirit	dungeon_keys
+dungeons	0	4	Shadow Temple Small Keys	Item_Dungeon_SmallKey	DungeonInfo.ShadowTemple.SmallKeyTotalNum	Int	1	DungeonInfo.ShadowTemple.SmallKeyTotalNum	Int		5		Shadow	dungeon_keys
+dungeons	0	5	Bottom of the Well Small Keys	Item_Dungeon_SmallKey	DungeonInfo.BottomOfTheWell.SmallKeyTotalNum	Int	1	DungeonInfo.BottomOfTheWell.SmallKeyTotalNum	Int		2		Well	dungeon_keys
+dungeons	0	6	Gerudo Proving Grounds Small Keys	Item_Dungeon_SmallKey	DungeonInfo.GerudoTrainingGround.SmallKeyTotalNum	Int	1	DungeonInfo.GerudoTrainingGround.SmallKeyTotalNum	Int		9		Gerudo	dungeon_keys
+dungeons	0	7	Ganondorf's Castle Small Keys	Item_Dungeon_SmallKey	DungeonInfo.InsideGanonCastle.SmallKeyTotalNum	Int	1	DungeonInfo.InsideGanonCastle.SmallKeyTotalNum	Int		1		Ganon	dungeon_keys
+dungeons	1	0	Forest Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ForestTemple.IsGetBossKey	Bool	true							dungeon_keys
+dungeons	1	1	Fire Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.FireTemple.IsGetBossKey	Bool	true							dungeon_keys
+dungeons	1	2	Water Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.WaterTemple.IsGetBossKey	Bool	true							dungeon_keys
+dungeons	1	3	Spirit Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.SpiritTemple.IsGetBossKey	Bool	true							dungeon_keys
+dungeons	1	4	Shadow Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ShadowTemple.IsGetBossKey	Bool	true							dungeon_keys
+dungeons	1	7	Ganondorf's Castle Boss Key	Item_Dungeon_BossKey	DungeonInfo.InsideGanonCastle.IsGetBossKey	Bool	true							dungeon_keys
+dungeons	0	0	Small Keys	Item_Dungeon_SmallKey	DungeonInfo.FinalBattleField.SmallKeyTotalNum	Int	1	DungeonInfo.FinalBattleField.SmallKeyTotalNum	Int		45			shared_keys
+dungeons	0	1	Forest Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ForestTemple.IsGetBossKey	Bool	true						Forest	shared_keys
+dungeons	0	2	Fire Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.FireTemple.IsGetBossKey	Bool	true						Fire	shared_keys
+dungeons	0	3	Water Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.WaterTemple.IsGetBossKey	Bool	true						Water	shared_keys
+dungeons	0	4	Spirit Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.SpiritTemple.IsGetBossKey	Bool	true						Spirit	shared_keys
+dungeons	0	5	Shadow Temple Boss Key	Item_Dungeon_BossKey	DungeonInfo.ShadowTemple.IsGetBossKey	Bool	true						Shadow	shared_keys
+dungeons	0	6	Ganondorf's Castle Boss Key	Item_Dungeon_BossKey	DungeonInfo.InsideGanonCastle.IsGetBossKey	Bool	true						Ganon	shared_keys

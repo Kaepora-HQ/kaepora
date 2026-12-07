@@ -548,6 +548,8 @@ if(Qt6Test_FOUND)
     foreach(TEST IN ITEMS aTierShowsItsHighestStageHeld aChainShowsTheLastItemHeld aBottleShowsItsContents
                           theFifthBottleShowsItsContents magicShowsTheMeterThenTheGiftOfDoubledMagic
                           aCountShowsItsNumber aSmallKeyLightsFromTheFirstFoundAndCountsTheFoundOfItsDungeonsTotal
+                          eachDungeonShowsItsSmallKeysWithNoSharedCount
+                          withKeysThatFitAnyLockOneCountStandsBesideTheLabeledBossKeys
                           aBossLightsAloneOnceBeaten aBossFallenBeforeItsWarpOutShowsDark
                           aNewGameShowsEveryBossDark theQuestGroupHoldsItsCellsInPlace
                           theRewardsTakeTheBossMarksPlaces aRewardLightsAloneOnceHeld
@@ -568,7 +570,7 @@ if(Qt6Test_FOUND)
                           aSeeThroughBackgroundLeavesSeeThroughPixels aWindowLightsWhatTheGameHolds
                           theBossesBeatenLightInTheWindowAndOnThePage ganonAloneLightsInTheWindowAndOnThePage
                           theRewardsHeldLightInTheWindowAndOnThePageAtTheSameSize
-                          theWindowAndThePageFollowTheQuestGroup
+                          theWindowAndThePageFollowTheQuestGroup theWindowAndThePageTakeTheSizeOfTheSeedsKeys
                           aWindowSaysWhatItDoesUntilItCloses
                           iconSizeChangesTheCells showHidesABlock
                           backgroundColorSetsTheColor aNewWindowOpensAsTheLastWasLeft pointingAtACellShowsItsName
