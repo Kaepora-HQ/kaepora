@@ -424,6 +424,59 @@ the Deku Shield in his words, seen in the game by an agent (run `20261207-211410
 met his first meeting, then the box after `Talk_09` whole in three lines, and on his next talk `Talk_20`, both naming
 the sword's place and the shield's.
 
+Three characters who keep a way shut tell where the item they ask for lies, in a box after the last line of each talk
+that leaves the way shut, and in no talk once it is open. None of them has a hint in SoH. Each is written only where the
+seed shuffles the item's place (`shuffled`), and nowhere when Link starts with the item. As with every character but
+Sheik, no stone names a place they name; no stone could name where Zelda's Letter or the Gerudo Pass lies anyway, since
+the fill marks no place it puts them in for hints (`fill.cpp`, `KeptInChestsAndCalls`). Reaching each of them never asks for his item (read from the logic: Kakariko
+from Hyrule Field, Zora's Domain from Zora's River, the fortress from Gerudo Valley), so no seed hides the item where
+only the item leads to the one who tells of it.
+
+- Kakariko's gate guard, `Npc_Hylia_Soldier_003`, Zelda's Letter, with "Zelda's Letter" ticked among the gifts. His
+  talk (`Talk`, and `GateClosed_Talk`, which the Fire quest's talk calls at KakarikoVillageLetter) asks his gate's flag,
+  `Npc_Hylia_Soldier_003_GateOpen`. Shut, every way ends with one of three lines: `Talk_40` ("As though you can simply
+  go GET royal authorization."), `Talk_41` ("If you happen to have something like that on hand, you're welcome to show
+  me!") or `Talk_42` ("Not that the royal family is likely to be handing out royal authorization to random kids."),
+  each shown by one event (`Event117`, `Event118`, `Event2`). The box follows each. Open, his talk speaks of shields
+  and masks, and the letter's show (`ShowItem_ZeldaLetter`) opens the gate (read from his flow over every answer to
+  its questions). A start with the letter opens the gate.
+- King Zora, `Npc_Zora_KingZora_child`, Ruto's Letter, with "Loose items" at "Shuffled", which puts the letter in a
+  chest (see "Loose items"). His schedules from the Water quest's Ready to Step06 start `Get_StoneOfWater`'s
+  `Step01_Npc_Zora_KingZora_child_Talk` below his dais, and `IrregularTalk` from his side (on
+  `Npc_Zora_KingZora_IrregularTalk`); from Step07, which the letter's show writes, `Step07_Npc_Zora_KingZora_child_Talk`
+  (read from `RSDB/Challenge` and his schedules). Below his dais his first talk ends with `StoneOfWater_Talk_18` ("I'm
+  sure she will be back before long. Please make yourself at home in the domain until then."), and every later one
+  with `StoneOfWater_Talk_04`, which Navi's "Don't you want to show him what you found?" follows for a Link who took
+  the game's own letter. From his side, before Step07, he ends with `Talk_100` or `Talk_103`, "If you want to exchange
+  words, please address me from the dais below." The box follows those four. A letter shown from his side
+  (`StoneOfWater_ShowRutoLetterBySide_00`, `_01`) is not a talk and keeps no box. An adult meets another King Zora,
+  frozen and thawed, whose talks never speak of the way, and SoH's logic lets only a child deliver the letter.
+- The Gerudo, the Gerudo Pass, with "Gerudo Pass" ticked among the gifts. In such a seed a Link without the pass can
+  talk to no Gerudo of the fortress: every guard catches him on sight, the Wasteland's gatekeeper `Npc_Gerudo_006`
+  among them, and her schedule gives no talk until the pass (see "Quests"). The catch is one talk in `SageOfSpirit`,
+  which each guard's placement starts (`PlayerDiscoveredEventName`): `GerudoFortress_GotoPrison` (`Event393`) for every
+  guard but the Proving Grounds' attendant `Npc_Gerudo_004`, whose catch calls `GerudoFortress_GotoPrison_sub`
+  (`Event391`). Each call passes the catcher's lines from `Npc_Gerudo_001` by name. Without the pass (`Event99` case 1)
+  the catcher says exactly one line in `MaskTalk_FirstTalk`: a worn mask's line, else "You there! What do you think
+  you're doing?!" (`FirstAlert`) on the first catch of a save, else an `Alert` line at random. Only the first catch
+  goes on to "You trespass upon the fortress of the Gerudo! Into a cell with you!" (`AlertTalkFirst`), since its saved
+  flags stay set. Of the masks it asks, ten are a child's (`Armor_Child_*`), which the pouch table lets only a child
+  wear (`RSDB/PouchActorInfo`), and only an adult is caught; the eleventh is the adult's goggles
+  (`Armor_Adult_GlassTruth`). So the box follows the five plain lines and the goggles' line of each call, 12 lines,
+  and every catch says it once, after the catcher's first line; the ten child's-mask lines keep none. A catch of a
+  Link with the pass says other lines. Outside the
+  fortress, the child's Gerudo at the valley's gate, `Npc_Gerudo_002`, turns a child away as an outsider and asks
+  nothing of a pass. Read from the flows of a seed's mod with only "Gerudo Pass" ticked, over every answer to the
+  catch's questions; a child is never caught, since no exit loads the fortress for a child.
+
+Seen in the game by an agent, each box whole on two lines after the character's own line, and the way opening as
+before: the guard's box after `Talk_42`, then the letter shown and his gate open (run `20261208-171828-frdo`); King
+Zora's after `StoneOfWater_Talk_04` at Step04, then the letter shown from the dais, `Dm_Zora_0010` played and the quest
+at Step07 (run `20261208-172009-m0cd`); the stairs guard's catch of an adult without the pass, "You there!", the box
+in its present words, then "You trespass..." and Link put out by the carpenters' tent (run `20261208-183639-kbf1`); and
+with the pass, the gatekeeper's talk with no box and her gate open (run `20261208-172438-vzyl`). Not seen: King Zora's
+first talk and his talk from the side, the guard's other two endings, and a later catch.
+
 Who tells what his own places give, and when (read from the flows, the logic modules and the placements):
 
 - The House of Skulltula's cursed children, each in his one line `Talk_00`, which he says to either age. The children

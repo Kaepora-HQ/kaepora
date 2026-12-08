@@ -21,7 +21,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|maps-and-compasses-anywhere| \
            boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
-           mido-hint-every-talk|darunias-dance|size-table-growth| \
+           mido-hint-every-talk|gatekeepers-hint-on-every-refusal|darunias-dance|size-table-growth| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
            started-songs|lost-dog-from-the-start \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
@@ -3123,11 +3123,19 @@ MIDO_TALKS = ("Talk", "Meet_DekuTree_IsAfter_Step02_Exp_Talk", "Get_StoneOfFores
               "DoorOfTime_IsAfter_Step01_Exp_Talk")
 
 
-def questions(flow):
-    """Every saved Bool and expression the flow's switches ask, and every equipped slot as ("slot", n)."""
+def event_parameters(event):
+    """A parsed flow event's parameters by name, each as [type, value]."""
+    keys, values = event[2] or ([None], [])
+    return {key: value for (_, key), value in zip(keys[1:], values)}
+
+
+def questions(flow, entries):
+    """Every saved Bool and expression that the switches the named entries reach ask, and every equipped slot as
+    ("slot", n)."""
     asked = set()
-    for event in flow["events"]:
-        if event[1][0] != 1:
+    reached = flow_reach(flow, roots=entries)
+    for index, event in enumerate(flow["events"]):
+        if index not in reached or event[1][0] != 1:
             continue
         actor, call = struct.unpack_from("<HH", event[1], 4)
         keys, values = event[2] or ([None], [])
@@ -3138,6 +3146,15 @@ def questions(flow):
         elif query == "EventQueryCheckIsEquippedDynamicEquipment":
             asked.add(("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little")))
     return sorted(asked, key=str)
+
+
+def each_way(flow, entry, fixed=None):
+    """Each way through the entry, with the state it ends in, for every answer to each question it asks that fixed
+    leaves open."""
+    fixed = fixed or {}
+    asked = [question for question in questions(flow, [entry]) if question not in fixed]
+    for answers in itertools.product((False, True), repeat=len(asked)):
+        yield from ways_through(flow, entry, dict(zip(asked, answers)) | fixed)
 
 
 def mido_hint_every_talk(patch, game, seedgen):
@@ -3151,12 +3168,72 @@ def mido_hint_every_talk(patch, game, seedgen):
             forest, written)
         hinted = {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in written}
         flow = game.event_flow(mod_files(patch, game, planned)[MIDO_FLOW])
-        asked = questions(flow)
         for entry in MIDO_TALKS:
-            for answers in itertools.product((False, True), repeat=len(asked)):
-                state = dict(zip(asked, answers))
-                for said, _ in ways_through(flow, entry, state):
-                    assert sum(note in hinted for note in said) == 1, (forest, entry, state, said)
+            for said, state in each_way(flow, entry):
+                assert sum(note in hinted for note in said) == 1, (forest, entry, state, said)
+
+
+GUARD_FLOW = "Event/EventFlow/Npc_Hylia_Soldier_003.bfevfl.zs"
+WATER_QUEST_FLOW = "Event/EventFlow/Get_StoneOfWater.bfevfl.zs"
+SPIRIT_QUEST_FLOW = "Event/EventFlow/SageOfSpirit.bfevfl.zs"
+# The entries the fortress's guards start a catch at, read from their placements' PlayerDiscoveredEventName and the
+# event settings it names.
+CATCHES = tuple(f"GerudoFortress_GotoPrison{suffix}" for suffix in (
+    "", "_Pair_014", "_Pair_015", "_Pair_017", "_Pair_018", "_Pair_0", "_Pair_", "_sub", "_004"))
+
+
+def hint_boxes(planned, files):
+    """The messages of the files that the plan gives a box after them, as a flow's talks name them."""
+    return {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in planned["message_texts"]
+            if text.get("after") and text["file"] in files}
+
+
+def gatekeepers_hint_on_every_refusal(patch, game, seedgen):
+    """With hints from characters given and the places of Zelda's Letter, Ruto's Letter and the Gerudo Pass shuffled,
+    every way through Kakariko's gate guard's talk that leaves the gate shut says his hint once, and so does every way
+    through King Zora's while he blocks the way to Zora's Fountain, at the Water quest's Step06 or before: from below
+    his dais and from his side. Every catch of an adult Link without the pass in Gerudo Fortress, at each of the nine
+    entries a guard starts one at, says the Gerudo's hint once. A way that opens the way, or comes after it is open,
+    says none."""
+    planned = generated_plan(seedgen, "1", {"Gifts": ["Zelda's Letter", "Gerudo Pass"]})
+    mod = mod_files(patch, game, planned)
+
+    def flow(path):
+        return game.event_flow(mod.get(path) or game.read(path))
+
+    guard, said_by_guard = flow(GUARD_FLOW), hint_boxes(planned, {"EventFlowMsg/Npc_Hylia_Soldier_003.msbt"})
+    assert said_by_guard
+    for entry in ("Talk", "ShowItem_ZeldaLetter"):
+        for said, state in each_way(guard, entry):
+            shut = not state["Npc_Hylia_Soldier_003_GateOpen"]
+            assert sum(note in said_by_guard for note in said) == shut, (entry, state, said)
+    king_zora = flow(WATER_QUEST_FLOW)
+    said_by_king_zora = hint_boxes(planned, {"EventFlowMsg/Get_StoneOfWater.msbt",
+                                             "EventFlowMsg/Npc_Zora_KingZora_child.msbt"})
+    assert said_by_king_zora
+    # His schedules start Step01's talk from Ready to Step06, Step07's from Step07 on, and the talk from his side,
+    # IrregularTalk, at every step.
+    for entry, steps in (("Step01_Npc_Zora_KingZora_child_Talk", (False,)), ("IrregularTalk", (False, True)),
+                         ("Step07_Npc_Zora_KingZora_child_Talk", (True,))):
+        for past_step06 in steps:
+            for said, _ in each_way(king_zora, entry, {"Get_StoneOfWater_IsAfter_Step06_Exp": past_step06}):
+                assert sum(note in said_by_king_zora for note in said) == (not past_step06), (entry, said)
+    # Every catch starts at one of these entries, and passes its catcher's lines by name to the catch's body from one
+    # of two calls. Only an adult is caught, and he wears no child's mask.
+    catch = flow(SPIRIT_QUEST_FLOW)
+    said_by_gerudo = hint_boxes(planned, {"EventFlowMsg/Npc_Gerudo_001.msbt"})
+    assert said_by_gerudo
+    unmasked = {event[0]: 1 for event in catch["events"]
+                if event[1][0] == 1 and event_parameters(event).get("ArmorName", [5, ""])[1].startswith("Armor_Child_")}
+    assert unmasked
+    index = {event[0]: number for number, event in enumerate(catch["events"])}
+    for entry in CATCHES:
+        [call] = [call for call in ("Event393", "Event391") if index[call] in flow_reach(catch, roots=[entry])]
+        lines = {name: value[1] for name, value in event_parameters(catch["events"][index[call]]).items()
+                 if value[0] == 5}
+        for said, state in each_way(catch, entry, unmasked):
+            heard = sum(lines.get(note, note) in said_by_gerudo for note in said)
+            assert heard == (not state["Kaepora_GerudoPass_Exp"]), (entry, state, said)
 
 
 ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
@@ -6372,6 +6449,7 @@ def main():
         "any-key-fits-any-lock": any_key_fits_any_lock,
         "biggoron-place": biggoron_place,
         "mido-hint-every-talk": mido_hint_every_talk,
+        "gatekeepers-hint-on-every-refusal": gatekeepers_hint_on_every_refusal,
         "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,

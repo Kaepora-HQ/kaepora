@@ -385,6 +385,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      the_chest_game_owner_names_the_prize every_message_fits_its_box
                      mido_names_where_the_kokiri_sword_lies_and_a_deku_shield_is_sold
                      a_hint_about_items_is_written_where_one_lies_at_a_reward_whose_tokens_link_starts_with
+                     kakariko_s_gate_guard_names_where_zelda_s_letter_lies king_zora_names_where_ruto_s_letter_lies
+                     the_gerudo_name_where_the_gerudo_pass_lies
                      a_place_a_character_names_is_not_named_again_by_a_stone
                      characters_give_no_hints_at_vanilla
                      characters_name_what_their_places_give
@@ -747,6 +749,9 @@ if(KAEPORA_GAME_NUP)
                                                "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>
                                                      "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-gatekeepers-hint-on-every-refusal
+             COMMAND ${PATCH_TEST} gatekeepers-hint-on-every-refusal $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-the-altar-tells-each-age-its-own
              COMMAND ${PATCH_TEST} the-altar-tells-each-age-its-own $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)

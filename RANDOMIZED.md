@@ -126,6 +126,8 @@ With **Vanilla**, the stones are as the game has them, and ask for the mask.
 
 With **Hints from characters** at **Give hints**, Mido tells you where he hid the Kokiri Sword and where you can buy a Deku Shield every time you talk to him, at his post on the way to the Great Deku Tree and after he has moved, whatever you carry and whatever **Kokiri Forest** says. With **Kokiri Sword** at **Vanilla** he names Kokiri Forest, where its chest stands. If you start with the Kokiri Sword, he has nothing to tell and keeps his own lines.
 
+Kakariko's gate guard tells you where Zelda's Letter is each time he keeps you from Death Mountain, with **Zelda's Letter** ticked among the **Gifts**. King Zora tells you where Ruto's Letter is each time he keeps you from Zora's Fountain, with **Loose items** at **Shuffled**. With **Gerudo Pass** ticked among the **Gifts**, a Gerudo who catches you in Gerudo Fortress without the pass, the keeper of the desert's gate among them, tells you where it is. None of them says it once the way is open, or if you start with what they ask for.
+
 The altar in the Temple of Time tells a child where the three Spiritual Stones are and what opens the Door of Time, and an adult where the six medallions are, what the Rainbow Bridge asks for and where Ganon's boss key is. A reward you start with as an adult is already yours.
 
 With **Ocarinas** ticked, Saria tells you where both ocarinas are when you find her playing hers in Kokiri Forest, after she says goodbye on the bridge, and when you visit her in the Sacred Grove after her lesson, unless you start with the Fairy Ocarina.
