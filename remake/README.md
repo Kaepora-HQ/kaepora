@@ -427,10 +427,11 @@ the sword's place and the shield's.
 Three characters who keep a way shut tell where the item they ask for lies, in a box after the last line of each talk
 that leaves the way shut, and in no talk once it is open. None of them has a hint in SoH. Each is written only where the
 seed shuffles the item's place (`shuffled`), and nowhere when Link starts with the item. As with every character but
-Sheik, no stone names a place they name; no stone could name where Zelda's Letter or the Gerudo Pass lies anyway, since
-the fill marks no place it puts them in for hints (`fill.cpp`, `KeptInChestsAndCalls`). Reaching each of them never asks for his item (read from the logic: Kakariko
-from Hyrule Field, Zora's Domain from Zora's River, the fortress from Gerudo Valley), so no seed hides the item where
-only the item leads to the one who tells of it.
+Sheik, no stone names a place they name. With "Hints from characters" at "Vanilla" a stone may name where Zelda's Letter
+or the Gerudo Pass lies, as SoH's stones may: the fill marks for hints each place it puts an item of
+`KeptInChestsAndCalls` in, but for a reward no gate reads (`fill.cpp`). Reaching each of them never asks for his item
+(read from the logic: Kakariko from Hyrule Field, Zora's Domain from Zora's River, the fortress from Gerudo Valley), so
+no seed hides the item where only the item leads to the one who tells of it.
 
 - Kakariko's gate guard, `Npc_Hylia_Soldier_003`, Zelda's Letter, with "Zelda's Letter" ticked among the gifts. His
   talk (`Talk`, and `GateClosed_Talk`, which the Fire quest's talk calls at KakarikoVillageLetter) asks his gate's flag,

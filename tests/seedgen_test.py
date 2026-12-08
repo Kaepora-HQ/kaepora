@@ -662,7 +662,7 @@ ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
 SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
-GANONS_KEY_HINTED_SEEDS = ["4", "11", "15"]
+GANONS_KEY_HINTED_SEEDS = ["1", "4", "15"]
 GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
                                "Ganon's trials": "None", "Door of Time": "Open", "Kokiri Forest": "Open",
                                "Start with": ["Light Arrow", "Fairy Bow (30 arrows)", "Gift of Improved Spin",
@@ -767,10 +767,10 @@ EVERY_HINTED_PLACE = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["100 Gold Skulltulas
 # With every hint written: Sheik's, Saria's, the gatekeepers', and the altar's with the rewards anywhere.
 EVERY_HINT = {"Gifts": EVERY_HINTED_PLACE["Gifts"] + ["Ocarinas", "Zelda's Letter", "Gerudo Pass"],
               "Door of Time": "Song only", "Dungeon rewards": "Shuffled"}
-CHARACTER_PLACES_SEED = "1"
+CHARACTER_PLACES_SEED = "3"
 SHEIK_SEED = "1"
 # At "Song only" a stone names one of the moat's two places beside Sheik's hint.
-SHEIK_STONE_SEED = "19"
+SHEIK_STONE_SEED = "7"
 SARIA_SEED = "1"
 ALTAR_SEED = "1"
 # Dampé's grave holds no hookshot.
@@ -779,9 +779,11 @@ GATE_GUARD_HINT = "Kak Gate Guard Hint"
 KING_ZORA_HINT = "ZD King Zora Hint"
 GERUDO_HINT = "GF Gerudo Hint"
 LETTER_SHUFFLED = {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["Zelda's Letter"]}
-GATE_GUARD_SEED = "1"
+# With no hints from characters a stone names the place of Zelda's Letter.
+GATE_GUARD_SEED = "2"
 # With no hints from characters a stone names the place of Ruto's Letter.
 KING_ZORA_SEED = "12"
+# With no hints from characters a stone names the place of the Gerudo Pass.
 GERUDO_SEED = "1"
 # The tokens each House of Skulltula reward asks for. A cursed child hangs in the house only while Link holds fewer, and
 # the father names his own reward only while Link does.
@@ -3410,8 +3412,9 @@ class SeedgenTest(unittest.TestCase):
         return named & set(spoiler["hints"].values())
 
     def test_characters_name_what_their_places_give(self):
-        # At "Vanilla" a stone of seed CHARACTER_PLACES_SEED names a place that a character's hint names, Biggoron's:
-        # "They say that a Red Rupee can be found at the Death Mountain Trail". Sheik's hint has a test of its own.
+        # At "Vanilla" a stone of seed CHARACTER_PLACES_SEED names a place that a character's hint names, the 40-token
+        # reward's: "They say that the Mirror Shield can be found at Kakariko Village". Sheik's hint has a test of its
+        # own.
         hinted = {place for row in CHARACTER_HINTS if row["hint"] != SHEIK_HINT for place in places_of(row)}
         quiet, quiet_plan = self.generate(CHARACTER_PLACES_SEED, EVERY_HINTED_PLACE | NO_CHARACTER_HINTS)
         self.assertTrue(self.stones_naming(quiet, quiet_plan, hinted))
@@ -3506,8 +3509,14 @@ class SeedgenTest(unittest.TestCase):
         self.assertNotIn(hint, spoiler["hints from characters"], settings)
 
     def test_kakariko_s_gate_guard_names_where_zelda_s_letter_lies(self):
-        *_, place = self.assert_gatekeeper_names(GATE_GUARD_HINT, "Zelda's Letter", GATE_GUARD_SEED, LETTER_SHUFFLED)
-        self.assertEqual(place_of(place), "Forest Temple")
+        quiet, quiet_plan = self.generate(GATE_GUARD_SEED, LETTER_SHUFFLED | NO_CHARACTER_HINTS)
+        [place] = places_holding(quiet, "Zelda's Letter")
+        self.assertEqual(place_of(place), "Dodongos Cavern")
+        self.assertTrue(self.stones_naming(quiet, quiet_plan, {place}))
+        spoiler, plan, hinted = self.assert_gatekeeper_names(GATE_GUARD_HINT, "Zelda's Letter", GATE_GUARD_SEED,
+                                                             LETTER_SHUFFLED)
+        self.assertEqual(hinted, place)
+        self.assertFalse(self.stones_naming(spoiler, plan, {place}))
         # With her place kept, Zelda hands it over herself, and with the letter at the start the gate stands open.
         for settings in (None, LETTER_SHUFFLED | {"Start with": ["Zelda's Letter"]}):
             self.assert_gatekeeper_silent(GATE_GUARD_HINT, GATE_GUARD_SEED, settings)
@@ -3526,8 +3535,14 @@ class SeedgenTest(unittest.TestCase):
             self.assert_gatekeeper_silent(KING_ZORA_HINT, KING_ZORA_SEED, settings)
 
     def test_the_gerudo_name_where_the_gerudo_pass_lies(self):
-        *_, place = self.assert_gatekeeper_names(GERUDO_HINT, "Gerudo Membership Card", GERUDO_SEED, PASS_SHUFFLED)
+        quiet, quiet_plan = self.generate(GERUDO_SEED, PASS_SHUFFLED | NO_CHARACTER_HINTS)
+        [place] = places_holding(quiet, "Gerudo Membership Card")
         self.assertEqual(place, "Market Shooting Gallery")
+        self.assertTrue(self.stones_naming(quiet, quiet_plan, {place}))
+        spoiler, plan, hinted = self.assert_gatekeeper_names(GERUDO_HINT, "Gerudo Membership Card", GERUDO_SEED,
+                                                             PASS_SHUFFLED)
+        self.assertEqual(hinted, place)
+        self.assertFalse(self.stones_naming(spoiler, plan, {place}))
         # A "Free" fortress starts after the rescue and without the pass, so the Gerudo still catch Link.
         self.assert_gatekeeper_names(GERUDO_HINT, "Gerudo Membership Card", GERUDO_SEED, PASS_SHUFFLED | FORTRESS_FREE)
         # With the group left out the rescue hands over the pass, as in the game, and a "Free" fortress starts with it.
@@ -3637,6 +3652,13 @@ class SeedgenTest(unittest.TestCase):
         for seed in range(800, 860):
             spoiler, plan = self.generate(str(seed), SWORD_SHUFFLED)
             self.assertFalse(self.stones_naming_the_sword(spoiler, plan), seed)
+
+    def test_a_stone_may_name_where_biggorons_sword_lies_in_a_chest_or_on_a_skulltula(self):
+        for seed, settings, place in (("4", None, "ZF Scarecrow Chest"),
+                                      ("28", {"Gold Skulltulas": "All"}, "Water Temple GS River")):
+            spoiler, plan = self.generate(seed, settings)
+            self.assertEqual(places_holding(spoiler, "Biggoron's Sword"), [place])
+            self.assertTrue(self.stones_naming(spoiler, plan, {place}), seed)
 
     def test_a_seed_starts_with_what_is_chosen(self):
         chosen = list(START_ITEMS)
@@ -4045,14 +4067,13 @@ class SeedgenTest(unittest.TestCase):
     def test_hints_name_the_place_a_skulltula_stands_in(self):
         # The Hyrule Field tree skulltula is the one SoH calls LLR GS Back Wall, and HC OGC GS stands in the scene the
         # game calls Ganondorf's Castle.
-        for seed, skulltula, item, hint in (
-                ("22", "LLR GS Back Wall", "Boomerang",
-                 "They say that Hyrule Field is on the way of the hero."),
-                ("104", "HC OGC GS", "Din's Fire",
-                 "They say that Din's Fire can be found at Ganondorf's Castle.")):
-            spoiler, _ = self.assert_hints_are_true(seed, {"Gold Skulltulas": "In the overworld"})
-            self.assertEqual(playthrough_steps(spoiler).get(skulltula), item, seed)
-            self.assertIn(hint, spoiler["hints"].values())
+        settings = {"Gold Skulltulas": "In the overworld"}
+        spoiler, _ = self.assert_hints_are_true("22", settings)
+        self.assertEqual(playthrough_steps(spoiler).get("LLR GS Back Wall"), "Boomerang")
+        self.assertIn("They say that Hyrule Field is on the way of the hero.", spoiler["hints"].values())
+        spoiler, _ = self.assert_hints_are_true("10", settings)
+        self.assertEqual(spoiler_item(spoiler["locations"]["HC OGC GS"]), "Stone of Agony")
+        self.assertIn("They say that the Echo Gem can be found at Ganondorf's Castle.", spoiler["hints"].values())
 
     def test_hints_name_gold_skulltulas_truly(self):
         self.assert_hints_are_true("23", CHESTS_ALONE | SKULLTULAS_SHUFFLED)

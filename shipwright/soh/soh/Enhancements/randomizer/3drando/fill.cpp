@@ -1501,11 +1501,20 @@ int Fill(const std::vector<RemakeChest>& chests, const std::vector<RemakeChest>&
                         withSkulltulas, true);
             withSkulltulas.insert(withSkulltulas.end(), calls.begin(), calls.end());
             AssumedFill(FilterAndEraseFromPool(itemPool, [](RandomizerGet item) { return item == RG_BIGGORON_SWORD; }),
-                        withSkulltulas);
+                        withSkulltulas, true);
         }
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChests), shuffledLocations, true);
         AssumedFill(FilterAndEraseFromPool(itemPool, ZeldaWaitsFor), chestsAndCalls, true);
         AssumedFill(FilterAndEraseFromPool(itemPool, KeptInChestsAndCalls), chestsAndCalls);
+        // A hint may name where this pass put an item but a reward: each reward it places is one no gate reads, which
+        // opens nothing in the remake.
+        for (const RandomizerCheck loc : chestsAndCalls) {
+            Rando::ItemLocation* place = ctx->GetItemLocation(loc);
+            if (KeptInChestsAndCalls(place->GetPlacedRandomizerGet()) &&
+                place->GetPlacedItem().GetItemType() != ITEMTYPE_DUNGEONREWARD) {
+                place->SetAsHintable();
+            }
+        }
 
         for (const RemakeChest& looseItem : looseItems) {
             shuffledLocations.push_back(looseItem.location);
