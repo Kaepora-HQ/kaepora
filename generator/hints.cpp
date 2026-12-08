@@ -367,20 +367,26 @@ constexpr std::string_view SariaHint = "KF Saria Ocarina Hint";
 // The name the spoiler log lists Ganondorf's hint under, SoH's location for it.
 constexpr std::string_view GanondorfHint = "Ganon's Castle Ganondorf Hint";
 
-// Whether a character says the hint in the seed, which names the places. Saria names the ocarinas only where the seed
-// shuffles one: else they lie where the game has them. Sheik stands in the Temple of Time from adult Link's first visit
-// until the Prelude of Light's lesson. With the Door of Time at Vanilla or Stones the door opens only after the moat's
-// scene, which hands over both of the places his hint names. Ganondorf says his in a scene that a seed skipping the
-// player's skippable scenes skips. A hint about a House of Skulltula reward goes unheard by a Link who starts with its
-// tokens.
-static bool Heard(const CharacterHint& hint, const std::vector<RandomizerCheck>& places, const SeedSettings& settings,
-                  const std::map<RandomizerCheck, std::string>& items) {
+// Whether a character says a hint about items in the seed, which names the places that hold them. Saria names the
+// ocarinas only where the seed shuffles one of those places: else they lie where the game has them. Ganondorf says his
+// in a scene that a seed skipping the player's skippable scenes skips.
+static bool HeardOfItems(const CharacterHint& hint, const std::vector<RandomizerCheck>& places,
+                         const SeedSettings& settings, const std::map<RandomizerCheck, std::string>& items) {
     if (hint.name == GanondorfHint) {
         return !settings.skips.contains(Skip::SkippableScenes);
     }
     if (hint.name == SariaHint) {
         return std::ranges::any_of(places, [&](RandomizerCheck place) { return items.contains(place); });
     }
+    return true;
+}
+
+// Whether a character says a hint about the places he gives from in the seed. Sheik stands in the Temple of Time from
+// adult Link's first visit until the Prelude of Light's lesson. With the Door of Time at Vanilla or Stones the door
+// opens only after the moat's scene, which hands over both of the places his hint names. A hint about a House of
+// Skulltula reward goes unheard by a Link who starts with its tokens.
+static bool HeardOfPlaces(const CharacterHint& hint, const std::vector<RandomizerCheck>& places,
+                          const SeedSettings& settings) {
     if (hint.name == SheikHint) {
         return settings.doorOfTime == DoorOfTime::SongOnly || settings.doorOfTime == DoorOfTime::Open;
     }
@@ -445,13 +451,16 @@ std::vector<CharacterHintText> CharacterHints(const RemakeHintTables& tables, co
     for (const CharacterHint& hint : tables.characterHints) {
         const auto [places, names] =
             std::visit(Overloaded{ [&](const std::vector<RandomizerGet>& wanted) {
-                                      return ItemPlaces(wanted, tables, adultStart);
+                                      NamedPlaces named = ItemPlaces(wanted, tables, adultStart);
+                                      return HeardOfItems(hint, named.places, settings, items) ? named : NamedPlaces{};
                                   },
                                    [&](const std::vector<RandomizerCheck>& listed) {
-                                       return NamedPlaces{ listed, PlacedItems(listed, tables, items) };
+                                       return HeardOfPlaces(hint, listed, settings)
+                                                  ? NamedPlaces{ listed, PlacedItems(listed, tables, items) }
+                                                  : NamedPlaces{};
                                    } },
                        hint.subject);
-        if (names.empty() || !Heard(hint, places, settings, items)) {
+        if (names.empty()) {
             continue;
         }
         const std::string markup = Filled(Ruled(hint.sentence, settings, tables), names);

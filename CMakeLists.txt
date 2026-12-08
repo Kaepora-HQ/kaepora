@@ -384,6 +384,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      fixed_seed_matches_fixture
                      the_chest_game_owner_names_the_prize every_message_fits_its_box
                      mido_names_where_the_kokiri_sword_lies_and_a_deku_shield_is_sold
+                     a_hint_about_items_is_written_where_one_lies_at_a_reward_whose_tokens_link_starts_with
                      a_place_a_character_names_is_not_named_again_by_a_stone
                      characters_give_no_hints_at_vanilla
                      characters_name_what_their_places_give

@@ -781,6 +781,8 @@ TOKENS_ASKED = {f"Kak {tokens} Gold Skulltula Reward": tokens for tokens in (10,
 LENS_NEVER_NEEDED = {"Lens of Truth": "Never needed"}
 FOREST_OPEN = {"Kokiri Forest": "Open"}
 SWORD_SHUFFLED = {"Kokiri Sword": "Shuffled"}
+# The Kokiri Sword lies at a House of Skulltula reward, which the father hands over to a Link who starts with 100 tokens.
+SWORD_AT_A_TOKEN_REWARD_SEED = "44"
 KEPT_BY_DEFAULT = {"KF Kokiri Sword Chest", "Ganon's Castle Tower Boss Key Chest"}
 DOOR_MODULE = "Logic/Market_Common_f252.logic.module.ainb"
 FIRST_PULL_MODULE = "Logic/Market_Child_Prefab_e700.logic.module.ainb"
@@ -3545,6 +3547,13 @@ class SeedgenTest(unittest.TestCase):
     def stones_naming_the_sword(self, spoiler, plan):
         return self.stones_naming(spoiler, plan, {location for location, placed in spoiler["locations"].items()
                                                   if spoiler_item(placed) == "Kokiri Sword"})
+
+    def test_a_hint_about_items_is_written_where_one_lies_at_a_reward_whose_tokens_link_starts_with(self):
+        spoiler, plan = self.generate(SWORD_AT_A_TOKEN_REWARD_SEED, SWORD_SHUFFLED | {"Tokens": 100})
+        [place] = places_holding(spoiler, "Kokiri Sword")
+        self.assertIn(place, TOKENS_ASKED)
+        self.assertIn("KF Mido Hint", spoiler["hints from characters"])
+        self.assert_character_lines_are_true(spoiler, plan)
 
     def test_mido_names_where_the_kokiri_sword_lies_and_a_deku_shield_is_sold(self):
         for seed in range(800, 820):
