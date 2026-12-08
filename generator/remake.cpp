@@ -708,11 +708,13 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
     line = 1;
     for (const auto& row :
          ReadTable("remake/character_hints.tsv", characterHintTable,
-                   "hint\titems\tplaces\tfile\tlabel\tcopy_of\tshown_at\tafter\tsentence\tline_length\tbox_lines")) {
+                   "hint\titems\tplaces\tshuffled\tfile\tlabel\tcopy_of\tshown_at\tafter\tsentence\tline_length\t"
+                   "box_lines")) {
         const std::string where = std::format("remake/character_hints.tsv line {}: ", ++line);
-        if (row[0].empty() || row[1].empty() == row[2].empty() || row[3].empty() || row[4].empty() ||
-            (row[7] != "" && row[7] != "yes")) {
-            Fail(where + "no name, file or label, both items and places or neither, or an after other than yes");
+        if (row[0].empty() || row[1].empty() == row[2].empty() || row[4].empty() || row[5].empty() ||
+            (row[3] != "" && (row[3] != "yes" || row[1].empty())) || (row[8] != "" && row[8] != "yes")) {
+            Fail(where + "no name, file or label, both items and places or neither, a shuffled other than yes or on "
+                         "places, or an after other than yes");
         }
         std::variant<std::vector<RandomizerGet>, std::vector<RandomizerCheck>> subject;
         if (!row[1].empty()) {
@@ -724,22 +726,23 @@ RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, co
                 }
                 items.push_back(item->second);
             }
-            CheckEverySlot(where, row[8], items.size(), tables);
+            CheckEverySlot(where, row[9], items.size(), tables);
             subject = items;
         } else {
             const std::vector<RandomizerCheck> places = LocationsNamed(where, row[2]);
             keepOwnItems(where, places);
             subject = places;
-            CheckEverySlot(where, row[8], places.size(), tables);
+            CheckEverySlot(where, row[9], places.size(), tables);
         }
         tables.characterHints.push_back({ .name = row[0],
                                           .subject = subject,
-                                          .file = row[3],
-                                          .label = row[4],
-                                          .copy = Copy(where, row[3], row[5], row[6]),
-                                          .after = row[7] == "yes",
-                                          .sentence = row[8],
-                                          .fit = ReadFit(where, row[9], row[10]) });
+                                          .shuffled = row[3] == "yes",
+                                          .file = row[4],
+                                          .label = row[5],
+                                          .copy = Copy(where, row[4], row[6], row[7]),
+                                          .after = row[8] == "yes",
+                                          .sentence = row[9],
+                                          .fit = ReadFit(where, row[10], row[11]) });
     }
 
     std::set<RandomizerCheck> shuffled;

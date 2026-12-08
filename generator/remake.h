@@ -298,6 +298,9 @@ struct CharacterHint {
     std::string name; // the spoiler log lists the hint under it
     // The items whose places the sentence names, or the places whose items it names, a slot each, in order.
     std::variant<std::vector<RandomizerGet>, std::vector<RandomizerCheck>> subject;
+    // Of a hint about items, said only where the seed shuffles one of the places that hold them. Elsewhere each lies
+    // where the game has it.
+    bool shuffled;
     std::string file; // the message file in the text packs
     std::string label;
     std::optional<MessageCopy> copy; // for a message under a label the file lacks
@@ -325,8 +328,8 @@ struct RemakeHintTables {
 // item, repeats one, or leaves out a shuffled chest of the chest table, its area or its item, a shop slot that can be
 // shuffled or its area, a gift, its area or its item, a skulltula or its area, or a song place or its area, or when a
 // prize line or a character's hint names a place that is no chest of the chest table, no gift and no song place, a
-// character's hint has no name, names an unknown item, or names both items and places or neither, or when a
-// sentence's slots are not those of what its row names.
+// character's hint has no name, names an unknown item, names both items and places or neither, or marks a hint about
+// places shuffled, or when a sentence's slots are not those of what its row names.
 RemakeHintTables LoadRemakeHintTables(const std::vector<RemakeChest>& chests, const std::vector<RemakeShopSlot>& shops,
                                       const std::vector<RemakeGift>& gifts,
                                       const std::vector<RemakeSkulltula>& skulltulas,

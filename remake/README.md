@@ -390,6 +390,9 @@ two (below).
 - `items` or `places`, never both: the SoH items, by SoH's English names, comma separated, whose places the hint names
   in its slots, in their order, each the first location in SoH's order that holds it, and for an item named again the
   next; or the SoH locations, comma separated, whose items it names in its slots, in their order.
+- `shuffled`: `yes` where a hint about items is written only in a seed that shuffles one of the places that hold them,
+  as Saria's: with "Ocarinas" left out, both ocarinas lie where the game has them. A hint about places is written only
+  so anyway.
 - `file`, `label`, `line_length` and `box_lines`: as in `prize_lines.tsv`, but Mido's 60 characters are not read from
   the game's own lines. His widest line at full size is 53 characters, and a 60-character line of ours was seen in the
   game, whole on one line at normal size inside his box.

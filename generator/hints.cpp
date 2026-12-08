@@ -361,24 +361,18 @@ constexpr std::pair<RandomizerCheck, int> TokenRewards[] = {
 // The name the spoiler log lists Sheik's hint in the Temple of Time under, SoH's location for it.
 constexpr std::string_view SheikHint = "Market Ocarina of Time Hint";
 
-// The name the spoiler log lists Saria's hint about the ocarinas under.
-constexpr std::string_view SariaHint = "KF Saria Ocarina Hint";
-
 // The name the spoiler log lists Ganondorf's hint under, SoH's location for it.
 constexpr std::string_view GanondorfHint = "Ganon's Castle Ganondorf Hint";
 
-// Whether a character says a hint about items in the seed, which names the places that hold them. Saria names the
-// ocarinas only where the seed shuffles one of those places: else they lie where the game has them. Ganondorf says his
-// in a scene that a seed skipping the player's skippable scenes skips.
+// Whether a character says a hint about items in the seed, which names the places that hold them: where the seed
+// shuffles one of those places, if the table asks it. Ganondorf says his in a scene that a seed skipping the player's
+// skippable scenes skips.
 static bool HeardOfItems(const CharacterHint& hint, const std::vector<RandomizerCheck>& places,
                          const SeedSettings& settings, const std::map<RandomizerCheck, std::string>& items) {
     if (hint.name == GanondorfHint) {
         return !settings.skips.contains(Skip::SkippableScenes);
     }
-    if (hint.name == SariaHint) {
-        return std::ranges::any_of(places, [&](RandomizerCheck place) { return items.contains(place); });
-    }
-    return true;
+    return !hint.shuffled || std::ranges::any_of(places, [&](RandomizerCheck place) { return items.contains(place); });
 }
 
 // Whether a character says a hint about the places he gives from in the seed. Sheik stands in the Temple of Time from
