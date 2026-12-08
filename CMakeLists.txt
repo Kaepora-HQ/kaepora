@@ -301,6 +301,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      an_adult_start_has_no_opening an_adult_start_begins_by_the_pedestal_with_the_sword_and_raurus_gift
                      an_adult_starts_route_is_in_reach_in_its_sphere
                      a_route_hookshots_onto_pierre_before_it_holds_an_ocarina an_adult_start_has_no_greeting
+                     in_an_adult_start_no_stone_names_raurus_place
                      an_adult_start_starts_sarias_greeting_played
                      a_random_age_starts_the_seed_at_the_age_it_draws
                      an_adult_passes_zoras_rivers_boulders_before_the_water_quest

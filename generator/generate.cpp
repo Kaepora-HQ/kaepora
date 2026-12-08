@@ -433,7 +433,7 @@ GeneratedSeed Generate(const std::string& text, const SeedSettings& settings) {
         messages.push_back(hint.message);
     }
     const std::vector<StoneHint> hints = settings.gossipStones == GossipStones::GiveHints
-                                             ? PickHints(hintTables, items, named)
+                                             ? PickHints(hintTables, items, named, adultStart.has_value())
                                              : std::vector<StoneHint>{};
     std::vector<std::pair<RandomizerCheck, std::vector<Record>>> places;
     for (const RemakeChest& place : locations) {

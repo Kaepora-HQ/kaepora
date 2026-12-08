@@ -10,9 +10,10 @@
 
 // A hint for every stone of the tables, in their order, drawn after the fill as SoH's balanced distribution draws them.
 // A hint about a location goes on a stone that Link reaches without the location's item. The items are the remake
-// items the shuffled chests, shop slots, gifts and Gold Skulltulas give. No hint is about a location in named.
+// items the shuffled chests, shop slots, gifts and Gold Skulltulas give. No hint is about a location in named, or in an
+// adult start about Rauru's place.
 std::vector<StoneHint> PickHints(const RemakeHintTables& tables, const std::map<RandomizerCheck, std::string>& items,
-                                 const std::set<RandomizerCheck>& named);
+                                 const std::set<RandomizerCheck>& named, bool adultStart);
 
 struct CharacterHintText {
     std::string name;

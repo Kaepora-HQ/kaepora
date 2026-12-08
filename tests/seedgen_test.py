@@ -1884,6 +1884,12 @@ class SeedgenTest(unittest.TestCase):
                       if spoiler_item(item) == "Progressive Ocarina")
         self.assertLess(sphere["LH Adult Fishing"], ocarina)
 
+    def test_in_an_adult_start_no_stone_names_raurus_place(self):
+        # The start hands over what his place holds.
+        for seed in range(1, 21):
+            spoiler, plan = self.generate(str(seed), ADULT_START | {"Dungeon rewards": "Shuffled"})
+            self.assertFalse(self.stones_naming(spoiler, plan, {"Gift from Rauru"}), seed)
+
     def test_an_adult_start_has_no_greeting(self):
         out = pathlib.Path(self.tmp.name)
         settings = ADULT_START | GREETING_PLAYED

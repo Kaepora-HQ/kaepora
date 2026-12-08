@@ -257,7 +257,7 @@ static std::vector<RandomizerCheck> StonesReachableWithout(RandomizerCheck loc,
 }
 
 std::vector<StoneHint> PickHints(const RemakeHintTables& tables, const std::map<RandomizerCheck, std::string>& items,
-                                 const std::set<RandomizerCheck>& named) {
+                                 const std::set<RandomizerCheck>& named, bool adultStart) {
     auto ctx = Rando::Context::GetInstance();
     std::map<RandomizerCheck, std::string> sentences;
     const auto emptyStones = [&] {
@@ -270,6 +270,10 @@ std::vector<StoneHint> PickHints(const RemakeHintTables& tables, const std::map<
         return stones;
     };
     std::set<RandomizerCheck> givenAway = named;
+    // An adult start hands over what Rauru's place holds.
+    if (adultStart) {
+        givenAway.insert(RC_GIFT_FROM_RAURU);
+    }
     std::array<Draw, BalancedDistribution.size()> draws = BalancedDistribution;
     // A song hint names a shuffled song place, and with the songs where the game teaches them there is none to draw.
     if (std::ranges::none_of(ctx->allLocations, [&](RandomizerCheck loc) {
