@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.12.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.11.0...v0.12.0) (2026-12-08)
+
+
+### Features
+
+* have Dampé's diary name what his grave holds and both hookshots ([cde0973](https://github.com/Kaepora-HQ/kaepora/commit/cde09730de36798e2cb5a9b711f263ffe252d50c))
+* have Ganondorf tell where the Light Arrows are ([dbb1de6](https://github.com/Kaepora-HQ/kaepora/commit/dbb1de6583261cc0b130b0a76695c1ad6acd6892))
+* have Mido say where the Kokiri Sword and a shield are, every talk ([bdb78a6](https://github.com/Kaepora-HQ/kaepora/commit/bdb78a6b07f57e37295bf425eaf1e6e232bc699f))
+* have Saria tell where both ocarinas are ([38c6392](https://github.com/Kaepora-HQ/kaepora/commit/38c6392b89ced70baf5e9d1a2d50b019dd2d262e))
+* have Sheik name what the moat gives, after each of his talks ([f3cbab9](https://github.com/Kaepora-HQ/kaepora/commit/f3cbab930bd6954f52f163721039d2a17b1c2dd1))
+* have the altar tell where the stones and medallions are ([ff9b1f6](https://github.com/Kaepora-HQ/kaepora/commit/ff9b1f6022a3f954cf676928770bacbb5f70c328))
+* have the gatekeepers tell where the item they ask for lies ([37c1bca](https://github.com/Kaepora-HQ/kaepora/commit/37c1bca1900d9e97ee9832834d6ad3b6563859b4)), closes [#280](https://github.com/Kaepora-HQ/kaepora/issues/280)
+* let more characters name what their own places give ([4085321](https://github.com/Kaepora-HQ/kaepora/commit/40853213c2a43203736fea2a100e25664ebbf99b))
+* **patch:** let a plan's message keep the game's words and add a box ([154568d](https://github.com/Kaepora-HQ/kaepora/commit/154568de3d7cf54f5626e249f5090a5e13af5b32))
+* **patch:** open every box of a planned text as the game's boxes open ([e6dcdcd](https://github.com/Kaepora-HQ/kaepora/commit/e6dcdcd6f2f136db7292e86fb5fbf137855b00e5))
+
+
+### Bug Fixes
+
+* keep the field scrub's sold lines from naming his prize ([cb5c69a](https://github.com/Kaepora-HQ/kaepora/commit/cb5c69a27005ad58d25897e416f18ce0fad909a9))
+* name the shuffled prize at the minigames, Kakariko and Goron City ([45792d4](https://github.com/Kaepora-HQ/kaepora/commit/45792d4aa1689aadc274068aefb8428792322b91))
+* name the shuffled prize in every line a search of the text found ([63d98ea](https://github.com/Kaepora-HQ/kaepora/commit/63d98ea20b7f7f7c2f3761481e3412a8ff15a31a))
+* name the shuffled prize where Anju, the frogs and four others do ([d666185](https://github.com/Kaepora-HQ/kaepora/commit/d666185d7ff2b4d15c4a93a2b6f154d7b48a4373))
+* say a hint about items wherever its items lie, tokens or not ([02943cd](https://github.com/Kaepora-HQ/kaepora/commit/02943cd53ca6aaf55146ca5347a1b8751e016797))
+
 ## [0.11.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.10.0...v0.11.0) (2026-12-07)
 
 
