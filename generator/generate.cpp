@@ -94,8 +94,13 @@ static std::string SpoilerLog(const std::string& seed, const SeedSettings& setti
     for (const StoneHint& hint : hints) {
         log["hints"][Rando::StaticData::GetLocation(hint.stone.location)->GetName()] = hint.plain;
     }
+    // A hint's sentence can ride on several of its character's lines; the log lists each sentence once.
     for (const CharacterHintText& hint : characterHints) {
-        log["hints from characters"][hint.name].push_back(hint.plain);
+        nlohmann::ordered_json& said = log["hints from characters"][hint.name];
+        const nlohmann::ordered_json sentence = hint.plain;
+        if (std::find(said.begin(), said.end(), sentence) == said.end()) {
+            said.push_back(sentence);
+        }
     }
     return log.dump(4) + "\n";
 }

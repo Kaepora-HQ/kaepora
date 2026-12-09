@@ -3349,10 +3349,10 @@ class SeedgenTest(unittest.TestCase):
     def assert_character_lines_are_true(self, spoiler, plan):
         """Each prize line one of whose places the seed shuffles names what its places give, whatever the setting. Each
         character's hint names the places of the seed that hold its items, or what its places give where the seed
-        shuffles one of them, in each of its messages, and the spoiler log has what each message says. A place the seed
-        keeps names its own item. A seed that starts with an item a hint names writes it nowhere, Sheik speaks only where
-        the Door of Time opens before the moat's scene, and no hint names a House of Skulltula reward whose tokens the
-        seed starts with."""
+        shuffles one of them, in each of its messages, and the spoiler log has each sentence its messages say once, in
+        the table's order. A place the seed keeps names its own item. A seed that starts with an item a hint names
+        writes it nowhere, Sheik speaks only where the Door of Time opens before the moat's scene, and no hint names a
+        House of Skulltula reward whose tokens the seed starts with."""
         texts = {(entry["file"], entry["label"], entry.get("after", False)): plain(entry["text"])
                  for entry in plan["message_texts"]}
         held = held_names(spoiler, plan)
@@ -3385,7 +3385,8 @@ class SeedgenTest(unittest.TestCase):
                 continue
             self.assertIn(texts[key], lines, spoiler["seed"])
             self.assert_written_as_the_row_asks(plan, row)
-            said[row["hint"]].append(texts[key])
+            if texts[key] not in said[row["hint"]]:
+                said[row["hint"]].append(texts[key])
         self.assertEqual(spoiler["hints from characters"], said)
 
     def assert_written_as_the_row_asks(self, plan, row):
@@ -3445,7 +3446,7 @@ class SeedgenTest(unittest.TestCase):
         held = held_names(spoiler, plan)
         self.assertNotIn("HF Ocarina of Time Item", held)
         said = f"the Ocarina of Time and {held['Song from Ocarina of Time']}."
-        self.assertEqual(len(spoiler["hints from characters"][SHEIK_HINT]), len(rows))
+        self.assertEqual(len(spoiler["hints from characters"][SHEIK_HINT]), len({row["sentence"] for row in rows}))
         self.assertTrue(all(line.endswith(said) for line in spoiler["hints from characters"][SHEIK_HINT]), said)
         # With the door at Vanilla it opens only after the moat's scene, and he says nothing of it.
         spoiler, plan = self.generate(SHEIK_SEED)
@@ -3501,7 +3502,7 @@ class SeedgenTest(unittest.TestCase):
         self.assert_character_lines_are_true(spoiler, plan)
         [place] = places_holding(spoiler, item)
         said = spoiler["hints from characters"][hint]
-        self.assertEqual(len(said), len([row for row in CHARACTER_HINTS if row["hint"] == hint]))
+        self.assertEqual(len(said), len({row["sentence"] for row in CHARACTER_HINTS if row["hint"] == hint}))
         self.assertTrue(all(where(spoiler, place, item) in line for line in said), said)
         return spoiler, plan, place
 
@@ -3634,7 +3635,7 @@ class SeedgenTest(unittest.TestCase):
             spoiler, plan = self.generate(str(seed), CHESTS_ALONE)
             self.assert_character_lines_are_true(spoiler, plan)
             self.assertEqual(len(spoiler["hints from characters"]["KF Mido Hint"]),
-                             len([row for row in CHARACTER_HINTS if row["hint"] == "KF Mido Hint"]))
+                             len({row["sentence"] for row in CHARACTER_HINTS if row["hint"] == "KF Mido Hint"}))
         # Seed 811 puts the sword in a chest of Mido's House, and the Kokiri Shop sells the game's Deku Shield.
         spoiler, _ = self.generate("811", CHESTS_ALONE)
         for line in spoiler["hints from characters"]["KF Mido Hint"]:
@@ -3965,6 +3966,12 @@ class SeedgenTest(unittest.TestCase):
             self.assertEqual(sorted(set(left) & playthrough_steps(spoiler).keys()), [taken], seed)
             self.assertEqual(list(spoiler["playthrough"].values())[-1], {"Ganon": "Triforce"}, seed)
             self.assertEqual(self.route_out_of_reach(spoiler), [], seed)
+
+    def test_the_log_lists_each_sentence_of_a_hint_once(self):
+        # Mido's hint rides on 17 of his lines, several of them with one sentence, and Sheik's on 11.
+        spoiler, _ = self.generate("1", EVERY_HINT)
+        for hint, said in spoiler["hints from characters"].items():
+            self.assertEqual(len(said), len(set(said)), hint)
 
     def test_characters_give_no_hints_at_vanilla(self):
         # Seed 2 puts the Kokiri Sword in Kokiri Forest, and with Mido silent a stone names it there.

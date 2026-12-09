@@ -391,6 +391,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_place_a_character_names_is_not_named_again_by_a_stone
                      a_stone_may_name_where_biggorons_sword_lies_in_a_chest_or_on_a_skulltula
                      characters_give_no_hints_at_vanilla
+                     the_log_lists_each_sentence_of_a_hint_once
                      characters_name_what_their_places_give
                      sheik_names_what_the_moat_gives_where_the_door_opens_before_it
                      saria_names_every_place_that_holds_an_ocarina
