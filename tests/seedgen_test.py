@@ -82,8 +82,9 @@ EVERY_SETTING_CHANGED = {
     "Dungeon rewards": "Shuffled", "Lens of Truth": "Never needed"}
 # In every seed the Fire Temple's lowest locked door, the Water Temple's west middle-floor door, the west door of the
 # Forest Temple's bow chest room and the Spirit Temple's door between the statue room and the child climb room start
-# open, the world's time runs from the start and through the night, the quest log is open, Dodongo's Cavern's two
-# Lizalfos rooms create their Lizalfos, and Pierre stands at each of his 16 places.
+# open, the Fire Temple's nine chests in Goron cells start unlocked, the world's time runs from the start and through
+# the night, the quest log is open, Dodongo's Cavern's two Lizalfos rooms create their Lizalfos, and Pierre stands at
+# each of his 16 places.
 PIERRES_SPOTS = ["LAKE_HYLIA_01", "LAKE_HYLIA_02", "LAKE_HYLIA_03", "ZORA_FOUNTAIN_01", "SACRED_FOREST_MEADOW_01",
                  "DEATH_MOUNTAIN_CRATER_01", "DEATH_MOUNTAIN_CRATER_02", "GERUDO_FORTRESS_01", "DODONGO_CAVERN_01",
                  "FOREST_TEMPLE_01", "FIRE_TEMPLE_01", "WATER_TEMPLE_01", "SHADOW_TEMPLE_01", "SHADOW_TEMPLE_02",
@@ -111,6 +112,7 @@ FIRST_VISITS_PLAYED = ["Dm_HrlField_0000", "Dm_HrlField_0010", "Dm_HrlCastle_000
                        "Dm_TimeTemple_0065", "SageOfFire_CityIn"]
 EVERY_SEED = {"IsChainLockDoorOpen.4189300454150217955": True, "IsChainLockDoorOpen.2202807660383340401": True,
               "Gimmick_DefeatEnemy_Open_ForestTemple_03": True, "SpiritTemple_Room07_Unlocked": True,
+              **{f"Npc_Goron_{goron:03}_Delete": True for goron in (1, 2, 3, 4, 5, 7, 8, 9, 10)},
               "HyruleField_ArriveEntrance": True, "HavePlayedEvent.Dm_HrlField_0020": True,
               "UI_IsFinishChallengeMenuOpenEvent": True, "DodongoCavern_AppearLizalfos_1F": True,
               "DodongoCavern_AppearLizalfos_2F": True,

@@ -2831,6 +2831,11 @@ A plan's start value is `true`, `false`, a whole number, or `{"choice": "<name>"
 quest's step: `"Step_SageOfSpirit": {"choice": "Step02"}`. The patcher refuses a name the Enum's own list of choices
 lacks.
 
+Every seed starts true the nine values that lock the Fire Temple's chests in Goron cells, `Npc_Goron_001_Delete` to
+`Npc_Goron_005_Delete` and `Npc_Goron_007_Delete` to `Npc_Goron_010_Delete`. Only a Goron's rescue talk sets his value,
+and the game takes the Goron away once the Fire quest is complete, so in the game a chest left before Volvagia's warp
+stays locked for good (read; see "Quests").
+
 A seed starts with one of the five warp songs that land outside Kokiri Forest (the Bolero, the Serenade, the Requiem,
 the Nocturne and the Prelude) only with "Kokiri Forest" at "Open" or "Closed Deku". In a "Closed" forest the Kokiri at
 the bridge's forest end stops young Link walking in from Hyrule Field until the Deku Tree is done, as he stops him
@@ -4160,3 +4165,22 @@ A mod also rests on a step in these places, where no write changes:
     Pierre (seen in the game).
   - The Gerudo Training Ground: he stands beside the shuttered doorway of his room, off the walk to it, and Link walks
     up to the doorway past him (seen by an agent).
+- In every seed the nine values `Npc_Goron_001_Delete` to `Npc_Goron_005_Delete` and `Npc_Goron_007_Delete` to
+  `Npc_Goron_010_Delete` start true; the Fire Temple has no Goron 006. Each locks one of the temple's chests in a
+  Goron's cell: the chest's module, such as `Logic/FireTemple_Level_Room_02_Prefab_3004` for the Near Boss Chest,
+  wires its `ActorLogicTreasureBox`'s `Unlock` to the value, and the Boss Key Chest's to the value and Link outside a
+  small area behind it (read). Only the Goron's rescue talk sets it, once his cage is open (`Npc_Goron_00N_Adult`
+  `Talk`). His own module, such as `Logic/FireTemple_Level_Room_02_Prefab_f1d5`, takes him away once
+  `SageOfFire_IsCompleted_Exp` holds, and the quest goes to Complete as Volvagia's warp lands Link in the crater
+  (`Dm_SY_BancChange_EscapeDungeon` `Event40`). The schedules of Gorons 001 to 005 then start a talk that sets nothing
+  a chest reads (read). So in the game a chest whose Goron was not talked to before the warp never opens; the game's
+  own nine hold the temple's keys. Nothing else in the game's files or its program reads the nine values (measured, by
+  name and by hash). The cage still opens only on its floor switch or the hammer, which is all `fire_temple.cpp` asks
+  (read for all nine cells). Seen in the game by an agent, with the quest Complete written into the save and cell 005
+  open: with the values false the Goron was gone and the Near Boss Chest stayed shut, as in the game with no mod; with
+  them true the chest opened and gave its item, and so did the Boss Key Chest. With the quest before Complete, A beside
+  the chest started the Goron's talk and his rescue, and he left; in cell 008, where the Goron sits beside the chest,
+  A did the same from each of three sides. After Volvagia's warp taken in play, which went through Kakariko and the
+  Chamber of Sages to the crater and wrote the quest Complete, cell 005 held no Goron, and with the values true its
+  chest opened and gave its item. From the same save with the cage shut, a step on cell 005's floor switch raised the
+  bars, they stayed up once Link stepped off, and the chest gave its item (seen by an agent).

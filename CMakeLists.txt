@@ -777,6 +777,9 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-pierre-stands-from-the-start
         COMMAND ${PATCH_TEST} pierre-stands-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-fire-temple-cell-chests-never-lock
+        COMMAND ${PATCH_TEST} fire-temple-cell-chests-never-lock $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-the-quest-log-is-open-from-the-start
         COMMAND ${PATCH_TEST} the-quest-log-is-open-from-the-start $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                 $<TARGET_FILE:kaepora-seedgen>)

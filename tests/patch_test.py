@@ -3582,6 +3582,32 @@ def pierre_stands_from_the_start(patch, game, seedgen):
         assert started["DefaultValue"] == (BOOL, 1), (name, started)
 
 
+FIRE_TEMPLE_MODULE = re.compile(r"Logic/FireTemple_\w+\.logic\.module\.ainb")
+
+
+def fire_temple_cell_chests_never_lock(patch, game, seedgen):
+    """In the game each chest in a Goron's cell in the Fire Temple stays locked until the saved value its Goron's talk
+    writes holds, and the Goron is gone once the Fire quest is complete. In every seed each saved value the lock of a
+    Fire Temple chest reads starts true."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from quests import Ainb
+    locks = set()
+    for path in filter(FIRE_TEMPLE_MODULE.fullmatch, game.files):
+        module = Ainb(game.read(path))
+        for node in module.nodes:
+            if node["name"] != "ActorLogicTreasureBox":
+                continue
+            unlock = {"inputs": [wire for wire in node["inputs"] if wire[:2] == ("bool", "Unlock")]}
+            for source, _ in module.sources(unlock):
+                locks |= {module.nodes[i]["strings"]["GameDataNameBool"] for i in {source, *module.upstream(source)}
+                          if module.nodes[i]["name"] == "HoldGameDataGetBoolSimple"}
+    assert len(locks) == 9, sorted(locks)
+    data = game.game_data_list(mod_files(patch, game, generated_plan(seedgen, "1", {}))[GAME_DATA_LIST])["Data"]
+    started = {entry["Hash"][1]: entry["DefaultValue"] for entry in data["Bool"]}
+    locked = sorted(name for name in locks if started[murmur3(name)] != (BOOL, 1))
+    assert not locked, locked
+
+
 ADULT_START = {"Age": "Adult", "Door of Time": "Open", "Kokiri Forest": "Open"}
 
 
@@ -6459,6 +6485,7 @@ def main():
         "time-runs-from-the-start": time_runs_from_the_start,
         "lizalfos-stand": lizalfos_stand,
         "pierre-stands-from-the-start": pierre_stands_from_the_start,
+        "fire-temple-cell-chests-never-lock": fire_temple_cell_chests_never_lock,
         "the-quest-log-is-open-from-the-start": the_quest_log_is_open_from_the_start,
         "every-area-is-visited-from-the-start": every_area_is_visited_from_the_start,
         "the-field-owls-amiibo-is-held-from-the-start": the_field_owls_amiibo_is_held_from_the_start,

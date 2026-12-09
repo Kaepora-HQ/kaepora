@@ -1223,6 +1223,18 @@ static constexpr const char* startFlags[] = {
     // counts for the temple expect an adult to walk from the statue room into the climb room. Set from the start, this
     // value lifts both of the door's locks, and the wall stays standing.
     "SpiritTemple_Room07_Unlocked",
+    // A Fire Temple chest in a Goron's cell stays locked until the Goron's talk sets its value, and the game takes him
+    // away once the Fire quest is complete. Set from the start, the values unlock the chests and take no Goron away.
+    // fire_temple.cpp asks only the way into the cell.
+    "Npc_Goron_001_Delete",
+    "Npc_Goron_002_Delete",
+    "Npc_Goron_003_Delete",
+    "Npc_Goron_004_Delete",
+    "Npc_Goron_005_Delete",
+    "Npc_Goron_007_Delete",
+    "Npc_Goron_008_Delete",
+    "Npc_Goron_009_Delete",
+    "Npc_Goron_010_Delete",
     // The world's time stands still until the owl's scene on the child's first walk into Hyrule Field sets
     // HyruleField_ArriveEntrance, and the afternoon stops at 15:00 until Impa's send-off film has played. SoH's logic
     // gives a child day and night from the start, so with both set the time runs from the first frame and through the
