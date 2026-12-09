@@ -130,7 +130,7 @@ Kakariko's gate guard tells you where Zelda's Letter is each time he keeps you f
 
 The altar in the Temple of Time tells a child where the three Spiritual Stones are and what opens the Door of Time, and an adult where the six medallions are, what the Rainbow Bridge asks for and where Ganon's boss key is. A reward you start with as an adult is already yours.
 
-With **Ocarinas** ticked, Saria tells you where both ocarinas are when you find her playing hers in Kokiri Forest, after she says goodbye on the bridge, and when you visit her in the Sacred Grove after her lesson, unless you start with the Fairy Ocarina.
+With **Ocarinas** ticked, Saria tells you where both ocarinas are every time you talk to her, in Kokiri Forest and in the Sacred Grove, unless you start with the Fairy Ocarina.
 
 Dampé's diary, in his hut in the graveyard, tells you on its last page where both hookshots are, unless you start with one.
 

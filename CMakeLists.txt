@@ -758,6 +758,8 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-gatekeepers-hint-on-every-refusal
              COMMAND ${PATCH_TEST} gatekeepers-hint-on-every-refusal $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-saria-hint-every-talk COMMAND ${PATCH_TEST} saria-hint-every-talk $<TARGET_FILE:kaepora-patch>
+                                                      "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-the-altar-tells-each-age-its-own
              COMMAND ${PATCH_TEST} the-altar-tells-each-age-its-own $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)

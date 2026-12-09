@@ -22,8 +22,9 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|talon-goes-home-with-epona| \
            maps-and-compasses-anywhere| \
            boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
-           mido-hint-every-talk|gatekeepers-hint-on-every-refusal|darunias-dance|size-table-growth| \
-           darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
+           mido-hint-every-talk|gatekeepers-hint-on-every-refusal|saria-hint-every-talk|darunias-dance| \
+           size-table-growth|darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
+           ocarinas-held-up| \
            started-songs|lost-dog-from-the-start \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
@@ -3046,9 +3047,11 @@ def ways_through(flow, entry, state, noted=talks):
     """Each way through an entry point of a parsed flow, as what noted gives for its actions in order (by default the
     messages its talks show) with the state it ends in, for a Link whose equipped slots and saved values state holds:
     ("slot", n) for slot n, and a Bool, an enum or an expression by its name. A switch named in state takes the case
-    state gives it. A yes-or-no question takes case 0 for yes. A random choice and any other question take each case. A
-    switch with no case for its answer ends the way. A write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow walks it; a
-    call into another flow is passed over, and a switch on a call's answer takes each case."""
+    state gives it. A yes-or-no question takes case 0 for yes, and a slot, a Bool or an expression that state leaves
+    open takes each answer, which holds for the rest of the way. A random choice and any other question take each case.
+    A switch with no case for its answer ends the way. A write of a Bool or an enum holds for the rest of the way. A call
+    into an entry point of the same flow walks it; a call into another flow is passed over, and a switch on a call's
+    answer takes each case."""
     events, (names, entries) = flow["events"], flow["entry points"]
     starts = {name: struct.unpack_from("<H", point[0], 4)[0] for (_, name), point in zip(names[1:], entries)}
 
@@ -3096,15 +3099,22 @@ def ways_through(flow, entry, state, noted=talks):
             else:
                 assert kind == 1, f"{event[0]}: a sub-flow switch"
                 query, given = flow["actors"][actor][6][call], parameters(event)
+                asked = None
+                if query in ("EventQueryIsGameDataBool", "EventQueryIsGameDataBoolExp"):
+                    asked = given["GameDataName"]
+                elif query == "EventQueryCheckIsEquippedDynamicEquipment":
+                    asked = ("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little"))
+                if event[0] not in state and asked is not None and asked not in state:
+                    for held in (True, False):
+                        yield from walk(index, said, state | {asked: held})
+                    return
                 answer = None
                 if event[0] in state:
                     answer = state[event[0]]
-                elif query in ("EventQueryIsGameDataBool", "EventQueryIsGameDataBoolExp"):
-                    answer = 0 if state[given["GameDataName"]] else 1
+                elif asked is not None:
+                    answer = 0 if state[asked] else 1
                 elif query == "EventQueryIsGameDataEnum":
                     answer = 0 if state[given["GameDataName"]] == given["Value"] else 1
-                elif query == "EventQueryCheckIsEquippedDynamicEquipment":
-                    answer = 0 if state[("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little"))] else 1
                 cases = [struct.unpack_from("<IH", event[3], 8 * case) for case in range(first)]
                 targets = [target for value, target in cases if answer in (None, value)]
                 if not targets:
@@ -3130,47 +3140,19 @@ def event_parameters(event):
     return {key: value for (_, key), value in zip(keys[1:], values)}
 
 
-def questions(flow, entries):
-    """Every saved Bool and expression that the switches the named entries reach ask, and every equipped slot as
-    ("slot", n)."""
-    asked = set()
-    reached = flow_reach(flow, roots=entries)
-    for index, event in enumerate(flow["events"]):
-        if index not in reached or event[1][0] != 1:
-            continue
-        actor, call = struct.unpack_from("<HH", event[1], 4)
-        keys, values = event[2] or ([None], [])
-        given = {key: value[1] for (_, key), value in zip(keys[1:], values)}
-        query = flow["actors"][actor][6][call]
-        if query in ("EventQueryIsGameDataBool", "EventQueryIsGameDataBoolExp"):
-            asked.add(given["GameDataName"])
-        elif query == "EventQueryCheckIsEquippedDynamicEquipment":
-            asked.add(("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little")))
-    return sorted(asked, key=str)
-
-
-def each_way(flow, entry, fixed=None):
-    """Each way through the entry, with the state it ends in, for every answer to each question it asks that fixed
-    leaves open."""
-    fixed = fixed or {}
-    asked = [question for question in questions(flow, [entry]) if question not in fixed]
-    for answers in itertools.product((False, True), repeat=len(asked)):
-        yield from ways_through(flow, entry, dict(zip(asked, answers)) | fixed)
-
-
 def mido_hint_every_talk(patch, game, seedgen):
     """With hints from characters given, whatever "Kokiri Forest" says, every way through every talk of Mido's says the
     hint once, naming the Kokiri Sword and a Deku Shield, whatever Link wears and whatever Mido has seen or said
     before."""
     for forest in ("Closed", "Closed Deku", "Open"):
         planned = generated_plan(seedgen, "1", {"Kokiri Forest": forest, "Hints from characters": "Give hints"})
-        written = [text for text in planned["message_texts"] if text["file"] == MIDO_MESSAGES]
-        assert written and all("Kokiri Sword" in text["text"] and "Deku Shield" in text["text"] for text in written), (
-            forest, written)
-        hinted = {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in written}
+        hinted = hint_lines(planned, "KF Mido Hint")
+        written = [text["text"] for text in planned["message_texts"]
+                   if f"{text['file'].removesuffix('.msbt')}:{text['label']}" in hinted]
+        assert all("Kokiri Sword" in text and "Deku Shield" in text for text in written), (forest, written)
         flow = game.event_flow(mod_files(patch, game, planned)[MIDO_FLOW])
         for entry in MIDO_TALKS:
-            for said, state in each_way(flow, entry):
+            for said, state in ways_through(flow, entry, {}):
                 assert sum(note in hinted for note in said) == 1, (forest, entry, state, said)
 
 
@@ -3183,10 +3165,14 @@ CATCHES = tuple(f"GerudoFortress_GotoPrison{suffix}" for suffix in (
     "", "_Pair_014", "_Pair_015", "_Pair_017", "_Pair_018", "_Pair_0", "_Pair_", "_sub", "_004"))
 
 
-def hint_boxes(planned, files):
-    """The messages of the files that the plan gives a box after them, as a flow's talks name them."""
-    return {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in planned["message_texts"]
-            if text.get("after") and text["file"] in files}
+def hint_lines(planned, name):
+    """The messages a character's hint rides on, by remake/character_hints.tsv, as a flow's talks name them, each one
+    the plan writes."""
+    lines = {f"{row['file'].removesuffix('.msbt')}:{row['label']}" for row in remake_table("character_hints.tsv")
+             if row["hint"] == name}
+    written = {f"{text['file'].removesuffix('.msbt')}:{text['label']}" for text in planned["message_texts"]}
+    assert lines and lines <= written, (name, lines - written)
+    return lines
 
 
 def gatekeepers_hint_on_every_refusal(patch, game, seedgen):
@@ -3202,28 +3188,24 @@ def gatekeepers_hint_on_every_refusal(patch, game, seedgen):
     def flow(path):
         return game.event_flow(mod.get(path) or game.read(path))
 
-    guard, said_by_guard = flow(GUARD_FLOW), hint_boxes(planned, {"EventFlowMsg/Npc_Hylia_Soldier_003.msbt"})
-    assert said_by_guard
+    guard, said_by_guard = flow(GUARD_FLOW), hint_lines(planned, "Kak Gate Guard Hint")
     for entry in ("Talk", "ShowItem_ZeldaLetter"):
-        for said, state in each_way(guard, entry):
+        for said, state in ways_through(guard, entry, {}):
             shut = not state["Npc_Hylia_Soldier_003_GateOpen"]
             assert sum(note in said_by_guard for note in said) == shut, (entry, state, said)
     king_zora = flow(WATER_QUEST_FLOW)
-    said_by_king_zora = hint_boxes(planned, {"EventFlowMsg/Get_StoneOfWater.msbt",
-                                             "EventFlowMsg/Npc_Zora_KingZora_child.msbt"})
-    assert said_by_king_zora
+    said_by_king_zora = hint_lines(planned, "ZD King Zora Hint")
     # His schedules start Step01's talk from Ready to Step06, Step07's from Step07 on, and the talk from his side,
     # IrregularTalk, at every step.
     for entry, steps in (("Step01_Npc_Zora_KingZora_child_Talk", (False,)), ("IrregularTalk", (False, True)),
                          ("Step07_Npc_Zora_KingZora_child_Talk", (True,))):
         for past_step06 in steps:
-            for said, _ in each_way(king_zora, entry, {"Get_StoneOfWater_IsAfter_Step06_Exp": past_step06}):
+            for said, _ in ways_through(king_zora, entry, {"Get_StoneOfWater_IsAfter_Step06_Exp": past_step06}):
                 assert sum(note in said_by_king_zora for note in said) == (not past_step06), (entry, said)
     # Every catch starts at one of these entries, and passes its catcher's lines by name to the catch's body from one
     # of two calls. Only an adult is caught, and he wears no child's mask.
     catch = flow(SPIRIT_QUEST_FLOW)
-    said_by_gerudo = hint_boxes(planned, {"EventFlowMsg/Npc_Gerudo_001.msbt"})
-    assert said_by_gerudo
+    said_by_gerudo = hint_lines(planned, "GF Gerudo Hint")
     unmasked = {event[0]: 1 for event in catch["events"]
                 if event[1][0] == 1 and event_parameters(event).get("ArmorName", [5, ""])[1].startswith("Armor_Child_")}
     assert unmasked
@@ -3232,9 +3214,33 @@ def gatekeepers_hint_on_every_refusal(patch, game, seedgen):
         [call] = [call for call in ("Event393", "Event391") if index[call] in flow_reach(catch, roots=[entry])]
         lines = {name: value[1] for name, value in event_parameters(catch["events"][index[call]]).items()
                  if value[0] == 5}
-        for said, state in each_way(catch, entry, unmasked):
+        for said, state in ways_through(catch, entry, unmasked):
             heard = sum(lines.get(note, note) in said_by_gerudo for note in said)
             assert heard == (not state["Kaepora_GerudoPass_Exp"]), (entry, state, said)
+
+
+SARIA_FLOW = "Event/EventFlow/Npc_Kokiri_Saria_Child.bfevfl.zs"
+MEADOW_FLOW = "Event/EventFlow/Npc_Kokiri_Saria_Child_SacredForestMeadow.bfevfl.zs"
+# The talks of her schedules: in Kokiri Forest standing after her greeting, seated, and after her farewell, and in the
+# Sacred Grove after her lesson.
+SARIA_TALKS = ((SARIA_FLOW, "Meet_DekuTree_IsAfter_Step01_Exp_Talk"),
+               (SARIA_FLOW, "Npc_Kokiri_Saria_Child_WarpDone_Talk"),
+               (SARIA_FLOW, "HavePlayedEvent.Dm_Kokiri_0150_Talk"), (MEADOW_FLOW, "Talk"))
+
+
+def saria_hint_every_talk(patch, game, seedgen):
+    """With hints from characters given and the ocarinas' places shuffled, every way through every talk of Saria's says
+    her hint once: in Kokiri Forest standing or seated, playing or not, after her farewell, and in the Sacred Grove,
+    whatever she has said before and whether a talk came just before it. Left out, as no talk: her answer to Saria's
+    Song played beside her in the Sacred Grove (the meadow's PlayOcarina_InFront and PlayOcarina_InBack) and anywhere
+    (Dm_SY_Ocarina_SariaSong), which a Link plays on the ocarina her hint is about."""
+    planned = generated_plan(seedgen, "1", {"Gifts": ["Ocarinas"], "Hints from characters": "Give hints"})
+    mod = mod_files(patch, game, planned)
+    said_by_saria = hint_lines(planned, "KF Saria Ocarina Hint")
+    for path, entry in SARIA_TALKS:
+        flow = game.event_flow(mod.get(path) or game.read(path))
+        for said, state in ways_through(flow, entry, {}):
+            assert sum(note in said_by_saria for note in said) == 1, (entry, state, said)
 
 
 ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
@@ -6506,6 +6512,7 @@ def main():
         "talon-goes-home-with-epona": talon_goes_home_with_epona,
         "mido-hint-every-talk": mido_hint_every_talk,
         "gatekeepers-hint-on-every-refusal": gatekeepers_hint_on_every_refusal,
+        "saria-hint-every-talk": saria_hint_every_talk,
         "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,

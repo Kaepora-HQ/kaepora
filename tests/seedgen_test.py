@@ -3466,7 +3466,7 @@ class SeedgenTest(unittest.TestCase):
         ocarinas = places_holding(spoiler, "Progressive Ocarina")
         self.assertEqual(len(ocarinas), 2)
         said = spoiler["hints from characters"][SARIA_HINT]
-        self.assertEqual(len(said), len(rows))
+        self.assertEqual(len(said), len({row["sentence"] for row in rows}))
         for place in ocarinas:
             self.assertTrue(all(PLACE_BY_AREA_PREFIX[place_of(place)] in line for line in said), place)
         # Without "Ocarinas" her gift is the Fairy Ocarina in its place, and with one at the start no Link lacks one.

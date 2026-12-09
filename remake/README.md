@@ -509,19 +509,52 @@ the father's `Talk_27` with 50 tokens and the five rewards taken, on his second 
 for his children; the archery sign's two boxes; the mask shop sign's eight; the blue frog's `Talk_11`; and Biggoron's
 first talk, `Talk_12` (run `20261207-212516-x8j7`). Not seen yet: Biggoron's talk once he has given, and Malon's.
 
-Saria names every place that holds an ocarina, with "Ocarinas" ticked: a box after `Talk_69`, "Oh! Hi, Link. I was
-caught up playing my ocarina.", with which every talk with her seated in Kokiri Forest while she plays opens, from
-the first minute until the Deku Tree, a box after `Talk_26`, her line after her farewell on the bridge, until Zelda,
-and a box after the meadow's `Talk_004`, "Hee hee... I'm surprised to see you here.", with which a talk there that is
-no recent repeat opens, after her lesson (read from her flows, `Npc_Kokiri_Saria_Child` and
-`Npc_Kokiri_Saria_Child_SacredForestMeadow`). The meadow's talk waits for her lesson played through: a start that
-wrote only the lesson's played flag showed no talk, and once the lesson was played through her talk opened (seen in
-the game by an agent; the first talk after the lesson counts as a repeat and skips `Talk_004`). The box says "an ocarina" and names both places, since the
-route takes either first (measured over seeds 1 to 200 with "Ocarinas" ticked: the first ocarina the playthrough uses
-is the one named the Ocarina of Time in 97). Without "Ocarinas" her gift is the Fairy Ocarina in its place, and with
-the Fairy Ocarina at the start no Link lacks one: only one ocarina is shuffled then, and she says nothing of them. The
-box is said to a Link who holds one too, and points him at the other. `Talk_26` names her gift, "that ocarina", which
-is a prize line with her place shuffled.
+Saria names every place that holds an ocarina, with "Ocarinas" ticked, once in every way through every talk with her,
+in a box after its last line or the line every way of its branch says (read from her flows, `Npc_Kokiri_Saria_Child`
+and `Npc_Kokiri_Saria_Child_SacredForestMeadow`, over every answer to their questions):
+
+- In Kokiri Forest, standing after her greeting and seated (`Meet_DekuTree_IsAfter_Step01_Exp_Talk` and
+  `Npc_Kokiri_Saria_Child_WarpDone_Talk`, both at `Event145`): after `Talk_43` or `Talk_53` once the Deku Tree has
+  spoken, `Talk_52` the first time; after `Talk_16`, `Talk_05`, `Talk_19` or `Talk_13`, which end her way to the Deku
+  Tree; and while Mido stops Link, after `Talk_41`, which `Talk_34` follows once Mido has let him by, and after
+  `Talk_39`, `Talk_25`, `Talk_65`, `Talk_55`, `Talk_49`, `Talk_10`, `Talk_28`, `Talk_32`, `Talk_50`, `Talk_57` or
+  `Talk_58`, which end her talk of a sword and a shield. Each is shown by one event, or by two that each end a way
+  (`Talk_65`). She opens a talk with `Talk_69`, "Oh! Hi, Link. I was caught up playing my ocarina.", only while she
+  sits and plays (`InitTalk_Saria_OcarinaPlaying`), and her talk of a sword and a shield may go on to her way to the
+  Deku Tree, which asks that again, so no opening line carries the box.
+- After her farewell on the bridge, until Zelda: after `Talk_26` on the first talk of a visit, and after `Talk_61` or
+  `Talk_62` on a talk right after another (`Event4`).
+- In the Sacred Grove after her lesson: after `Talk_016`, `Talk_013` or `Talk_014`, which end every talk there.
+  The box after `Talk_014`, "Maybe you'll think of me when you play your ocarina.", opens with "Speaking of
+  ocarinas...".
+- Her answer to Saria's Song, played beside her in the Sacred Grove (`PlayOcarina_InFront`, `PlayOcarina_InBack`) or
+  anywhere (`Dm_SY_Ocarina_SariaSong`), is no talk and keeps no box: a Link plays it on the ocarina the hint is about.
+
+Her talks ask whether the talk came right after another (`EventQueryIsOnRecentTalkFlag`), a flag the game keeps per
+character and does not save. Every talk turns it on as it ends (`InitTalk`), the meadow's start of her lesson turns it
+on (`SacredForestMeadow` `Event8`), and nothing clears it but her being made again (Link leaves the scene and comes
+back, or the save loads), the Sun's Song or a bed (read in the game's program and flows). The meadow's `Talk_004`, "Hee
+hee... I'm surprised to see you here.", opens only a talk with the flag off, so a box after it misses a talk right after
+her lesson or after another talk: seen on a stream of 0.12.0, whose box followed it, her lesson played through, then a
+talk that said `Talk_007` and no box. Likewise `Talk_69` and `Talk_26` miss a standing Saria, a seated one who is not
+playing, and a talk right after another after her farewell.
+
+The box says "an ocarina" and names both places, since the route takes either first (measured over seeds 1 to 200 with
+"Ocarinas" ticked: the first ocarina the playthrough uses is the one named the Ocarina of Time in 97). Without
+"Ocarinas" her gift is the Fairy Ocarina in its place, and with the Fairy Ocarina at the start no Link lacks one: only
+one ocarina is shuffled then, and she says nothing of them. The box is said to a Link who holds one too, and points him
+at the other. `Talk_26` names her gift, "that ocarina", which is a prize line with her place shuffled. The meadow's talk
+waits for her lesson played through: a start that wrote only the lesson's played flag showed no talk, and once the
+lesson was played through her talk opened. Seen in the game by an agent: that, and each box whole on two lines after her
+own line and each talk ending as the game's: in the Sacred Grove, her lesson played through, then the talk right after
+it, `Talk_007`, "What is this place?" and its answers to `Talk_016`, then the box, and three more talks at once, each
+ending with `Talk_016` and the box (run `20261209-014159-d28w`); in Kokiri Forest in a new game, the standing Saria's
+`Talk_09`, `Talk_04`, `Talk_06`, `Talk_08` and `Talk_16`, then the box (run `20261209-014628-pekn`); after her farewell,
+in her house, `Talk_24` and `Talk_26`, then the box, and at once `Talk_62`, then the box (run `20261209-014847-6jo7`).
+Also seen: the seated Saria's `Talk_69`, `Talk_04`, `Talk_06`, `Talk_15` and `Talk_16`, then the box (run
+`20261209-025459-57i0`); in the Sacred Grove, the talk right after her lesson answered "See you later.", `Talk_014`,
+then the box that opens "Speaking of ocarinas..." whole on three lines, and at once `Talk_025`, "See you later." and
+`Talk_013`, then the box (run `20261209-030024-f9m6`). Not seen: the boxes after her other lines.
 
 The Temple of Time's altar tells a child where the three Spiritual Stones lie and the Door of Time's rule, and an adult
 where the six medallions lie and the rules of the Rainbow Bridge and Ganon's boss key, as SoH's altar does. Both ages'
