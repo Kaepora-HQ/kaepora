@@ -760,6 +760,9 @@ if(KAEPORA_GAME_NUP)
                      $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-saria-hint-every-talk COMMAND ${PATCH_TEST} saria-hint-every-talk $<TARGET_FILE:kaepora-patch>
                                                       "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-diary-hint-after-its-last-page
+             COMMAND ${PATCH_TEST} diary-hint-after-its-last-page $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-the-altar-tells-each-age-its-own
              COMMAND ${PATCH_TEST} the-altar-tells-each-age-its-own $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)

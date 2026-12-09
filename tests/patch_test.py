@@ -22,7 +22,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
        python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|talon-goes-home-with-epona| \
            maps-and-compasses-anywhere| \
            boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
-           mido-hint-every-talk|gatekeepers-hint-on-every-refusal|saria-hint-every-talk|darunias-dance| \
+           mido-hint-every-talk|gatekeepers-hint-on-every-refusal|saria-hint-every-talk| \
+           diary-hint-after-its-last-page|darunias-dance| \
            size-table-growth|darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
            ocarinas-held-up| \
            started-songs|lost-dog-from-the-start \
@@ -3049,9 +3050,11 @@ def ways_through(flow, entry, state, noted=talks):
     ("slot", n) for slot n, and a Bool, an enum or an expression by its name. A switch named in state takes the case
     state gives it. A yes-or-no question takes case 0 for yes, and a slot, a Bool or an expression that state leaves
     open takes each answer, which holds for the rest of the way. A random choice and any other question take each case.
-    A switch with no case for its answer ends the way. A write of a Bool or an enum holds for the rest of the way. A call
-    into an entry point of the same flow walks it; a call into another flow is passed over, and a switch on a call's
-    answer takes each case."""
+    A switch with no case for its answer ends the way, so one the state does not answer also ends it at each answer it
+    has no case for: those a talk choice or a random pick of n answers lacks, and the other answer of a question with
+    one case. A write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow
+    walks it, but a call whose answer picks the next event is passed over, as a call into another flow is, and takes
+    each case."""
     events, (names, entries) = flow["events"], flow["entry points"]
     starts = {name: struct.unpack_from("<H", point[0], 4)[0] for (_, name), point in zip(names[1:], entries)}
 
@@ -3121,6 +3124,10 @@ def ways_through(flow, entry, state, noted=talks):
                     break
                 for target in targets:
                     yield from walk(target, said, state)
+                # An answer the state leaves open and the switch has no case for ends the way.
+                listed, choice = {value for value, _ in cases}, re.search(r"Choice(\d)$", query)
+                if answer is None and (len(listed) == 1 or choice and len(listed) < int(choice[1])):
+                    yield said, state
                 return
         yield said, state
 
@@ -3241,6 +3248,24 @@ def saria_hint_every_talk(patch, game, seedgen):
         flow = game.event_flow(mod.get(path) or game.read(path))
         for said, state in ways_through(flow, entry, {}):
             assert sum(note in said_by_saria for note in said) == 1, (entry, state, said)
+
+
+DIARY_FLOW = "Event/EventFlow/Diary_Hylia_Dampe_Adult.bfevfl.zs"
+
+
+def diary_hint_after_its_last_page(patch, game, seedgen):
+    """With hints from characters given, every way through Dampé's diary that reads its last page says the box after it
+    once. Its questions list only the answer that reads on, so "Don't read." at the cover and "Stop reading." after the
+    first or the second page end the talk there, with no box."""
+    planned = generated_plan(seedgen, "1", {"Hints from characters": "Give hints"})
+    flow = game.event_flow(mod_files(patch, game, planned).get(DIARY_FLOW) or game.read(DIARY_FLOW))
+    said_by_diary = hint_lines(planned, "Graveyard Diary Hint")
+    last = set()
+    for said, state in ways_through(flow, "Talk", {}):
+        assert sum(note in said_by_diary for note in said) == (said[-1] in said_by_diary), (state, said)
+        last.add(said[-1].split(":")[1])
+    # The cover's three lines, the first page in its two versions, the second page and the last.
+    assert last == {"Talk_00", "Talk_06", "Talk_08", "Talk_01", "Talk_04", "Talk_02", "Talk_03"}, last
 
 
 ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
@@ -6513,6 +6538,7 @@ def main():
         "mido-hint-every-talk": mido_hint_every_talk,
         "gatekeepers-hint-on-every-refusal": gatekeepers_hint_on_every_refusal,
         "saria-hint-every-talk": saria_hint_every_talk,
+        "diary-hint-after-its-last-page": diary_hint_after_its_last_page,
         "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,
