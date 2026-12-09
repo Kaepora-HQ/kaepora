@@ -23,7 +23,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            maps-and-compasses-anywhere| \
            boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
            mido-hint-every-talk|gatekeepers-hint-on-every-refusal|saria-hint-every-talk| \
-           diary-hint-after-its-last-page|skulltula-father-hint-every-talk|darunias-dance| \
+           diary-hint-after-its-last-page|skulltula-father-hint-every-talk|malon-hint-every-talk|darunias-dance| \
            size-table-growth|darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
            ocarinas-held-up| \
            started-songs|lost-dog-from-the-start \
@@ -3054,7 +3054,8 @@ def ways_through(flow, entry, state, noted=talks):
     has no case for: those a talk choice or a random pick of n answers lacks, and the other answer of a question with
     one case. A write of a Bool or an enum holds for the rest of the way. A call into an entry point of the same flow
     walks it, but a call whose answer picks the next event is passed over, as a call into another flow is, and takes
-    each case."""
+    each case. A way that comes back to an event of its entry it already passed is cut there, so a line inside a loop
+    is not counted twice."""
     events, (names, entries) = flow["events"], flow["entry points"]
     starts = {name: struct.unpack_from("<H", point[0], 4)[0] for (_, name), point in zip(names[1:], entries)}
 
@@ -3062,9 +3063,13 @@ def ways_through(flow, entry, state, noted=talks):
         keys, values = event[2] or ([None], [])
         return {key: value[1] for (_, key), value in zip(keys[1:], values)}
 
-    def walk(index, said, state):
-        """Yields what each way from the event says, and the state it ends in."""
+    def walk(index, said, state, passed=frozenset()):
+        """Yields what each way from the event says, and the state it ends in. passed holds the events this way has
+        passed in the entry it walks: a way that comes back to one is the same way again, and yields nothing."""
         while index != 0xFFFF:
+            if index in passed:
+                return
+            passed |= {index}
             event = events[index]
             kind, first, second = event[1][0], *struct.unpack_from("<HH", event[1], 2)
             actor, call = struct.unpack_from("<HH", event[1], 4)
@@ -3075,18 +3080,18 @@ def ways_through(flow, entry, state, noted=talks):
             elif kind == 2:  # fork: each forked way in turn, then the join
                 ways = [(said, state)]
                 for forked in struct.unpack_from(f"<{first}H", event[2]):
-                    ways = [way for way_said, way_state in ways for way in walk(forked, way_said, way_state)]
+                    ways = [way for way_said, way_state in ways for way in walk(forked, way_said, way_state, passed)]
                 for way_said, way_state in ways:
-                    yield from walk(second, way_said, way_state)
+                    yield from walk(second, way_said, way_state, passed)
                 return
             elif kind == 5:  # sub-flow switch: each case, past the call
                 for case in range(first):
-                    yield from walk(struct.unpack_from("<IH", event[3], 8 * case)[1], said, state)
+                    yield from walk(struct.unpack_from("<IH", event[3], 8 * case)[1], said, state, passed)
                 return
             elif kind == 4:  # sub-flow call
                 if event[-2] in ("", flow["flowchart"]):
                     for way_said, way_state in walk(starts[event[-1]], said, state):
-                        yield from walk(first, way_said, way_state)
+                        yield from walk(first, way_said, way_state, passed)
                     return
                 index = first
             elif kind == 0:
@@ -3109,7 +3114,7 @@ def ways_through(flow, entry, state, noted=talks):
                     asked = ("slot", int.from_bytes(given["DynamicEquipmentSlot"], "little"))
                 if event[0] not in state and asked is not None and asked not in state:
                     for held in (True, False):
-                        yield from walk(index, said, state | {asked: held})
+                        yield from walk(index, said, state | {asked: held}, passed - {index})
                     return
                 answer = None
                 if event[0] in state:
@@ -3126,7 +3131,7 @@ def ways_through(flow, entry, state, noted=talks):
                 if not targets:
                     break
                 for target in targets:
-                    yield from walk(target, said, state)
+                    yield from walk(target, said, state, passed)
                 # An answer the state leaves open and the switch has no case for ends the way.
                 listed, choice = {value for value, _ in cases}, re.search(r"Choice(\d)$", query)
                 if answer is None and (len(listed) == 1 or choice and len(listed) < int(choice[1])):
@@ -3294,6 +3299,45 @@ def skulltula_father_hint_every_talk(patch, game, seedgen):
             assert sum(note in lines for note in said) == due, (tokens, taken, end, said)
 
 
+MALON_FLOW = "Event/EventFlow/Npc_Hylia_Malon_Adult.bfevfl.zs"
+EPONA_FLOW = "Event/EventFlow/Get_Epona.bfevfl.zs"
+# The copy of her course's flow the game reads.
+HORSE_RACE_FLOW = "Event/EventFlow/MiniGame_HorseRace.110.bfevfl.zs"
+FIRST_TALK_END = "EventFlowMsg/MiniGame_HorseRace:Talk_21"
+TALON_BACK = "KakarikoVillage_LeaveKakariko_Npc_Hylia_Talon_Adult"
+# Adult Malon's talks while Mr. Ingo runs the ranch, from the event settings her schedules name: her own talk, her talk
+# after Link loses a race on another horse than Epona, and her talk once he has won Epona in Ingo's race.
+MALON_TALKS_BEFORE_EPONA = ((MALON_FLOW, "Talk"), (MALON_FLOW, "Action5_Talk"),
+                            (EPONA_FLOW, "AfterWonGambleRace_Npc_Hylia_Malon_Adult_Talk"))
+
+
+def malon_hint_every_talk(patch, game, seedgen):
+    """With "Cows" ticked and hints from characters given, adult Malon tells what her cow gives once in every way
+    through each of her talks while Mr. Ingo runs the ranch, and once Epona is free through her talk at the obstacle
+    course, before the first record and after it. Left out: her one-time first talk there with Talon not back, which
+    ends with Talk_21, a line that with Talon back goes on to lines every later talk ends with; her talk while a race
+    runs (Playing_Npc_Hylia_Malon_Adult_Talk), whose clock is running and whose start has just said the hint; and the
+    Pocket Cucco shown to her (ShowPocketCocco_Malon_Adult), an item shown and no talk."""
+    planned = generated_plan(seedgen, "1", {"Gifts": ["Cows"], "Hints from characters": "Give hints"})
+    lines = hint_lines(planned, "Malon Hint")
+    mod = mod_files(patch, game, planned)
+
+    def flow(path):
+        return game.event_flow(mod.get(path) or game.read(path))
+
+    for path, entry in MALON_TALKS_BEFORE_EPONA:
+        for said, state in ways_through(flow(path), entry, {}):
+            assert sum(note in lines for note in said) == 1, (entry, state, said)
+    course, left_out = flow(HORSE_RACE_FLOW), 0
+    for record in (False, True):
+        for said, state in ways_through(course, "Ready_Npc_Hylia_Malon_Adult_Talk",
+                                        {"MiniGame_HorseRace_IsNewRecord": record}):
+            first_without_talon = said[-1] == FIRST_TALK_END and not state[TALON_BACK]
+            left_out += first_without_talon
+            assert sum(note in lines for note in said) == (not first_without_talon), (record, state, said)
+    assert left_out
+
+
 ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
 ALTAR_SIGN = "EventFlowMsg/SignboardWood"
 
@@ -3413,9 +3457,7 @@ def biggoron_place(patch, game, seedgen):
     assert not {BIGGORON_FLOW, GET_IN_FLOW} & left.keys(), sorted(left)
 
 
-EPONA_FLOW = "Event/EventFlow/Get_Epona.bfevfl.zs"
 EPONA_ESCAPES = [f"Sub_Get_Epona_EscapeRanch_EscapeFrom{way}" for way in ("A", "B", "C", "MainGate")]
-TALON_BACK = "KakarikoVillage_LeaveKakariko_Npc_Hylia_Talon_Adult"
 
 
 def steps_and_bools(actor, action, given):
@@ -6566,6 +6608,7 @@ def main():
         "saria-hint-every-talk": saria_hint_every_talk,
         "diary-hint-after-its-last-page": diary_hint_after_its_last_page,
         "skulltula-father-hint-every-talk": skulltula_father_hint_every_talk,
+        "malon-hint-every-talk": malon_hint_every_talk,
         "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,

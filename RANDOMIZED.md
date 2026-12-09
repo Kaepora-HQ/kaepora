@@ -146,7 +146,7 @@ Others tell you what their own prize is, when your seed shuffles it:
 - The sign in the Happy Mask Shop names what the Deku Scrubs of the Forest Stage give for the Skull Mask and the Mask of Truth.
 - Biggoron names what he gives for his receipt until he has given it, with **Biggoron Quest** ticked.
 - The frogs in Zora's River name the prize of their game until you win it.
-- Before her obstacle course, Malon names what the cow you win with a new record gives you, with **Cows** ticked.
+- Malon names what the cow you win with a new record gives you, with **Cows** ticked, every time you talk to her as an adult, but for your first talk at the ranch after Epona is free if Talon is not back yet and a talk while your race runs. Showing her the Pocket Cucco is no talk.
 
 A gossip stone never names a place a character names. With **Vanilla**, they all keep their own lines.
 

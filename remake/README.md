@@ -510,14 +510,38 @@ Who tells what his own places give, and when (read from the flows, the logic mod
   of the trade's middle steps, are never said in such a seed.
 - The blue frog the bug game's prize, in each talk before it is won: `Talk_11` before any song, `Talk_12` and `Talk_13`
   after one, `Talk_15` after every one.
-- Malon her cow's item, in the obstacle course's offer `Talk_14`, said by day before the first record. The record puts
+- Malon her cow's item, once in every way through each of her adult talks while Mr. Ingo runs the ranch: her own talk
+  (`Npc_Hylia_Malon_Adult`, entry `Talk`), her talk after a lost race on another horse (`Action5_Talk`) and her talk
+  once Link has won Epona from him (`Get_Epona`, `AfterWonGambleRace_Npc_Hylia_Malon_Adult_Talk`), in a box after the
+  line that ends each way, as SoH's says it while Ingo runs the ranch: "If I ran this ranch, I'd build an obstacle
+  course, and the best time would win my favorite cow, Elsie, and her toy, [item]! ...But Mr. Ingo would never let
+  me." `Talk_50` ends one of her ways there and one at the course, so the box follows a copy of it that only her own
+  talk shows (`Event68`). Once Epona is free, her talk at the course (`MiniGame_HorseRace`, entry
+  `Ready_Npc_Hylia_Malon_Adult_Talk`, in the `.110` copy the game reads) tells it once in every way, before the first
+  record and after it: as the race starts before the record, in its first line `Talk_14`; elsewhere in a box after the
+  line that ends each way, in words true on either side of the record, since the cow keeps her item in Link's house
+  until he plays for it. A line said only once the course is open, `Talk_05` (the course shut at night) and `Talk_13`
+  (the race's start after the record), takes "Whoever holds my course's best time gets my favorite cow, Elsie, and her
+  toy, [item]!"; a line the talk also says while Talon is not back, or that asks nothing of the course, takes "Whoever
+  wins my favorite cow, Elsie, gets her toy, [item], too!": `Talk_16`, `Talk_42` and `Talk_23`, a copy of `Talk_47`
+  shown by `Event137`, which ends her first talk with Talon back, and her lines as she walks the ranch, `Talk_50`,
+  `Talk_58`, `Talk_59`, `Talk_60`, `Talk_61` and a copy of her own `Talk_14` shown by `Event450`. Three of her talks
+  say none (read from her flows over every answer to their questions): her one-time first talk there with Talon not
+  back, which ends with `Talk_21`, a line that with Talon back goes on to lines every later talk ends with; her talk
+  while a race runs (`Playing_Npc_Hylia_Malon_Adult_Talk`), whose clock is running and whose start has just said the
+  hint; and the Pocket Cucco shown to her (`ShowPocketCocco_Malon_Adult`), an item shown and no talk. The record puts
   the cow in Link's house, which gives the item for Epona's Song. Written only with "Cows" ticked, as SoH's Malon hint
-  asks for its cows shuffled.
+  asks for its cows shuffled. Seen in the game by an agent at the course by day, after the record, Talon back and no
+  Epona under Link: `Talk_07`, `Talk_09` answered "Obstacle course!", `Talk_54`, `Talk_42`, then the box whole on two
+  lines (run `20261209-032305-go4b`). Not seen: her boxes while Ingo runs the ranch and at the course before the first
+  record; an early adult's time stands at 20:00 there, and neither it nor the complete game with the Epona quest put
+  back found her by her placement at the ranch's gate (runs `20261209-025142-gnar`, `20261209-025333-rs5f`).
 
 Seen in the game by an agent, each line whole in its boxes and naming the seed's items: the cursed child for 10 tokens;
 the father's `Talk_27` with 50 tokens and the five rewards taken, on his second talk, after the first had thanked Link
 for his children; the archery sign's two boxes; the mask shop sign's eight; the blue frog's `Talk_11`; and Biggoron's
-first talk, `Talk_12` (run `20261207-212516-x8j7`). Not seen yet: Biggoron's talk once he has given, and Malon's.
+first talk, `Talk_12` (run `20261207-212516-x8j7`). Not seen yet: Biggoron's talk once he has given, and Malon's
+`Talk_14` as the race starts; what was seen of her boxes is under Malon above.
 
 Saria names every place that holds an ocarina, with "Ocarinas" ticked, once in every way through every talk with her,
 in a box after its last line or the line every way of its branch says (read from her flows, `Npc_Kokiri_Saria_Child`

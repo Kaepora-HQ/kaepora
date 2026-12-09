@@ -726,12 +726,14 @@ for rule in read_tsv("rule_lines.tsv"):
 OWN_NAMES = ({row["location"]: ITEM_NAMES[row["item"]] for row in GIFT_SITES}
              | {row["location"]: ITEM_NAMES[row["song"]] for row in SONG_PLACES})
 ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
-# The edits a plan carries for the characters' hints: the altar's question that asks the age, and the events that show
-# the hints that are copies of the game's messages; the altar's camera on to that question, and Navi's line after the
-# adult's sign left out.
+MALON_HINT = "Malon Hint"
+# The edits a plan carries for the characters' hints at the window's defaults: the altar's question that asks the age,
+# and the events that show the hints that are copies of the game's messages, but Malon's, whose cow the defaults keep;
+# the altar's camera on to that question, and Navi's line after the adult's sign left out.
 HINT_TEXTS = [{"flow": ALTAR_FLOW, "event": "Event41", "param": "GameDataName", "text": "Sequence_IsChildhood"}] + [
     {"flow": flow, "event": event, "param": param, "text": row["file"].removesuffix(".msbt") + ":" + row["label"]}
-    for row in CHARACTER_HINTS if row["shown_at"] for flow, event, param in [row["shown_at"].split(":")]]
+    for row in CHARACTER_HINTS if row["shown_at"] and row["hint"] != MALON_HINT
+    for flow, event, param in [row["shown_at"].split(":")]]
 HINT_NEXTS = [{"flow": ALTAR_FLOW, "event": "Event172", "next": "Event41"},
               {"flow": ALTAR_FLOW, "event": "Event35", "next": None}]
 SHEIK_HINT = "Market Ocarina of Time Hint"
@@ -3600,16 +3602,21 @@ class SeedgenTest(unittest.TestCase):
         self.assertIn(plain(RULE_LINES["Ganon's boss key"]["Vanilla"]), spoiler["hints from characters"][ADULT_ALTAR][0])
 
     def test_malon_names_her_cow_s_item_only_with_the_cows_shuffled(self):
-        [row] = [row for row in CHARACTER_HINTS if row["places"] == "KF Links House Cow"]
+        rows = [row for row in CHARACTER_HINTS if row["hint"] == MALON_HINT]
+        self.assertTrue(rows)
         for seed in ("1", "2"):
             spoiler, plan = self.generate(seed, {"Gifts": DEFAULT_SETTINGS["Gifts"] + ["Cows"]})
-            texts = {(entry["file"], entry["label"]): plain(entry["text"]) for entry in plan["message_texts"]}
+            # A box after a line is its own entry, beside a prize line that rewrites the same line.
+            texts = {(entry["file"], entry["label"], bool(entry.get("after"))): plain(entry["text"])
+                     for entry in plan["message_texts"]}
             item = held_names(spoiler, plan)["KF Links House Cow"]
-            self.assertEqual(texts[(row["file"], row["label"])], plain(filled(row["sentence"], [item])), seed)
-            self.assertIn(texts[(row["file"], row["label"])], spoiler["hints from characters"][row["hint"]])
             _, kept = self.generate(seed)
-            self.assertNotIn((row["file"], row["label"]),
-                             [(entry["file"], entry["label"]) for entry in kept["message_texts"]], seed)
+            for row in rows:
+                site = (row["file"], row["label"], row["after"] == "yes")
+                self.assertEqual(texts[site], plain(filled(row["sentence"], [item])), seed)
+                self.assertIn(texts[site], spoiler["hints from characters"][row["hint"]])
+                self.assertNotIn(site, [(entry["file"], entry["label"], bool(entry.get("after")))
+                                        for entry in kept["message_texts"]], seed)
 
     def test_a_house_of_skulltula_reward_whose_tokens_link_starts_with_is_not_named(self):
         # With 30 tokens at the start, the cursed children for 10, 20 and 30 never hang in the house.
