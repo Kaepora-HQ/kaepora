@@ -21,9 +21,14 @@ SPIRIT_KEY_AT_START = ("Link's Pocket", "Spirit Temple Small Key")
 NO_WALLET_UPGRADE = (("Kak 10 Gold Skulltula Reward", "Green Rupee"), ("Kak 30 Gold Skulltula Reward", "Green Rupee"))
 ONE_WALLET_UPGRADE = ("Kak 30 Gold Skulltula Reward", "Green Rupee")
 NO_HAMMER = ("Fire Temple Megaton Hammer Chest", "Green Rupee")
+# Darunia and the two gauntlet chests give the three Strength Upgrades.
 NO_SILVER_GAUNTLETS = ("Spirit Temple Silver Gauntlets Chest", "Green Rupee")
 NO_GOLDEN_GAUNTLETS = ("Ganon's Castle Shadow Trial Golden Gauntlets Chest", "Green Rupee")
-SILVER_GAUNTLETS_AT_START = ("Link's Pocket", "Silver Gauntlets")
+NO_STRENGTH = (("GC Darunias Joy", "Green Rupee"), NO_SILVER_GAUNTLETS, NO_GOLDEN_GAUNTLETS)
+# Three Strength Upgrades a child finds at once.
+STRENGTH_FINDS = (("Link's Pocket", "Strength Upgrade"), ("KF Mido Top Left Chest", "Strength Upgrade"),
+                  ("KF Mido Top Right Chest", "Strength Upgrade"))
+SILVER_STRENGTH_AT_START = STRENGTH_FINDS[:2]
 # Without the Song of Time, which only Zelda's scene at the moat teaches, Link never becomes adult.
 NEVER_ADULT = ("Song from Ocarina of Time", "Green Rupee")
 # Dampe's race gives the first hookshot. The Water Temple's Longshot chest lies past places that need one.
@@ -106,7 +111,7 @@ class LogicTest(unittest.TestCase):
         self.assertFalse(self.reachable("Queen Gohma", ("KF Kokiri Sword Chest", "Green Rupee")))
 
     def test_links_pocket_takes_one_item(self):
-        result = subprocess.run([reach.PROGRAM, "{}", "Queen Gohma", "Link's Pocket", "Silver Gauntlets",
+        result = subprocess.run([reach.PROGRAM, "{}", "Queen Gohma", "Link's Pocket", "Strength Upgrade",
                                  "Link's Pocket", "Green Rupee"], capture_output=True, text=True)
         self.assertEqual((result.returncode, result.stdout), (2, ""), result.stderr)
         self.assertIn("Link's Pocket", result.stderr)
@@ -423,7 +428,7 @@ class LogicTest(unittest.TestCase):
         no_card = ("GF Freed All Carpenters", "Green Rupee")
         for location in ("Sheik at Colossus", "Colossus Great Fairy Reward", "Colossus GS Tree",
                          "Colossus Grotto Chest"):
-            self.assertTrue(self.reachable(location, *early, NO_RESCUE, SILVER_GAUNTLETS_AT_START), location)
+            self.assertTrue(self.reachable(location, *early, NO_RESCUE, *SILVER_STRENGTH_AT_START), location)
         self.assertFalse(self.reachable("Spirit Temple Child Bridge Chest", *early, NO_RESCUE))
         self.assertTrue(self.reachable("Spirit Temple Child Bridge Chest", *early, no_card))
 
@@ -483,7 +488,7 @@ class LogicTest(unittest.TestCase):
             return (("Song from Malon", "Requiem of Spirit"), ("Sheik in Forest", "Epona's Song"),
                     ("Sheik at Colossus", "Green Rupee"), ("Sheik in Crater", crater),
                     ("Sheik in Ice Cavern", "Green Rupee"), ("Sheik in Kakariko", "Green Rupee"),
-                    ("Sheik at Temple", "Song of Storms"), SILVER_GAUNTLETS_AT_START)
+                    ("Sheik at Temple", "Song of Storms"), *SILVER_STRENGTH_AT_START)
         no_crossing = (("Shadow Temple Hover Boots Chest", "Green Rupee"), ("Water Temple Longshot Chest", "Green Rupee"))
         self.assertFalse(self.reachable("Colossus Grotto Chest", *only_the_requiem("Green Rupee"), NO_RESCUE))
         self.assertTrue(self.reachable("GF Freed All Carpenters", *only_the_requiem("Green Rupee"), *no_crossing))
@@ -522,13 +527,12 @@ class LogicTest(unittest.TestCase):
 
     def test_the_great_fairies_ask_no_dins_fire(self):
         # Every mod's Triforce mark lets each fairy come for Zelda's Lullaby whether or not Link holds Din's Fire.
-        # Golden Gauntlets found early open the fountain outside Ganon's Castle: the castle's own lie past the Shadow
+        # Strength Upgrades found early open the fountain outside Ganon's Castle: the castle's own lies past the Shadow
         # Temple, whose entrance wants Din's Fire.
         no_dins_fire = ("DMT Great Fairy Din's Fire", "Green Rupee")
-        golden_gauntlets = ("KF Mido Top Left Chest", "Golden Gauntlets")
         for fairy in ("HC Great Fairy Reward", "DMC Great Fairy Reward", "OGC Great Fairy Reward",
                       "ZF Great Fairy Reward", "Colossus Great Fairy Reward"):
-            self.assertTrue(self.reachable(fairy, no_dins_fire, golden_gauntlets), fairy)
+            self.assertTrue(self.reachable(fairy, no_dins_fire, *STRENGTH_FINDS), fairy)
 
     def test_the_crater_great_fairy_asks_no_meter(self):
         # Seen in the game: after her gift her scene plays the meter's doubling and ends for an adult with no meter.
@@ -674,17 +678,22 @@ class LogicTest(unittest.TestCase):
                                        settings=FOREST_OPEN))
         self.assertFalse(self.reachable("LW Target in Woods", no_slingshot, NO_BOOMERANG, settings=FOREST_OPEN))
 
-    # Goron's Bracelet has a slot of its own. The Silver and Golden Gauntlets share another, which keeps the higher
-    # tier found. Each find raises one lift level, which the game caps at the bracelet's for a child.
+    # The logic counts strength as SoH does, as one Strength Upgrade found up to three times. Each find raises one lift
+    # level, which the game caps at the bracelet's for a child.
 
-    def test_a_child_who_holds_gauntlets_lifts_what_the_bracelet_lifts(self):
-        # Seen in the game: a child with the Golden Gauntlets and no bracelet picks the bomb flower whose fruit opens
-        # Dodongo's Cavern. Seen in the game by an agent: one with the Silver Gauntlets does too.
-        child_without_bracelet = (NEVER_ADULT, ("GC Darunias Joy", "Green Rupee"))
-        self.assertFalse(self.reachable("Dodongos Cavern Map Chest", *child_without_bracelet))
-        for gauntlets in ("Silver Gauntlets", "Golden Gauntlets"):
-            self.assertTrue(self.reachable("Dodongos Cavern Map Chest", *child_without_bracelet,
-                                           ("KF Mido Top Left Chest", gauntlets)), gauntlets)
+    def test_each_strength_upgrade_found_lifts_one_step_more(self):
+        # The first find lifts what the bracelet lifts, at any age. Seen in the game: a child with the Golden Gauntlets
+        # and no bracelet picks the bomb flower whose fruit opens Dodongo's Cavern. Seen in the game by an agent: one
+        # with the Silver Gauntlets does too. The second find lifts the boulders that ring the Goron City maze's
+        # rightmost chest, which explosives and the hammer do not open, and the third the one before the Great Fairy
+        # outside Ganon's Castle.
+        steps = (("Dodongos Cavern Map Chest", (NEVER_ADULT,)), ("GC Maze Right Chest", ()),
+                 ("OGC Great Fairy Reward", ()))
+        for held in range(len(STRENGTH_FINDS) + 1):
+            for step, (location, others) in enumerate(steps, 1):
+                with self.subTest(held=held, location=location):
+                    self.assertEqual(self.reachable(location, *NO_STRENGTH, *others, *STRENGTH_FINDS[:held]),
+                                     held >= step)
 
     def test_a_bomb_needs_no_strength(self):
         # Every mod gives a bomb the bombchu's lift grade, None, so Link takes one out of the bag with no strength. The
@@ -703,30 +712,12 @@ class LogicTest(unittest.TestCase):
             self.assertTrue(self.reachable("GC Rolling Goron as Child", *NO_BOMB_BAG, ("KF Mido Top Left Chest", bag)),
                             bag)
 
-    def test_golden_gauntlets_lift_what_silver_gauntlets_lift(self):
-        # Boulders only the Silver Gauntlets lift ring the rightmost chest of the Goron City maze.
-        self.assertTrue(self.reachable("GC Maze Right Chest", NO_SILVER_GAUNTLETS,
-                                       ("KF Mido Top Left Chest", "Golden Gauntlets")))
-
-    def test_silver_gauntlets_do_not_lift_what_golden_gauntlets_lift(self):
-        # Only the Golden Gauntlets clear the way to the Great Fairy fountain outside Ganon's Castle.
-        self.assertFalse(self.reachable("OGC Great Fairy Reward", NO_GOLDEN_GAUNTLETS,
-                                        ("KF Mido Top Left Chest", "Silver Gauntlets")))
-        self.assertTrue(self.reachable("OGC Great Fairy Reward", NO_GOLDEN_GAUNTLETS,
-                                       ("KF Mido Top Left Chest", "Golden Gauntlets")))
-
-    def test_goron_city_maze_right_chest_needs_silver_gauntlets(self):
-        # Boulders only the Silver Gauntlets lift ring the chest. Explosives and the hammer do not open the ring.
-        self.assertFalse(self.reachable("GC Maze Right Chest", NO_SILVER_GAUNTLETS, NO_GOLDEN_GAUNTLETS))
-        self.assertTrue(self.reachable("GC Maze Right Chest", NO_SILVER_GAUNTLETS, NO_GOLDEN_GAUNTLETS,
-                                       ("KF Mido Top Left Chest", "Silver Gauntlets")))
-
     def test_goron_city_maze_first_row_takes_a_bomb_or_the_hammer(self):
         # Tan boulders close the maze's first row, and only a bomb or the hammer breaks them. Past it, the hammer or the
         # Silver Gauntlets reach the left chest, and explosives alone do not.
         self.assertTrue(self.reachable("GC Maze Center Chest", NEVER_ADULT))
         self.assertFalse(self.reachable("GC Maze Center Chest", NEVER_ADULT, *NO_BOMB_BAG))
-        self.assertTrue(self.reachable("GC Maze Left Chest", SILVER_GAUNTLETS_AT_START, NO_HAMMER))
+        self.assertTrue(self.reachable("GC Maze Left Chest", *SILVER_STRENGTH_AT_START, NO_HAMMER))
         self.assertFalse(self.reachable("GC Maze Left Chest", NO_SILVER_GAUNTLETS, NO_GOLDEN_GAUNTLETS, NO_HAMMER))
 
     def test_goron_city_maze_center_side_chest_is_reachable(self):
@@ -743,15 +734,11 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("GC Grotto Chest"))
         self.assertFalse(self.reachable("GC Grotto Chest", NO_HOOKSHOT))
 
-    def test_the_bracelet_lifts_nothing_that_needs_gauntlets(self):
-        # Darunia gives the bracelet.
-        self.assertFalse(self.reachable("OGC Great Fairy Reward", NO_SILVER_GAUNTLETS, NO_GOLDEN_GAUNTLETS))
-
     def test_training_ground_door_behind_the_heavy_block_opens_to_the_hookshot(self):
         # Without the bow, the Forest Temple and so the well's Lens of Truth are out of reach, so the gauntlets and the
         # Lens come from elsewhere. The hookshot hits the eye above the barred door into the room of all four chests.
         no_bow = ("Forest Temple Bow Chest", "Green Rupee")
-        outside = (("KF Mido Top Left Chest", "Silver Gauntlets"), ("KF Mido Top Right Chest", "Lens of Truth"))
+        outside = (*SILVER_STRENGTH_AT_START, ("KF Mido Top Right Chest", "Lens of Truth"))
         self.assertTrue(self.reachable("Gerudo Training Ground Heavy Block Second Chest", no_bow, *outside))
 
     def test_training_ground_door_behind_the_heavy_block_needs_no_lens(self):
@@ -760,7 +747,7 @@ class LogicTest(unittest.TestCase):
         # the block come from elsewhere.
         no_lens = ("Bottom of the Well Lens of Truth Chest", "Green Rupee")
         self.assertTrue(self.reachable("Gerudo Training Ground Heavy Block First Chest", no_lens,
-                                       ("KF Mido Top Left Chest", "Silver Gauntlets")))
+                                       *SILVER_STRENGTH_AT_START))
 
     def test_training_ground_lobby_left_chest_needs_no_eye_hit(self):
         # The invisible left chest stands there from the start. The eye switch shows only the right one.
@@ -1006,9 +993,9 @@ class LogicTest(unittest.TestCase):
         # Every trial, the Light Trial's behind that lock among them, stands before the tower.
         no_key = ("Ganon's Castle Light Trial Triforce Room Invisible Chest", "Green Rupee")
         self.assertTrue(self.reachable("Ganon's Castle Light Trial Triforce Room Invisible Chest",
-                                       SILVER_GAUNTLETS_AT_START))
-        self.assertTrue(self.reachable("Ganon's Castle Tower Boss Key Chest", SILVER_GAUNTLETS_AT_START))
-        self.assertFalse(self.reachable("Ganon's Castle Tower Boss Key Chest", SILVER_GAUNTLETS_AT_START, no_key))
+                                       *SILVER_STRENGTH_AT_START))
+        self.assertTrue(self.reachable("Ganon's Castle Tower Boss Key Chest", *SILVER_STRENGTH_AT_START))
+        self.assertFalse(self.reachable("Ganon's Castle Tower Boss Key Chest", *SILVER_STRENGTH_AT_START, no_key))
 
     def test_the_treasure_chest_games_prize_needs_the_lens_under_every_setting(self):
         # Each room deals its key to one of two chests at random, and the Lens shows which. Without it a win takes five
@@ -1031,7 +1018,7 @@ class LogicTest(unittest.TestCase):
         four_keys = ("Spirit Temple Near Four Armos Chest", "Green Rupee")
         hover_boots_no_longshot = (("Water Temple Longshot Chest", "Green Rupee"),
                                    ("KF Mido Bottom Left Chest", "Hover Boots"))
-        self.assertTrue(self.reachable("Spirit Temple Silver Gauntlets Chest", SILVER_GAUNTLETS_AT_START, four_keys,
+        self.assertTrue(self.reachable("Spirit Temple Silver Gauntlets Chest", *SILVER_STRENGTH_AT_START, four_keys,
                                        *hover_boots_no_longshot))
 
     def test_forest_temple_alcove_door_opens_only_after_the_courtyard_ledge(self):
@@ -1141,9 +1128,9 @@ class LogicTest(unittest.TestCase):
 
     def test_gerudo_valley_octorok_grotto_chest_needs_the_iron_boots(self):
         # The chest stands under water, in the grotto under a boulder that takes the Silver Gauntlets.
-        self.assertTrue(self.reachable("GV Octorok Grotto Chest", SILVER_GAUNTLETS_AT_START))
+        self.assertTrue(self.reachable("GV Octorok Grotto Chest", *SILVER_STRENGTH_AT_START))
         no_iron_boots = ("Ice Cavern Iron Boots Chest", "Green Rupee")
-        self.assertFalse(self.reachable("GV Octorok Grotto Chest", SILVER_GAUNTLETS_AT_START, no_iron_boots))
+        self.assertFalse(self.reachable("GV Octorok Grotto Chest", *SILVER_STRENGTH_AT_START, no_iron_boots))
 
     def test_gerudo_fortress_grotto_chest_is_reachable(self):
         self.assertTrue(self.reachable("GF Grotto Chest"))
@@ -1201,9 +1188,8 @@ class LogicTest(unittest.TestCase):
         # A cracked wall, the well's rocks, a Beamos and the Spirit Temple's climb room door stand before them. Every
         # adult holds bombs, since King Dodongo falls only to explosives. The Colossus grotto lies under a boulder that
         # takes the Silver Gauntlets, and the Training Ground's heavy block room is past the gauntlets and the Lens.
-        heavy_block_room = (("KF Mido Top Right Chest", "Silver Gauntlets"),
-                            ("KF Mido Bottom Right Chest", "Lens of Truth"))
-        for chest, items in (("Colossus Grotto Chest", (SILVER_GAUNTLETS_AT_START,)),
+        heavy_block_room = (*SILVER_STRENGTH_AT_START, ("KF Mido Bottom Right Chest", "Lens of Truth"))
+        for chest, items in (("Colossus Grotto Chest", SILVER_STRENGTH_AT_START),
                              ("Gerudo Training Ground Heavy Block Cracked Wall Chest", heavy_block_room),
                              ("Gerudo Training Ground Beamos Chest", ()), ("Bottom of the Well Map Chest", ()),
                              ("Spirit Temple Map Chest", ())):

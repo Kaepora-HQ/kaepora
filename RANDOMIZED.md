@@ -8,6 +8,8 @@ A seed moves the items that chests hold, in the overworld and in every dungeon, 
 
 Kaepora checks that each item you need can be reached with what you find before it. **All checks reachable** decides whether the same holds for the items you do not need. At **Off**, its default, such an item may lie where you cannot get it, as a dungeon's boss key behind its own boss door. At **On**, you can get every item the seed places.
 
+Kaepora counts the Goron Bracelet and the Silver and Golden Gauntlets as one item found three times, as Ship of Harkinian does. It expects the bracelet's strength once you have found one of them, the Silver Gauntlets' once you have found two and the Golden Gauntlets' once you have found all three. Each is still its own item wherever it lies, so the first you find may be the Golden Gauntlets, and then you can lift more than the seed expects. The spoiler log calls each of them a Strength Upgrade.
+
 In **Settings…**, **Shuffled dungeons** lists the twelve dungeons. A dungeon you untick keeps the items the game has in its chests. The overworld has no such choice.
 
 **Kokiri Sword** decides the sword's chest in Kokiri Forest. At **Vanilla**, its default, the chest holds the Kokiri Sword, as in the game. At **Shuffled**, the sword joins the shuffle and its chest holds one of the seed's items.

@@ -13,8 +13,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import effect_colors_test  # noqa: E402
 import patch_test  # noqa: E402
 
-# At the default settings, seed 11's target in the Lost Woods gives the Golden Gauntlets, which its scene holds up.
-SEED = "11"
+# At the default settings, seed 158's target in the Lost Woods gives the Golden Gauntlets, which its scene holds up.
+SEED = "158"
 GOLDEN_GAUNTLETS = "Model/Armor_Adult_Gauntlet_Gold.Armor_Adult_Gauntlet_Gold.bfres.zs"
 HELD_GOLDEN_GAUNTLETS = "Model/Held_Item_Gauntlet_Gold.Armor_Adult_Gauntlet_Gold.bfres.zs"
 SILVER_TEXTURE = (b"Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb", b"Mt_Silver_Armor_Adult_Gauntlet_SilGld_Alb")

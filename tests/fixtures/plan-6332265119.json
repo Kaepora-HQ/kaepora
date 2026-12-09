@@ -7,7 +7,7 @@
         "Banc/KokiriForest/KokiriForest_Adult_Dynamic.bcett.byml.zs",
         "Banc/KokiriForest/KokiriForest_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Gauntlet_Gold"
+      "drop_actor": "Item_Gauntlet_Silver"
     },
     {
       "hash": "12786193094758345086",
@@ -55,7 +55,7 @@
         "Banc/LostWood/LostWood_Adult_Dynamic.bcett.byml.zs",
         "Banc/LostWood/LostWood_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Purple"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "4349272251343787229",
@@ -63,7 +63,7 @@
         "Banc/KokiriForest/KokiriForest_Adult_Dynamic.bcett.byml.zs",
         "Banc/KokiriForest/KokiriForest_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Purple"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "7995233962349162969",
@@ -93,14 +93,14 @@
       "files": [
         "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Shield_Hylian"
+      "drop_actor": "Item_Hammer"
     },
     {
       "hash": "9891111455604007674",
       "files": [
         "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Green"
+      "drop_actor": "Item_Hookshot"
     },
     {
       "hash": "17445672702269453589",
@@ -108,7 +108,7 @@
         "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
         "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "TBox_Rupee_Purple"
     },
     {
       "hash": "5755485285664292988",
@@ -116,7 +116,7 @@
         "Banc/HyruleField/HyruleField_Adult_Static.bcett.byml.zs",
         "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_ArrowBundle_Large"
+      "drop_actor": "TBox_Shield_Hylian"
     },
     {
       "hash": "2967378296224661060",
@@ -124,7 +124,7 @@
         "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
         "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "TBox_Rupee_Green"
     },
     {
       "hash": "6900843020594897860",
@@ -132,7 +132,7 @@
         "Banc/HyruleField/HyruleField_Adult_Static.bcett.byml.zs",
         "Banc/HyruleField/HyruleField_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_DekuNutBundle"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "13612880783193811229",
@@ -161,7 +161,7 @@
         "Banc/GerudoValley/GerudoValley_Adult_Dynamic.bcett.byml.zs",
         "Banc/GerudoValley/GerudoValley_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "TBox_ArrowBundle_Large"
     },
     {
       "hash": "6463521162691873710",
@@ -169,7 +169,7 @@
         "Banc/GerudoValley/GerudoValley_Adult_Dynamic.bcett.byml.zs",
         "Banc/GerudoValley/GerudoValley_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Purple"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "15856256242099990922",
@@ -191,7 +191,7 @@
       "files": [
         "Banc/GerudoFortress/GerudoFortress_Adult_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Blue"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "8825521833684392638",
@@ -199,7 +199,7 @@
         "Banc/HountedWasteland/HountedWasteland_Adult_Static.bcett.byml.zs",
         "Banc/HountedWasteland/HountedWasteland_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_HeavyBoot"
+      "drop_actor": "Item_Gauntlet_Gold"
     },
     {
       "hash": "1186167733408299582",
@@ -207,14 +207,14 @@
         "Banc/DesertColossus/DesertColossus_Adult_Static.bcett.byml.zs",
         "Banc/DesertColossus/DesertColossus_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_BombchuBundle_Small"
+      "drop_actor": "TBox_DekuNutBundle"
     },
     {
       "hash": "16881481538337649070",
       "files": [
         "Banc/Market/Market_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "Obj_Heart_Piece"
     },
     {
       "hash": "12902291359202819102",
@@ -223,21 +223,21 @@
         "Banc/KakarikoVillage/KakarikoVillage_Adult_Dynamic.bcett.byml.zs",
         "Banc/KakarikoVillage/KakarikoVillage_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "TBox_Rupee_Purple"
     },
     {
       "hash": "13080955777249750889",
       "files": [
         "Banc/KakarikoVillage/KakarikoVillage_Adult_Alternative_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Gauntlet_Silver"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "11929552275106311978",
       "files": [
         "Banc/KakarikoVillage/KakarikoVillage_Adult_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Gauntlet_Silver"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "16912540161937823130",
@@ -245,7 +245,7 @@
         "Banc/Graveyard/Graveyard_Adult_Dynamic.bcett.byml.zs",
         "Banc/Graveyard/Graveyard_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Purple"
+      "drop_actor": "TBox_Rupee_Blue"
     },
     {
       "hash": "9622128545943056087",
@@ -253,14 +253,14 @@
         "Banc/Graveyard/Graveyard_Adult_Static.bcett.byml.zs",
         "Banc/Graveyard/Graveyard_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Blue"
+      "drop_actor": "TBox_Rupee_Purple"
     },
     {
       "hash": "16041366920820397198",
       "files": [
         "Banc/Graveyard/Graveyard_Adult_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Purple"
+      "drop_actor": "Item_HoverBoot"
     },
     {
       "hash": "5534919361313859554",
@@ -275,7 +275,7 @@
         "Banc/DeathMountainTrail/DeathMountainTrail_Adult_Dynamic.bcett.byml.zs",
         "Banc/DeathMountainTrail/DeathMountainTrail_Child_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Hookshot"
+      "drop_actor": "Item_Longshot"
     },
     {
       "hash": "4402942101476009858",
@@ -315,7 +315,7 @@
         "Banc/GoronCity/GoronCity_Adult_Static.bcett.byml.zs",
         "Banc/GoronCity/GoronCity_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "TBox_Rupee_Blue"
     },
     {
       "hash": "9159710900681116662",
@@ -323,7 +323,7 @@
         "Banc/GoronCity/GoronCity_Adult_Static.bcett.byml.zs",
         "Banc/GoronCity/GoronCity_Child_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "TBox_Rupee_Blue"
     },
     {
       "hash": "1158729434763801603",
@@ -361,7 +361,7 @@
       "files": [
         "Banc/ZoraFountain/ZoraFountain_Adult_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "TBox_Rupee_Purple"
     },
     {
       "hash": "8579518566955184384",
@@ -424,7 +424,7 @@
       "files": [
         "Banc/DodongoCavern/DodongoCavern_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Longshot"
+      "drop_actor": "TBox_Rupee_Blue"
     },
     {
       "hash": "7764016096998075927",
@@ -480,7 +480,7 @@
       "files": [
         "Banc/InsideJabuJabuBelly/InsideJabuJabuBelly_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Hammer"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "5527401621172639818",
@@ -578,7 +578,7 @@
       "files": [
         "Banc/ForestTemple/ForestTemple_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "Obj_Heart_Piece"
     },
     {
       "hash": "5634724236470386190",
@@ -606,7 +606,7 @@
       "files": [
         "Banc/FireTemple/FireTemple_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_HoverBoot"
+      "drop_actor": "Item_BombchuBundle_Small"
     },
     {
       "hash": "3949488292768750868",
@@ -634,7 +634,7 @@
       "files": [
         "Banc/FireTemple/FireTemple_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_BombchuBundle_Small"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "16785682308850448108",
@@ -655,14 +655,14 @@
       "files": [
         "Banc/FireTemple/FireTemple_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Shield_Deku"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "17001858340376096722",
       "files": [
         "Banc/FireTemple/FireTemple_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Blue"
+      "drop_actor": "TBox_Shield_Deku"
     },
     {
       "hash": "16713240760352215634",
@@ -797,7 +797,7 @@
       "files": [
         "Banc/SpiritTemple/SpiritTemple_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_Range_Bow"
+      "drop_actor": "Item_HeavyBoot"
     },
     {
       "hash": "12909857529499414969",
@@ -979,21 +979,21 @@
       "files": [
         "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "TBox_Rupee_Blue"
     },
     {
       "hash": "8397646530660039355",
       "files": [
         "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "TBox_Rupee_Green"
     },
     {
       "hash": "14911602953212243797",
       "files": [
         "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Blue"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "631709185320708287",
@@ -1028,14 +1028,14 @@
       "files": [
         "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Blue"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "12988877782812797760",
       "files": [
         "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Purple"
+      "drop_actor": "Item_Range_Bow"
     },
     {
       "hash": "9466613428674883506",
@@ -1049,7 +1049,7 @@
       "files": [
         "Banc/BottomOfTheWell/BottomOfTheWell_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Green"
+      "drop_actor": "TBox_Rupee_Purple"
     },
     {
       "hash": "11498802739257120175",
@@ -1063,7 +1063,7 @@
       "files": [
         "Banc/IceCavern/IceCavern_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "Obj_Heart_Piece"
     },
     {
       "hash": "6859289214373847284",
@@ -1077,7 +1077,7 @@
       "files": [
         "Banc/IceCavern/IceCavern_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Obj_Heart_Piece"
+      "drop_actor": "Item_BombBundle_Small"
     },
     {
       "hash": "11182647876438515984",
@@ -1098,7 +1098,7 @@
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "4709724720801091788",
@@ -1154,14 +1154,14 @@
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Obj_Heart_Piece"
+      "drop_actor": "Tbox_MagicJar_Large"
     },
     {
       "hash": "3717705376223508790",
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Obj_Heart_Piece"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "4961588221597286817",
@@ -1182,7 +1182,7 @@
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "Tbox_MagicJar_Large"
+      "drop_actor": "Item_BombchuBundle_Small"
     },
     {
       "hash": "9911316961118170383",
@@ -1196,14 +1196,14 @@
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "Item_ScrubBusinessSeed"
     },
     {
       "hash": "6897789835137994741",
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Blue"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "11754783663699171680",
@@ -1217,7 +1217,7 @@
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs"
       ],
-      "drop_actor": "TBox_Rupee_Red"
+      "drop_actor": "TBox_Rupee_Blue"
     },
     {
       "hash": "3750231902048775592",
@@ -1231,7 +1231,7 @@
       "files": [
         "Banc/GerudoTrainingGround/GerudoTrainingGround_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_ScrubBusinessSeed"
+      "drop_actor": "TBox_Rupee_Red"
     },
     {
       "hash": "17092385671602176550",
@@ -1315,7 +1315,7 @@
       "files": [
         "Banc/InsideGanonCastle/InsideGanonCastle_Dynamic.bcett.byml.zs"
       ],
-      "drop_actor": "Item_BombBundle_Small"
+      "drop_actor": "TBox_Rupee_Blue"
     }
   ],
   "presences": [
@@ -1881,23 +1881,23 @@
     },
     {
       "label": "GOSSIP_KOKIRI_FOREST_03",
-      "text": "They say that {color:0}Dodongo Cavern{color:65535} is on {color:0}the way of the hero{color:65535}."
+      "text": "They say that {color:0}Dodongo Cavern{color:65535} hoards {color:0}the Fairy Slingshot{color:65535}."
     },
     {
       "label": "GOSSIP_KOKIRI_FOREST_04",
-      "text": "They say that {color:0}a Purple Rupee{color:65535} can be found at {color:0}Gerudo Valley{color:65535}."
+      "text": "They say that {color:0}the Hover Boots{color:65535} can be found at {color:0}the Graveyard{color:65535}."
     },
     {
       "label": "GOSSIP_LOST_WOOD_02",
-      "text": "They say that {color:0}Kokiri Forest{color:65535} is on {color:0}the way of the hero{color:65535}."
+      "text": "They say that {color:0}a Piece of Heart{color:65535} can be found at {color:0}Hyrule Castle\nTown{color:65535}."
     },
     {
       "label": "GOSSIP_SACRED_FOREST_MEADOW_01",
-      "text": "They say that {color:0}the Lenses of Truth{color:65535} can be found at {color:0}Gerudo Valley{color:65535}."
+      "text": "They say that {color:0}pillars of wood{color:65535} in the Great Deku Tree lead to {color:0}a\nPiece of Heart{color:65535}."
     },
     {
       "label": "GOSSIP_SACRED_FOREST_MEADOW_02",
-      "text": "They say that {color:0}a Purple Rupee{color:65535} can be found at {color:0}the Lost Woods{color:65535}."
+      "text": "They say that {color:0}Ganondorf's Castle{color:65535} hoards {color:0}a Red Rupee{color:65535}."
     },
     {
       "label": "GOSSIP_SACRED_FOREST_MEADOW_03",
@@ -1905,7 +1905,7 @@
     },
     {
       "label": "GOSSIP_KOKIRI_FOREST_02",
-      "text": "They say that {color:0}a Green Rupee{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
+      "text": "They say that the {color:0}Eye of Truth{color:65535} pierces a hall of faces to reveal\n{color:0}a Business Scrub Seed{color:65535}."
     },
     {
       "label": "GOSSIP_HYRULE_FIELD_04",
@@ -1913,139 +1913,139 @@
     },
     {
       "label": "GOSSIP_HYRULE_FIELD_02",
-      "text": "They say that {color:0}the Silver Gauntlets{color:65535} can be found at {color:0}Kakariko\nVillage{color:65535}."
+      "text": "They say that {color:0}the Great Deku Tree{color:65535} hoards {color:0}Three Deku Sticks{color:65535}."
     },
     {
       "label": "GOSSIP_HYRULE_FIELD_03",
-      "text": "They say that the {color:0}test of the seas{color:65535} holds {color:0}a Red Rupee{color:65535}."
-    },
-    {
-      "label": "GOSSIP_LAKE_HYLIA_01",
-      "text": "They say Ganondorf's bolts can be reflected with glass or steel."
-    },
-    {
-      "label": "GOSSIP_LAKE_HYLIA_02",
-      "text": "They say that the {color:0}Eye of Truth in the well{color:65535} reveals {color:0}a Red Rupee{color:65535}."
-    },
-    {
-      "label": "GOSSIP_LAKE_HYLIA_03",
-      "text": "They say that {color:0}inside Mido's house{color:65535} is {color:0}a Red Rupee{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_MARKET_01",
-      "text": "They say that {color:0}Ganondorf's Castle{color:65535} hoards {color:0}Five Bombs{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_MARKET_02",
-      "text": "They say that those who {color:0}show the light above the Colossus{color:65535} find {color:0}a\nRed Rupee{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_MARKET_03",
-      "text": "They say that {color:0}Zora Domain{color:65535} is on {color:0}the way of the hero{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_MARKET_04",
-      "text": "They say that plundering {color:0}the Gerudo Proving Grounds{color:65535} is {color:0}a foolish\nchoice{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_CASTLE_01",
-      "text": "They say that {color:0}Lord Jabu-Jabu's belly{color:65535} hoards {color:0}the Mirror Shield{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_CASTLE_02",
-      "text": "They say that {color:0}a Hylian Shield{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_FIELD_01",
-      "text": "They say that {color:0}pillars of wood{color:65535} in the Great Deku Tree lead to {color:0}a\nPiece of Heart{color:65535}."
-    },
-    {
-      "label": "GOSSIP_KAKARIKO_VILLAGE_01",
-      "text": "They say that {color:0}a Business Scrub Seed{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
-    },
-    {
-      "label": "GOSSIP_DEATH_MOUNTAIN_TRAIL_01",
-      "text": "They say that {color:0}the Spirit Temple{color:65535} is on {color:0}the way of the hero{color:65535}."
-    },
-    {
-      "label": "GOSSIP_GRAVEYARD_01",
-      "text": "They say that the {color:0}Eye of Truth{color:65535} pierces a hall of faces to reveal\n{color:0}a Business Scrub Seed{color:65535}."
-    },
-    {
-      "label": "GOSSIP_DEATH_MOUNTAIN_TRAIL_02",
-      "text": "They say that a {color:0}hole along a river{color:65535} holds {color:0}a Blue Rupee{color:65535}."
-    },
-    {
-      "label": "GOSSIP_HYRULE_CASTLE_03",
-      "text": "They say that {color:0}the Fire Temple{color:65535} hoards {color:0}the Hover Boots{color:65535}."
-    },
-    {
-      "label": "GOSSIP_GORON_CITY_01",
-      "text": "They say that {color:0}the Mirage Desert{color:65535} is on {color:0}the way of the hero{color:65535}."
-    },
-    {
-      "label": "GOSSIP_GORON_CITY_02",
-      "text": "They say that a {color:0}Beamos beneath the Colossus{color:65535} guards {color:0}Five Bombchus{color:65535}."
-    },
-    {
-      "label": "GOSSIP_DEATH_MOUNTAIN_CRATER_01",
       "text": "They say that {color:0}Ganondorf's Castle{color:65535} hoards {color:0}the Ice Arrow{color:65535}."
     },
     {
-      "label": "GOSSIP_DEATH_MOUNTAIN_CRATER_02",
-      "text": "They say that the {color:0}test of the sands{color:65535} holds {color:0}a Deku Shield{color:65535}."
+      "label": "GOSSIP_LAKE_HYLIA_01",
+      "text": "They say that {color:0}the Fire Temple{color:65535} hoards {color:0}a Red Rupee{color:65535}."
     },
     {
-      "label": "GOSSIP_DODONGO_CAVERN_01",
-      "text": "They say that {color:0}Lord Jabu-Jabu's belly{color:65535} hoards {color:0}the Megaton Hammer{color:65535}."
+      "label": "GOSSIP_LAKE_HYLIA_02",
+      "text": "They say that the third prize of {color:0}the thieves' training{color:65535} is {color:0}a Piece\nof Heart{color:65535}."
     },
     {
-      "label": "GOSSIP_ZORA_RIVER_01",
-      "text": "They say that plundering {color:0}the bottom of the well{color:65535} is {color:0}a foolish\nchoice{color:65535}."
+      "label": "GOSSIP_LAKE_HYLIA_03",
+      "text": "They say that {color:0}the Spirit Temple{color:65535} is on {color:0}the way of the hero{color:65535}."
     },
     {
-      "label": "GOSSIP_ZORA_RIVER_02",
-      "text": "They say that {color:0}the Spirit Temple{color:65535} hoards {color:0}a Deku Shield{color:65535}."
-    },
-    {
-      "label": "GOSSIP_ZORA_RIVER_03",
-      "text": "Save your future, end the Happy Mask Salesman."
-    },
-    {
-      "label": "GOSSIP_LOST_WOOD_01",
-      "text": "They say that {color:0}Five Arrows{color:65535} can be found at {color:0}Goron City{color:65535}."
-    },
-    {
-      "label": "GOSSIP_ZORA_DOMAIN_01",
-      "text": "Hoot! Hoot! They say the owl knows where everything is, and will\ntell you anything else."
-    },
-    {
-      "label": "GOSSIP_ZORA_FOUNTAIN_01",
-      "text": "They say that the {color:0}treasure guarded by a scrub{color:65535} in the Great Deku\nTree is {color:0}a Business Scrub Seed{color:65535}."
-    },
-    {
-      "label": "GOSSIP_ZORA_FOUNTAIN_02",
-      "text": "I heard Link is pretty good at Zelda."
-    },
-    {
-      "label": "GOSSIP_GERUDO_VALLEY_01",
+      "label": "GOSSIP_HYRULE_MARKET_01",
       "text": "They say that {color:0}a Business Scrub Seed{color:65535} can be found at {color:0}Goron City{color:65535}."
     },
     {
+      "label": "GOSSIP_HYRULE_MARKET_02",
+      "text": "They say Ganondorf's bolts can be reflected with glass or steel."
+    },
+    {
+      "label": "GOSSIP_HYRULE_MARKET_03",
+      "text": "They say that {color:0}Ganondorf's Castle{color:65535} hoards {color:0}a Deku Shield{color:65535}."
+    },
+    {
+      "label": "GOSSIP_HYRULE_MARKET_04",
+      "text": "They say that {color:0}the Ice Cavern{color:65535} hoards {color:0}Five Bombs{color:65535}."
+    },
+    {
+      "label": "GOSSIP_HYRULE_CASTLE_01",
+      "text": "They say that a {color:0}Beamos beneath the Colossus{color:65535} guards {color:0}Three Deku\nNuts{color:65535}."
+    },
+    {
+      "label": "GOSSIP_HYRULE_CASTLE_02",
+      "text": "They say that {color:0}Hyrule Field{color:65535} is on {color:0}the way of the hero{color:65535}."
+    },
+    {
+      "label": "GOSSIP_HYRULE_FIELD_01",
+      "text": "They say that {color:0}10 Arrows{color:65535} can be found at {color:0}Gerudo Valley{color:65535}."
+    },
+    {
+      "label": "GOSSIP_KAKARIKO_VILLAGE_01",
+      "text": "They say that {color:0}Zora Domain{color:65535} is on {color:0}the way of the hero{color:65535}."
+    },
+    {
+      "label": "GOSSIP_DEATH_MOUNTAIN_TRAIL_01",
+      "text": "They say that {color:0}Gerudo Valley{color:65535} is on {color:0}the way of the hero{color:65535}."
+    },
+    {
+      "label": "GOSSIP_GRAVEYARD_01",
+      "text": "Can you move me? I don't get great service here."
+    },
+    {
+      "label": "GOSSIP_DEATH_MOUNTAIN_TRAIL_02",
+      "text": "You thought it would be a useful hint, but it was me, junk hint!"
+    },
+    {
+      "label": "GOSSIP_HYRULE_CASTLE_03",
+      "text": "They say that {color:0}the Silver Gauntlets{color:65535} can be found at {color:0}Kokiri Forest{color:65535}."
+    },
+    {
+      "label": "GOSSIP_GORON_CITY_01",
+      "text": "They say that a {color:0}chest at the end of a bridge{color:65535} yields {color:0}a Blue Rupee{color:65535}."
+    },
+    {
+      "label": "GOSSIP_GORON_CITY_02",
+      "text": "They say that {color:0}Lord Jabu-Jabu's belly{color:65535} hoards {color:0}the Mirror Shield{color:65535}."
+    },
+    {
+      "label": "GOSSIP_DEATH_MOUNTAIN_CRATER_01",
+      "text": "They say that {color:0}the Spirit Temple{color:65535} hoards {color:0}a Deku Shield{color:65535}."
+    },
+    {
+      "label": "GOSSIP_DEATH_MOUNTAIN_CRATER_02",
+      "text": "They say that the {color:0}Eye of Truth in the well{color:65535} reveals {color:0}a Red Rupee{color:65535}."
+    },
+    {
+      "label": "GOSSIP_DODONGO_CAVERN_01",
+      "text": "They say that {color:0}the bottom of the well{color:65535} hoards {color:0}the Fairy Bow{color:65535}."
+    },
+    {
+      "label": "GOSSIP_ZORA_RIVER_01",
+      "text": "They say that {color:0}the bottom of the well{color:65535} hoards {color:0}a Blue Rupee{color:65535}."
+    },
+    {
+      "label": "GOSSIP_ZORA_RIVER_02",
+      "text": "They say that plundering {color:0}the Gerudo Proving Grounds{color:65535} is {color:0}a foolish\nchoice{color:65535}."
+    },
+    {
+      "label": "GOSSIP_ZORA_RIVER_03",
+      "text": "They say that {color:0}a Business Scrub Seed{color:65535} can be found at {color:0}the Lost\nWoods{color:65535}."
+    },
+    {
+      "label": "GOSSIP_LOST_WOOD_01",
+      "text": "They say that {color:0}a Purple Rupee{color:65535} can be found at {color:0}Hyrule Field{color:65535}."
+    },
+    {
+      "label": "GOSSIP_ZORA_DOMAIN_01",
+      "text": "They say that {color:0}Ganondorf's Castle{color:65535} hoards {color:0}a Blue Rupee{color:65535}."
+    },
+    {
+      "label": "GOSSIP_ZORA_FOUNTAIN_01",
+      "text": "They say that {color:0}the Shadow Temple{color:65535} hoards {color:0}a Red Rupee{color:65535}."
+    },
+    {
+      "label": "GOSSIP_ZORA_FOUNTAIN_02",
+      "text": "They say that {color:0}a Red Rupee{color:65535} can be found at {color:0}the Graveyard{color:65535}."
+    },
+    {
+      "label": "GOSSIP_GERUDO_VALLEY_01",
+      "text": "They say that a {color:0}ledge of three chests atop the Fire Temple{color:65535} holds\n{color:0}a Red Rupee{color:65535}."
+    },
+    {
       "label": "GOSSIP_DESERT_COLOSSUS_01",
-      "text": "They say that {color:0}Dodongo Cavern{color:65535} hoards {color:0}Three Deku Nuts{color:65535}."
+      "text": "They say that {color:0}the Mirage Desert{color:65535} is on {color:0}the way of the hero{color:65535}."
     }
   ],
   "message_texts": [
     {
       "file": "EventFlowMsg/Npc_Hylia_022_Shop_Child.msbt",
       "label": "Talk_04",
-      "text": "Win {color:0}five times in a row{color:65535}, and I'll give you a\none-time prize: {color:0}a Business Scrub Seed{color:65535}!{page}Guess wrong, though, and you're done. It's all down\nto your luck!"
+      "text": "Win {color:0}five times in a row{color:65535}, and I'll give you a\none-time prize: {color:0}a Piece of Heart{color:65535}!{page}Guess wrong, though, and you're done. It's all down\nto your luck!"
     },
     {
       "file": "EventFlowMsg/Npc_Hylia_Dampe_002.msbt",
       "label": "Talk_03",
-      "text": "You did it, bucko!{page}Being able to keep up with me is no small feat.{page}Heh heh heh! As promised, I'll be givin' ya my pride\nand joy—my special {color:0}treasure{color:65535}.{page}I call it... {color:0}a Purple Rupee{color:65535}!"
+      "text": "You did it, bucko!{page}Being able to keep up with me is no small feat.{page}Heh heh heh! As promised, I'll be givin' ya my pride\nand joy—my special {color:0}treasure{color:65535}.{page}I call it... {color:0}the Hover Boots{color:65535}!"
     },
     {
       "file": "EventFlowMsg/Npc_Hylia_Dampe_002.msbt",
@@ -2090,12 +2090,12 @@
     {
       "file": "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt",
       "label": "Talk_02",
-      "text": "Month 〇, Day △{page}Nobody's been by, and I'm bored outta my skull, so I\ndecided to dig {color:0}my own grave{color:65535}.{page}Figure it's not a bad spot {color:0}to hide{color:65535} that treasure I\nfound the other day, {color:0}a Purple Rupee{color:65535}.{page}I wanna show it off, but I'm too old for a thing like\nthis and feel embarrassed, so I'll keep it a secret.\nMaybe I'll take it with me to the grave."
+      "text": "Month 〇, Day △{page}Nobody's been by, and I'm bored outta my skull, so I\ndecided to dig {color:0}my own grave{color:65535}.{page}Figure it's not a bad spot {color:0}to hide{color:65535} that treasure I\nfound the other day, {color:0}the Hover Boots{color:65535}.{page}I wanna show it off, but I'm too old for a thing like\nthis and feel embarrassed, so I'll keep it a secret.\nMaybe I'll take it with me to the grave."
     },
     {
       "file": "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt",
       "label": "Talk_03",
-      "text": "Month 〇, Day □{page}{size:125}{color:0}Ol' Dampé's grave{color:65535} is dug!{page}I made something amazing, if I do say so myself, but\nit'll be sad if no one notices.{page}I did a special something to my tombstone... (That you\ncan only see at {color:0}night{color:65535}... Heh heh!){page}And I gotta remember to take {color:0}a Purple Rupee{color:65535} with me\ninto the tomb."
+      "text": "Month 〇, Day □{page}{size:125}{color:0}Ol' Dampé's grave{color:65535} is dug!{page}I made something amazing, if I do say so myself, but\nit'll be sad if no one notices.{page}I did a special something to my tombstone... (That you\ncan only see at {color:0}night{color:65535}... Heh heh!){page}And I gotta remember to take {color:0}the Hover Boots{color:65535} with me\ninto the tomb."
     },
     {
       "file": "EventFlowMsg/Dm_DesertColossus_0025.msbt",
@@ -2205,12 +2205,12 @@
     {
       "file": "EventFlowMsg/Dm_SY_Ocarina.msbt",
       "label": "Talk_54",
-      "text": "Hey, where are you right now?{page}I see. You're in Kakariko Village's graveyard, huh?{page}And Dampé gives {color:0}a Purple Rupee{color:65535} to anyone who can keep up\nwith him there?{page}I'm not sure I understand all of this... Hee hee!"
+      "text": "Hey, where are you right now?{page}I see. You're in Kakariko Village's graveyard, huh?{page}And Dampé gives {color:0}the Hover Boots{color:65535} to anyone who can keep\nup with him there?{page}I'm not sure I understand all of this... Hee hee!"
     },
     {
       "file": "EventFlowMsg/SignboardWood.msbt",
       "label": "KokiriForest_014",
-      "text": "Kokiri Trial{page}To obtain {color:0}the Golden Gauntlets{color:65535}, overcome the big rock with\nwisdom and courage!"
+      "text": "Kokiri Trial{page}To obtain {color:0}the Silver Gauntlets{color:65535}, overcome the big rock with\nwisdom and courage!"
     },
     {
       "file": "EventFlowMsg/SignboardWood.msbt",
@@ -2393,7 +2393,7 @@
       "file": "EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt",
       "label": "Talk_03",
       "after": true,
-      "text": "Whoever reads this, please enter {color:0}Dodongo Cavern{color:65535}. I\nwill let you have my {color:0}stretching, shrinking keepsake{color:65535}.\nThere's another one in {color:0}the Death Mountain Trail{color:65535}, too!{page}I'm waiting for you.\n—Dampé"
+      "text": "Whoever reads this, please enter {color:0}Hyrule Field{color:65535}. I will\nlet you have my {color:0}stretching, shrinking keepsake{color:65535}.\nThere's another one in {color:0}the Death Mountain Trail{color:65535}, too!{page}I'm waiting for you.\n—Dampé"
     }
   ],
   "shops": [],
