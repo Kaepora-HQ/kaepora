@@ -19,7 +19,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            <a plan kaepora-seedgen wrote> <tested mod's folder>
        python3 -I tests/patch_test.py seed-plan <kaepora-patch> <game.nup> <a plan kaepora-seedgen wrote>
        python3 -I tests/patch_test.py vine-hatch <kaepora-patch> <game.nup> <kaepora-seedgen>
-       python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|maps-and-compasses-anywhere| \
+       python3 -I tests/patch_test.py fountain-claims|fountain-hand-overs|biggoron-place|talon-goes-home-with-epona| \
+           maps-and-compasses-anywhere| \
            boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
            mido-hint-every-talk|gatekeepers-hint-on-every-refusal|darunias-dance|size-table-growth| \
            darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start|ocarinas-held-up| \
@@ -3355,6 +3356,34 @@ def biggoron_place(patch, game, seedgen):
     assert not {BIGGORON_FLOW, GET_IN_FLOW} & left.keys(), sorted(left)
 
 
+EPONA_FLOW = "Event/EventFlow/Get_Epona.bfevfl.zs"
+EPONA_ESCAPES = [f"Sub_Get_Epona_EscapeRanch_EscapeFrom{way}" for way in ("A", "B", "C", "MainGate")]
+TALON_BACK = "KakarikoVillage_LeaveKakariko_Npc_Hylia_Talon_Adult"
+
+
+def steps_and_bools(actor, action, given):
+    if action == "EventExecuteProgressChallengeStep":
+        return given["ChallengeName"], given["StepName"]
+    if action == "EventTriggerSetGameDataBool":
+        return given["GameDataName"], given["Value"] != bytes(4)
+    return None
+
+
+def talon_goes_home_with_epona(patch, game, seedgen):
+    """A seed with Biggoron Quest among the Gifts holds no Pocket Egg, so the Pocket Cucco never wakes Talon. In its
+    mod every way out of the ranch on Epona writes her quest Complete and then sets Talon back at the ranch. Without
+    the group each way writes what the game's does, and Talon waits for the cucco."""
+    theirs = game.event_flow(game.read(EPONA_FLOW))
+    for gifts, after in ((["Cows", "Biggoron Quest"], ((TALON_BACK, True),)), (["Cows"], ())):
+        mod = patched(patch, game, generated_plan(seedgen, "1", {"Gifts": gifts}))
+        ours = game.event_flow(mod.get(EPONA_FLOW) or game.read(EPONA_FLOW))
+        for escape in EPONA_ESCAPES:
+            (written,) = {said for said, _ in ways_through(theirs, escape, {}, steps_and_bools)}
+            assert written[-1] == ("Get_Epona", "Complete"), (escape, written)
+            ways = {said for said, _ in ways_through(ours, escape, {}, steps_and_bools)}
+            assert ways == {written + after}, (gifts, escape, ways)
+
+
 def darunias_dance(patch, game, seedgen):
     """In every seed Darunia's switch after his dance, which in the game asks whether the Fire quest is past
     SariaMelodyPlay, asks an expression of the mod's own that reads the played flag of his gift's scene. So he gives at
@@ -6474,6 +6503,7 @@ def main():
         "held-copy-items": held_copy_items,
         "any-key-fits-any-lock": any_key_fits_any_lock,
         "biggoron-place": biggoron_place,
+        "talon-goes-home-with-epona": talon_goes_home_with_epona,
         "mido-hint-every-talk": mido_hint_every_talk,
         "gatekeepers-hint-on-every-refusal": gatekeepers_hint_on_every_refusal,
         "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,

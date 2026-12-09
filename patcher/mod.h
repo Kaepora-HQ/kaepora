@@ -68,6 +68,14 @@ struct PlannedEventEntry {
     std::string event;
 };
 
+// A saved true-or-false value of the game data list that an event of an event flow sets true as it ends: an action, a
+// join or a sub-flow call. Talon goes home to the ranch as Epona's escape writes her quest Complete this way.
+struct PlannedEventWrite {
+    std::string flow; // RomFS path of the event flow
+    std::string event;
+    std::string flag;
+};
+
 // An actor of an event flow's cast, which the flow makes by its name, made under another name. A reward's scene shows
 // the item its place gives this way. When the flow binds the actor to a locator and plays nothing on it, an item with a
 // hold-up pose plays it after the bind, as the game's own scenes hold up an item they bind.
@@ -256,6 +264,7 @@ struct Plan {
     std::vector<PlannedModuleText> moduleTexts;
     std::vector<PlannedPackText> packTexts;
     std::vector<PlannedEventEntry> eventEntries;
+    std::vector<PlannedEventWrite> eventWrites;
     std::vector<PlannedCastName> castNames;
     // By name, or for a value the save names only by its hash, by 0x and its eight hex digits.
     std::map<std::string, StartValue> startValues;

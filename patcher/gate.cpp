@@ -28,6 +28,26 @@ uint16_t Verb(const std::vector<std::string>& verbs, std::string_view name) {
     return uint16_t(verb - verbs.begin());
 }
 
+uint16_t DataActorOf(const bfevfl::Flowchart& flow) {
+    const auto data = std::ranges::find_if(
+        flow.actors, [](const bfevfl::Actor& actor) { return actor.name == DataActor && actor.subName.empty(); });
+    if (data == flow.actors.end()) {
+        throw std::runtime_error(std::format("the flow has no {}", DataActor));
+    }
+    return uint16_t(data - flow.actors.begin());
+}
+
+bfevfl::Event SetsTrue(const bfevfl::Flowchart& flow, std::string_view flag, uint16_t next) {
+    const uint16_t actor = DataActorOf(flow);
+    return { .type = bfevfl::EventType::Action,
+             .next = next,
+             .actor = actor,
+             .verb = Verb(flow.actors[actor].actions, SetsBool),
+             .params = { { .key = "Value", .value = true },
+                         { .key = "Index", .value = int32_t(-1) },
+                         { .key = "GameDataName", .value = std::string(flag) } } };
+}
+
 const std::string& Text(byml::Node& row, std::string_view key) {
     static const std::string none;
     const byml::Node* value = byml::Find(row, key);
@@ -43,14 +63,8 @@ std::string FlowName(std::string_view path) {
 } // namespace
 
 void AddGates(bfevfl::Flowchart& flow, std::span<const PlannedGate> gates) {
-    const auto data = std::ranges::find_if(
-        flow.actors, [](const bfevfl::Actor& actor) { return actor.name == DataActor && actor.subName.empty(); });
-    if (data == flow.actors.end()) {
-        throw std::runtime_error(std::format("the flow has no {}", DataActor));
-    }
-    const auto actor = uint16_t(data - flow.actors.begin());
-    const uint16_t asks = Verb(data->queries, AsksBool);
-    const uint16_t sets = Verb(data->actions, SetsBool);
+    const uint16_t actor = DataActorOf(flow);
+    const uint16_t asks = Verb(flow.actors[actor].queries, AsksBool);
     const std::string& entry = gates.front().entry;
     const uint16_t first = bfevfl::EntryNamed(flow, entry).main;
     // A Bool question's case 0 is true.
@@ -68,13 +82,7 @@ void AddGates(bfevfl::Flowchart& flow, std::span<const PlannedGate> gates) {
         const auto write = uint16_t(question + 1);
         const auto give = uint16_t(question + 2);
         bfevfl::Append(flow, asked(gate.claim, first, write));
-        bfevfl::Append(flow, { .type = bfevfl::EventType::Action,
-                               .next = give,
-                               .actor = actor,
-                               .verb = sets,
-                               .params = { { .key = "Value", .value = true },
-                                           { .key = "Index", .value = int32_t(-1) },
-                                           { .key = "GameDataName", .value = gate.claim } } });
+        bfevfl::Append(flow, SetsTrue(flow, gate.claim, give));
         bfevfl::Append(flow, { .type = bfevfl::EventType::Subflow,
                                .params = { { .key = "ActorName", .value = gate.item } },
                                .flowchart = std::string(GiveFlow),
@@ -93,6 +101,16 @@ void AddGates(bfevfl::Flowchart& flow, std::span<const PlannedGate> gates) {
         flow.events[head].cases = { { .value = 0, .event = forChild }, { .value = 1, .event = forAdult } };
     }
     bfevfl::SetEntry(flow, entry, flow.events[head].name);
+}
+
+void AddWrite(bfevfl::Flowchart& flow, std::string_view event, std::string_view flag) {
+    const uint16_t index = bfevfl::EventIndex(flow, event);
+    const bfevfl::EventType type = flow.events[index].type;
+    if (type != bfevfl::EventType::Action && type != bfevfl::EventType::Join && type != bfevfl::EventType::Subflow) {
+        throw std::runtime_error(std::format("{} is no action, join or sub-flow call", event));
+    }
+    const uint16_t write = bfevfl::Append(flow, SetsTrue(flow, flag, flow.events[index].next));
+    flow.events[index].next = write;
 }
 
 void CheckGatedEvents(const std::vector<PlannedGate>& gates, byml::Node& settings, byml::Node& analyzed,

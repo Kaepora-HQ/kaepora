@@ -2112,6 +2112,13 @@ static const EventNext biggoronNexts[] = {
 // forge time.
 static constexpr std::string_view swordOrderedAt = "GetSwordBigGoron_ElapsedTime";
 
+// Malon offers her obstacle course only while this is true. Only Talon's talk after the Pocket Cucco wakes him sets it,
+// and only once Epona's quest is Complete. With Biggoron's place shuffled no trade starts and no cucco comes, so the
+// escape from the ranch sets it as it writes her quest Complete.
+static constexpr std::string_view talonHome = "KakarikoVillage_LeaveKakariko_Npc_Hylia_Talon_Adult";
+static constexpr std::string_view eponaFlow = "Event/EventFlow/Get_Epona.bfevfl.zs";
+static constexpr std::string_view eponaFreed = "Event200";
+
 static constexpr std::string_view smallKeyDoors[] = {
     "1163369963105284964",  "2293725469462648563",  "3225055400115517869",  "5481916789431949409",
     "17124821462463640959", "530640766699404174",   "8886594954069367001",  "8924322743887267313",
@@ -2646,6 +2653,8 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
             addNext(next);
         }
         plan["start_values"][swordOrderedAt] = 1;
+        plan["event_writes"] = nlohmann::ordered_json::array(
+            { { { "flow", eponaFlow }, { "event", eponaFreed }, { "flag", talonHome } } });
     }
     plan["stone_texts"] = nlohmann::ordered_json::array();
     for (const StoneHint& hint : hints) {

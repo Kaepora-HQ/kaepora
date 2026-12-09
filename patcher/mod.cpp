@@ -518,6 +518,18 @@ Plan ParsePlan(const nlohmann::json& json) {
             throw std::runtime_error(std::format("event_entries[{}]: {}", i, e.what()));
         }
     }
+    if (json.contains("event_writes")) {
+        const auto writes = json.at("event_writes").get<std::vector<nlohmann::json>>();
+        for (size_t i = 0; i < writes.size(); ++i) {
+            try {
+                plan.eventWrites.emplace_back(writes[i].at("flow").get<std::string>(),
+                                              writes[i].at("event").get<std::string>(),
+                                              writes[i].at("flag").get<std::string>());
+            } catch (const std::exception& e) {
+                throw std::runtime_error(std::format("event_writes[{}]: {}", i, e.what()));
+            }
+        }
+    }
     const auto casts = json.at("cast_names").get<std::vector<nlohmann::json>>();
     std::set<std::pair<std::string, std::string>> renamed;
     for (size_t i = 0; i < casts.size(); ++i) {
@@ -2625,6 +2637,15 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             }
         } catch (const std::exception& e) {
             throw std::runtime_error(std::format("event entry {} in {}: {}", entry.entry, entry.flow, e.what()));
+        }
+    }
+    for (const PlannedEventWrite& write : plan.eventWrites) {
+        try {
+            CheckFlag(flags, write.flag);
+            AddWrite(flowAt(write.flow), write.event, write.flag);
+            changedFlows.insert(write.flow);
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::format("event write {} in {}: {}", write.event, write.flow, e.what()));
         }
     }
     // The items a scene of the seed shows by playing clips of its own on its cast, as a Spiritual Stone's scene does.
