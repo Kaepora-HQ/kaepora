@@ -141,7 +141,7 @@ With **Door of Time** at **Song only** or **Open**, Sheik in the Temple of Time 
 Others tell you what their own prize is, when your seed shuffles it:
 
 - The cursed children in the House of Skulltula each name the reward for their number of tokens. A child you already have the tokens for is gone, so if you start with tokens, the children for them say nothing.
-- Their father names the reward for all 100 tokens once he has given you the one for 50, with **100 Gold Skulltulas** ticked.
+- Their father names the reward for all 100 tokens every time you talk to him from the moment he gives you the one for 50 until you hold 100 tokens, with **100 Gold Skulltulas** ticked.
 - The sign at the horseback archery range names both prizes.
 - The sign in the Happy Mask Shop names what the Deku Scrubs of the Forest Stage give for the Skull Mask and the Mask of Truth.
 - Biggoron names what he gives for his receipt until he has given it, with **Biggoron Quest** ticked.

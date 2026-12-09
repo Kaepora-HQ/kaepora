@@ -23,7 +23,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            maps-and-compasses-anywhere| \
            boss-keys-anywhere|small-keys-anywhere|any-key-fits-any-lock| \
            mido-hint-every-talk|gatekeepers-hint-on-every-refusal|saria-hint-every-talk| \
-           diary-hint-after-its-last-page|darunias-dance| \
+           diary-hint-after-its-last-page|skulltula-father-hint-every-talk|darunias-dance| \
            size-table-growth|darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
            ocarinas-held-up| \
            started-songs|lost-dog-from-the-start \
@@ -3118,6 +3118,9 @@ def ways_through(flow, entry, state, noted=talks):
                     answer = 0 if state[asked] else 1
                 elif query == "EventQueryIsGameDataEnum":
                     answer = 0 if state[given["GameDataName"]] == given["Value"] else 1
+                elif query == "EventQueryIsGameDataInt":
+                    held, asked_for = state[given["GameDataName"]], int.from_bytes(given["Value"], "little", signed=True)
+                    answer = (held > asked_for) - (held < asked_for) + 1
                 cases = [struct.unpack_from("<IH", event[3], 8 * case) for case in range(first)]
                 targets = [target for value, target in cases if answer in (None, value)]
                 if not targets:
@@ -3266,6 +3269,29 @@ def diary_hint_after_its_last_page(patch, game, seedgen):
         last.add(said[-1].split(":")[1])
     # The cover's three lines, the first page in its two versions, the second page and the last.
     assert last == {"Talk_00", "Talk_06", "Talk_08", "Talk_01", "Talk_04", "Talk_02", "Talk_03"}, last
+
+
+SKULL_QUEST_FLOW = "Event/EventFlow/GatheringTokenGold.bfevfl.zs"
+TOKENS = "PouchData.Item_Token_Gold.StockNum"
+TOKEN_GOALS = (10, 20, 30, 40, 50)
+
+
+def skulltula_father_hint_every_talk(patch, game, seedgen):
+    """With "100 Gold Skulltulas" ticked and hints from characters given, every way through the House of Skulltula's
+    father's talk says his hint once while it is due, once the five rewards are taken and Link holds fewer than 100
+    tokens, the talk that pays the last of them among them, and no way says it before or once Link holds 100. His
+    schedule's talk calls ReadyTalk_SkullDad alone. The token counts lie on each side of the goals his talk compares,
+    with the rewards they allow taken or the last of them owed."""
+    planned = generated_plan(seedgen, "1", {"Gifts": ["House of Skulltula", "100 Gold Skulltulas"],
+                                            "Hints from characters": "Give hints"})
+    lines = hint_lines(planned, "Kak 100 Skulls Hint")
+    flow = game.event_flow(mod_files(patch, game, planned).get(SKULL_QUEST_FLOW) or game.read(SKULL_QUEST_FLOW))
+    for tokens, taken in ((5, 0), (10, 0), (45, 4), (55, 4), (75, 5), (99, 5), (100, 5)):
+        state = {TOKENS: tokens} | {f"KakarikoVillage_GatheringTokenGold_GetReward{goal}": index < taken
+                                    for index, goal in enumerate(TOKEN_GOALS)}
+        due = 50 <= tokens < 100
+        for said, end in ways_through(flow, "ReadyTalk_SkullDad", state):
+            assert sum(note in lines for note in said) == due, (tokens, taken, end, said)
 
 
 ALTAR_FLOW = "Event/EventFlow/DoorOfTime.bfevfl.zs"
@@ -6539,6 +6565,7 @@ def main():
         "gatekeepers-hint-on-every-refusal": gatekeepers_hint_on_every_refusal,
         "saria-hint-every-talk": saria_hint_every_talk,
         "diary-hint-after-its-last-page": diary_hint_after_its_last_page,
+        "skulltula-father-hint-every-talk": skulltula_father_hint_every_talk,
         "the-altar-tells-each-age-its-own": the_altar_tells_each_age_its_own,
         "darunias-dance": darunias_dance,
         "darunias-son": darunias_son,

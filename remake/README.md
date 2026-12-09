@@ -486,8 +486,18 @@ Who tells what his own places give, and when (read from the flows, the logic mod
   `KakarikoVillage_Common_Level_GatheringTokenGold_01_18ce`). Seen in the game: at 25 tokens three hang, and they name
   30, 40 and 50. A seed that starts with as many tokens as a reward asks for writes no hint about it. Their file holds
   only that line, so their box is read from their father's lines: 54 characters, 3 lines.
-- Their father the 100-token reward, in his next-goal line `Talk_27`, which he says once the 50-token reward is taken,
-  while he is still cursed. SoH's says it from the first talk. Written only with "100 Gold Skulltulas" ticked.
+- Their father the 100-token reward, once in every way through his talk from the talk that pays the 50-token reward
+  until Link holds 100 tokens (read from `GatheringTokenGold`, entry `ReadyTalk_SkullDad`, which his schedule's talk
+  calls, over every answer to its questions). The talk that pays the last reward goes on to `Talk_201`, "Hm? What of
+  me?", after `Talk_115`, "That was the last of my sons still cursed!", when it pays that reward alone, or after
+  `Talk_112` when it pays several in a row, as a first visit with 55 tokens does; so does the first talk of a visit
+  after it, past `Talk_200`; a talk right after another picks `Talk_108` and his next-goal line `Talk_27`, which names
+  the item in our words, or `Talk_202`, "It would be splendid if you found the time to collect the 100 tokens...", at
+  random. A box follows `Talk_201` and `Talk_202`, which he says only in those talks: "Should you ever gather all 100
+  tokens, I would gladly give you [item]!" SoH's says it from the first talk. Written only with "100 Gold Skulltulas"
+  ticked. Seen in the game by an agent with 60 tokens and the five rewards taken, the first talk of a visit:
+  `Talk_200`, `Talk_201`, then the box whole on two lines, then his talk of where tokens are (run
+  `20261209-025017-cbf8`).
 - The horseback archery sign (`SignboardWood` `GerudoFortress_004`), read from its front, both prizes.
 - The Happy Mask Shop's sign (`HrlCity_001`), inside the shop and read from either side, the Forest Stage's two
   prizes. It keeps its rules and adds them in a box before the owner's sign-off. The markup cannot center a line or
