@@ -2158,9 +2158,9 @@ def gift_casts(patch, game, seedgen):
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     # Seed 1 at the defaults: the Lost Woods target, Zelda's scene in the Temple of Time, Darunia's dance and Biggoron
     # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
-    assert gives == {"LW Target in Woods": "Obj_Heart_Piece", "LW Gift From Saria": "Item_Ocarina_Fairy",
-                     "Market ToT Light Arrow Cutscene": "TBox_Rupee_Red", "HC Zeldas Letter": "Item_ZeldaLetter",
-                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
+    assert gives == {"LW Target in Woods": "Item_DekuStickBundle_Small", "LW Gift From Saria": "Item_Ocarina_Fairy",
+                     "Market ToT Light Arrow Cutscene": "TBox_Rupee_Blue", "HC Zeldas Letter": "Item_ZeldaLetter",
+                     "DMT Trade Claim Check": "TBox_Rupee_Red", "GC Darunias Joy": "TBox_Rupee_Red"}, gives
     # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
 

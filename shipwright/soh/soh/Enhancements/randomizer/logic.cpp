@@ -87,15 +87,12 @@ bool Logic::HasItem(RandomizerGet itemName) {
                    (!ctx->GetOption(RSK_PROGRESSIVE_GORON_SWORD) && Get(LOGIC_MEDIGORON));
         case RG_BIGGORON_SWORD:
             return CheckEquipment(EQUIP_FLAG_SWORD_BGS) && mSaveContext->bgsFlag;
-        // The remake keeps Goron's Bracelet in a slot of its own. The gauntlets share another, which keeps the
-        // higher tier found. Lifting reads one strength level, which a find of any of the three raises to its grade,
-        // and the game caps a child's at the bracelet's.
         case RG_GORONS_BRACELET:
-            return CheckRandoInf(RAND_INF_HAS_GORONS_BRACELET) || HasItem(RG_SILVER_GAUNTLETS);
+            return CurrentUpgrade(UPG_STRENGTH);
         case RG_SILVER_GAUNTLETS:
-            return CheckRandoInf(RAND_INF_HAS_SILVER_GAUNTLETS) || HasItem(RG_GOLDEN_GAUNTLETS);
+            return CurrentUpgrade(UPG_STRENGTH) >= 2;
         case RG_GOLDEN_GAUNTLETS:
-            return CheckRandoInf(RAND_INF_HAS_GOLDEN_GAUNTLETS);
+            return CurrentUpgrade(UPG_STRENGTH) >= 3;
         case RG_PROGRESSIVE_BOMB_BAG:
         case RG_BOMB_BAG:
             return CurrentUpgrade(UPG_BOMB_BAG);
@@ -2210,9 +2207,6 @@ static constexpr std::pair<RandomizerGet, uint32_t> randInfTable[] = {
     { RG_BACK_TOWER_KEY, RAND_INF_BACK_TOWER_KEY_OBTAINED },
     { RG_HYLIA_LAB_KEY, RAND_INF_HYLIA_LAB_KEY_OBTAINED },
     { RG_FISHING_HOLE_KEY, RAND_INF_FISHING_HOLE_KEY_OBTAINED },
-    { RG_GORONS_BRACELET, RAND_INF_HAS_GORONS_BRACELET },
-    { RG_SILVER_GAUNTLETS, RAND_INF_HAS_SILVER_GAUNTLETS },
-    { RG_GOLDEN_GAUNTLETS, RAND_INF_HAS_GOLDEN_GAUNTLETS },
 };
 const std::array<uint32_t, RG_MAX> StaticData::RandoGetToRandInf = ToRandoGetArray(randInfTable, RAND_INF_MAX);
 
@@ -2427,6 +2421,17 @@ void Logic::ApplyItemEffect(Item& item, bool state) {
                         newItem = 2;
                     }
                     SetInventory(ITEM_HOOKSHOT, HookshotLookup[newItem]);
+                } break;
+                case RG_PROGRESSIVE_STRENGTH: {
+                    auto currentLevel = CurrentUpgrade(UPG_STRENGTH);
+                    if (!CheckRandoInf(RAND_INF_CAN_GRAB) && state) {
+                        SetRandoInf(RAND_INF_CAN_GRAB, true);
+                    } else if (currentLevel == 0 && !state) {
+                        SetRandoInf(RAND_INF_CAN_GRAB, false);
+                    } else {
+                        auto newLevel = currentLevel + (!state ? -1 : 1);
+                        SetUpgrade(UPG_STRENGTH, newLevel);
+                    }
                 } break;
                 // In every mod a bigger bag found first brings the small one and its bombs.
                 case RG_BIG_BOMB_BAG:
@@ -2681,9 +2686,6 @@ void Logic::ApplyItemEffect(Item& item, bool state) {
                 case RG_BACK_TOWER_KEY:
                 case RG_HYLIA_LAB_KEY:
                 case RG_FISHING_HOLE_KEY:
-                case RG_GORONS_BRACELET:
-                case RG_SILVER_GAUNTLETS:
-                case RG_GOLDEN_GAUNTLETS:
                     SetRandoInf(StaticData::RandoGetToRandInf[randoGet], state);
                     break;
                 case RG_TRIFORCE_PIECE:

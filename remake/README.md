@@ -1447,9 +1447,20 @@ lines and the shops' sale, which read its ownership and whether Link wears it (r
 
 The Goron Bracelet may go wherever the gauntlets go, with its row in `shop_goods.tsv`. The pouch add writes its `IsGet`
 and the lift level whatever gives it (read from the program), and its other readers are a Goron shopkeeper's lines, an
-ownership query in the program and the bomb flower's fruit, which read the same record (read). Each step of strength
-includes the bracelet, so a seed that starts with any step leaves Darunia's out of the pool, with a Red Rupee in its
-stead, as it leaves each gauntlet's chest copy that step holds.
+ownership query in the program and the bomb flower's fruit, which read the same record (read).
+
+`items.tsv` maps the bracelet and both pairs of gauntlets to SoH's Strength Upgrade, so the logic counts strength as
+SoH's does: one item found up to three times, whose first find lifts what the bracelet lifts, the second what the Silver
+Gauntlets lift and the third what the Golden Gauntlets lift. The spoiler log names each copy a Strength Upgrade. The
+game gives a fixed item at each place, not the next step: the three places' own items go to the places the fill gives
+the three copies, in the order of the tables (`PlacedRemakeItems`), and the plan, the hints and the prize lines name
+that item. Each copy gives a different one of the three, and the program patch keeps the highest lift level found, so
+after any number of finds Link holds at least the step the logic counts for them, in every order. A seed that starts
+with a step of strength leaves that many copies out of the pool, Darunia's and each gauntlet's chest copy that the step
+includes, with a Red Rupee in each one's stead. A place the seed keeps as the game has it gives its own item and counts
+as one copy, and one that gives a started step counts for nothing. Only Darunia's place, with "Story gifts" unticked,
+and the Golden Gauntlets' chest, with "Inside Ganondorf's Castle" unticked, can be kept: the Silver Gauntlets' chest
+stands in the Desert Colossus, outside the Spirit Temple.
 
 Lifting asks the lift level. The program's one read of it returns the level capped by the lifter's own grade in
 `PlayerLifterParam`: `High` for adult Link and `Low`, the bracelet's grade, for the child (read; that the cap is an age
@@ -1461,9 +1472,10 @@ is. With it unset, each update turns the prompt on or off by `QueryBombFruitCanP
 when a contact with a body of one kind, no higher than a third of the way up the fruit's box, has a normal more than the
 fruit's `DisableAttensionAngle`, 30 degrees, from vertical (read). Which bodies it counts is not read; that it asks
 where Link stands, beside the fruit and not on it, is inferred. So a child who holds either pair of gauntlets lifts what
-the bracelet lifts, and the rules count either pair as the bracelet wherever they ask for its strength. Seen in the
-game, with the record unset: a child holding the Golden Gauntlets and no bracelet, at `High`, picked the bomb flower
-above Dodongo's Cavern, and its fruit opened the mouth. Seen in the game by an agent, with the record unset:
+the bracelet lifts, and the rules count a child's first Strength Upgrade as the bracelet's strength, whatever it gives,
+and no more. Seen in the game, with the record unset: a child holding the Golden Gauntlets and no bracelet, at `High`,
+picked the bomb flower above Dodongo's Cavern, and its fruit opened the mouth. Seen in the game by an agent, with the
+record unset:
 
 - At the same flower, a child holding only the Silver Gauntlets, at `Middle`, did the same from beside it. Standing on
   its leaves he got no "Pick Up" prompt and lifted nothing; why is not settled.

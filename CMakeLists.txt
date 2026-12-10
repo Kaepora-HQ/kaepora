@@ -408,7 +408,8 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      tutorial_messages_are_skipped_while_listed
                      sarias_greeting_is_skipped_while_listed
                      a_seed_starts_with_each_item_that_comes_in_steps_at_its_highest_step
-                     a_started_strength_step_leaves_darunias_bracelet_out a_started_tunic_leaves_the_gifts
+                     a_started_strength_step_leaves_as_many_strength_upgrades_out
+                     the_best_strength_held_is_never_below_the_steps_the_logic_counts a_started_tunic_leaves_the_gifts
                      a_seed_starts_with_magic_and_bottles_at_their_highest_step
                      a_started_item_of_one_step_leaves_the_place_that_gives_it
                      a_started_item_no_place_gives_stays_out_of_the_pool
