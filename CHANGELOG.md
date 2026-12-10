@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.1](https://github.com/Kaepora-HQ/kaepora/compare/v0.12.0...v0.12.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* have adult Malon tell what her cow gives on every talk ([bfb7f0d](https://github.com/Kaepora-HQ/kaepora/commit/bfb7f0dd0dd2d7ad95fba20ef2aa9b9349494b13))
+* have Saria tell where the ocarinas are on every talk ([c5b1974](https://github.com/Kaepora-HQ/kaepora/commit/c5b19746a63e88f95008750212d35fa3f52d3537))
+* have the House of Skulltula's father name his reward every talk ([91bba40](https://github.com/Kaepora-HQ/kaepora/commit/91bba40b6b9beb4fbae49764ae9da5eb81af60ea))
+* keep Rauru's place off the stones in an adult start ([447b6dd](https://github.com/Kaepora-HQ/kaepora/commit/447b6dd873b24f5eed3bf9cc5b9a5ac8f1a54af8))
+* keep the Fire Temple's cell chests open after Volvagia ([7605978](https://github.com/Kaepora-HQ/kaepora/commit/7605978f099368b028898ad9d859408fea90147b)), closes [#290](https://github.com/Kaepora-HQ/kaepora/issues/290)
+* let a stone name the places of the items kept to chests and gifts ([50b68fc](https://github.com/Kaepora-HQ/kaepora/commit/50b68fc2d3db57a7b3d813cbf462e702718e7215))
+* list each sentence of a character's hint once in the spoiler log ([f356ab8](https://github.com/Kaepora-HQ/kaepora/commit/f356ab812bebaa6239ce425e64f5bbdde3d3e332))
+* send Talon home when Epona is freed in a Biggoron Quest seed ([9ceadb4](https://github.com/Kaepora-HQ/kaepora/commit/9ceadb4b66dea723e6e5235f42d83b5a784b28fd)), closes [#289](https://github.com/Kaepora-HQ/kaepora/issues/289)
+
 ## [0.12.0](https://github.com/Kaepora-HQ/kaepora/compare/v0.11.0...v0.12.0) (2026-12-08)
 
 
