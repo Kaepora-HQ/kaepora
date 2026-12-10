@@ -2134,17 +2134,17 @@ constexpr std::string_view SendOffEnd = "Event62";
 constexpr std::string_view StoneCheck = "Event38";
 constexpr std::string_view BothStonesStep = "Event37";
 constexpr std::string_view StoneCount = "Event4";
-constexpr std::pair<std::string_view, std::string_view> DoorOfTimeNext[] = { { SendOffEnd, StoneCheck },
-                                                                             { BothStonesStep, StoneCount } };
 
 // Each Triforce mark but the summit's asks in Event8 whether Link holds Din's Fire, which the summit's Great Fairy
 // gives, and only with it goes on to Event26, where its fairy appears. The summit's owl asks it in Event4, and only
 // with it goes on to Event18, his offer to fly a child down to Kakariko. Sent on to those events, every fairy comes and
 // the owl flies for a Link without it.
-constexpr struct {
-    std::string_view flow, question, next;
-} DinsFireQuestions[] = { { "Event/EventFlow/TriForcePoint.bfevfl.zs", "Event8", "Event26" },
-                          { "Event/EventFlow/Npc_Kaepora_DeathMountainTrail.bfevfl.zs", "Event4", "Event18" } };
+constexpr std::string_view TriforceMarkFlow = "Event/EventFlow/TriForcePoint.bfevfl.zs";
+constexpr std::string_view MarkDinsFireQuery = "Event8";
+constexpr std::string_view FairyAppearance = "Event26";
+constexpr std::string_view SummitOwlFlow = "Event/EventFlow/Npc_Kaepora_DeathMountainTrail.bfevfl.zs";
+constexpr std::string_view OwlDinsFireQuery = "Event4";
+constexpr std::string_view OwlFlightOffer = "Event18";
 
 // A shop's choice of goods runs this flow's Outofstock_SelectCloth. Once the goods are found by name to be a tunic, it
 // asks whether Link is a child, and on a child's answer the Goron and Zora shopkeepers refuse him. Its next check finds
@@ -2155,8 +2155,6 @@ constexpr std::string_view ChildQuery = "Event169";
 constexpr std::string_view BlueFireCheck = "Event491";
 constexpr std::string_view HadBlueFireQuery = "Event108";
 constexpr std::string_view NormalSale = "Event497";
-constexpr std::pair<std::string_view, std::string_view> ShopFlowNext[] = { { ChildQuery, BlueFireCheck },
-                                                                           { HadBlueFireQuery, NormalSale } };
 // Each potion shopkeeper's goods list also shows its Blue Fire sold out until Link has had Blue Fire. SetGoods writes
 // the slot with no gate.
 constexpr std::string_view PotionShopkeepers[] = { "Npc_Hylia_020_Shop_Child", "Npc_Hylia_020_Shop_Adult" };
@@ -2188,10 +2186,19 @@ constexpr std::string_view ScrubSeedKept = "Event247";
 constexpr std::string_view HeartForArrows = "Event597";
 constexpr std::string_view HeartsForArrows = "Event600";
 constexpr std::string_view OtherGoodsKept = "Event213";
-constexpr std::pair<std::string_view, std::string_view> ScrubFlowNext[] = { { HadSlingshotQuery, SeedBundleKept },
-                                                                            { HadScrubSeedQuery, ScrubSeedKept },
-                                                                            { HeartForArrows, OtherGoodsKept },
-                                                                            { HeartsForArrows, OtherGoodsKept } };
+
+constexpr struct {
+    std::string_view flow, event, next;
+} EveryModNext[] = { { DoorOfTimeFlow, SendOffEnd, StoneCheck },
+                     { DoorOfTimeFlow, BothStonesStep, StoneCount },
+                     { TriforceMarkFlow, MarkDinsFireQuery, FairyAppearance },
+                     { SummitOwlFlow, OwlDinsFireQuery, OwlFlightOffer },
+                     { ShopFlow, ChildQuery, BlueFireCheck },
+                     { ShopFlow, HadBlueFireQuery, NormalSale },
+                     { ScrubFlow, HadSlingshotQuery, SeedBundleKept },
+                     { ScrubFlow, HadScrubSeedQuery, ScrubSeedKept },
+                     { ScrubFlow, HeartForArrows, OtherGoodsKept },
+                     { ScrubFlow, HeartsForArrows, OtherGoodsKept } };
 
 static const std::string& Page() {
     static const std::string page = msbt::Encode(msbt::PageTag);
@@ -2701,33 +2708,15 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
             changedFlows.insert(path);
         }
     }
-    const std::string doorOfTime(DoorOfTimeFlow);
-    for (const auto& [event, next] : DoorOfTimeNext) {
-        if (bfevfl::SetNext(flowAt(doorOfTime), event, next)) {
-            changedFlows.insert(doorOfTime);
-        }
-    }
-    for (const auto& [flow, question, next] : DinsFireQuestions) {
+    for (const auto& [flow, event, next] : EveryModNext) {
         const std::string path(flow);
-        if (bfevfl::SetNext(flowAt(path), question, next)) {
+        if (bfevfl::SetNext(flowAt(path), event, next)) {
             changedFlows.insert(path);
-        }
-    }
-    const std::string shopFlow(ShopFlow);
-    for (const auto& [event, next] : ShopFlowNext) {
-        if (bfevfl::SetNext(flowAt(shopFlow), event, next)) {
-            changedFlows.insert(shopFlow);
         }
     }
     const std::string kokiriShopkeeper(KokiriShopkeeperFlow);
     if (bfevfl::SetEntry(flowAt(kokiriShopkeeper), ShieldGift, ShieldHeldReturn)) {
         changedFlows.insert(kokiriShopkeeper);
-    }
-    const std::string scrubFlow(ScrubFlow);
-    for (const auto& [event, next] : ScrubFlowNext) {
-        if (bfevfl::SetNext(flowAt(scrubFlow), event, next)) {
-            changedFlows.insert(scrubFlow);
-        }
     }
     // The events a cow's copy adds, and the claims, each a Bool of the mod's own that the game keeps in the save.
     std::vector<std::string> saved = plan.claims;
