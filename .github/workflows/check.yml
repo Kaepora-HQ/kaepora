@@ -62,16 +62,31 @@ jobs:
             libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
           "clang-$LLVM_VERSION" --version
 
+      # Objects are keyed by content, and a download is skipped when build/downloads holds the file with its hash, so
+      # the newest cache of this branch or main always helps. GitHub at times refuses to serve release files, so the
+      # runs keep theirs. Restored and saved separately so a test failure still keeps both.
+      - &linux-restore-compiler-objects
+        name: Restore compiler objects and downloads
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: &cached-paths |
+            .ccache
+            build/downloads
+          key: clang${{ env.LLVM_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            clang${{ env.LLVM_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-
+
       # Ubuntu's ccache 4.9 does not see the files #embed reads, so an edited remake table would come back as a stale
       # cached object. From 4.14, ccache compiles a file that uses #embed through the preprocessor.
       - &linux-install-ccache
         name: Install ccache
         run: |
-          archive="$RUNNER_TEMP/ccache.tar.xz"
-          curl -fsSL -o "$archive" \
-            https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-linux-x86_64-glibc.tar.xz
-          echo "c94a5688546883eee4c87764b34fa2eb18a4879421a51589c37538aed6312dfc  $archive" | sha256sum -c
-          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          cmake \
+            -D URL=https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-linux-x86_64-glibc.tar.xz \
+            -D SHA256=c94a5688546883eee4c87764b34fa2eb18a4879421a51589c37538aed6312dfc \
+            -D FILE=build/downloads/ccache.tar.xz -P tools/download.cmake
+          tar -xJf build/downloads/ccache.tar.xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/ccache-4.14.3-linux-x86_64-glibc" >> "$GITHUB_PATH"
 
       # The Qt action installs its tools with pip on every run. Three packages they need have no built wheels for
@@ -94,18 +109,6 @@ jobs:
           arch: linux_gcc_64
           cache: true
           setup-python: false
-
-      # Objects are keyed by content, so the newest cache of this branch or main always helps. Restored and saved
-      # separately so a test failure still keeps the compiled objects.
-      - &linux-restore-compiler-objects
-        name: Restore compiler objects
-        id: compiler-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .ccache
-          key: clang${{ env.LLVM_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            clang${{ env.LLVM_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-
 
       - &linux-configure
         name: Configure
@@ -151,11 +154,11 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-      - name: Save compiler objects
+      - name: Save compiler objects and downloads
         if: always() && steps.compiler-cache.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ccache
+          path: *cached-paths
           key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
 
   # A seed job restores its build job's caches under the same keys and never saves them. A cache key is saved only once,
@@ -176,8 +179,8 @@ jobs:
             "clang-$LLVM_VERSION" ninja-build nlohmann-json3-dev libspdlog-dev libzstd-dev
           "clang-$LLVM_VERSION" --version
 
-      - *linux-install-ccache
       - *linux-restore-compiler-objects
+      - *linux-install-ccache
       - *linux-configure
 
       - name: Build the seed generator
@@ -263,37 +266,38 @@ jobs:
           setup-python: false
           aqtsource: aqtinstall @ git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4
 
+      - &windows-restore-compiler-objects
+        name: Restore compiler objects and downloads
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *cached-paths
+          key: clang-cl${{ env.CLANG_CL_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            clang-cl${{ env.CLANG_CL_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-
+
       - &windows-install-ccache
         name: Install ccache
         shell: pwsh
         run: |
-          $zip = Join-Path $env:RUNNER_TEMP 'ccache.zip'
-          Invoke-WebRequest -OutFile $zip https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-windows-x86_64.zip
-          if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne 'c845c3d65be81954c75659145a522a793a27586bf940c5dcfe18af33fa1a67dd') {
-            throw 'ccache checksum mismatch'
-          }
-          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          cmake -D URL=https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-windows-x86_64.zip `
+            -D SHA256=c845c3d65be81954c75659145a522a793a27586bf940c5dcfe18af33fa1a67dd `
+            -D FILE=build/downloads/ccache.zip -P tools/download.cmake
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive build/downloads/ccache.zip -DestinationPath $env:RUNNER_TEMP
           Join-Path $env:RUNNER_TEMP 'ccache-4.14.3-windows-x86_64' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
 
       - name: Install Inno Setup
         shell: pwsh
         run: tools/install-inno-setup.ps1
 
-      - &windows-restore-compiler-objects
-        name: Restore compiler objects
-        id: compiler-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .ccache
-          key: clang-cl${{ env.CLANG_CL_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            clang-cl${{ env.CLANG_CL_VERSION }}-qt${{ env.QT_VERSION }}-${{ runner.os }}-
-
+      # FETCHCONTENT_QUIET=OFF logs whether each archive came from build/downloads or the network.
       - &windows-configure
         name: Configure
         run: >-
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
+          -DFETCHCONTENT_QUIET=OFF
           "-DCMAKE_C_COMPILER=$LLVM_ROOT/bin/clang-cl.exe"
           "-DCMAKE_CXX_COMPILER=$LLVM_ROOT/bin/clang-cl.exe"
           "-DCMAKE_LINKER=$LLVM_ROOT/bin/lld-link.exe"
@@ -365,11 +369,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Save compiler objects
+      - name: Save compiler objects and downloads
         if: always() && steps.compiler-cache.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ccache
+          path: *cached-paths
           key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
 
   windows-seeds:
@@ -386,8 +390,8 @@ jobs:
       - *windows-set-up-msvc
       - *windows-restore-llvm
       - *windows-install-llvm
-      - *windows-install-ccache
       - *windows-restore-compiler-objects
+      - *windows-install-ccache
       - *windows-configure
 
       - name: Build the seed generator
@@ -476,14 +480,23 @@ jobs:
           xcode-select -p
           clang --version
 
+      - &macos-restore-compiler-objects
+        name: Restore compiler objects and downloads
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *cached-paths
+          key: appleclang-qt${{ env.QT_VERSION }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            appleclang-qt${{ env.QT_VERSION }}-${{ runner.os }}-
+
       - &macos-install-ccache
         name: Install ccache
         run: |
-          archive="$RUNNER_TEMP/ccache.tar.gz"
-          curl -fsSL -o "$archive" \
-            https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-darwin.tar.gz
-          echo "764dd2a8100ff83e6bbd7b9a1e2016cc401be34bee8a70ea99698186622c34d5  $archive" | shasum -a 256 -c
-          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          cmake -D URL=https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-darwin.tar.gz \
+            -D SHA256=764dd2a8100ff83e6bbd7b9a1e2016cc401be34bee8a70ea99698186622c34d5 \
+            -D FILE=build/downloads/ccache.tar.gz -P tools/download.cmake
+          tar -xzf build/downloads/ccache.tar.gz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/ccache-4.14.3-darwin" >> "$GITHUB_PATH"
 
       - *python-with-pips-cache
@@ -498,21 +511,12 @@ jobs:
           cache: true
           setup-python: false
 
-      - &macos-restore-compiler-objects
-        name: Restore compiler objects
-        id: compiler-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .ccache
-          key: appleclang-qt${{ env.QT_VERSION }}-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            appleclang-qt${{ env.QT_VERSION }}-${{ runner.os }}-
-
       - &macos-configure
         name: Configure
         run: >-
           cmake -S . -B build -G Ninja
           -DCMAKE_BUILD_TYPE=Release
+          -DFETCHCONTENT_QUIET=OFF
           -DCMAKE_C_COMPILER_LAUNCHER=ccache
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
@@ -548,11 +552,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Save compiler objects
+      - name: Save compiler objects and downloads
         if: always() && steps.compiler-cache.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ccache
+          path: *cached-paths
           key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
 
   macos-seeds:
@@ -564,8 +568,8 @@ jobs:
     steps:
       - *check-out-source
       - *macos-show-the-compiler
-      - *macos-install-ccache
       - *macos-restore-compiler-objects
+      - *macos-install-ccache
       - *macos-configure
 
       - name: Build the seed generator

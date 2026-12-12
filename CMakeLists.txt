@@ -17,20 +17,24 @@ add_compile_options(-UNDEBUG)
 
 if(WIN32 OR APPLE)
     # Windows has no packages of these, and the macOS package must not need Homebrew's. EXCLUDE_FROM_ALL keeps their
-    # install rules out of the package.
+    # install rules out of the package. DOWNLOAD_DIR keeps the archives where CI caches them, and the download step
+    # skips one that is already there with its hash. Policy CMP0168, NEW from CMake 3.30, ignores DOWNLOAD_DIR.
     include(FetchContent)
     set(ZSTD_BUILD_SHARED OFF)
     set(ZSTD_BUILD_PROGRAMS OFF)
     set(ZSTD_BUILD_TESTS OFF)
     FetchContent_Declare(nlohmann_json EXCLUDE_FROM_ALL SYSTEM
         URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
-        URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa)
+        URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+        DOWNLOAD_DIR ${PROJECT_BINARY_DIR}/downloads)
     FetchContent_Declare(spdlog EXCLUDE_FROM_ALL SYSTEM
         URL https://github.com/gabime/spdlog/archive/refs/tags/v1.17.0.tar.gz
-        URL_HASH SHA256=d8862955c6d74e5846b3f580b1605d2428b11d97a410d86e2fb13e857cd3a744)
+        URL_HASH SHA256=d8862955c6d74e5846b3f580b1605d2428b11d97a410d86e2fb13e857cd3a744
+        DOWNLOAD_DIR ${PROJECT_BINARY_DIR}/downloads)
     FetchContent_Declare(zstd EXCLUDE_FROM_ALL SYSTEM
         URL https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz
         URL_HASH SHA256=eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3
+        DOWNLOAD_DIR ${PROJECT_BINARY_DIR}/downloads
         SOURCE_SUBDIR build/cmake)
     FetchContent_MakeAvailable(nlohmann_json spdlog zstd)
     set(ZSTD_LIBRARY libzstd_static)
