@@ -4,7 +4,9 @@
 #include "compression.h"
 #include "sarc.h"
 
+#include <algorithm>
 #include <format>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string_view>
@@ -63,7 +65,8 @@ struct Toc {
                 out[prefix + Name(file)] = { .offset = ReadAt<uint64_t>(data, file + 0x10),
                                              .size = ReadAt<uint64_t>(data, file + 0x08),
                                              .storedSize = ReadAt<uint64_t>(data, file + 0x18),
-                                             .codec = ReadAt<uint8_t>(data, file + 0x40) };
+                                             .codec = ReadAt<uint8_t>(data, file + 0x40),
+                                             .sha256 = ReadAt<GameFile::Sha256>(data, file + 0x20) };
             }
         }
     }
@@ -79,6 +82,7 @@ GameFile::GameFile(const std::filesystem::path& path) : nup(path, std::ios::bina
     if (!superblock.starts_with(NupMagic)) {
         throw std::runtime_error(path.string() + ": not a Lichii .nup container");
     }
+    tableOfContentsSha256 = ReadAt<Sha256>(superblock, 0x18);
     const std::string toc = ReadBytes(ReadAt<uint64_t>(superblock, 0x08), ReadAt<uint64_t>(superblock, 0x10));
     if (ReadAt<uint32_t>(toc, 0) != TocMagic) {
         throw std::runtime_error(path.string() + ": the container has no table of contents");
@@ -139,13 +143,17 @@ GameFile::GameFile(const std::filesystem::path& path) : nup(path, std::ios::bina
 }
 
 std::string GameFile::Read(const std::string& path) {
+    return ReadStart(path, std::numeric_limits<uint64_t>::max());
+}
+
+std::string GameFile::ReadStart(const std::string& path, uint64_t limit) {
     const auto file = files.find(path);
     if (file == files.end()) {
         throw std::runtime_error("the game has no such file");
     }
     const File& record = file->second;
     if (record.codec == RawCodec) {
-        return ReadBytes(record.offset, record.size);
+        return ReadBytes(record.offset, std::min(record.size, limit));
     }
     if (record.codec != ZstdCodec) {
         throw std::runtime_error("the container stores this file in a way this reader does not know");
@@ -154,6 +162,7 @@ std::string GameFile::Read(const std::string& path) {
     if (!content) {
         throw std::runtime_error("the container's copy of this file is damaged");
     }
+    content->resize(std::min(record.size, limit));
     return std::move(*content);
 }
 
@@ -165,6 +174,14 @@ std::string GameFile::ReadBytes(uint64_t offset, uint64_t size) {
         throw std::runtime_error("the container ends early");
     }
     return data;
+}
+
+std::map<unsigned, std::string> Dictionaries(GameFile& game) {
+    std::map<unsigned, std::string> dictionaries;
+    for (auto& [name, dictionary] : sarc::Parse(Decompress(game.Read(std::string(DictionaryPack))))) {
+        dictionaries.emplace(DictionaryId(dictionary), std::move(dictionary));
+    }
+    return dictionaries;
 }
 
 std::string Dictionary(GameFile& game, std::string_view name) {

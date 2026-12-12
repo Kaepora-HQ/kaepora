@@ -1,0 +1,304 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig",
+	"compilerOptions": {
+		"lib": ["ESNext"],
+		"module": "Preserve",
+		"moduleDetection": "force",
+		"target": "ESNext",
+		"types": ["bun"],
+		"allowImportingTsExtensions": true,
+		"isolatedModules": true,
+		"moduleResolution": "bundler",
+		"noEmit": true,
+		"resolveJsonModule": true,
+		"verbatimModuleSyntax": true,
+		"noFallthroughCasesInSwitch": true,
+		"noImplicitOverride": true,
+		"noUncheckedIndexedAccess": true,
+		"skipLibCheck": true,
+		"strict": true,
+		"plugins": [
+			{
+				"name": "@effect/language-service",
+				"barrelImportPackages": ["effect"],
+				// Two nested calls such as Schema.optionalKey(Schema.Array(X)) read as a type, as Effect's own source writes them;
+				// three or more read better as a pipe.
+				"pipeableMinArgCount": 3,
+				"keyPatterns": [
+					{
+						"target": "service",
+						"pattern": "default",
+						"skipLeadingPath": ["src/"]
+					},
+					{
+						"target": "custom",
+						"pattern": "default",
+						"skipLeadingPath": ["src/"]
+					}
+				],
+				"allowedUnstableApis": [
+					// The game commands as one RPC group.
+					"effect/rpc",
+					// The debug server's TCP connection.
+					"effect/socket",
+					"@effect/platform-node-shared/NodeSocket",
+					// The podman commands a place runs.
+					"effect/process",
+					// The XDG data folder the places live under.
+					"effect/persistence/UserDirectories",
+					// The wire log file, and the files the tests read back.
+					"effect/FileSystem",
+					"@effect/platform-bun/BunFileSystem",
+					// kaepora-dump, which reads the game file.
+					"effect/process",
+					// The cache folder of the game's tables, and the data folder of the base saves.
+					"effect/persistence/UserDirectories",
+					// The checks on the real game run kaepora-dump with Bun's own services.
+					"@effect/platform-bun/BunServices",
+					// A session's id, which a far caller must not guess.
+					"effect/crypto/SecureRandom",
+					// The host's Unix socket for the scripts it starts.
+					"@effect/platform-node-shared/NodeSocketServer",
+					// The folder name of a mod a place takes, and the paths of the scripts the command line runs.
+					"effect/Path",
+					// A script's child reads its stdin to know its runner is still there.
+					"effect/Stdio",
+					// The command line and its entry point.
+					"effect/cli",
+					"@effect/platform-bun/BunRuntime",
+					// What a command prints, as the tests read it.
+					"effect/testing/TestConsole",
+					// A script's child whose output cannot be read, in a test.
+					"effect/PlatformError#systemError",
+					// Traces, when the standard OpenTelemetry keys are set.
+					"effect/observability",
+					"effect/http/FetchHttpClient",
+					// The MCP tools and their server.
+					"effect/ai",
+					// serve, and a far machine's WebSocket.
+					"effect/http",
+					"effect/crypto/Mac",
+					"@effect/platform-bun/BunHttpServer",
+					"@effect/platform-bun/BunSocket#layerWebSocket",
+					// The address serve listens on, as its test reads it.
+					"effect/net/NetAddress",
+					// The game data cache and the recorded spots, in SQLite through Effect's client and its migrator.
+					"effect/sql",
+					"@effect/sql-sqlite-bun"
+				],
+				"allowedExperimentalApis": [
+					// A real MCP client over HTTP, in serve's test.
+					"effect/ai/McpClient",
+					// The fakes' test clock (tests/test-clock.ts) sees a fiber start a sleep, so a test can move the clock through it.
+					"effect/Supervisor"
+				],
+				"diagnosticSeverity": {
+					"abortControllerInEffect": "error",
+					"acquireReleaseDisposable": "error",
+					"allOfMapToForEach": "error",
+					"anyUnknownInErrorContext": "error",
+					// A rule for packages others install; this one is private and uses unstable modules on purpose.
+					"apiStabilityLeak": "off",
+					"asyncFunction": "error",
+					"catchAllTagDispatchToCatchTag": "error",
+					"catchAllToMapError": "error",
+					"catchChainToFirstSuccessOf": "error",
+					"catchConditionalRefailToCatchIf": "error",
+					"catchDieToOrDie": "error",
+					"catchIfTagToCatchTag": "error",
+					"catchRefailToTapError": "error",
+					"catchTagToCatchReason": "error",
+					"catchToIgnore": "error",
+					"catchToOrElseSucceed": "error",
+					"catchUnfailableEffect": "error",
+					"classSelfMismatch": "error",
+					"cryptoRandomUUID": "error",
+					"cryptoRandomUUIDInEffect": "error",
+					"deterministicKeys": "error",
+					"duplicatePackage": "error",
+					"effectDoNotation": "error",
+					"effectFnIife": "error",
+					"effectFnImplicitAny": "error",
+					"effectFnOpportunity": "error",
+					"effectGenUsesAdapter": "error",
+					"effectInFailure": "error",
+					"effectInVoidSuccess": "error",
+					"effectMapFlatten": "error",
+					"effectMapVoid": "error",
+					"effectSleepZeroToYieldNow": "error",
+					"effectSucceedWithUndefined": "error",
+					"effectSucceedWithVoid": "error",
+					"effectTryWithoutCatch": "error",
+					"errorPayloadShadowsName": "error",
+					"experimentalApiUsage": "error",
+					"extendsNativeError": "error",
+					"failCauseToConstructor": "error",
+					"flatMapConditionalToFilterOrFail": "error",
+					"flatMapIdentityToFlatten": "error",
+					"flatMapIgnoredParamToAndThen": "error",
+					"flatMapMapToZipWith": "error",
+					"flatMapProvideServiceToProvideServiceEffect": "error",
+					"flatMapToMap": "error",
+					"flatMapToTap": "error",
+					"floatingEffect": "error",
+					"floatingEffectInVitest": "error",
+					"forLoopPushToForEach": "error",
+					"genericEffectServices": "error",
+					"globalConsole": "error",
+					"globalConsoleInEffect": "error",
+					"globalDate": "error",
+					"globalDateInEffect": "error",
+					"globalErrorInEffectCatch": "error",
+					"globalErrorInEffectFailure": "error",
+					"globalFetch": "error",
+					"globalFetchInEffect": "error",
+					"globalJson": "error",
+					"globalJsonInEffect": "error",
+					"globalRandom": "error",
+					"globalRandomInEffect": "error",
+					"globalTimers": "error",
+					"globalTimersInEffect": "error",
+					"instanceOfSchema": "error",
+					"layerMergeAllWithDependencies": "error",
+					"lazyEffect": "error",
+					"lazyPromiseInEffectSync": "error",
+					"leakingRequirements": "error",
+					"manualMetricTapToTrack": "error",
+					"mapConstToAs": "error",
+					"mapMapErrorToMapBoth": "error",
+					"mapSomeCatchNoSuchElement": "error",
+					"mapSomeToAsSome": "error",
+					"matchBooleanToIsSuccess": "error",
+					"matchEffectToMapBoth": "error",
+					"matchEffectToMatch": "error",
+					"matchToResultOrOption": "error",
+					"missedPipeableOpportunity": "error",
+					"missingConcurrencyOption": "error",
+					"missingEffectContext": "error",
+					"missingEffectError": "error",
+					"missingEffectServiceDependency": "error",
+					"missingLayerContext": "error",
+					// A pipeable overload for every exported function is for a library others pipe into; this package is private.
+					"missingPipeableSignature": "off",
+					"missingReturnYieldStar": "error",
+					"missingStarInYieldEffectGen": "error",
+					"multipleCatchTag": "error",
+					"multipleEffectProvide": "error",
+					"nestedEffectGenYield": "error",
+					"newPromise": "error",
+					"newSchemaClass": "error",
+					"nodeBuiltinImport": "error",
+					"nonObjectEffectServiceType": "error",
+					"obsoleteMatchImport": "error",
+					"obsoleteSchemaImport": "error",
+					"onExitFailureToOnError": "error",
+					"optionMatchToFromOption": "error",
+					"outdatedApi": "error",
+					"overriddenSchemaConstructor": "error",
+					"preferBarrelImport": "error",
+					"preferEffectArray": "error",
+					"preferEffectRecord": "error",
+					"preferEffectString": "error",
+					"preferNamespaceImport": "error",
+					"preferSchemaTaggedError": "error",
+					"preferSchemaTypeProperty": "error",
+					"preferSucceedSomeOrNone": "error",
+					"preferTypedSchemaDecoder": "error",
+					"preferUnsafeConstructor": "error",
+					"processEnv": "error",
+					"processEnvInEffect": "error",
+					"promiseAllInEffect": "error",
+					"promiseInEffectSuccess": "error",
+					"promiseRaceInEffect": "error",
+					"provideLayerSucceedToProvideService": "error",
+					"provideMergeAllToArray": "error",
+					"raceFirstWithSleepToTimeout": "error",
+					"redundantMapError": "error",
+					"redundantOrDie": "error",
+					"redundantSchemaTagIdentifier": "error",
+					"resultMatchToFromResult": "error",
+					"returnEffectInGen": "error",
+					"runEffectInsideEffect": "error",
+					"runOfExitToRunExit": "error",
+					"schemaClassMissingBrand": "error",
+					"schemaClassObjectLiteral": "error",
+					"schemaLiteralNonFinite": "error",
+					"schemaNumber": "error",
+					"schemaOpaqueInstanceMember": "error",
+					"schemaStructWithTag": "error",
+					"schemaSync": "error",
+					"schemaSyncInEffect": "error",
+					"schemaUnionOfLiterals": "error",
+					"scopeInLayerEffect": "error",
+					"serviceNotAsClass": "error",
+					"sqlTaggedRowTypeToSqlSchema": "error",
+					"strictBooleanExpressions": "error",
+					"strictEffectProvide": "error",
+					"suspendFailToFailSync": "error",
+					"syncToSucceed": "error",
+					"timeoutCatchTagToTimeoutOrElse": "error",
+					"tryCatchInEffectGen": "error",
+					"typeUnionToSchemaUnion": "error",
+					"unknownInEffectCatch": "error",
+					"unnecessaryArrowBlock": "error",
+					"unnecessaryEffectGen": "error",
+					"unnecessaryFailYieldableError": "error",
+					"unnecessaryPipe": "error",
+					"unnecessaryPipeChain": "error",
+					"unnecessaryTypeofType": "error",
+					"unsafeEffectTypeAssertion": "error",
+					"unstableApiUsage": "error",
+					"yieldInCallArgument": "error"
+				},
+				"overrides": [
+					{
+						// A test asserts with expect(yield* effect), and it is the entry point that provides its own layers.
+						"include": ["tests/**/*.ts"],
+						"options": {
+							"diagnosticSeverity": {
+								"strictEffectProvide": "off",
+								"yieldInCallArgument": "off"
+							}
+						}
+					},
+					{
+						// Each command is an entry point, which builds only what it reads: this machine's services, or a far
+						// machine's connection.
+						"include": ["src/cli.ts"],
+						"options": {
+							"diagnosticSeverity": {
+								"strictEffectProvide": "off"
+							}
+						}
+					},
+					{
+						// One test gives every child the PATH of a machine with Bun alone, which only this process's environment reaches.
+						"include": ["tests/run.test.ts"],
+						"options": {
+							"diagnosticSeverity": {
+								"processEnv": "off"
+							}
+						}
+					},
+					{
+						// The fake debug server and the fake kaepora-dump answer outside Effect, in JSON lines as the real programs do.
+						"include": ["tests/fake-lichii.ts", "tests/fake-game.ts"],
+						"options": {
+							"diagnosticSeverity": {
+								"globalJson": "off"
+							}
+						}
+					}
+				]
+			}
+		],
+		"incremental": true,
+		"tsBuildInfoFile": "${configDir}/.cache/tsbuildinfo.json"
+	},
+	"include": [
+		"src/**/*.ts",
+		"scripts/**/*.ts",
+		"tests/**/*.ts",
+		"generated/**/*.ts"
+	]
+}
