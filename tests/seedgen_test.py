@@ -4132,15 +4132,22 @@ class SeedgenTest(unittest.TestCase):
             self.assertTrue(spoiler["hints"])
             self.assertEqual((without_hints["hints"], plan_without_hints["stone_texts"]), ({}, []))
 
+    def checks(self, seed, settings):
+        out = pathlib.Path(self.tmp.name) / seed
+        out.mkdir()
+        result = subprocess.run([SEEDGEN, seed, out / "spoiler.json", out / "plan.json", json.dumps(settings),
+                                 out / "checks.json"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return tuple(json.loads((out / name).read_text()) for name in ("spoiler.json", "checks.json"))
+
+    def listed_checks(self, seed, settings):
+        _, checks = self.checks(seed, settings)
+        return [(area["name"], place["name"]) for area in checks["areas"] for place in area["places"]]
+
     def test_a_seeds_checks_name_each_place_it_shuffles_once_under_its_area(self):
         areas = {row["name"] for row in read_tsv("places.tsv")}
         for seed, settings in (("1", {}), ("2", EVERY_PLACE_SHUFFLED)):
-            out = pathlib.Path(self.tmp.name) / seed
-            out.mkdir()
-            result = subprocess.run([SEEDGEN, seed, out / "spoiler.json", out / "plan.json", json.dumps(settings),
-                                     out / "checks.json"], capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            spoiler, checks = (json.loads((out / name).read_text()) for name in ("spoiler.json", "checks.json"))
+            spoiler, checks = self.checks(seed, settings)
             # A slot a shop count leaves sells the game's goods again and again.
             shuffled = [name for name, placed in spoiler["locations"].items()
                         if not spoiler_item(placed).startswith("Buy ")]
@@ -4151,6 +4158,9 @@ class SeedgenTest(unittest.TestCase):
             self.assertTrue(all(taken for _, _, taken in listed))
         # Saria stands on the bridge in Kokiri Forest, and the hints name her place there.
         self.assertIn(("Kokiri Forest", "LW Gift From Saria"), [(area, name) for area, name, _ in listed])
+
+    def test_a_seeds_checks_name_the_big_poes_the_collector_asks_for(self):
+        self.assertIn(("Hyrule Castle Town", "Market 5 Big Poes"), self.listed_checks("2", EVERY_PLACE_SHUFFLED))
 
     def test_fixed_seed_matches_fixture(self):
         spoiler, plan = self.run_seedgen(FIXED_SEED, CHESTS_ALONE)

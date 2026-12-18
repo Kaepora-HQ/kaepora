@@ -382,6 +382,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_place_called_foolish_holds_nothing_the_seed_needs
                      every_stone_has_a_hint_that_fits_its_boxes hints_never_move_an_item
                      a_seeds_checks_name_each_place_it_shuffles_once_under_its_area
+                     a_seeds_checks_name_the_big_poes_the_collector_asks_for
                      fixed_seed_matches_fixture
                      the_chest_game_owner_names_the_prize every_message_fits_its_box
                      mido_names_where_the_kokiri_sword_lies_and_a_deku_shield_is_sold

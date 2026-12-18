@@ -60,7 +60,7 @@ NOTHING_THAT_BURNS_A_WEB = (
     ("KF Kokiri Sword Chest", "Green Rupee"), ("KF Shop Item 4", "Green Rupee"), ("KF Shop Item 7", "Green Rupee"),
     ("Market Bazaar Item 7", "Green Rupee"), ("Kak Bazaar Item 7", "Green Rupee"),
     ("DMT Great Fairy Din's Fire", "Green Rupee"))
-NO_BOTTLE = (("LH Underwater Item", "Green Rupee"), ("Market 10 Big Poes", "Green Rupee"),
+NO_BOTTLE = (("LH Underwater Item", "Green Rupee"), ("Market 5 Big Poes", "Green Rupee"),
              ("Kak Anju as Child", "Green Rupee"), ("LLR Talons Chickens", "Green Rupee"))
 # Every place that gives a spell, the Lens, a magic arrow or a magic blessing, each of which brings the meter.
 NO_METER = (("HC Great Fairy Reward", "Green Rupee"), ("DMC Great Fairy Reward", "Green Rupee"),

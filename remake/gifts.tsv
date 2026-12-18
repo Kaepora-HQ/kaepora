@@ -33,7 +33,7 @@ Market Bombchu Bowling First Prize	Event/EventFlow/MiniGame_BombchuBowling.bfevf
 Market Shooting Gallery	Event/EventFlow/MiniGame_HitTarget.bfevfl.zs	Event241	ReveiveItem	Item_BulletBag_Medium	Item_BulletBag_Medium	Minigames			MiniGame_HitTarget_HrlCity_Get_BulletBag
 Market Shooting Gallery	Event/EventFlow/MiniGame_HitTarget.bfevfl.zs	Event378	ReveiveItem	Item_BulletBag_Large	Item_BulletBag_Medium	Minigames			MiniGame_HitTarget_HrlCity_Get_BulletBag
 Market Lost Dog	Event/EventFlow/SubEvent_FindRichard.bfevfl.zs	Event16	ReveiveItem	Obj_Heart_Piece	Obj_Heart_Piece	Characters			SubEvent_FindRichard_GetHeartPiece
-Market 10 Big Poes	Event/EventFlow/Npc_Hylia_048_BottleShop.bfevfl.zs	Event329	ActorName	Item_Bottle	Item_Bottle	Characters			GhostShop_CouponNum >= 500
+Market 5 Big Poes	Event/EventFlow/Npc_Hylia_048_BottleShop.bfevfl.zs	Event329	ActorName	Item_Bottle	Item_Bottle	Characters			GhostShop_CouponNum >= 500
 Market ToT Light Arrow Cutscene	Event/EventFlow/Dm_TimeTemple_0130.bfevfl.zs	Event85	ActorName	Item_Arrow_Light	Item_Arrow_Light	Story gifts		Item_Arrow_Light	HavePlayedEvent.Dm_TimeTemple_0130
 HC Malon Egg	Event/EventFlow/Goto_HyruleCastle.bfevfl.zs	Event35	ActorName	Item_WeirdEgg	Item_WeirdEgg	Malon's Egg			HaveTalked_Special.Goto_HyruleCastle_Goto_HyruleCastle_AfterMalonAppear_Event38
 HC Zeldas Letter	Event/EventFlow/Dm_HrlCastle_0050.bfevfl.zs	Event59	ActorName	Item_ZeldaLetter	Item_ZeldaLetter	Zelda's Letter		Item_ZeldaLetter	HavePlayedEvent.Dm_HrlCastle_0050
