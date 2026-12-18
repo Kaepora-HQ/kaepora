@@ -972,6 +972,14 @@ static void BringContainers(byml::Node& pouchActorInfo) {
     }
 }
 
+// The Items page and the item wheel show the Ice Arrow slot when the actor of the first pouch row labeled IceArrow,
+// leaving out bundles and derived equipment, is held. The game keeps rows of one label in no fixed order, so the rows a
+// mod adds can bring any of them first. The game labels its row of the bow drawn with a plain arrow IceArrow, and that
+// row names the Fairy Bow.
+static void LabelBowRowAsBow(byml::Node& pouchActorInfo) {
+    Value(Row(pouchActorInfo, "Pouch_Range_BowAndArrow_Normal"), "AssignableItem").string = "Bow";
+}
+
 // A new game starts with the defaults this list gives every saved value.
 constexpr std::string_view GameDataListPath = "GameData/GameDataList.Product.110.byml.zs";
 
@@ -2348,6 +2356,7 @@ std::map<std::string, std::string> ModFiles(const std::filesystem::path& nup, co
         tables.emplace(path, byml::Parse(Decompress(game.Read(std::string(path)))));
     }
     BringContainers(tables.find(PouchActorInfoPath)->second.root);
+    LabelBowRowAsBow(tables.find(PouchActorInfoPath)->second.root);
     std::set<std::string> notes;
     const auto show = [&](const std::string& item) {
         if (IsSong(item)) {

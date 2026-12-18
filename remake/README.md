@@ -1591,6 +1591,31 @@ game by an agent). The module still gives seeds, sticks and nuts their bags. No 
 sells them only to a Link with the small bullet bag. In every mod a Business Scrub sells them to any Link (above), and
 through the shared add a first purchase brings the small bullet bag, filled to 30 (seen in the game by an agent).
 
+In every mod the pouch table's row `Pouch_Range_BowAndArrow_Normal`, the bow drawn with a plain arrow, has `Bow` for its
+`AssignableItem`, where the game has `IceArrow`. The row names the Fairy Bow, `Weapon_Range_Bow`, as its actor. Its
+actor takes its game parameters from the Ice Arrows' table, so the row carries their label, their magic values and their
+price, in 1.1.1 and in 1.0.0 alike (read from the files). When the table loads, the game indexes its rows by
+`AssignableItem` with a heap sort, which keeps rows of one label in no fixed order. The Items page and the item wheel
+show a bow or magic arrow slot when the actor of the first row with its label, leaving out bundles and rows marked as
+derived equipment, such as the bow drawn with an Ice Arrow, is held (read from the program). With the game's own 395
+rows the first `IceArrow` row is `Pouch_Arrow_Ice`. The rows a seed adds can bring the bow's row first instead. The slot
+then shows as soon as the bow is held, though no Ice Arrows were found, and chosen it shoots working Ice Arrows (seen in
+the game by an agent). By a replay of the sort, 11 of seeds 1 to 20 with Gold Skulltulas, shop goods and loose items
+shuffled put the bow's row first, and none of seeds 1 to 20 at the defaults (measured). With the new label every
+`IceArrow` row the menus ask names the Ice Arrows, whatever the order. The bow's row joins the `Bow` rows. The check for
+the bow's slot asks, by the same rule, rows that all name the Fairy Bow, this one too (read), and in those 40 seeds it
+asks `Weapon_Range_Bow_MiniGame_HitTarget` before and after the change (measured). Choosing the bow on the Items page
+reads the label of the row its slot names, `Bow` before and after (read from the program; which row's name the slot
+passes is inferred). No other reader of this row's label was found (read, one pass over the program). The Items page's
+own table, `UI/Pouch/PouchTable`, lists the row under the bow's slot (read from the files), and no path that hands that
+name to a reader of the label was found (read from the program, one pass; where the list goes after it is copied was not
+traced). Seen in the game by an agent with the label changed, on a seed whose sort put the bow's row first and on a seed
+at the defaults: with the bow and the Light Arrows held, the Items page and the item wheel showed no Ice Arrow; the bow
+on the button shot a plain arrow, which took 1 arrow and no magic; after a chest gave the Ice Arrows, their slot showed,
+chosen it read "Bow + Ice Arrow", and its shot took 1 arrow and 30 of 240 magic. Choosing the bow with A on the Items
+page after its get set `Bow` on the button and shot a plain arrow with no magic, on a build with the same change (seen
+in the game by an agent).
+
 In every mod the drop rules, `GameParameter/DropGlobalParam/Default.game__drop__DropGlobalParam.bgyml`, name
 `HavePlayedEvent.Dm_Deku_0000` in the Deku Nut's row of `DropUnlockCondition`, in place of
 `Get_StoneOfForest_IsAfter_GoInside_Exp`. The name is shorter and its string table stays in order, so the file keeps its

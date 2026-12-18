@@ -32,7 +32,8 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            other-version|start-values|shop|shop-table|new-actors|skulltulas|skulltula-table|loose-items| \
            loose-item-table|copies-play-every-get|loose-item-heights|loose-spot-keys|claims|redefined-expressions| \
            goods-and-copies| \
-           weapons-bring-containers|bombs-bring-no-bag|weapon-copies|event-numbers|song-table|song-notes|song-copies| \
+           weapons-bring-containers|bombs-bring-no-bag|the-ice-arrow-slot-asks-for-the-ice-arrows|weapon-copies| \
+           event-numbers|song-table|song-notes|song-copies| \
            gift-songs|presence|lichii-built-ins|small-keys-fit-any-lock| \
            opening-skipped|cutscenes-skipped|sword-scene-left-out|sword-scene-kept|both-stones-before-zelda| \
            river-arrival-writes-no-step|market-arrival-writes-no-step|fairies-and-summit-owl-without-dins-fire| \
@@ -2513,7 +2514,7 @@ def tested_new_actor_mod(patch, game, romfs):
     for path in (ACTOR_INFO, GAME_ACTOR_INFO):
         assert zstd.decompress(mod[path]) == zstd.decompress((romfs / path).read_bytes()), path
     pouch = zstd.decompress(mod[POUCH_ACTOR_INFO])
-    assert byml(pouch) == with_containers(byml(zstd.decompress((romfs / POUCH_ACTOR_INFO).read_bytes())))
+    assert byml(pouch) == every_mod_pouch(byml(zstd.decompress((romfs / POUCH_ACTOR_INFO).read_bytes())))
     ours = dict(read_size_table(zstd.decompress(mod[SIZE_TABLE]))[1])
     theirs = dict(read_size_table(zstd.decompress((romfs / SIZE_TABLE).read_bytes()))[1])
     for path in (pack, ACTOR_INFO, GAME_ACTOR_INFO):
@@ -2544,16 +2545,15 @@ def tested_skulltula_mod(patch, game, romfs):
 
 
 def assert_as_the_game_ran(game, mod, tested, rebuilt=()):
-    """The mod's files are those of a mod the game ran with the game's own rows for the weapons: the same files and
-    frames, the pouch table with the weapons' rows changed, and its size table entry raised to fit. A rebuilt file is
-    the caller's to check, and its size table entry is the game's raised to fit it, as for every file the patcher
-    writes."""
+    """The mod's files are those of a mod the game ran with the game's own pouch rows: the same files and frames, the
+    pouch table as every mod changes it, and its size table entry raised to fit. A rebuilt file is the caller's to
+    check, and its size table entry is the game's raised to fit it, as for every file the patcher writes."""
     assert sorted(mod) == sorted(tested), (sorted(mod), sorted(tested))
     for path, data in tested.items():
         assert_same_frame_header(mod[path], data)
     mod, tested = dict(mod), dict(tested)
     pouch = zstd.decompress(mod.pop(POUCH_ACTOR_INFO))
-    assert byml(pouch) == with_containers(byml(zstd.decompress(tested.pop(POUCH_ACTOR_INFO))))
+    assert byml(pouch) == every_mod_pouch(byml(zstd.decompress(tested.pop(POUCH_ACTOR_INFO))))
     header, entries, names = read_size_table(zstd.decompress(tested.pop(SIZE_TABLE)))
     entries = dict(entries)
     pouch_key = size_key(POUCH_ACTOR_INFO)
@@ -4726,7 +4726,7 @@ def new_actors(patch, game):
     for path, table in rows.items():
         ours = byml(zstd.decompress(mod[path]))
         assert [row["__RowId"] for row in ours] == sorted([row["__RowId"] for row in table] + list(new.values()))
-        game_rows = with_containers(table) if path == POUCH_ACTOR_INFO else table
+        game_rows = every_mod_pouch(table) if path == POUCH_ACTOR_INFO else table
         assert [row for row in ours if row["__RowId"] not in new.values()] == game_rows, path
         for item, actor in new.items():
             row = next(row for row in ours if row["__RowId"] == actor)
@@ -4753,9 +4753,7 @@ def new_actors(patch, game):
     assert len(ours_entries) == len(entries) + len(new)
 
 
-def with_containers(table):
-    """The game's pouch table with each weapon's row raising its kind's limit and filling it as its container's row
-    does, and adding the container too, and with each bigger container adding its small one."""
+def every_mod_pouch(table):
     by_id = {row["__RowId"]: row for row in table}
     rows = []
     for row in table:
@@ -4767,16 +4765,17 @@ def with_containers(table):
         elif row["__RowId"] in BIGGER_CONTAINERS:
             small = goods(BIGGER_CONTAINERS[row["__RowId"]])
             row = row | {"ExpansionMaxNumActor": f"{row['ExpansionMaxNumActor']},{small}"}
+        elif row["__RowId"] == "Pouch_Range_BowAndArrow_Normal":
+            row = row | {"AssignableItem": "Bow"}
         rows.append(row)
     return rows
 
 
 def every_mod_rows(game, paths):
-    """Each actor table's rows by __RowId as every mod has them: the game's, with the weapons' pouch rows changed."""
     rows = {}
     for path in paths:
         table = byml(zstd.decompress(game.read(path)))
-        rows[path] = {row["__RowId"]: row for row in (with_containers(table) if path == POUCH_ACTOR_INFO else table)}
+        rows[path] = {row["__RowId"]: row for row in (every_mod_pouch(table) if path == POUCH_ACTOR_INFO else table)}
     return rows
 
 
@@ -4795,10 +4794,10 @@ def weapon_copies(patch, game):
 def weapons_bring_containers(patch, game):
     """In every mod, getting the Bow or the Slingshot gives what its small container gives: the limit of its arrows or
     seeds, filled, and the container itself, which a shop asks for before it sells arrows or seeds. Every other row is
-    the game's, and the size table takes the larger table."""
+    the game's but for the label of the bow drawn with a plain arrow, and the size table takes the larger table."""
     mod = every_mod(patch, game)
     table = byml(zstd.decompress(game.read(POUCH_ACTOR_INFO)))
-    assert byml(zstd.decompress(mod[POUCH_ACTOR_INFO])) == with_containers(table)
+    assert byml(zstd.decompress(mod[POUCH_ACTOR_INFO])) == every_mod_pouch(table)
     header, entries, names = read_size_table(zstd.decompress(game.read(SIZE_TABLE)))
     size = load_size(len(zstd.decompress(mod[POUCH_ACTOR_INFO])))
     expected = [(key, max(entry, size) if key == size_key(POUCH_ACTOR_INFO) else entry) for key, entry in entries]
@@ -4832,6 +4831,19 @@ def bombs_bring_no_bag(patch, game):
     assert module.nodes[theirs["その他"]]["name"] == "OneshotDoNothing", theirs
     _, ours = cases(every_mod(patch, game).get(POUCH_SYSTEM) or game.read(POUCH_SYSTEM))
     assert ours == theirs | {"Item_Bomb": theirs["その他"]}, ours
+
+
+def the_ice_arrow_slot_asks_for_the_ice_arrows(patch, game):
+    """In every mod, each pouch row the menus can ask for the Ice Arrow slot names the Ice Arrows, so the Items page and
+    the item wheel show the slot once the Ice Arrows are held and not before, whatever order the rows take. The menus
+    ask whether the actor of the first row labeled as the Ice Arrows is held, leaving out bundles and derived
+    equipment, such as the bow drawn with an Ice Arrow, and the game keeps rows of one label in no fixed order."""
+    actors = every_mod_rows(game, [ACTOR_INFO])[ACTOR_INFO]
+    asked = {row["__RowId"]: actors[row["__RowId"]]["ActorName"]
+             for row in byml(zstd.decompress(every_mod(patch, game)[POUCH_ACTOR_INFO]))
+             if row.get("AssignableItem") == "IceArrow" and not row.get("BundleActor")
+             and row.get("IsEquipDerivationActor") != (BOOL, 1)}
+    assert set(asked.values()) == {"Item_Arrow_Ice"}, asked
 
 
 GORON_CITY_ADULT = "Logic/GoronCity_Adult_Prefab_118a.logic.module.ainb"
@@ -6557,6 +6569,7 @@ def main():
         "weapons-bring-containers": weapons_bring_containers,
         "bigger-containers-bring-the-small-one": bigger_containers_bring_the_small_one,
         "bombs-bring-no-bag": bombs_bring_no_bag,
+        "the-ice-arrow-slot-asks-for-the-ice-arrows": the_ice_arrow_slot_asks_for_the_ice_arrows,
         "goron-shop-waits-for-the-gift": goron_shop_waits_for_the_gift,
         "weapon-copies": weapon_copies,
         "tested-new-actor-mod": tested_new_actor_mod,
