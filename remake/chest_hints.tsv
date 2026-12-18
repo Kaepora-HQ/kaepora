@@ -36,7 +36,8 @@ GC Maze Left Chest	They say that in #Goron City# the hammer unlocks #[[1]]#.
 GC Maze Right Chest	They say that in #Goron City# a ring of boulders guards #[[1]]#.
 GC Maze Center Chest	They say that in #Goron City# explosives unlock #[[1]]#.
 GC Maze Center Side Chest	They say that beside the #heart of the Goron City maze# lies #[[1]]#.
-GC Grotto Chest	They say that #six signs beneath Goron City# hide #[[1]]#.
+GC Grotto Chest	They say that #six signs cut in the right order beneath Goron City# reveal #[[1]]#.
+GC Grotto Wrong Cut Chest	They say that #six signs cut in the wrong order beneath Goron City# reveal #[[1]]#.
 DMC Upper Grotto Chest	They say that a #hole in a volcano# holds #[[1]]#.
 DMC Hammer Grotto Chest	They say that #two Dinolfos beneath Death Mountain Crater# guard #[[1]]#.
 ZR Open Grotto Chest	They say that a #hole along a river# holds #[[1]]#.

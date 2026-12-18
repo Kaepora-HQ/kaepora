@@ -738,10 +738,11 @@ class LogicTest(unittest.TestCase):
         no_echo_gem = ("Kak 20 Gold Skulltula Reward", "Green Rupee")
         self.assertTrue(self.reachable("KF Storms Grotto Chest", no_echo_gem))
 
-    def test_goron_city_grotto_chest_needs_the_hookshot(self):
+    def test_goron_city_grotto_chests_need_the_hookshot(self):
         # Two hookshot targets cross the lava room to the grotto. Goron City has no Song of Time block.
-        self.assertTrue(self.reachable("GC Grotto Chest"))
-        self.assertFalse(self.reachable("GC Grotto Chest", NO_HOOKSHOT))
+        for chest in ("GC Grotto Chest", "GC Grotto Wrong Cut Chest"):
+            self.assertTrue(self.reachable(chest), chest)
+            self.assertFalse(self.reachable(chest, NO_HOOKSHOT), chest)
 
     def test_the_bracelet_lifts_nothing_that_needs_gauntlets(self):
         # Darunia gives the bracelet.

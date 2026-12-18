@@ -25,7 +25,7 @@ Usage: python3 -I tests/patch_test.py tested-mod <kaepora-patch> <game.nup> <tes
            mido-hint-every-talk|gatekeepers-hint-on-every-refusal|saria-hint-every-talk| \
            diary-hint-after-its-last-page|skulltula-father-hint-every-talk|malon-hint-every-talk|darunias-dance| \
            size-table-growth|darunias-son|dampes-race|time-runs-from-the-start|the-quest-log-is-open-from-the-start| \
-           ocarinas-held-up| \
+           ocarinas-held-up|sign-grotto-chests| \
            started-songs|lost-dog-from-the-start \
            <kaepora-patch> <game.nup> <kaepora-seedgen>
        python3 -I tests/patch_test.py larger-plan|bad-input|size-table|size-table-unchanged|together|gift| \
@@ -2163,7 +2163,7 @@ def gift_casts(patch, game, seedgen):
     # give other items, and Saria and Zelda in the courtyard, whose groups are not ticked, their own.
     assert gives == {"LW Target in Woods": "Obj_Heart_Piece", "LW Gift From Saria": "Item_Ocarina_Fairy",
                      "Market ToT Light Arrow Cutscene": "TBox_Rupee_Red", "HC Zeldas Letter": "Item_ZeldaLetter",
-                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "Obj_Heart_Piece"}, gives
+                     "DMT Trade Claim Check": "TBox_Rupee_Blue", "GC Darunias Joy": "TBox_Rupee_Green"}, gives
     # The target shows its renamed medium bag to every Link: both cases of its bag's query go to that bag's branch.
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event35"} in planned["event_nexts"]
 
@@ -2174,23 +2174,23 @@ def gift_casts(patch, game, seedgen):
         return [names[struct.unpack_from("<IH", query[3], 8 * case)[1]] for case in range(2)]
 
     assert target_cases(mod) == ["Event35"] * 2
-    # Default seed 21 puts the target's own large bag there, which it gives to every Link, so both cases go to the
+    # Default seed 321 puts the target's own large bag there, which it gives to every Link, so both cases go to the
     # large bag's branch.
-    planned = generated_plan(seedgen, "21", {})
+    planned = generated_plan(seedgen, "321", {})
     mod = patched(patch, game, planned)
     gives = scene_casts(game, planned, mod, "gifts.tsv")
     assert gives["LW Target in Woods"] == "Item_BulletBag_Large", gives
     assert {"flow": LOST_WOODS_TARGET, "event": "Event38", "next": "Event18"} in planned["event_nexts"]
     assert target_cases(mod) == ["Event18"] * 2
     # A started gift's place gives the junk that stands for it in the pool, and its scene still casts the gift: with the
-    # Fairy Ocarina started, seed 7 puts a Red Rupee at Saria's place, which her window shows.
-    planned = generated_plan(seedgen, "7", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
+    # Fairy Ocarina started, seed 5 puts a Red Rupee at Saria's place, which her window shows.
+    planned = generated_plan(seedgen, "5", {"Gifts": ["Ocarinas"], "Start with": ["Fairy Ocarina"]})
     gives = scene_casts(game, planned, patched(patch, game, planned), "gifts.tsv")
     assert gives["LW Gift From Saria"] == "TBox_Rupee_Red", gives
     # Zelda's courtyard scene gives through the get flow's entry for her letter, which takes the letter offstage as
-    # Link's own is shown by finding the actor of its name. With "Zelda's Letter" ticked, seed 4 puts a Purple Rupee
+    # Link's own is shown by finding the actor of its name. With "Zelda's Letter" ticked, seed 2 puts a Purple Rupee
     # there, and that actor is renamed with her cast, so it finds her renamed cast.
-    planned = generated_plan(seedgen, "4", {"Gifts": ["Zelda's Letter"]})
+    planned = generated_plan(seedgen, "2", {"Gifts": ["Zelda's Letter"]})
     courtyard = next(row for row in remake_table("gifts.tsv") if row["location"] == "HC Zeldas Letter")
     assert {"flow": courtyard["flow"], "event": courtyard["event"], "param": courtyard["param"],
             "text": "TBox_Rupee_Purple"} in planned["event_texts"]
@@ -3589,6 +3589,25 @@ def dampes_race(patch, game, seedgen):
 
 
 DAMPES_RACE_CHESTS = ("AppearHookShot", "AppearHeartPiece", "AppearRupee", "AppearRupeeLow")
+SIGN_GROTTO_CHESTS = {"GC Grotto Chest": 10944569637726152230, "GC Grotto Wrong Cut Chest": 9159710900681116662}
+
+
+def sign_grotto_chests(patch, game, seedgen):
+    """Each chest of the Goron City sign grotto gives the item of its own place, in the child's city and the adult's.
+    Seed 1 places two different items there."""
+    pairs = {(row["remake_item"], row["spoiler_name"] or row["soh_item"]) for row in remake_table("items.tsv")}
+    with tempfile.TemporaryDirectory() as tmp:
+        spoiler, planned = pathlib.Path(tmp) / "spoiler.json", pathlib.Path(tmp) / "plan.json"
+        result = subprocess.run([seedgen, "1", spoiler, planned], capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        placed = json.loads(spoiler.read_text())["locations"]
+        mod = patched(patch, game, json.loads(planned.read_text()))
+    for path in (GORON_ADULT_STATIC, GORON_CHILD_STATIC):
+        given = {location: actor(game.placement(mod[path]), chest)["Dynamic"]["Drop__DropActor"]
+                 for location, chest in SIGN_GROTTO_CHESTS.items()}
+        assert len(set(given.values())) == 2, (path, given)
+        for location, item in given.items():
+            assert (item, placed[location]) in pairs, (path, location, item, placed[location])
 
 
 def dampes_race_again(patch, game, seedgen):
@@ -4632,8 +4651,8 @@ def ocarinas_held_up(patch, game, seedgen):
         return found
 
     ocarinas_only = {"Gifts": ["Ocarinas"]}
-    seeds = {("283", "both at their own gifts"): (ocarinas_only, set()),
-             ("51", "the Fairy Ocarina in a chest"): (ocarinas_only, {"Item_Ocarina_Fairy"}),
+    seeds = {("2059", "both at their own gifts"): (ocarinas_only, set()),
+             ("16", "the Fairy Ocarina in a chest"): (ocarinas_only, {"Item_Ocarina_Fairy"}),
              ("49", "both moved, the Ocarina of Time to Saria's gift"): (ocarinas_only, set(OCARINAS)),
              ("1", "a started Fairy Ocarina"): ({"Start with": ["Fairy Ocarina"]}, set())}
     for (seed, case), (settings, moved) in seeds.items():
@@ -6614,6 +6633,7 @@ def main():
         "darunias-son": darunias_son,
         "dampes-race": dampes_race,
         "dampes-race-again": dampes_race_again,
+        "sign-grotto-chests": sign_grotto_chests,
         "gatekeeper": gatekeeper,
         "time-runs-from-the-start": time_runs_from_the_start,
         "lizalfos-stand": lizalfos_stand,
