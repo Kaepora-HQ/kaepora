@@ -1388,6 +1388,8 @@ static constexpr std::string_view danceGiven = "Kaepora_HavePlayedEvent_Dm_Goron
 static constexpr std::string_view danceGiftPlayed = "HavePlayedEvent.Dm_Goron_0030";
 
 static constexpr std::string_view stonesAfterStep01 = "Kaepora_BothStones_AND_DoorOfTime_IsAfter_Step01_Exp";
+static constexpr std::string_view fireAfterTalon =
+    "Kaepora_Get_StoneOfFire_IsCompleted_AND_Goto_HyruleCastle_IsAfter_Step03_02_Exp";
 
 static constexpr std::string_view midoSchedule =
     "Component/AIScheduleParam/Npc_Kokiri_Mido_Child.game__component__AIScheduleParam.bgyml";
@@ -1522,6 +1524,11 @@ static constexpr EventText eventTexts[] = {
     // before the lesson ends in her line asking for an instrument and clears the flag.
     { "Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79", "GameDataName",
       "HavePlayedEvent.Dm_MelodyGet_Epona" },
+    // Each stone's escape scene runs Epona's step check, which with the Fire quest complete (Event37) sets the flag of
+    // Malon's second visit to the castle, or with the Water quest complete as well that of her visit to the Market. The
+    // castle's own Malon stands and gives her egg talk until Talon wakes, and the visit puts a second Malon on her seat
+    // whose talk replaces the egg talk.
+    { "Event/EventFlow/SubEvent_GetEponaSong.bfevfl.zs", "Event37", "GameDataName", fireAfterTalon },
     { "Event/EventFlow/Get_StoneOfFire.bfevfl.zs", "Event39", "GameDataName", danceGiven },
     // Dampé's talk after his race shows Link the way out and then sets him back in front of him (dampesRaceNexts).
     // This text sets Link on the ledge by the exit instead, at an anchor of Dampé's there.
@@ -2802,6 +2809,10 @@ nlohmann::ordered_json RemakePlan(const std::string& seed, const std::vector<Rem
                                     { "all_of", nlohmann::ordered_json::array({ "Get_StoneOfFire_IsCompleted_Exp",
                                                                                 "Get_StoneOfWater_IsCompleted_Exp",
                                                                                 "DoorOfTime_IsAfter_Step01_Exp" }) } });
+    plan["expressions"].push_back(
+        { { "name", fireAfterTalon },
+          { "all_of", nlohmann::ordered_json::array(
+                          { "Get_StoneOfFire_IsCompleted_Exp", "Goto_HyruleCastle_IsAfter_Step03_02_Exp" }) } });
     for (const auto& [flag, joined] : daruniaJrAfterTemple) {
         plan["expressions"].push_back(
             { { "name", joined }, { "all_of", nlohmann::ordered_json::array({ flag, daruniaJrDoorOpen }) } });

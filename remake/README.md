@@ -3698,6 +3698,43 @@ An adult at ReadyForGetEponaSong, after a child's ranch talk with no ocarina, an
 woke free Epona the same way (read, unseen): nothing at the adult ranch reads the castle quest, Talon or the lesson's
 records.
 
+Each stone's escape scene runs Epona's step check, `SubEvent_GetEponaSong` `GetEponaSong_StepCheck`: the Fire stone's
+from `Dm_SY_BancChange_EscapeDungeon` `Event159` and the Water stone's from `Event160`, each once, as the stone's quest
+first becomes Complete. Unless a child has passed the ranch's gate in Hyrule Field since Talon woke (`Event40` asks the
+flag `Logic/HyruleField_Common_5e73` sets there once the castle quest is past Step03_02), with the Fire quest complete
+(`Event37`) it sets `IsMalonAppear_HyruleCastleSecondTime`, or with the Water quest complete as well
+`IsMalonAppear_Market` (`Event38`). Nothing else sets either flag true (read). The castle flag stands a second child
+Malon 2 mm from the castle's own, with a covered wagon, its horse and a second Talon asleep. The castle's own Malon
+stands until Talon wakes (`Goto_HyruleCastle_IsAfter_Step03_02_Exp`, negated), both follow one schedule, and its entry
+for the castle flag gives her visit's talk in place of the egg talk. So a Link who finished Dodongo's Cavern before the
+egg talk met two Malons on one seat and never heard the egg talk: the castle quest never reached Step03, the egg never
+hatched and Talon never woke (seen on a player's stream of 0.12.1, where Link finished the cavern as an adult). The
+game's own order wakes Talon before Link reaches Death Mountain (inferred from the gates: a child goes up only past
+Kakariko's guard, who asks for Zelda's letter, and Zelda waits past Talon). Every mod makes `Event37` ask an expression
+of the mod's own, the Fire quest complete and the castle quest past Step03_02, so before Talon wakes the check sets
+neither flag, and after it the check does what the game's does. A Link who finishes the Fire stone while Talon sleeps
+meets no castle visit. If he then wakes Talon and finishes the Water stone before a child's walk past the ranch's gate,
+the Water stone's check sets the Market flag, and Malon visits the Market, as in the game's order where the Water stone
+comes first. The visits only thank Link and invite him to the ranch. Her first talk at the ranch writes `Get_Epona`
+ReadyForGetEponaSong without asking the quest's step, so it does not need the visit's GuideToLonLonRanch, and nothing
+else in the game asks for that step (read). With Epona's quest Complete the engine drops that write, and the lesson
+still starts from the talk, as above. Seen in the game by an agent, each from King Dodongo's warp taken in play by a
+child, through the escape scene to Death Mountain Trail:
+
+- With the egg talk unheard, the Fire quest went to Complete and neither flag was set. At the castle Malon gave the
+  egg talk, "Huh. That's an interesting outfit." to "You got a weird egg!", and the castle quest went to Step03. That
+  no second Malon stood is inferred from the flag read false and her placement's presence; a picture cannot tell two
+  models 2 mm apart. On the game's own check the same walk set the castle flag.
+- With Talon woken (the castle quest set to Step04), the check set the castle flag. At the castle a second Talon slept
+  beside Malon's seat, her talk was "Hello, fairy child!" and "Thanks for your help with my papa the other day!", and
+  `Get_Epona` went to GuideToLonLonRanch.
+- From the save after the egg talk, with Talon woken by hand and a Fairy Ocarina given, Malon's first talk at the
+  ranch moved `Get_Epona` from Ready to ReadyForGetEponaSong, and her lesson taught the song her place held.
+
+Not seen: the covered wagon at its place, which the castle flag also stands; an adult taking King Dodongo's warp, whose
+escape goes through `Event57` to the same scene and check (read); the Water stone's escape; a Link who wakes Talon in
+play.
+
 Darunia dances at each Saria's Song from his first meeting on, at every step of `Get_StoneOfFire` (`Event35` and
 `Event185`), and the switch after the dance, `Event39`, starts his gift's scene, `Dm_Goron_0030`, while the quest is not
 past SariaMelodyPlay. The scene gives in `Event127` and sets the quest to DodongoCavernOpne in `Event121`. The cavern's
