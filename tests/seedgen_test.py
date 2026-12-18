@@ -4081,11 +4081,9 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(seen, sites.keys())
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # The Hyrule Field tree skulltula is the one SoH calls LLR GS Back Wall, and HC OGC GS stands in the scene the
-        # game calls Ganondorf's Castle.
         settings = {"Gold Skulltulas": "In the overworld"}
         spoiler, _ = self.assert_hints_are_true("22", settings)
-        self.assertEqual(playthrough_steps(spoiler).get("LLR GS Back Wall"), "Boomerang")
+        self.assertEqual(playthrough_steps(spoiler).get("HF GS Tree East of Lon Lon Ranch"), "Boomerang")
         self.assertIn("They say that Hyrule Field is on the way of the hero.", spoiler["hints"].values())
         spoiler, _ = self.assert_hints_are_true("10", settings)
         self.assertEqual(spoiler_item(spoiler["locations"]["HC OGC GS"]), "Stone of Agony")
@@ -4161,6 +4159,10 @@ class SeedgenTest(unittest.TestCase):
 
     def test_a_seeds_checks_name_the_big_poes_the_collector_asks_for(self):
         self.assertIn(("Hyrule Castle Town", "Market 5 Big Poes"), self.listed_checks("2", EVERY_PLACE_SHUFFLED))
+
+    def test_a_seeds_checks_name_the_field_tree_skulltula_in_hyrule_field(self):
+        self.assertIn(("Hyrule Field", "HF GS Tree East of Lon Lon Ranch"),
+                      self.listed_checks("2", EVERY_PLACE_SHUFFLED))
 
     def test_fixed_seed_matches_fixture(self):
         spoiler, plan = self.run_seedgen(FIXED_SEED, CHESTS_ALONE)
