@@ -4167,6 +4167,10 @@ class SeedgenTest(unittest.TestCase):
     def test_a_seeds_checks_list_the_poe_chest_on_the_lake_shore_under_lake_hylia(self):
         self.assertIn(("Lake Hylia", "LH Poe Chest"), self.listed_checks("2", EVERY_PLACE_SHUFFLED))
 
+    def test_a_seeds_checks_list_lon_lon_ranch_right_after_hyrule_field(self):
+        areas = list(dict.fromkeys(area for area, _ in self.listed_checks("2", EVERY_PLACE_SHUFFLED)))
+        self.assertEqual(areas[areas.index("Hyrule Field") + 1], "Lon Lon Ranch")
+
     def test_fixed_seed_matches_fixture(self):
         spoiler, plan = self.run_seedgen(FIXED_SEED, CHESTS_ALONE)
         self.assertEqual(without_version(spoiler),
