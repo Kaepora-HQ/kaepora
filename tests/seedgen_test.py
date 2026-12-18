@@ -303,6 +303,8 @@ QUEST_TEXTS = [
      "text": "Get_Epona_IsAfter_Ready_Exp"},
     {"flow": "Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "event": "Event79", "param": "GameDataName",
      "text": "HavePlayedEvent.Dm_MelodyGet_Epona"},
+    {"flow": "Event/EventFlow/SubEvent_GetEponaSong.bfevfl.zs", "event": "Event37", "param": "GameDataName",
+     "text": "Kaepora_Get_StoneOfFire_IsCompleted_AND_Goto_HyruleCastle_IsAfter_Step03_02_Exp"},
     {"flow": "Event/EventFlow/Get_StoneOfFire.bfevfl.zs", "event": "Event39", "param": "GameDataName",
      "text": "Kaepora_HavePlayedEvent_Dm_Goron_0030_Exp"},
     {"flow": "Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "event": "Event295", "param": "InstanceName",
@@ -322,6 +324,8 @@ DANCE_EXPRESSION = {"name": "Kaepora_HavePlayedEvent_Dm_Goron_0030_Exp", "all_of
 STONE_CHECK = {"name": "Kaepora_BothStones_AND_DoorOfTime_IsAfter_Step01_Exp",
                "all_of": ["Get_StoneOfFire_IsCompleted_Exp", "Get_StoneOfWater_IsCompleted_Exp",
                           "DoorOfTime_IsAfter_Step01_Exp"]}
+FIRE_AFTER_TALON = {"name": "Kaepora_Get_StoneOfFire_IsCompleted_AND_Goto_HyruleCastle_IsAfter_Step03_02_Exp",
+                    "all_of": ["Get_StoneOfFire_IsCompleted_Exp", "Goto_HyruleCastle_IsAfter_Step03_02_Exp"]}
 ALL_DUNGEONS = {"Rainbow Bridge": "All dungeons"}
 BOSSES = ["Queen Gohma", "King Dodongo", "Barinade", "Phantom Ganon", "Volvagia", "Morpha", "Bongo Bongo", "Twinrova"]
 # Zelda's scene in the Temple of Time, as a route names it.
@@ -1214,7 +1218,8 @@ class SeedgenTest(unittest.TestCase):
 
     def test_with_all_dungeons_zelda_waits_for_every_boss_in_the_game(self):
         _, plan = self.generate("12", CHESTS_ALONE | ALL_DUNGEONS)
-        self.assertEqual(plan["expressions"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, EIGHT_BOSSES])
+        self.assertEqual(plan["expressions"],
+                         [DANCE_EXPRESSION, STONE_CHECK, FIRE_AFTER_TALON, *SON_EXPRESSIONS, EIGHT_BOSSES])
         self.assertEqual(plan["module_copies"], ZELDAS_MODULE_COPY)
         self.assertEqual(plan["module_texts"], ZELDAS_MODULE_TEXTS)
         self.assertEqual(plan["presences"][-1], ZELDAS_AREA)
@@ -1322,8 +1327,8 @@ class SeedgenTest(unittest.TestCase):
             _, plan = self.generate("12", CHESTS_ALONE | {"Rainbow Bridge": bridge})
             held = {"name": "Kaepora_TempleRewards_Exp", "all_of": [f"IsGet.{reward}" for reward in read]}
             self.assertEqual(plan["expressions"],
-                             [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, held, FOREST_MEDALLION_HELD,
-                              KAKARIKO_BURNS_BY_THE_MEDALLIONS], bridge)
+                             [DANCE_EXPRESSION, STONE_CHECK, FIRE_AFTER_TALON, *SON_EXPRESSIONS, held,
+                              FOREST_MEDALLION_HELD, KAKARIKO_BURNS_BY_THE_MEDALLIONS], bridge)
             self.assertEqual(plan["module_copies"], ZELDAS_MODULE_COPY, bridge)
             reads = ZELDAS_MODULE_TEXTS[-1] | {"to": held["name"]}
             self.assertEqual(plan["module_texts"], [*ZELDAS_MODULE_TEXTS[:-1], reads, PRELUDE_READS_THE_MEDALLION],
@@ -1519,7 +1524,8 @@ class SeedgenTest(unittest.TestCase):
         _, plan = self.generate("12", CHESTS_ALONE)
         self.assertEqual(plan["event_texts"], QUEST_TEXTS + HINT_TEXTS)
         self.assertEqual(plan["event_numbers"], [])
-        self.assertEqual(plan["expressions"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, EIGHT_BOSSES])
+        self.assertEqual(plan["expressions"],
+                         [DANCE_EXPRESSION, STONE_CHECK, FIRE_AFTER_TALON, *SON_EXPRESSIONS, EIGHT_BOSSES])
 
     def test_plan_keeps_king_zoras_ice_until_he_is_thawed(self):
         # The game's ice in the domain after the Water Temple never stands, so a Link who finished the temple first
@@ -2618,8 +2624,8 @@ class SeedgenTest(unittest.TestCase):
         # The Lost Woods target's row comes with "Minigames", which the first plan ticks.
         target = {"flow": "Event/EventFlow/Dm_LostWood_0040.bfevfl.zs", "event": "Event38", "next": "Event35"}
         self.assertEqual(([entry for entry in plan["event_nexts"] if entry != target], plan["expressions"]),
-                         (story["event_nexts"], [DANCE_EXPRESSION, STONE_CHECK, *SON_EXPRESSIONS, EIGHT_BOSSES,
-                                                 GATEKEEPER_EXPRESSION, *GERUDO_EXPRESSIONS]))
+                         (story["event_nexts"], [DANCE_EXPRESSION, STONE_CHECK, FIRE_AFTER_TALON, *SON_EXPRESSIONS,
+                                                 EIGHT_BOSSES, GATEKEEPER_EXPRESSION, *GERUDO_EXPRESSIONS]))
         self.assertNotIn("GetSwordBigGoron_ElapsedTime", plan["start_values"])
 
     def test_with_malons_place_shuffled_the_vine_hatch_asks_for_the_weird_egg(self):

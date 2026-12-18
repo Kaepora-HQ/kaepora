@@ -753,6 +753,9 @@ if(KAEPORA_GAME_NUP)
     add_test(NAME patch-talon-goes-home-with-epona
              COMMAND ${PATCH_TEST} talon-goes-home-with-epona $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
                      $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-malon-visits-wait-for-talon
+             COMMAND ${PATCH_TEST} malon-visits-wait-for-talon $<TARGET_FILE:kaepora-patch> "${KAEPORA_GAME_NUP}"
+                     $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-mido-hint-every-talk COMMAND ${PATCH_TEST} mido-hint-every-talk $<TARGET_FILE:kaepora-patch>
                                                      "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-gatekeepers-hint-on-every-refusal

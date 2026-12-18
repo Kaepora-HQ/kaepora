@@ -1519,6 +1519,12 @@
       "text": "HavePlayedEvent.Dm_MelodyGet_Epona"
     },
     {
+      "flow": "Event/EventFlow/SubEvent_GetEponaSong.bfevfl.zs",
+      "event": "Event37",
+      "param": "GameDataName",
+      "text": "Kaepora_Get_StoneOfFire_IsCompleted_AND_Goto_HyruleCastle_IsAfter_Step03_02_Exp"
+    },
+    {
       "flow": "Event/EventFlow/Get_StoneOfFire.bfevfl.zs",
       "event": "Event39",
       "param": "GameDataName",
@@ -2471,6 +2477,13 @@
         "Get_StoneOfFire_IsCompleted_Exp",
         "Get_StoneOfWater_IsCompleted_Exp",
         "DoorOfTime_IsAfter_Step01_Exp"
+      ]
+    },
+    {
+      "name": "Kaepora_Get_StoneOfFire_IsCompleted_AND_Goto_HyruleCastle_IsAfter_Step03_02_Exp",
+      "all_of": [
+        "Get_StoneOfFire_IsCompleted_Exp",
+        "Goto_HyruleCastle_IsAfter_Step03_02_Exp"
       ]
     },
     {

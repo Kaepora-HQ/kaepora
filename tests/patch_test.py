@@ -914,6 +914,7 @@ UNPLAYED_TEXTS = {("Event/EventFlow/Get_StoneOfWater.bfevfl.zs", "Event293"),
                   (FIRE_QUEST_FLOW, "Event39"), (DOOR_OF_TIME_FLOW, "Event38"), (DOOR_OF_TIME_FLOW, "Event148"),
                   ("Event/EventFlow/MiniGame_DampeRace.bfevfl.zs", "Event295"),
                   ("Event/EventFlow/Npc_Hylia_Malon_Child.bfevfl.zs", "Event79"),
+                  ("Event/EventFlow/SubEvent_GetEponaSong.bfevfl.zs", "Event37"),
                   ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event37"),
                   ("Event/EventFlow/Npc_Kokiri_Mido_Child.bfevfl.zs", "Event119"),
                   (DOOR_OF_TIME_FLOW, "Event41"), (DOOR_OF_TIME_FLOW, "Event35")}
@@ -3481,6 +3482,28 @@ def talon_goes_home_with_epona(patch, game, seedgen):
             assert written[-1] == ("Get_Epona", "Complete"), (escape, written)
             ways = {said for said, _ in ways_through(ours, escape, {}, steps_and_bools)}
             assert ways == {written + after}, (gifts, escape, ways)
+
+
+EPONA_SONG_FLOW = "Event/EventFlow/SubEvent_GetEponaSong.bfevfl.zs"
+STEP_CHECK = "GetEponaSong_StepCheck"
+TALON_AWAKE = "Goto_HyruleCastle_IsAfter_Step03_02_Exp"
+STEP_CHECK_ASKS = ("Get_StoneOfFire_IsCompleted_Exp", "Get_StoneOfWater_IsCompleted_Exp",
+                   "IsArrived_LonLonRanch_AfterMalonAppear", TALON_AWAKE)
+
+
+def malon_visits_wait_for_talon(patch, game, seedgen):
+    """Malon's visits wait for Talon, so the castle's own Malon keeps her egg talk while he sleeps."""
+    theirs = game.event_flow(game.read(EPONA_SONG_FLOW))
+    planned = generated_plan(seedgen, "1", {})
+    ours = game.event_flow(patched(patch, game, planned)[EPONA_SONG_FLOW])
+    asked = string_parameter(ours, "Event37", "GameDataName")[1]
+    (all_of,) = [expression["all_of"] for expression in planned["expressions"] if expression["name"] == asked]
+    for answers in itertools.product((True, False), repeat=len(STEP_CHECK_ASKS)):
+        state = dict(zip(STEP_CHECK_ASKS, answers, strict=True))
+        answered = state | {asked: all(state[name] for name in all_of)}
+        written = {said for said, _ in ways_through(ours, STEP_CHECK, answered, steps_and_bools)}
+        expected = {said for said, _ in ways_through(theirs, STEP_CHECK, state, steps_and_bools)}
+        assert written == (expected if state[TALON_AWAKE] else {()}), (state, written)
 
 
 def darunias_dance(patch, game, seedgen):
@@ -6603,6 +6626,7 @@ def main():
         "any-key-fits-any-lock": any_key_fits_any_lock,
         "biggoron-place": biggoron_place,
         "talon-goes-home-with-epona": talon_goes_home_with_epona,
+        "malon-visits-wait-for-talon": malon_visits_wait_for_talon,
         "mido-hint-every-talk": mido_hint_every_talk,
         "gatekeepers-hint-on-every-refusal": gatekeepers_hint_on_every_refusal,
         "saria-hint-every-talk": saria_hint_every_talk,
