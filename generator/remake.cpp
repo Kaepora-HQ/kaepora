@@ -296,7 +296,7 @@ std::vector<RemakeChest> LoadRemakeChests() {
                 Fail(where + "a shuffled chest needs a remake chest whose item stands for a SoH item");
             }
             chests.push_back(std::move(chest));
-        } else if (hash.empty() || chests[index->second].actors.empty() ||
+        } else if (hash.empty() || chests[index->second].actors.empty() || item != chests[index->second].item ||
                    (shuffled == "yes") != chests[index->second].shuffled) {
             Fail(where + "repeats the location \"" + name + "\" for anything but another copy of its chest");
         }

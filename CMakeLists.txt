@@ -781,6 +781,8 @@ if(KAEPORA_GAME_NUP)
                                             "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-dampes-race-again COMMAND ${PATCH_TEST} dampes-race-again $<TARGET_FILE:kaepora-patch>
                                                   "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
+    add_test(NAME patch-sign-grotto-chests COMMAND ${PATCH_TEST} sign-grotto-chests $<TARGET_FILE:kaepora-patch>
+                                                   "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-gatekeeper COMMAND ${PATCH_TEST} gatekeeper $<TARGET_FILE:kaepora-patch>
                                            "${KAEPORA_GAME_NUP}" $<TARGET_FILE:kaepora-seedgen>)
     add_test(NAME patch-time-runs-from-the-start

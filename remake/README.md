@@ -8,9 +8,17 @@ tables against the game's own files.
 `chests.tsv` has a row for every chest of the remake, 212 in all, and for every SoH chest location of the vanilla
 dungeon layouts, so it is the list of which chests are shuffled and why the others are not. A SoH loose item that the
 remake keeps in a chest has a row too. A location has a second row where the files keep its chest twice, under two
-hashes: once in each of two versions of a scene, once in each of two scenes that show the same spot, or as the two
-chests one puzzle shows one of. Each row names what its own chest holds. Both chests give the location's item, and the
-first row's item is what the location adds to the pool.
+hashes: once in each of two versions of a scene, or once in each of two scenes that show the same spot. Both rows name
+the same item, and both chests give the location's item.
+
+The Goron City sign grotto shows two chests, each a location of its own (read from its module,
+`HidingHole_Level_Hole_17_Prefab_e58a`). Signs 03 and 05 cut in either order and then 01, with 00, 02 and 04 standing,
+show `GC Grotto Chest` and set `GoronCity_secretHole_AppearTreasureBox_clear`. Any other cut shows `GC Grotto Wrong Cut
+Chest` and sets `GoronCity_secretHole_AppearTreasureBox_faild`. Each chest stands on every load once its own value is
+set. Only the first cut state of a visit counts: one frame after it holds, it sets `_clear_InLocalScene` or
+`_faild_InLocalScene`, whether its chest shows or not, and either keeps both chests from showing. Those two values are
+not saved, so a load puts the puzzle back. The other chest then shows to its cuts (seen in the game after a reload, after
+leaving the grotto, and after leaving Goron City).
 
 - `location`: the SoH location, by SoH's English name for it. Empty for a remake chest that no location stands for,
   which is not shuffled.

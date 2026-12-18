@@ -74,7 +74,7 @@ function remakeCounts(): Plugin {
     resolveId: (source) => (source === module ? id : undefined),
     async load(loading) {
       if (loading !== id) return
-      // A row with no hash is a place the remake has no chest in. Four places have two rows, because
+      // A row with no hash is a place the remake has no chest in. Three places have two rows, because
       // the files keep their chest twice, and a chest with no location name is a place of its own.
       const chests = (await table('chests.tsv', ['location', 'hash', 'shuffled'])).filter((chest) => chest.hash)
       const places = (rows: typeof chests) => new Set(rows.map((chest) => chest.location || chest.hash)).size
