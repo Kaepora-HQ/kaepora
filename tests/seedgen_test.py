@@ -664,7 +664,7 @@ ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
 SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
-GANONS_KEY_HINTED_SEEDS = ["1", "4", "15"]
+GANONS_KEY_HINTED_SEEDS = ["1", "12", "20"]
 GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
                                "Ganon's trials": "None", "Door of Time": "Open", "Kokiri Forest": "Open",
                                "Start with": ["Light Arrow", "Fairy Bow (30 arrows)", "Gift of Improved Spin",
@@ -4081,11 +4081,9 @@ class SeedgenTest(unittest.TestCase):
         self.assertEqual(seen, sites.keys())
 
     def test_hints_name_the_place_a_skulltula_stands_in(self):
-        # The Hyrule Field tree skulltula is the one SoH calls LLR GS Back Wall, and HC OGC GS stands in the scene the
-        # game calls Ganondorf's Castle.
         settings = {"Gold Skulltulas": "In the overworld"}
         spoiler, _ = self.assert_hints_are_true("22", settings)
-        self.assertEqual(playthrough_steps(spoiler).get("LLR GS Back Wall"), "Boomerang")
+        self.assertEqual(playthrough_steps(spoiler).get("HF GS Tree East of Lon Lon Ranch"), "Boomerang")
         self.assertIn("They say that Hyrule Field is on the way of the hero.", spoiler["hints"].values())
         spoiler, _ = self.assert_hints_are_true("10", settings)
         self.assertEqual(spoiler_item(spoiler["locations"]["HC OGC GS"]), "Stone of Agony")
@@ -4132,15 +4130,22 @@ class SeedgenTest(unittest.TestCase):
             self.assertTrue(spoiler["hints"])
             self.assertEqual((without_hints["hints"], plan_without_hints["stone_texts"]), ({}, []))
 
+    def checks(self, seed, settings):
+        out = pathlib.Path(self.tmp.name) / seed
+        out.mkdir()
+        result = subprocess.run([SEEDGEN, seed, out / "spoiler.json", out / "plan.json", json.dumps(settings),
+                                 out / "checks.json"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return tuple(json.loads((out / name).read_text()) for name in ("spoiler.json", "checks.json"))
+
+    def listed_checks(self, seed, settings):
+        _, checks = self.checks(seed, settings)
+        return [(area["name"], place["name"]) for area in checks["areas"] for place in area["places"]]
+
     def test_a_seeds_checks_name_each_place_it_shuffles_once_under_its_area(self):
         areas = {row["name"] for row in read_tsv("places.tsv")}
         for seed, settings in (("1", {}), ("2", EVERY_PLACE_SHUFFLED)):
-            out = pathlib.Path(self.tmp.name) / seed
-            out.mkdir()
-            result = subprocess.run([SEEDGEN, seed, out / "spoiler.json", out / "plan.json", json.dumps(settings),
-                                     out / "checks.json"], capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            spoiler, checks = (json.loads((out / name).read_text()) for name in ("spoiler.json", "checks.json"))
+            spoiler, checks = self.checks(seed, settings)
             # A slot a shop count leaves sells the game's goods again and again.
             shuffled = [name for name, placed in spoiler["locations"].items()
                         if not spoiler_item(placed).startswith("Buy ")]
@@ -4151,6 +4156,20 @@ class SeedgenTest(unittest.TestCase):
             self.assertTrue(all(taken for _, _, taken in listed))
         # Saria stands on the bridge in Kokiri Forest, and the hints name her place there.
         self.assertIn(("Kokiri Forest", "LW Gift From Saria"), [(area, name) for area, name, _ in listed])
+
+    def test_a_seeds_checks_name_the_big_poes_the_collector_asks_for(self):
+        self.assertIn(("Hyrule Castle Town", "Market 5 Big Poes"), self.listed_checks("2", EVERY_PLACE_SHUFFLED))
+
+    def test_a_seeds_checks_name_the_field_tree_skulltula_in_hyrule_field(self):
+        self.assertIn(("Hyrule Field", "HF GS Tree East of Lon Lon Ranch"),
+                      self.listed_checks("2", EVERY_PLACE_SHUFFLED))
+
+    def test_a_seeds_checks_list_the_poe_chest_on_the_lake_shore_under_lake_hylia(self):
+        self.assertIn(("Lake Hylia", "LH Poe Chest"), self.listed_checks("2", EVERY_PLACE_SHUFFLED))
+
+    def test_a_seeds_checks_list_lon_lon_ranch_right_after_hyrule_field(self):
+        areas = list(dict.fromkeys(area for area, _ in self.listed_checks("2", EVERY_PLACE_SHUFFLED)))
+        self.assertEqual(areas[areas.index("Hyrule Field") + 1], "Lon Lon Ranch")
 
     def test_fixed_seed_matches_fixture(self):
         spoiler, plan = self.run_seedgen(FIXED_SEED, CHESTS_ALONE)

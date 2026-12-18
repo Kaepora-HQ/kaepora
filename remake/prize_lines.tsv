@@ -22,7 +22,7 @@ Graveyard Hookshot Chest	EventFlowMsg/Diary_Hylia_Dampe_Adult.msbt	Talk_03			Mon
 Kak Anju as Child	EventFlowMsg/Npc_Hylia_049_Child.msbt	Talk_12			Due to certain...circumstances, I can't carry the cuccos back here myself.^Would you be willing to help me? Please?^If you can return them all to me, I'd be happy to reward you with #[[1]]#!	54	3
 Kak Anju as Child	EventFlowMsg/Npc_Hylia_049_Child.msbt	Talk_21			Really? Thank you! I need all the help I can get!^If you find and return all #seven# cuccos for me, I'll reward you with #[[1]]#!^I truly hope you can find my darling birds!	54	3
 Kak Anju as Child	EventFlowMsg/Npc_Hylia_049_Child.msbt	Talk_07			Is there no one out there willing to help? I wish I could offer more than [[1]] as payment...	54	3
-Market 10 Big Poes	EventFlowMsg/Npc_Hylia_048_BottleShop.msbt	Talk_63			Reach #500 points#, and I'll give you #[[1]]#! Hehehe!	54	3
+Market 5 Big Poes	EventFlowMsg/Npc_Hylia_048_BottleShop.msbt	Talk_63			Reach #500 points#, and I'll give you #[[1]]#! Hehehe!	54	3
 ZR Frogs Ocarina Game	EventFlowMsg/MiniGame_FrogTenors.msbt	Talk_19			Play your ocarina, and we'll hop to the tune!^#Make us jump at the right time# so we can catch insects to fill our bellies.^Once we're full, we'll give you #[[1]]#!	54	3
 GF HBA 1000 Points,GF HBA 1500 Points	EventFlowMsg/Npc_Gerudo_008.msbt	Talk_16			And we've got prizes, of course! Earn #750 points# for #[[1]]#!^Earn #1,400 points#, and I'll give you #[[2]]#!	53	3
 GF HBA 1500 Points	EventFlowMsg/Npc_Gerudo_008.msbt	Talk_17			Earn #1,400 points# or more, and I'll give you #[[1]]#!	53	3

@@ -5,6 +5,12 @@ reads, and `tracker.tsv`, `colors.tsv`, `effect_colors.tsv` and `material_colors
 patcher builds in `stones.tsv` and `shop_goods.tsv` too. With the game file, `tests/remake_tables_test.py` checks the
 tables against the game's own files.
 
+The tables name a location as the spoiler log, its route and the Checks window do: by SoH's English name for it, the
+area's short name and then the place. Where SoH's name says what the remake does not have, Kaepora's copy of SoH names
+the location as the remake has it. `HF GS Tree East of Lon Lon Ranch` is SoH's `LLR GS Back Wall`, a skulltula that
+drops from a field tree east of the ranch. `Market 5 Big Poes` is SoH's `Market 10 Big Poes`: each Big Poe sold adds 100
+to `GhostShop_CouponNum`, and the collector gives the prize at 500 (read from `Npc_Hylia_048_BottleShop`).
+
 `chests.tsv` has a row for every chest of the remake, 212 in all, and for every SoH chest location of the vanilla
 dungeon layouts, so it is the list of which chests are shuffled and why the others are not. A SoH loose item that the
 remake keeps in a chest has a row too. A location has a second row where the files keep its chest twice, under two

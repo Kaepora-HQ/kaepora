@@ -45,7 +45,7 @@ constexpr char ChecksList[] = R"json({
       "name": "Kakariko Village",
       "scenes": ["KakarikoVillage_Child", "KakarikoVillage_Adult"],
       "places": [
-        { "name": "Market 10 Big Poes", "taken": [{ "int": "GhostShop_CouponNum", "at_least": 500 }] },
+        { "name": "Market 5 Big Poes", "taken": [{ "int": "GhostShop_CouponNum", "at_least": 500 }] },
         { "name": "Kak Anju as Adult", "taken": [
           { "enum": "Step_SubEvent_GetSwordBigGoron", "none_of": ["NotReady", "Ready"] }] }
       ]
@@ -57,7 +57,7 @@ constexpr char SpoilerLog[] = R"json({
     "KF Kokiri Sword Chest": "Fairy Slingshot",
     "KF Shop Item 5": { "item": "Arrows (10)", "price": 30 },
     "KF GS Know It All House": "Hover Boots",
-    "Market 10 Big Poes": "Bomb Bag (20 bombs)",
+    "Market 5 Big Poes": "Bomb Bag (20 bombs)",
     "Kak Anju as Adult": "Claim Check"
   }
 })json";
@@ -238,7 +238,7 @@ private slots:
                                    { AnjusStep, Murmur3("StartSubEvent") } })));
         QCOMPARE(Taken(checks), QStringList({ "Kokiri Forest: KF Shop Item 5: Arrows (10) for 30 rupees",
                                               "Kokiri Forest: KF GS Know It All House: Hover Boots",
-                                              "Kakariko Village: Market 10 Big Poes: Bomb Bag (20 bombs)",
+                                              "Kakariko Village: Market 5 Big Poes: Bomb Bag (20 bombs)",
                                               "Kakariko Village: Kak Anju as Adult: Claim Check" }));
         QCOMPARE(Counts(checks), QStringList({ "Kokiri Forest 2/3", "Kakariko Village 2/2" }));
         QVERIFY(!checks.take(Read(checks, "None",
@@ -285,7 +285,7 @@ private slots:
     void aShopSlotOfOneRupeeSaysRupee() {
         Checks checks(ChecksList, R"json({ "locations": {
             "KF Kokiri Sword Chest": "Fairy Slingshot", "KF Shop Item 5": { "item": "Deku Nuts (5)", "price": 1 },
-            "KF GS Know It All House": "Hover Boots", "Market 10 Big Poes": "Bomb Bag (20 bombs)",
+            "KF GS Know It All House": "Hover Boots", "Market 5 Big Poes": "Bomb Bag (20 bombs)",
             "Kak Anju as Adult": "Claim Check" } })json");
         checks.take(Read(checks, "None", { { SoldByTheChild, 1 } }));
         QCOMPARE(Taken(checks), QStringList{ "Kokiri Forest: KF Shop Item 5: Deku Nuts (5) for 1 rupee" });
@@ -342,19 +342,19 @@ private slots:
         QTRY_COMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "KF Kokiri Sword Chest", "KF Shop Item 5",
                                                  "KF GS Know It All House", "Kakariko Village 0 / 2" }));
         lichii.set(Scene.name, "KakarikoVillage_Child");
-        QTRY_COMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "Kakariko Village 0 / 2", "Market 10 Big Poes",
+        QTRY_COMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "Kakariko Village 0 / 2", "Market 5 Big Poes",
                                                  "Kak Anju as Adult" }));
 
         Box(window, "Follow Link")->click();
         lichii.set(Scene.name, "KokiriForest_Adult");
         QTest::qWait(4 * GameWatch::ReadPause);
-        QCOMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "Kakariko Village 0 / 2", "Market 10 Big Poes",
+        QCOMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "Kakariko Village 0 / 2", "Market 5 Big Poes",
                                              "Kak Anju as Adult" }));
 
         lichii.set(MenuState.name, Murmur3("Title"));
         QTRY_COMPARE(Status(window), "Waiting for a game to start.");
         QTest::qWait(4 * GameWatch::ReadPause);
-        QCOMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "Kakariko Village 0 / 2", "Market 10 Big Poes",
+        QCOMPARE(Rows(window), QStringList({ "Kokiri Forest 0 / 3", "Kakariko Village 0 / 2", "Market 5 Big Poes",
                                              "Kak Anju as Adult" }));
     }
 
@@ -398,7 +398,7 @@ private slots:
         QCOMPARE(Rows(window), QStringList({ "Kakariko Village 0 / 2", "Kak Anju as Adult" }));
         search->clear();
         QTest::keyClicks(search, "kakariko");
-        QCOMPARE(Rows(window), QStringList({ "Kakariko Village 0 / 2", "Market 10 Big Poes", "Kak Anju as Adult" }));
+        QCOMPARE(Rows(window), QStringList({ "Kakariko Village 0 / 2", "Market 5 Big Poes", "Kak Anju as Adult" }));
         search->clear();
         QCOMPARE(Rows(window), QStringList({ "Kokiri Forest 1 / 3", "KF Kokiri Sword Chest", "KF Shop Item 5",
                                              "KF GS Know It All House Hover Boots", "Kakariko Village 0 / 2" }));

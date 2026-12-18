@@ -60,7 +60,7 @@ NOTHING_THAT_BURNS_A_WEB = (
     ("KF Kokiri Sword Chest", "Green Rupee"), ("KF Shop Item 4", "Green Rupee"), ("KF Shop Item 7", "Green Rupee"),
     ("Market Bazaar Item 7", "Green Rupee"), ("Kak Bazaar Item 7", "Green Rupee"),
     ("DMT Great Fairy Din's Fire", "Green Rupee"))
-NO_BOTTLE = (("LH Underwater Item", "Green Rupee"), ("Market 10 Big Poes", "Green Rupee"),
+NO_BOTTLE = (("LH Underwater Item", "Green Rupee"), ("Market 5 Big Poes", "Green Rupee"),
              ("Kak Anju as Child", "Green Rupee"), ("LLR Talons Chickens", "Green Rupee"))
 # Every place that gives a spell, the Lens, a magic arrow or a magic blessing, each of which brings the meter.
 NO_METER = (("HC Great Fairy Reward", "Green Rupee"), ("DMC Great Fairy Reward", "Green Rupee"),
@@ -1188,9 +1188,9 @@ class LogicTest(unittest.TestCase):
         self.assertTrue(self.reachable("Water Temple GS Falling Platform Room",
                                        ("Water Temple Longshot Chest", "Green Rupee")))
 
-    def test_lon_lon_ranch_back_wall_skulltula_falls_from_a_field_tree(self):
+    def test_the_field_tree_skulltula_east_of_the_ranch_falls_from_its_tree(self):
         # A roll into the tree by the Big Poe fences drops it, by day or night, and the sword kills it.
-        self.assertTrue(self.reachable("LLR GS Back Wall", *NO_RANGED))
+        self.assertTrue(self.reachable("HF GS Tree East of Lon Lon Ranch", *NO_RANGED))
 
     def test_deku_theater_mask_of_truth_asks_for_no_stone(self):
         # The running man buys the Bunny Hood once the mask quest has lent it, whatever stones Link holds.
@@ -1214,10 +1214,10 @@ class LogicTest(unittest.TestCase):
             self.assertTrue(self.reachable(chest))
             self.assertFalse(self.reachable(chest, NEVER_ADULT))
 
-    def test_hyrule_field_southwest_poe_chest_needs_the_lake_refilled(self):
+    def test_the_lake_poe_chest_needs_the_lake_refilled(self):
         # Beating Morpha refills the lake, and Morpha's door takes the Water Temple's boss key.
-        self.assertTrue(self.reachable("HF Southwest Poe Chest"))
-        self.assertFalse(self.reachable("HF Southwest Poe Chest", ("Water Temple Boss Key Chest", "Green Rupee")))
+        self.assertTrue(self.reachable("LH Poe Chest"))
+        self.assertFalse(self.reachable("LH Poe Chest", ("Water Temple Boss Key Chest", "Green Rupee")))
 
     def test_hyrule_field_redead_grotto_chest_needs_the_song_of_storms(self):
         self.assertTrue(self.reachable("HF Redead Grotto Chest"))

@@ -13,7 +13,7 @@ SFM Song of Time Grotto Chest	1764383515296652106	Banc/SacredForestMeadow/Sacred
 HF Southeast Grotto Chest				no	None of the three Hyrule Field grottos SoH gives a chest has one in the remake, which fills them with a scrub who sells for a password, rupees with a gossip stone, and a Gold Skulltula (seen in game).	
 HF Open Grotto Chest				no	None of the three Hyrule Field grottos SoH gives a chest has one in the remake, which fills them with a scrub who sells for a password, rupees with a gossip stone, and a Gold Skulltula (seen in game).	
 HF Near Market Grotto Chest				no	None of the three Hyrule Field grottos SoH gives a chest has one in the remake, which fills them with a scrub who sells for a password, rupees with a gossip stone, and a Gold Skulltula (seen in game).	
-HF Southwest Poe Chest	17023457248274633121	Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs	TBox_Rupee_Red	yes		
+LH Poe Chest	17023457248274633121	Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs	TBox_Rupee_Red	yes		
 HF South Poe Chest	1163740567397714729	Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs	TBox_Rupee_Red	yes		
 HF North Poe Chest	9891111455604007674	Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs	TBox_Rupee_Red	yes		
 HF Tower Chest	17445672702269453589	Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs,Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs	Item_ScrubBusinessSeed	yes		

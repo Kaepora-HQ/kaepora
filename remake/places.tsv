@@ -3,6 +3,7 @@ KF	KokiriForest	Kokiri Forest	Kokiri Forest	KokiriForest_Child,KokiriForest_Adul
 LW	LostWood	Lost Woods	the Lost Woods	LostWood_Child,LostWood_Adult
 SFM	SacredForestMeadow	Sacred Grove	the Sacred Grove	SacredForestMeadow_Child,SacredForestMeadow_Adult
 HF	HyruleField	Hyrule Field	Hyrule Field	HyruleField_Child,HyruleField_Adult
+LLR	LonLonRanch	Lon Lon Ranch	Lon Lon Ranch	HyruleField_Child,HyruleField_Adult
 LH	LakeHylia	Lake Hylia	Lake Hylia	HyruleField_Child,HyruleField_Adult
 GV	GerudoValley	Gerudo Valley	Gerudo Valley	GerudoValley_Child,GerudoValley_Adult
 GF	GerudoFortress	Gerudo Fortress	Gerudo Fortress	GerudoFortress_Adult
@@ -18,7 +19,6 @@ DMC	DeathMountainCrater	Death Mountain Crater	Death Mountain Crater	DeathMountai
 ZR	ZoraRiver	Zora River	the Zora River	ZoraRiver_Child,ZoraRiver_Adult
 ZD	ZoraDomain	Zora Domain	Zora Domain	ZoraDomain_Child,ZoraDomain_Adult,ZoraDomain_Adult_Alternative
 ZF	ZoraFountain	Zora Fountain	Zora Fountain	ZoraFountain_Child,ZoraFountain_Adult
-LLR	LonLonRanch	Lon Lon Ranch	Lon Lon Ranch	HyruleField_Child,HyruleField_Adult
 Deku Tree	InsideTheDekuTree	Great Deku Tree	the Great Deku Tree	InsideTheDekuTree
 Dodongos Cavern	DodongoCavern	Dodongo Cavern	Dodongo Cavern	DodongoCavern
 Jabu Jabus Belly	InsideJabuJabuBelly	Lord Jabu-Jabu's Belly	Lord Jabu-Jabu's belly	InsideJabuJabuBelly
