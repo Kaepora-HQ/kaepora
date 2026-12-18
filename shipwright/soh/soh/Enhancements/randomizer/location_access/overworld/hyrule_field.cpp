@@ -26,9 +26,9 @@ void RegionTable_Init_HyruleField() {
         LOCATION(RC_HF_OCARINA_OF_TIME_ITEM,       logic->IsChild && logic->ZeldaCanFlee() && logic->Get(LOGIC_MET_ZELDA) && logic->HasItem(RG_BRONZE_SCALE)),
         LOCATION(RC_SONG_FROM_OCARINA_OF_TIME,     logic->IsChild && logic->ZeldaCanFlee() && logic->Get(LOGIC_MET_ZELDA) && logic->HasItem(RG_BRONZE_SCALE)),
         LOCATION(RC_HF_POND_STORMS_FAIRY,          logic->CanUse(RG_SONG_OF_STORMS)),
-        // Only the adult field has the three chests with a Poe beside them. Reaching the south-west one may take the
-        // refilled lake.
-        LOCATION(RC_HF_SOUTHWEST_POE_CHEST,        logic->IsAdult && logic->Get(LOGIC_WATER_TEMPLE_CLEAR) && logic->HasItem(RG_OPEN_CHEST)),
+        // Only the adult field has the three chests with a Poe beside them. Reaching the one on Lake Hylia's shore may
+        // take the refilled lake.
+        LOCATION(RC_LH_POE_CHEST,                  logic->IsAdult && logic->Get(LOGIC_WATER_TEMPLE_CLEAR) && logic->HasItem(RG_OPEN_CHEST)),
         LOCATION(RC_HF_SOUTH_POE_CHEST,            logic->IsAdult && logic->HasItem(RG_OPEN_CHEST)),
         LOCATION(RC_HF_NORTH_POE_CHEST,            logic->IsAdult && logic->HasItem(RG_OPEN_CHEST)),
         // From the tower floor, the hookshot latches onto vines that end on the chest's terrace.

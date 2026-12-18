@@ -384,6 +384,7 @@ foreach(TEST IN ITEMS only_shuffled_chests_change plan_lists_each_shuffled_chest
                      a_seeds_checks_name_each_place_it_shuffles_once_under_its_area
                      a_seeds_checks_name_the_big_poes_the_collector_asks_for
                      a_seeds_checks_name_the_field_tree_skulltula_in_hyrule_field
+                     a_seeds_checks_list_the_poe_chest_on_the_lake_shore_under_lake_hylia
                      fixed_seed_matches_fixture
                      the_chest_game_owner_names_the_prize every_message_fits_its_box
                      mido_names_where_the_kokiri_sword_lies_and_a_deku_shield_is_sold

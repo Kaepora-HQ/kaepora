@@ -664,7 +664,7 @@ ANY_DUNGEON_SEED, OVERWORLD_SEED, ANYWHERE_SEED = "1", "1", "1"
 BOSS_KEYS_IN_ANY_DUNGEON_SEED, BOSS_KEYS_IN_THE_OVERWORLD_SEED, BOSS_KEYS_ANYWHERE_SEED = "1", "1", "1"
 SMALL_KEYS_IN_ANY_DUNGEON_SEED, SMALL_KEYS_IN_THE_OVERWORLD_SEED, SMALL_KEYS_ANYWHERE_SEED = "1", "1", "1"
 # Seeds whose stones name Ganon's boss key with only its own row at Anywhere.
-GANONS_KEY_HINTED_SEEDS = ["1", "4", "15"]
+GANONS_KEY_HINTED_SEEDS = ["1", "12", "20"]
 GANON_IN_REACH_AT_THE_START = {"Ganon's boss key": "Not needed", "Rainbow Bridge": "Always open",
                                "Ganon's trials": "None", "Door of Time": "Open", "Kokiri Forest": "Open",
                                "Start with": ["Light Arrow", "Fairy Bow (30 arrows)", "Gift of Improved Spin",
@@ -4163,6 +4163,9 @@ class SeedgenTest(unittest.TestCase):
     def test_a_seeds_checks_name_the_field_tree_skulltula_in_hyrule_field(self):
         self.assertIn(("Hyrule Field", "HF GS Tree East of Lon Lon Ranch"),
                       self.listed_checks("2", EVERY_PLACE_SHUFFLED))
+
+    def test_a_seeds_checks_list_the_poe_chest_on_the_lake_shore_under_lake_hylia(self):
+        self.assertIn(("Lake Hylia", "LH Poe Chest"), self.listed_checks("2", EVERY_PLACE_SHUFFLED))
 
     def test_fixed_seed_matches_fixture(self):
         spoiler, plan = self.run_seedgen(FIXED_SEED, CHESTS_ALONE)

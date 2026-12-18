@@ -1214,10 +1214,10 @@ class LogicTest(unittest.TestCase):
             self.assertTrue(self.reachable(chest))
             self.assertFalse(self.reachable(chest, NEVER_ADULT))
 
-    def test_hyrule_field_southwest_poe_chest_needs_the_lake_refilled(self):
+    def test_the_lake_poe_chest_needs_the_lake_refilled(self):
         # Beating Morpha refills the lake, and Morpha's door takes the Water Temple's boss key.
-        self.assertTrue(self.reachable("HF Southwest Poe Chest"))
-        self.assertFalse(self.reachable("HF Southwest Poe Chest", ("Water Temple Boss Key Chest", "Green Rupee")))
+        self.assertTrue(self.reachable("LH Poe Chest"))
+        self.assertFalse(self.reachable("LH Poe Chest", ("Water Temple Boss Key Chest", "Green Rupee")))
 
     def test_hyrule_field_redead_grotto_chest_needs_the_song_of_storms(self):
         self.assertTrue(self.reachable("HF Redead Grotto Chest"))
